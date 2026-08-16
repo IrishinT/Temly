@@ -1,0 +1,83 @@
+package com.gitlab.tirishin.temly.services;
+
+import com.gitlab.tirishin.temly.entities.UserEntity;
+import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
+import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.models.dto.user.AuthResponse;
+import com.gitlab.tirishin.temly.models.dto.user.AuthenticateUserRequest;
+import com.gitlab.tirishin.temly.models.dto.user.CreateUserRequest;
+import com.gitlab.tirishin.temly.models.dto.user.UserProfileResponse;
+import com.gitlab.tirishin.temly.repo.UserRepository;
+import com.gitlab.tirishin.temly.security.JwtService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
+
+
+    /**
+     * Регистрация нового пользователя
+     * */
+    @Transactional
+    public AuthResponse register(CreateUserRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("User with email '" + normalizedEmail + "' already exists");
+        }
+
+        UserEntity user = UserEntity.builder()
+                .email(normalizedEmail)
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .build();
+
+        UserEntity savedUser = userRepository.save(user);
+
+        String token = jwtService.generateToken(savedUser.getId(), savedUser.getEmail());
+        return new AuthResponse(token, savedUser.getId(), savedUser.getEmail());
+    }
+
+    /**
+     * Аутентификация в системе
+     */
+    public AuthResponse login(AuthenticateUserRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        // Проверка логина и пароля через Spring Security.
+        // Если данные некорректны: BadCredentialsException (401/400).
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        normalizedEmail,
+                        request.password()
+                )
+        );
+
+        UserEntity user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + normalizedEmail));
+
+        String token = jwtService.generateToken(user.getId(), user.getEmail());
+        return new AuthResponse(token, user.getId(), user.getEmail());
+    }
+
+    /**
+     * Получить данные профиля текущего пользователя
+     */
+    public UserProfileResponse getCurrentUserProfile(Long userId) {
+        return userRepository.findById(userId)
+                .map(UserProfileResponse::fromEntity)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+    }
+
+}
