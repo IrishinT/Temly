@@ -39,7 +39,7 @@ public class TimeEntryService {
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
         // Проверяем, нет ли уже запущенного таймера
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
-            throw new DuplicateResourceException("Active timer is already running. Stop it before starting a new one.");
+            throw new DuplicateResourceException("error.timer.already_running");
         }
 
         UserEntity userProxy = userRepository.getReferenceById(userId);
@@ -61,7 +61,7 @@ public class TimeEntryService {
     @Transactional
     public TimeEntryResponse stopTimer(Long userId) {
         TimeEntryEntity activeEntry = timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
-                .orElseThrow(() -> new BadRequestException("No active timer found to stop"));
+                .orElseThrow(() -> new BadRequestException("error.timer.no_active"));
 
         Instant now = Instant.now();
         activeEntry.setEndTime(now);
@@ -165,7 +165,7 @@ public class TimeEntryService {
 
     private void validateTimeInterval(Instant start, Instant end) {
         if (start != null && end != null && !end.isAfter(start)) {
-            throw new BadRequestException("End time must be strictly after start time");
+            throw new BadRequestException("error.time_entry.invalid_range");
         }
     }
 

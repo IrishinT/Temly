@@ -6,6 +6,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
+import org.springframework.context.NoSuchMessageException;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("Resource not found: {}", ex.getMessage());
-        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+        return buildResponse(HttpStatus.NOT_FOUND, resolveMessage(ex.getMessage()), request);
     }
 
     /**
@@ -48,7 +49,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("Resource conflict: {}", ex.getMessage());
-        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+        return buildResponse(HttpStatus.CONFLICT, resolveMessage(ex.getMessage()), request);
     }
 
     /**
@@ -60,7 +61,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         log.warn("Bad request: {}", ex.getMessage());
-        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+        return buildResponse(HttpStatus.BAD_REQUEST, resolveMessage(ex.getMessage()), request);
     }
 
     /**
@@ -76,13 +77,7 @@ public class GlobalExceptionHandler {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        Locale currentLocale = LocaleContextHolder.getLocale();
-        String localizedMessage = messageSource.getMessage(
-                "error.validation_failed",
-                null,
-                "Validation failed",
-                currentLocale
-        );
+        String localizedMessage = resolveMessage("error.validation_failed");
 
         ErrorResponse response = ErrorResponse.ofValidation(
                 HttpStatus.BAD_REQUEST.value(),
@@ -103,15 +98,7 @@ public class GlobalExceptionHandler {
             BadCredentialsException ex,
             HttpServletRequest request
     ) {
-        Locale currentLocale = LocaleContextHolder.getLocale();
-        String localizedMessage = messageSource.getMessage(
-                "error.bad_credentials",
-                null,
-                "Invalid credentials",
-                currentLocale
-        );
-
-        return buildResponse(HttpStatus.UNAUTHORIZED, localizedMessage, request);
+        return buildResponse(HttpStatus.UNAUTHORIZED, resolveMessage("error.bad_credentials"), request);
     }
 
     /**
@@ -122,15 +109,7 @@ public class GlobalExceptionHandler {
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
-        Locale currentLocale = LocaleContextHolder.getLocale();
-        String localizedMessage = messageSource.getMessage(
-                "error.access_denied",
-                null,
-                "Access denied",
-                currentLocale
-        );
-
-        return buildResponse(HttpStatus.FORBIDDEN, localizedMessage, request);
+        return buildResponse(HttpStatus.FORBIDDEN, resolveMessage("error.access_denied"), request);
     }
 
     /**
@@ -142,16 +121,16 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         log.error("Unhandled exception caught in GlobalExceptionHandler", ex);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, resolveMessage("error.internal"), request);
+    }
 
+    private String resolveMessage(String messageOrKey) {
         Locale currentLocale = LocaleContextHolder.getLocale();
-        String localizedMessage = messageSource.getMessage(
-                "error.internal",
-                null,
-                "Internal server error",
-                currentLocale
-        );
-
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, localizedMessage, request);
+        try {
+            return messageSource.getMessage(messageOrKey, null, currentLocale);
+        } catch (NoSuchMessageException e) {
+            return messageOrKey;
+        }
     }
 
     private ResponseEntity<@NonNull ErrorResponse> buildResponse(HttpStatus status, String message, HttpServletRequest request) {
