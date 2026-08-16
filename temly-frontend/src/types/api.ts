@@ -1,0 +1,42 @@
+export interface AuthResponse {
+  token: string
+  userId: number
+  email: string
+}
+
+export interface UserProfileResponse {
+  id: number
+  email: string
+}
+
+export interface ProjectResponse {
+  id: number
+  name: string
+}
+
+export interface UpdateProjectRequest {
+  name: string
+}
+
+export interface TimeEntryResponse {
+  id: number
+  description: string | null
+  startTime: string
+  endTime: string | null
+  duration: number | null
+  projectId: number | null
+  projectName: string | null
+}
+
+export interface StartTimerRequest {
+  projectId?: number | null
+  description?: string
+}
+
+export interface Page<T> {
+  content: T[]
+  totalPages: number
+  totalElements: number
+  size: number
+  number: number
+}
