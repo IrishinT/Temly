@@ -2,7 +2,7 @@ package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.exceptions.DuplicateEntityException;
+import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.models.dto.projects.ProjectResponse;
 import com.gitlab.tirishin.temly.models.dto.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
@@ -30,7 +30,7 @@ public class ProjectService {
         String projectName = request.name().trim();
 
         if (projectRepository.existsByUserIdAndName(userId, projectName)) {
-            throw new DuplicateEntityException("Project with name '" + projectName + "' already exists");
+            throw new DuplicateResourceException("Project with name '" + projectName + "' already exists");
         }
 
         // getReferenceById создает JPA-прокси без лишнего SELECT в таблицу users

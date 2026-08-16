@@ -1,7 +1,0 @@
-package com.gitlab.tirishin.temly.exceptions;
-
-public class DuplicateEntityException extends RuntimeException{
-    public DuplicateEntityException(String message) {
-        super(message);
-    }
-}
