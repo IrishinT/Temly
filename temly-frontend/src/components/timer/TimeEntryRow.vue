@@ -23,12 +23,11 @@ const emit = defineEmits<{
   (e: 'continue', entry: TimeEntryResponse): void
 }>()
 
-// --- Состояние inline-редактирования ---
+// --- Состояния редактирования ---
 type ActiveField = null | 'description' | 'project' | 'time'
 const activeField = ref<ActiveField>(null)
 const validationError = ref('')
 
-// Локальные буферы для редактирования
 const editDescription = ref('')
 const editProjectId = ref<number | null>(null)
 const editStartTime = ref('') // "HH:mm"
@@ -37,15 +36,10 @@ const editEndTime = ref('')   // "HH:mm"
 const descInputRef = ref<HTMLInputElement | null>(null)
 const startTimeInputRef = ref<HTMLInputElement | null>(null)
 
-// --- Вычисляемые свойства ---
 const formattedDuration = computed(() => formatDurationClock(props.entry.duration))
 const formattedTimeRange = computed(() => formatTimeRange(props.entry.startTime, props.entry.endTime))
+const currentProject = computed(() => props.projects.find((p) => p.id === props.entry.projectId))
 
-const currentProject = computed(() =>
-  props.projects.find((p) => p.id === props.entry.projectId)
-)
-
-// --- Переключение режимов ---
 function startEditDescription() {
   editDescription.value = props.entry.description || ''
   activeField.value = 'description'
@@ -69,8 +63,6 @@ function cancelEdit() {
   activeField.value = null
   validationError.value = ''
 }
-
-// --- Сохранение изменений ---
 
 function saveDescription() {
   if (activeField.value !== 'description') return
@@ -113,7 +105,6 @@ function saveTimeRange() {
     return
   }
 
-  // Базовая дата дня старта
   const baseDate = dayjs(props.entry.startTime).format('YYYY-MM-DD')
   const [startH, startM] = editStartTime.value.split(':').map(Number)
   const [endH, endM] = editEndTime.value.split(':').map(Number)
@@ -121,7 +112,6 @@ function saveTimeRange() {
   let newStart = dayjs(baseDate).hour(startH).minute(startM).second(0)
   let newEnd = dayjs(baseDate).hour(endH).minute(endM).second(0)
 
-  // Обработка перехода через полночь (например: 23:00 -> 01:30)
   if (newEnd.isBefore(newStart) || newEnd.isSame(newStart)) {
     newEnd = newEnd.add(1, 'day')
   }
@@ -129,7 +119,6 @@ function saveTimeRange() {
   const newStartIso = newStart.toISOString()
   const newEndIso = newEnd.toISOString()
 
-  // Валидация наложений
   if (hasTimeOverlap(props.entry.id, newStartIso, newEndIso, props.allEntries)) {
     validationError.value = 'Интервал пересекается с другой записью!'
     return
@@ -149,43 +138,36 @@ function saveTimeRange() {
 </script>
 
 <template>
-  <div
-    class="entry-row"
-    :class="{
-      'is-sub-row': isSubRow,
-      'has-error': !!validationError
-    }"
+  <v-card
+    variant="flat"
+    class="entry-row pa-2 px-3 rounded-lg"
+    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
   >
-    <!-- 1. Левая часть: Описание задачи -->
+    <!-- 1. Описание задачи -->
     <div class="field-desc-wrapper">
-      <!-- Inline-инпут описания -->
       <input
         v-if="activeField === 'description'"
         ref="descInputRef"
         v-model="editDescription"
-        class="inline-input desc-input"
+        class="inline-input"
         placeholder="Название задачи..."
         @blur="saveDescription"
         @keydown.enter="saveDescription"
         @keydown.esc="cancelEdit"
       />
-
-      <!-- Текст описания -->
       <span
         v-else
         class="desc-text"
         :class="{ 'desc-empty': !entry.description }"
-        title="Нажмите для редактирования"
         @click="startEditDescription"
       >
         {{ entry.description || 'Без описания' }}
       </span>
     </div>
 
-    <!-- 2. Проект -->
+    <!-- 2. Проект (v-select / v-chip) -->
     <div class="field-project-wrapper">
-      <!-- Селект проекта на месте -->
-      <div v-if="activeField === 'project'" class="inline-select-container">
+      <div v-if="activeField === 'project'" class="inline-select-box">
         <v-select
           :model-value="editProjectId"
           :items="projects"
@@ -197,28 +179,27 @@ function saveTimeRange() {
           hide-details
           clearable
           autofocus
-          class="project-v-select"
+          class="dark-v-select"
           @update:model-value="onProjectSelected"
           @blur="cancelEdit"
         />
       </div>
 
-      <!-- Бейдж проекта -->
-      <span
+      <v-chip
         v-else
-        class="project-badge"
-        :class="{ 'no-project': !currentProject }"
-        title="Нажмите для смены проекта"
+        size="small"
+        :color="currentProject ? 'var(--accent)' : undefined"
+        variant="tonal"
+        class="font-weight-medium cursor-pointer"
+        prepend-icon="mdi-folder-outline"
         @click="startEditProject"
       >
-        <span class="project-dot" :class="{ active: !!currentProject }"></span>
-        {{ currentProject?.name || '+ Проект' }}
-      </span>
+        {{ currentProject?.name || 'Без проекта' }}
+      </v-chip>
     </div>
 
-    <!-- 3. Правая часть: Интервал времени, длительность, действия -->
+    <!-- 3. Время, длительность, кнопки действий -->
     <div class="field-right-wrapper">
-      <!-- Редактирование интервала времени -->
       <div v-if="activeField === 'time'" class="time-edit-inline">
         <input
           ref="startTimeInputRef"
@@ -228,7 +209,7 @@ function saveTimeRange() {
           @keydown.enter="saveTimeRange"
           @keydown.esc="cancelEdit"
         />
-        <span class="time-sep">–</span>
+        <span class="text-medium-emphasis">–</span>
         <input
           v-model="editEndTime"
           type="time"
@@ -236,11 +217,10 @@ function saveTimeRange() {
           @keydown.enter="saveTimeRange"
           @keydown.esc="cancelEdit"
         />
-        <button class="btn-time-confirm" title="Сохранить" @click="saveTimeRange">✓</button>
-        <button class="btn-time-cancel" title="Отмена" @click="cancelEdit">✕</button>
+        <v-btn icon="mdi-check" size="x-small" variant="text" color="success" @click="saveTimeRange" />
+        <v-btn icon="mdi-close" size="x-small" variant="text" color="error" @click="cancelEdit" />
       </div>
 
-      <!-- Отображение интервала времени -->
       <span
         v-else
         class="time-range-text"
@@ -250,34 +230,33 @@ function saveTimeRange() {
         {{ formattedTimeRange }}
       </span>
 
-      <!-- Длительность -->
       <span class="duration-text">{{ formattedDuration }}</span>
 
-      <!-- Действия: Play и Delete -->
-      <div class="row-actions">
-        <button
-          class="action-btn btn-continue"
+      <div class="d-flex align-center ga-1">
+        <v-btn
+          icon="mdi-play"
+          size="small"
+          variant="text"
+          color="success"
           title="Продолжить трекинг"
           @click="emit('continue', entry)"
-        >
-          <v-icon icon="mdi-play" size="18" />
-        </button>
-
-        <button
-          class="action-btn btn-delete"
+        />
+        <v-btn
+          icon="mdi-trash-can-outline"
+          size="small"
+          variant="text"
+          color="error"
           title="Удалить запись"
           @click="emit('delete', entry)"
-        >
-          <v-icon icon="mdi-trash-can-outline" size="16" />
-        </button>
+        />
       </div>
     </div>
 
-    <!-- Всплывающая ошибка валидации -->
+    <!-- Ошибка валидации -->
     <div v-if="validationError" class="row-validation-error">
       {{ validationError }}
     </div>
-  </div>
+  </v-card>
 </template>
 
 <style scoped>
@@ -286,12 +265,10 @@ function saveTimeRange() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65rem 1rem;
-  background: var(--card-bg);
+  background: var(--card-bg) !important;
   border: 1px solid var(--border);
-  border-radius: 8px;
   gap: 1rem;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s;
 }
 
 .entry-row:hover {
@@ -299,19 +276,16 @@ function saveTimeRange() {
 }
 
 .entry-row.is-sub-row {
-  background: var(--bg);
-  border-color: var(--border);
+  background: var(--bg) !important;
   border-left: 3px solid var(--border);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 8px 8px 0;
   margin-left: 1.5rem;
-  padding: 0.5rem 0.85rem;
 }
 
 .entry-row.has-error {
   border-color: #ef4444 !important;
 }
 
-/* Описание */
 .field-desc-wrapper {
   flex: 1;
   min-width: 0;
@@ -326,7 +300,7 @@ function saveTimeRange() {
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  padding: 0.25rem 0.4rem;
+  padding: 0.2rem 0.4rem;
   border-radius: 4px;
 }
 
@@ -339,57 +313,20 @@ function saveTimeRange() {
   font-style: italic;
 }
 
-/* Проект */
 .field-project-wrapper {
   flex-shrink: 0;
-  min-width: 140px;
+  min-width: 130px;
 }
 
-.project-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
-  background: var(--accent-bg);
-  color: var(--accent);
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
+.inline-select-box {
+  width: 150px;
 }
 
-.project-badge:hover {
-  filter: brightness(1.2);
-}
-
-.project-badge.no-project {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  font-weight: 400;
-}
-
-.project-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text);
-}
-
-.project-dot.active {
-  background: var(--accent);
-}
-
-.inline-select-container {
-  width: 160px;
-}
-
-.project-v-select :deep(.v-field) {
+.dark-v-select :deep(.v-field) {
   font-size: 0.8rem;
   background: var(--bg);
 }
 
-/* Правая секция */
 .field-right-wrapper {
   display: flex;
   align-items: center;
@@ -402,7 +339,7 @@ function saveTimeRange() {
   color: var(--text);
   font-family: var(--mono);
   cursor: pointer;
-  padding: 0.25rem 0.4rem;
+  padding: 0.2rem 0.4rem;
   border-radius: 4px;
 }
 
@@ -420,43 +357,6 @@ function saveTimeRange() {
   text-align: right;
 }
 
-/* Кнопки действий */
-.row-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.action-btn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 0.35rem;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, color 0.2s;
-}
-
-.btn-continue {
-  color: #22c55e;
-}
-
-.btn-continue:hover {
-  background: rgba(34, 197, 94, 0.15);
-}
-
-.btn-delete {
-  color: var(--text);
-}
-
-.btn-delete:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.15);
-}
-
-/* Общие стили inline-инпутов */
 .inline-input {
   width: 100%;
   background: var(--bg);
@@ -472,7 +372,7 @@ function saveTimeRange() {
 .time-edit-inline {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .inline-time-input {
@@ -485,28 +385,6 @@ function saveTimeRange() {
   font-size: 0.8rem;
   outline: none;
   width: 70px;
-}
-
-.time-sep {
-  color: var(--text);
-}
-
-.btn-time-confirm,
-.btn-time-cancel {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 0.85rem;
-  padding: 0.2rem 0.3rem;
-  border-radius: 4px;
-}
-
-.btn-time-confirm {
-  color: #22c55e;
-}
-
-.btn-time-cancel {
-  color: #ef4444;
 }
 
 .row-validation-error {
@@ -522,11 +400,14 @@ function saveTimeRange() {
   z-index: 5;
 }
 
+.cursor-pointer {
+  cursor: pointer;
+}
+
 @media (max-width: 768px) {
   .entry-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.6rem;
   }
   .field-right-wrapper {
     justify-content: space-between;

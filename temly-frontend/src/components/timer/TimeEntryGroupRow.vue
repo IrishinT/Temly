@@ -23,29 +23,22 @@ const emit = defineEmits<{
   (e: 'continue', entry: TimeEntryResponse): void
 }>()
 
-// Флаг раскрытия аккордеона
 const isExpanded = ref(false)
-
 const isMultiple = computed(() => props.group.items.length > 1)
 const count = computed(() => props.group.items.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDuration))
-
-const currentProject = computed(() =>
-  props.projects.find((p) => p.id === props.group.projectId)
-)
+const currentProject = computed(() => props.projects.find((p) => p.id === props.group.projectId))
 
 function toggleExpand() {
   isExpanded.value = !isExpanded.value
 }
 
-// Запустить таймер с параметрами этой группы задач
 function handleContinueGroup() {
   if (props.group.items.length > 0) {
     emit('continue', props.group.items[0])
   }
 }
 
-// Запрос на удаление всей пачки записей
 function handleDeleteGroup() {
   const desc = props.group.description || 'Без описания'
   if (confirm(`Удалить все ${count.value} записи задачи "${desc}"?`)) {
@@ -55,8 +48,8 @@ function handleDeleteGroup() {
 </script>
 
 <template>
-  <div class="group-container">
-    <!-- Сценарий 1: Одиночная запись (отображаем сразу обычную строку) -->
+  <div class="d-flex flex-column ga-1">
+    <!-- Одиночная запись -->
     <TimeEntryRow
       v-if="!isMultiple"
       :entry="group.items[0]"
@@ -67,19 +60,28 @@ function handleDeleteGroup() {
       @continue="emit('continue', $event)"
     />
 
-    <!-- Сценарий 2: Несколько записей (групповая строка Clockify) -->
+    <!-- Групповой аккордеон на Vuetify v-card -->
     <template v-else>
-      <div class="group-header-row" :class="{ 'is-open': isExpanded }">
-        <!-- Левая часть: кнопка раскрытия, счетчик, описание -->
-        <div class="group-left">
-          <button class="btn-toggle-expand" @click="toggleExpand" :title="isExpanded ? 'Свернуть' : 'Развернуть'">
-            <v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" />
-          </button>
+      <v-card
+        variant="flat"
+        class="group-header-card pa-2 px-3 rounded-lg"
+        :class="{ 'is-open': isExpanded }"
+      >
+        <div class="d-flex align-center ga-2 flex-grow-1 min-w-0">
+          <v-btn
+            :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
+            size="x-small"
+            variant="text"
+            color="var(--text)"
+            @click="toggleExpand"
+          />
 
-          <span class="count-badge" @click="toggleExpand" title="Количество записей">{{ count }}</span>
+          <v-chip size="x-small" variant="flat" color="var(--card-bg)" class="font-weight-bold cursor-pointer" @click="toggleExpand">
+            {{ count }}
+          </v-chip>
 
           <span
-            class="group-title"
+            class="group-title cursor-pointer"
             :class="{ 'desc-empty': !group.description }"
             @click="toggleExpand"
           >
@@ -87,40 +89,45 @@ function handleDeleteGroup() {
           </span>
         </div>
 
-        <!-- Центр: Проект -->
-        <div class="group-project">
-          <span v-if="currentProject" class="project-badge">
-            <span class="project-dot"></span>
+        <div class="flex-shrink-0 min-w-130">
+          <v-chip
+            v-if="currentProject"
+            size="small"
+            color="var(--accent)"
+            variant="tonal"
+            prepend-icon="mdi-folder-outline"
+            class="font-weight-medium"
+          >
             {{ currentProject.name }}
-          </span>
+          </v-chip>
         </div>
 
-        <!-- Правая часть: Сумма времени и действия над группой -->
-        <div class="group-right">
+        <div class="d-flex align-center ga-4 flex-shrink-0">
           <span class="group-total-time">{{ formattedTotalDuration }}</span>
 
-          <div class="group-actions">
-            <button
-              class="action-btn btn-continue"
-              title="Продолжить трекинг этой задачи"
+          <div class="d-flex align-center ga-1">
+            <v-btn
+              icon="mdi-play"
+              size="small"
+              variant="text"
+              color="success"
+              title="Продолжить задачу"
               @click="handleContinueGroup"
-            >
-              <v-icon icon="mdi-play" size="18" />
-            </button>
-
-            <button
-              class="action-btn btn-delete"
-              title="Удалить всю группу"
+            />
+            <v-btn
+              icon="mdi-trash-can-outline"
+              size="small"
+              variant="text"
+              color="error"
+              title="Удалить группу"
               @click="handleDeleteGroup"
-            >
-              <v-icon icon="mdi-trash-can-outline" size="16" />
-            </button>
+            />
           </div>
         </div>
-      </div>
+      </v-card>
 
-      <!-- Вложенный детальный список записей -->
-      <div v-if="isExpanded" class="group-sub-items" v-auto-animate>
+      <!-- Вложенные строки -->
+      <div v-if="isExpanded" class="d-flex flex-column ga-1" v-auto-animate>
         <TimeEntryRow
           v-for="subEntry in group.items"
           :key="subEntry.id"
@@ -138,73 +145,23 @@ function handleDeleteGroup() {
 </template>
 
 <style scoped>
-.group-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.group-header-row {
+.group-header-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65rem 1rem;
-  background: var(--code-bg);
+  background: var(--code-bg) !important;
   border: 1px solid var(--border);
-  border-radius: 8px;
   gap: 1rem;
   transition: all 0.2s ease;
 }
 
-.group-header-row:hover {
+.group-header-card:hover {
   border-color: var(--accent-border);
 }
 
-.group-header-row.is-open {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  border-bottom-color: transparent;
-}
-
-.group-left {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.btn-toggle-expand {
-  background: transparent;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-  padding: 0.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-}
-
-.btn-toggle-expand:hover {
-  color: var(--text-h);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.count-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 0.35rem;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text);
-  cursor: pointer;
+.group-header-card.is-open {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
 }
 
 .group-title {
@@ -214,43 +171,11 @@ function handleDeleteGroup() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
 
 .desc-empty {
   color: var(--text);
   font-style: italic;
-}
-
-.group-project {
-  flex-shrink: 0;
-  min-width: 140px;
-}
-
-.project-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
-  background: var(--accent-bg);
-  color: var(--accent);
-  border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.project-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.group-right {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  flex-shrink: 0;
 }
 
 .group-total-time {
@@ -262,56 +187,18 @@ function handleDeleteGroup() {
   text-align: right;
 }
 
-.group-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+.min-w-130 {
+  min-width: 130px;
 }
 
-.action-btn {
-  background: transparent;
-  border: none;
+.cursor-pointer {
   cursor: pointer;
-  padding: 0.35rem;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, color 0.2s;
-}
-
-.btn-continue {
-  color: #22c55e;
-}
-
-.btn-continue:hover {
-  background: rgba(34, 197, 94, 0.15);
-}
-
-.btn-delete {
-  color: var(--text);
-}
-
-.btn-delete:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.15);
-}
-
-.group-sub-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
 }
 
 @media (max-width: 768px) {
-  .group-header-row {
+  .group-header-card {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.6rem;
-  }
-  .group-right {
-    justify-content: space-between;
-    width: 100%;
   }
 }
 </style>
