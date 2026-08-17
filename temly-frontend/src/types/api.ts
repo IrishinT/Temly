@@ -33,6 +33,13 @@ export interface StartTimerRequest {
   description?: string
 }
 
+export interface UpdateTimeEntryRequest {
+  description?: string | null
+  projectId?: number | null
+  startTime?: string
+  endTime?: string | null
+}
+
 export interface Page<T> {
   content: T[]
   totalPages: number

@@ -1,45 +1,33 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useTimerStore } from '@/stores/timer'
 import { api } from '@/api/client'
+import ActiveTimer from '@/components/timer/ActiveTimer.vue'
 import type { ProjectResponse, TimeEntryResponse, Page } from '@/types/api'
 
 const timer = useTimerStore()
 const projects = ref<ProjectResponse[]>([])
 const entries = ref<TimeEntryResponse[]>([])
-
-const description = ref('')
-const selectedProjectId = ref<number | null>(null)
-
-// Форматирование секунд в HH:MM:SS
-const formattedTime = computed(() => {
-  const total = timer.elapsedSeconds
-  const hours = Math.floor(total / 3600).toString().padStart(2, '0')
-  const minutes = Math.floor((total % 3600) / 60).toString().padStart(2, '0')
-  const seconds = (total % 60).toString().padStart(2, '0')
-  return `${hours}:${minutes}:${seconds}`
-})
+const isLoading = ref(false)
 
 async function fetchProjects() {
-  const res = await api.get<ProjectResponse[]>('/projects')
-  projects.value = res.data
+  try {
+    const res = await api.get<ProjectResponse[]>('/projects')
+    projects.value = res.data
+  } catch (err) {
+    console.error('Ошибка загрузки проектов:', err)
+  }
 }
 
 async function fetchEntries() {
-  const res = await api.get<Page<TimeEntryResponse>>('/timer')
-  entries.value = res.data.content
-}
-
-async function toggleTimer() {
-  if (timer.isRunning) {
-    await timer.stop()
-    await fetchEntries()
-  } else {
-    await timer.start({
-      description: description.value,
-      projectId: selectedProjectId.value
-    })
-    description.value = ''
+  isLoading.value = true
+  try {
+    const res = await api.get<Page<TimeEntryResponse>>('/timer')
+    entries.value = res.data.content
+  } catch (err) {
+    console.error('Ошибка загрузки истории:', err)
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -59,107 +47,63 @@ onMounted(() => {
 
 <template>
   <div class="tracker-view">
-    <!-- Блок управления таймером -->
-    <div class="timer-box">
-      <input
-        v-model="description"
-        :disabled="timer.isRunning"
-        type="text"
-        placeholder="Над чем вы работаете?"
-        class="input-desc"
-      />
+    <header class="tracker-header">
+      <ActiveTimer :projects="projects" @timer-stopped="fetchEntries" />
+    </header>
 
-      <select v-model="selectedProjectId" :disabled="timer.isRunning" class="select-project">
-        <option :value="null">Без проекта</option>
-        <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
-      </select>
+    <main class="history-section">
+      <div class="section-title">
+        <h3>История записей</h3>
+      </div>
 
-      <div class="time-display">{{ formattedTime }}</div>
+      <div v-if="isLoading" class="loading-state">Загрузка данных...</div>
+      <div v-else-if="entries.length === 0" class="empty-state">
+        <p>Записей пока нет. Запустите свой первый таймер выше!</p>
+      </div>
 
-      <button
-        class="btn-toggle"
-        :class="{ 'btn-stop': timer.isRunning, 'btn-start': !timer.isRunning }"
-        @click="toggleTimer"
-      >
-        {{ timer.isRunning ? 'Стоп' : 'Старт' }}
-      </button>
-    </div>
-
-    <!-- История записей -->
-    <div class="history-box">
-      <h3>История записей</h3>
-      <div v-if="entries.length === 0" class="empty">Записей пока нет</div>
-      <ul class="entries-list">
+      <ul v-else class="entries-list">
         <li v-for="entry in entries" :key="entry.id" class="entry-item">
-          <div>
-            <strong>{{ entry.description || 'Без описания' }}</strong>
-            <span v-if="entry.projectName" class="badge">{{ entry.projectName }}</span>
+          <div class="entry-main">
+            <span class="entry-desc">{{ entry.description || 'Без описания' }}</span>
+            <span v-if="entry.projectName" class="entry-badge">
+              {{ entry.projectName }}
+            </span>
           </div>
           <div class="entry-meta">
-            <span>{{ formatDuration(entry.duration) }}</span>
+            <span class="entry-time">{{ formatDuration(entry.duration) }}</span>
           </div>
         </li>
       </ul>
-    </div>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.timer-box {
+.tracker-view {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
+  flex-direction: column;
+  gap: 2rem;
+}
+.tracker-header {
+  position: sticky;
+  top: 1rem;
+  z-index: 10;
+}
+.history-section {
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-bottom: 2rem;
-}
-.input-desc {
-  flex: 2;
-  padding: 0.6rem;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-}
-.select-project {
-  flex: 1;
-  padding: 0.6rem;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-}
-.time-display {
-  font-family: var(--mono);
-  font-size: 1.5rem;
-  font-weight: bold;
-}
-.btn-toggle {
-  padding: 0.6rem 1.4rem;
-  border-radius: 4px;
-  border: none;
-  font-weight: bold;
-  cursor: pointer;
-  color: white;
-}
-.btn-start {
-  background: #22c55e;
-}
-.btn-stop {
-  background: #ef4444;
-}
-.history-box {
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 1.5rem;
+}
+.section-title h3 {
+  margin: 0 0 1rem 0;
+  font-size: 1.25rem;
+  color: var(--text-h);
 }
 .entries-list {
   list-style: none;
   padding: 0;
-  margin: 1rem 0 0 0;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -168,21 +112,36 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1.25rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
 }
-.badge {
-  margin-left: 0.5rem;
+.entry-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.entry-desc {
+  font-weight: 500;
+  color: var(--text-h);
+}
+.entry-badge {
+  font-size: 0.75rem;
   padding: 0.2rem 0.5rem;
   background: var(--accent-bg);
   color: var(--accent);
-  border-radius: 4px;
-  font-size: 0.8rem;
+  border-radius: 6px;
+  font-weight: 600;
 }
-.empty {
+.entry-time {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text-h);
+}
+.empty-state, .loading-state {
+  text-align: center;
+  padding: 2rem;
   color: var(--text);
-  margin-top: 1rem;
 }
 </style>
