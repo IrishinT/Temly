@@ -118,6 +118,8 @@ public class TimeEntryService {
         // Обновляем проект, если передан
         if (request.projectId() != null) {
             entry.setProject(resolveProject(userId, request.projectId()));
+        } else {
+            entry.setProject(null);
         }
 
         // Обновляем временные границы
