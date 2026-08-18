@@ -66,6 +66,13 @@ const formattedTime = computed(() => {
 
 async function toggleTimer() {
   if (timer.isRunning) {
+    // Принудительно ставим в очередь последние значения инпутов перед остановкой, 
+    // чтобы сохранить то, что юзер ввел за миллисекунды до нажатия кнопки
+    timer.updateActive({
+      description: description.value.trim() || null,
+      projectId: selectedProjectId.value
+    })
+    
     await timer.stop()
     emit('timer-stopped')
   } else {
@@ -142,6 +149,7 @@ async function toggleTimer() {
 </template>
 
 <style scoped>
+/* Стили остаются без изменений */
 .timer-card {
   background: var(--code-bg) !important;
   border: 1px solid var(--border) !important;

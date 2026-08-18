@@ -9,8 +9,12 @@ export const useTimerStore = defineStore('timer', () => {
   const isSyncing = ref(false)
   let intervalId: number | null = null
 
-  // Храним ссылку на текущий промис запуска, чтобы избежать гонки запросов
+  // Изолированное состояние для точной синхронизации с сервером
+  let pendingSyncState: Partial<TimeEntryResponse> | null = null
+
+  // Очереди промисов для устранения race conditions (состояния гонки запросов)
   let startPromise: Promise<TimeEntryResponse> | null = null
+  let updatePromise: Promise<void> = Promise.resolve() 
   let isStopping = false
 
   const isRunning = computed(() => !!activeEntry.value)
@@ -43,13 +47,16 @@ export const useTimerStore = defineStore('timer', () => {
       const res = await api.get<TimeEntryResponse>('/timer/get')
       if (res.status === 200 && res.data) {
         activeEntry.value = res.data
+        pendingSyncState = { ...res.data }
         startInterval()
       } else {
         activeEntry.value = null
+        pendingSyncState = null
         stopInterval()
       }
     } catch {
       activeEntry.value = null
+      pendingSyncState = null
       stopInterval()
     }
   }
@@ -68,21 +75,37 @@ export const useTimerStore = defineStore('timer', () => {
       endTime: null,
       duration: null
     }
+    
+    // Копируем стартовое состояние для фоновой синхронизации
+    pendingSyncState = { ...activeEntry.value }
     startInterval()
 
     isSyncing.value = true
     startPromise = api.post<TimeEntryResponse>('/timer/start', payload)
       .then((res) => {
-        // Если пользователь успел нажать "Стоп" пока запрос летел — не воскрешаем таймер
-        if (isStopping || !activeEntry.value) {
+        // Если успели нажать "Стоп"
+        if (isStopping || !pendingSyncState) {
           api.post('/timer/stop').catch(() => {})
           return res.data
         }
-        activeEntry.value = res.data
+
+        // ВАЖНО: сохраняем свежий ID, но НЕ ПЕРЕЗАПИСЫВАЕМ ввод пользователя пустым ответом
+        pendingSyncState.id = res.data.id
+        pendingSyncState.startTime = res.data.startTime
+
+        if (activeEntry.value) {
+          activeEntry.value = { 
+            ...activeEntry.value, // сохраняем все, что пользователь уже успел ввести!
+            id: res.data.id,
+            startTime: res.data.startTime
+          }
+        }
+        
         return res.data
       })
       .catch((err) => {
         activeEntry.value = null
+        pendingSyncState = null
         stopInterval()
         elapsedSeconds.value = 0
         throw err
@@ -97,18 +120,17 @@ export const useTimerStore = defineStore('timer', () => {
 
   async function stop() {
     isStopping = true
+    
+    // Мгновенно убираем таймер из UI
     activeEntry.value = null
     stopInterval()
     elapsedSeconds.value = 0
 
-    // Если старт еще в процессе — ждем его завершения перед остановкой
+    // Ожидаем завершения старта и сохранения ВСЕХ введенных данных из очереди
     if (startPromise) {
-      try {
-        await startPromise
-      } catch {
-        return null
-      }
+      try { await startPromise } catch {}
     }
+    try { await updatePromise } catch {}
 
     isSyncing.value = true
     try {
@@ -120,34 +142,43 @@ export const useTimerStore = defineStore('timer', () => {
     } finally {
       isSyncing.value = false
       isStopping = false
+      pendingSyncState = null
     }
   }
 
   async function updateActive(payload: Partial<UpdateTimeEntryRequest>) {
-    if (!activeEntry.value && !startPromise) return
+    if (!pendingSyncState) return
 
-    // Обновляем локально сразу
+    // Обновляем локально сразу (Optimistic UI)
     if (activeEntry.value) {
       if (payload.description !== undefined) activeEntry.value.description = payload.description
       if (payload.projectId !== undefined) activeEntry.value.projectId = payload.projectId
     }
 
-    // Если таймер еще только создается на бэке — дожидаемся получения реального ID
-    if (startPromise) {
-      await startPromise
-    }
+    // Сохраняем последнее актуальное состояние для отправки
+    if (payload.description !== undefined) pendingSyncState.description = payload.description
+    if (payload.projectId !== undefined) pendingSyncState.projectId = payload.projectId
 
-    if (!activeEntry.value || activeEntry.value.id === 0) return
+    // Добавляем запрос в строгую очередь (Promise Chain)
+    updatePromise = updatePromise.then(async () => {
+      if (startPromise) {
+        try { await startPromise } catch {}
+      }
+      
+      // К этому моменту ID уже будет > 0 благодаря startPromise
+      if (!pendingSyncState || pendingSyncState.id === 0) return
 
-    try {
-      await api.put<TimeEntryResponse>(`/timer/${activeEntry.value.id}`, {
-        description: activeEntry.value.description,
-        projectId: activeEntry.value.projectId,
-        startTime: activeEntry.value.startTime
-      })
-    } catch (err) {
-      console.error('Ошибка фонового обновления:', err)
-    }
+      try {
+        // Всегда отправляем самое последнее накопленное состояние (решает проблему гонки запросов)
+        await api.put<TimeEntryResponse>(`/timer/${pendingSyncState.id}`, {
+          description: pendingSyncState.description,
+          projectId: pendingSyncState.projectId,
+          startTime: pendingSyncState.startTime
+        })
+      } catch (err) {
+        console.error('Ошибка фонового обновления:', err)
+      }
+    })
   }
 
   return { activeEntry, elapsedSeconds, isRunning, isSyncing, checkActiveTimer, start, stop, updateActive }
