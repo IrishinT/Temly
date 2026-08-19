@@ -73,24 +73,30 @@ function onGroupProjectChanged(newProjectId: number | null) {
 
     <!-- Групповой аккордеон на Vuetify v-card -->
     <template v-else>
-      <v-card
-        variant="flat"
-        class="group-header-card pa-2 px-3 rounded-lg"
-        :class="{ 'is-open': isExpanded }"
-      >
-        <!-- 1. Название и счетчик (1fr) -->
-        <div class="d-flex align-center ga-2 min-w-0 cursor-pointer" @click="toggleExpand">
-          <v-btn
-            :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
-            size="x-small" variant="text" color="var(--text)" class="flex-shrink-0"
-          />
-          <v-chip size="x-small" variant="flat" color="var(--card-bg)" class="font-weight-bold flex-shrink-0">
-            {{ count }}
-          </v-chip>
-          <span class="group-title text-truncate d-block" :class="{ 'desc-empty': !group.description }">
-            {{ group.description || 'Без описания' }}
-          </span>
-        </div>
+    <v-card
+      variant="flat"
+      class="group-header-card pa-3 px-4 rounded-xl"
+      :class="{ 'is-open': isExpanded }"
+    >
+      <!-- 1. Название и счетчик -->
+      <div class="d-flex align-center ga-2 min-w-0 cursor-pointer" @click="toggleExpand">
+        <v-btn
+          :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
+          size="small"
+          variant="text"
+          color="var(--text)"
+          class="flex-shrink-0"
+        />
+        <v-chip size="small" variant="flat" color="var(--card-bg)" class="font-weight-bold flex-shrink-0">
+          {{ count }}
+        </v-chip>
+        <span
+          class="group-title text-truncate d-block"
+          :class="{ 'desc-empty': !group.description }"
+        >
+          {{ group.description || 'Без описания' }}
+        </span>
+      </div>
 
         <!-- 2. Проект (220px) -->
         <div class="field-project-wrapper min-w-0" @click.stop>
@@ -111,10 +117,24 @@ function onGroupProjectChanged(newProjectId: number | null) {
         </div>
 
         <!-- 5. Кнопки (80px) -->
-        <div class="d-flex align-center justify-end ga-1 min-w-0">
-          <v-btn icon="mdi-play" size="small" variant="text" color="success" title="Продолжить задачу" @click="handleContinueGroup" />
-          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" title="Удалить группу" @click="handleDeleteGroup" />
-        </div>
+      <div class="d-flex align-center justify-end ga-1 min-w-0">
+        <v-btn
+          icon="mdi-play"
+          size="default"
+          variant="text"
+          color="success"
+          title="Продолжить задачу"
+          @click="handleContinueGroup"
+        />
+        <v-btn
+          icon="mdi-trash-can-outline"
+          size="default"
+          variant="text"
+          color="error"
+          title="Удалить группу"
+          @click="handleDeleteGroup"
+        />
+      </div>
       </v-card>
 
       <!-- Вложенные строки -->
@@ -137,9 +157,8 @@ function onGroupProjectChanged(newProjectId: number | null) {
 
 <style scoped>
 .group-header-card {
-  /* Заменили flex на grid */
   display: grid;
-  grid-template-columns: 1fr 200px 260px 90px 80px;
+  grid-template-columns: 1fr 200px 260px 115px 90px;
   align-items: center;
   gap: 1.25rem;
   background: var(--code-bg) !important;
@@ -159,7 +178,7 @@ function onGroupProjectChanged(newProjectId: number | null) {
 .group-title {
   color: var(--text-h);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -173,7 +192,7 @@ function onGroupProjectChanged(newProjectId: number | null) {
 .group-total-time {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.2rem;
   color: var(--text-h);
   min-width: 75px;
   text-align: right;

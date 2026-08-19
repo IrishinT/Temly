@@ -102,10 +102,10 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 <template>
   <v-card
     variant="flat"
-    class="entry-row pa-2 px-3 rounded-lg"
+    class="entry-row pa-3 px-4 rounded-xl"
     :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
   >
-<!-- 1. Описание задачи (1fr) -->
+    <!-- 1. Описание задачи (1fr) -->
     <div class="field-desc-wrapper min-w-0">
       <input
         v-if="activeField === 'description'"
@@ -153,8 +153,22 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
     <!-- 5. Кнопки действий (80px) -->
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <v-btn icon="mdi-play" size="small" variant="text" color="success" title="Продолжить трекинг" @click="emit('continue', entry)" />
-      <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" title="Удалить запись" @click="emit('delete', entry)" />
+      <v-btn
+        icon="mdi-play"
+        size="default"
+        variant="text"
+        color="success"
+        title="Продолжить трекинг"
+        @click="emit('continue', entry)"
+      />
+      <v-btn
+        icon="mdi-trash-can-outline"
+        size="default"
+        variant="text"
+        color="error"
+        title="Удалить запись"
+        @click="emit('delete', entry)"
+      />
     </div>
 
     <!-- Ошибка валидации -->
@@ -168,7 +182,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 .entry-row {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 200px 260px 90px 80px;
+  grid-template-columns: 1fr 200px 260px 115px 90px;
   align-items: center;
   gap: 1.25rem;
   background: var(--card-bg) !important;
@@ -200,7 +214,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   display: block;
   color: var(--text-h);
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -249,7 +263,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 .duration-text {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.2rem;
   color: var(--text-h);
   min-width: 75px;
   text-align: right;
