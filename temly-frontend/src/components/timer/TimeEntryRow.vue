@@ -167,10 +167,10 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 }
 
 .entry-row.is-sub-row {
-  background: var(--bg) !important;
-  border-left: 3px solid var(--border);
+  background: var(--card-bg) !important;
+  border-left: 3px solid var(--accent);
   border-radius: 0 8px 8px 0;
-  margin-left: 1.5rem;
+  margin-left: 2rem;
 }
 
 .entry-row.has-error {

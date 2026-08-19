@@ -97,8 +97,11 @@ function thisWeek() {
 
 <style scoped>
 .history-section {
-  background: var(--bg);
+  background: transparent;
   border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 .days-list {
   display: flex;

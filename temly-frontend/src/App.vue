@@ -89,7 +89,7 @@ const auth = useAuthStore()
 .content {
   flex: 1;
   padding: 2rem 1.5rem;
-  max-width: 1200px; /* Было 900px */
+  max-width: 1380px;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
