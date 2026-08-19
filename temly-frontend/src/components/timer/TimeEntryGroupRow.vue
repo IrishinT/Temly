@@ -79,24 +79,29 @@ function onGroupProjectChanged(newProjectId: number | null) {
       :class="{ 'is-open': isExpanded }"
     >
       <!-- 1. Название и счетчик -->
-      <div class="d-flex align-center ga-2 min-w-0 cursor-pointer" @click="toggleExpand">
-        <v-btn
-          :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
-          size="small"
-          variant="text"
-          color="var(--text)"
-          class="flex-shrink-0"
-        />
-        <v-chip size="small" variant="flat" color="var(--card-bg)" class="font-weight-bold flex-shrink-0">
-          {{ count }}
-        </v-chip>
-        <span
-          class="group-title text-truncate d-block"
-          :class="{ 'desc-empty': !group.description }"
-        >
-          {{ group.description || 'Без описания' }}
-        </span>
-      </div>
+        <div class="d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
+          <!-- Единая кнопка с числом и стрелочкой -->
+          <div
+            class="group-expand-btn"
+            :class="{ 'is-active': isExpanded }"
+            title="Раскрыть / скрыть записи"
+            @click.stop="toggleExpand"
+          >
+            <span class="group-count-number">{{ count }}</span>
+            <v-icon
+              :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
+              size="16"
+              class="group-expand-icon"
+            />
+          </div>
+
+          <span
+            class="group-title text-truncate d-block"
+            :class="{ 'desc-empty': !group.description }"
+          >
+            {{ group.description || 'Без описания' }}
+          </span>
+        </div>
 
         <!-- 2. Проект (220px) -->
         <div class="field-project-wrapper min-w-0" @click.stop>
@@ -212,4 +217,45 @@ function onGroupProjectChanged(newProjectId: number | null) {
     align-items: stretch;
   }
 }
+
+.group-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.group-expand-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.group-expand-btn.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.group-expand-icon {
+  color: var(--text);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.group-expand-btn:hover .group-expand-icon,
+.group-expand-btn.is-active .group-expand-icon {
+  color: var(--accent);
+}
+
 </style>
