@@ -3,6 +3,7 @@ import { ref, watch, computed } from 'vue'
 import { useTimerStore } from '@/stores/timer'
 import { useDebounceFn } from '@vueuse/core'
 import type { ProjectResponse } from '@/types/api'
+import ProjectSelect from './ProjectSelect.vue'
 
 const props = defineProps<{
   projects: ProjectResponse[]
@@ -107,23 +108,12 @@ async function toggleTimer() {
 
       <!-- Выбор проекта -->
       <v-col cols="12" md="3" class="py-1">
-        <v-select
+        <ProjectSelect
           v-model="selectedProjectId"
-          :items="props.projects"
-          item-title="name"
-          item-value="id"
-          placeholder="Без проекта"
-          variant="outlined"
+          :projects="props.projects"
           density="comfortable"
-          hide-details
-          clearable
-          @update:modelValue="onProjectChange"
-          class="dark-field"
-        >
-          <template #prepend-inner>
-            <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
-          </template>
-        </v-select>
+          @change="onProjectChange"
+        />
       </v-col>
 
       <!-- Таймер и Кнопка -->

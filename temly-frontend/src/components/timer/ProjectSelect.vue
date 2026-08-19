@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ProjectResponse } from '@/types/api'
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: number | null
+    projects: ProjectResponse[]
+    density?: 'compact' | 'comfortable' | 'default'
+    placeholder?: string
+  }>(),
+  {
+    density: 'compact',
+    placeholder: 'Без проекта'
+  }
+)
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number | null): void
+  (e: 'change', value: number | null): void
+}>()
+
+const selectedValue = computed({
+  get: () => props.modelValue,
+  set: (val) => {
+    const nextVal = val ?? null
+    emit('update:modelValue', nextVal)
+    emit('change', nextVal)
+  }
+})
+</script>
+
+<template>
+  <v-select
+    v-model="selectedValue"
+    :items="props.projects"
+    item-title="name"
+    item-value="id"
+    :placeholder="placeholder"
+    :density="density"
+    variant="outlined"
+    hide-details
+    clearable
+    class="project-select-field"
+  >
+    <template #prepend-inner>
+      <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
+    </template>
+  </v-select>
+</template>
+
+<style scoped>
+.project-select-field :deep(.v-field) {
+  background-color: var(--card-bg) !important;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-h);
+}
+
+.project-select-field :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.2;
+}
+
+.project-select-field :deep(.v-field:hover .v-field__outline) {
+  --v-field-border-opacity: 0.5;
+}
+
+.project-select-field :deep(.v-select__selection-text) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+</style>

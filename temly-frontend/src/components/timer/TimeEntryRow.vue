@@ -3,6 +3,7 @@ import { ref, computed, nextTick } from 'vue'
 import { formatDurationClock, hasTimeOverlap } from '@/utils/history'
 import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import TimeRangeInput from './TimeRangeInput.vue'
+import ProjectSelect from './ProjectSelect.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -29,22 +30,15 @@ const activeField = ref<ActiveField>(null)
 const validationError = ref('')
 
 const editDescription = ref('')
-const editProjectId = ref<number | null>(null)
 
 const descInputRef = ref<HTMLInputElement | null>(null)
 
 const formattedDuration = computed(() => formatDurationClock(props.entry.duration))
-const currentProject = computed(() => props.projects.find((p) => p.id === props.entry.projectId))
 
 function startEditDescription() {
   editDescription.value = props.entry.description || ''
   activeField.value = 'description'
   nextTick(() => descInputRef.value?.focus())
-}
-
-function startEditProject() {
-  editProjectId.value = props.entry.projectId
-  activeField.value = 'project'
 }
 
 function cancelEdit() {
@@ -75,13 +69,12 @@ function onProjectSelected(newProjectId: number | null) {
       id: props.entry.id,
       data: {
         description: props.entry.description,
-        projectId: newProjectId,
+        projectId: newProjectId ?? null,
         startTime: props.entry.startTime,
         endTime: props.entry.endTime
       }
     })
   }
-  activeField.value = null
 }
 
 function onSaveTimeRange(range: { startTime: string; endTime: string }) {
@@ -135,36 +128,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <!-- 2. Проект (220px) -->
-    <div class="field-project-wrapper d-flex justify-start min-w-0">
-      <div v-if="activeField === 'project'" class="inline-select-box w-100">
-        <v-select
-          :model-value="editProjectId"
-          :items="projects"
-          item-title="name"
-          item-value="id"
-          placeholder="Без проекта"
-          density="compact"
-          variant="outlined"
-          hide-details
-          clearable
-          autofocus
-          class="dark-v-select"
-          @update:model-value="onProjectSelected"
-          @blur="cancelEdit"
-        />
-      </div>
-      <v-chip
-        v-else
-        size="small"
-        :color="currentProject ? 'var(--accent)' : undefined"
-        variant="tonal"
-        class="font-weight-medium cursor-pointer text-truncate"
-        style="max-width: 100%;"
-        prepend-icon="mdi-folder-outline"
-        @click="startEditProject"
-      >
-        {{ currentProject?.name || 'Без проекта' }}
-      </v-chip>
+    <div class="field-project-wrapper min-w-0">
+      <ProjectSelect
+        :model-value="entry.projectId"
+        :projects="projects"
+        density="compact"
+        @update:model-value="onProjectSelected"
+      />
     </div>
 
     <!-- 3. Время (170px) -->
