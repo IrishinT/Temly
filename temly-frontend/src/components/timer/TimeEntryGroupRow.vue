@@ -4,6 +4,7 @@ import { formatDurationClock } from '@/utils/history'
 import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import type { HistoryEntryGroup } from '@/types/history'
 import TimeEntryRow from './TimeEntryRow.vue'
+import ProjectSelect from './ProjectSelect.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -20,6 +21,7 @@ const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
   (e: 'delete-entry', entry: TimeEntryResponse): void
   (e: 'delete-group', group: HistoryEntryGroup): void
+  (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
   (e: 'continue', entry: TimeEntryResponse): void
 }>()
 
@@ -27,7 +29,6 @@ const isExpanded = ref(false)
 const isMultiple = computed(() => props.group.items.length > 1)
 const count = computed(() => props.group.items.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDuration))
-const currentProject = computed(() => props.projects.find((p) => p.id === props.group.projectId))
 
 function toggleExpand() {
   isExpanded.value = !isExpanded.value
@@ -45,6 +46,16 @@ function handleDeleteGroup() {
     emit('delete-group', props.group)
   }
 }
+
+function onGroupProjectChanged(newProjectId: number | null) {
+  if (newProjectId !== props.group.projectId) {
+    emit('update-group-project', {
+      group: props.group,
+      projectId: newProjectId ?? null
+    })
+  }
+}
+
 </script>
 
 <template>
@@ -82,14 +93,13 @@ function handleDeleteGroup() {
         </div>
 
         <!-- 2. Проект (220px) -->
-        <div class="d-flex justify-start min-w-0">
-          <v-chip
-            v-if="currentProject"
-            size="small" color="var(--accent)" variant="tonal" prepend-icon="mdi-folder-outline"
-            class="font-weight-medium text-truncate" style="max-width: 100%;"
-          >
-            {{ currentProject.name }}
-          </v-chip>
+        <div class="field-project-wrapper min-w-0" @click.stop>
+          <ProjectSelect
+            :model-value="group.projectId"
+            :projects="projects"
+            density="compact"
+            @update:model-value="onGroupProjectChanged"
+          />
         </div>
 
         <!-- 3. Время (Пустое место для сохранения идеальной сетки колонок) (170px) -->

@@ -81,6 +81,25 @@ async function handleContinue(entry: TimeEntryResponse) {
   }
 }
 
+async function handleUpdateGroupProject({ group, projectId }: { group: HistoryEntryGroup; projectId: number | null }) {
+  try {
+    // Параллельно обновляем проект у каждой записи в группе
+    await Promise.all(
+      group.items.map((item) =>
+        api.put(`/timer/${item.id}`, {
+          description: item.description,
+          projectId: projectId,
+          startTime: item.startTime,
+          endTime: item.endTime
+        })
+      )
+    )
+    await fetchEntries() // Перезагружаем список
+  } catch (err) {
+    console.error('Ошибка массового обновления проекта группы:', err)
+  }
+}
+
 onMounted(() => {
   timer.checkActiveTimer()
   fetchProjects()
@@ -106,6 +125,7 @@ onMounted(() => {
         @delete-entry="handleDeleteEntry"
         @delete-group="handleDeleteGroup"
         @continue="handleContinue"
+        @update-group-project="handleUpdateGroupProject"
       />
     </main>
   </div>

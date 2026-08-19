@@ -21,6 +21,7 @@ const emit = defineEmits<{
   (e: 'delete-entry', entry: TimeEntryResponse): void
   (e: 'delete-group', group: HistoryEntryGroup): void
   (e: 'continue', entry: TimeEntryResponse): void
+  (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
 }>()
 
 const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDuration))
@@ -48,6 +49,7 @@ const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDura
         @update="emit('update', $event)"
         @delete-entry="emit('delete-entry', $event)"
         @delete-group="emit('delete-group', $event)"
+        @update-group-project="emit('update-group-project', $event)"
         @continue="emit('continue', $event)"
       />
     </div>
