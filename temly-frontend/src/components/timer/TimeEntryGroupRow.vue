@@ -223,7 +223,7 @@ function onGroupProjectChanged(newProjectId: number | null) {
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: var(--bg);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text-h);

@@ -248,7 +248,7 @@ function handleFocus(e: FocusEvent) {
 .time-cell {
   width: 42px;
   height: 38px;
-  background: var(--bg);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text-h);
@@ -265,6 +265,7 @@ function handleFocus(e: FocusEvent) {
 
 .time-cell:hover {
   border-color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .time-cell:focus {
