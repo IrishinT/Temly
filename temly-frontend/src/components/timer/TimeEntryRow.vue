@@ -143,13 +143,13 @@ function saveTimeRange() {
     class="entry-row pa-2 px-3 rounded-lg"
     :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
   >
-    <!-- 1. Описание задачи -->
-    <div class="field-desc-wrapper">
+<!-- 1. Описание задачи (1fr) -->
+    <div class="field-desc-wrapper min-w-0">
       <input
         v-if="activeField === 'description'"
         ref="descInputRef"
         v-model="editDescription"
-        class="inline-input"
+        class="inline-input w-100"
         placeholder="Название задачи..."
         @blur="saveDescription"
         @keydown.enter="saveDescription"
@@ -157,7 +157,7 @@ function saveTimeRange() {
       />
       <span
         v-else
-        class="desc-text"
+        class="desc-text text-truncate d-block cursor-pointer"
         :class="{ 'desc-empty': !entry.description }"
         @click="startEditDescription"
       >
@@ -165,9 +165,9 @@ function saveTimeRange() {
       </span>
     </div>
 
-    <!-- 2. Проект (v-select / v-chip) -->
-    <div class="field-project-wrapper">
-      <div v-if="activeField === 'project'" class="inline-select-box">
+    <!-- 2. Проект (220px) -->
+    <div class="field-project-wrapper d-flex justify-start min-w-0">
+      <div v-if="activeField === 'project'" class="inline-select-box w-100">
         <v-select
           :model-value="editProjectId"
           :items="projects"
@@ -184,13 +184,13 @@ function saveTimeRange() {
           @blur="cancelEdit"
         />
       </div>
-
       <v-chip
         v-else
         size="small"
         :color="currentProject ? 'var(--accent)' : undefined"
         variant="tonal"
-        class="font-weight-medium cursor-pointer"
+        class="font-weight-medium cursor-pointer text-truncate"
+        style="max-width: 100%;"
         prepend-icon="mdi-folder-outline"
         @click="startEditProject"
       >
@@ -198,8 +198,8 @@ function saveTimeRange() {
       </v-chip>
     </div>
 
-    <!-- 3. Время, длительность, кнопки действий -->
-    <div class="field-right-wrapper">
+    <!-- 3. Время (170px) -->
+    <div class="field-time-wrapper d-flex justify-end min-w-0">
       <div v-if="activeField === 'time'" class="time-edit-inline">
         <input
           ref="startTimeInputRef"
@@ -209,7 +209,7 @@ function saveTimeRange() {
           @keydown.enter="saveTimeRange"
           @keydown.esc="cancelEdit"
         />
-        <span class="text-medium-emphasis">–</span>
+        <span class="text-medium-emphasis mx-1">–</span>
         <input
           v-model="editEndTime"
           type="time"
@@ -217,39 +217,29 @@ function saveTimeRange() {
           @keydown.enter="saveTimeRange"
           @keydown.esc="cancelEdit"
         />
-        <v-btn icon="mdi-check" size="x-small" variant="text" color="success" @click="saveTimeRange" />
+        <v-btn icon="mdi-check" size="x-small" variant="text" color="success" class="ml-1" @click="saveTimeRange" />
         <v-btn icon="mdi-close" size="x-small" variant="text" color="error" @click="cancelEdit" />
       </div>
 
       <span
         v-else
-        class="time-range-text"
+        class="time-range-text cursor-pointer"
         title="Нажмите для изменения времени"
         @click="startEditTime"
       >
         {{ formattedTimeRange }}
       </span>
+    </div>
 
+    <!-- 4. Длительность (90px) -->
+    <div class="field-duration-wrapper d-flex justify-end min-w-0">
       <span class="duration-text">{{ formattedDuration }}</span>
+    </div>
 
-      <div class="d-flex align-center ga-1">
-        <v-btn
-          icon="mdi-play"
-          size="small"
-          variant="text"
-          color="success"
-          title="Продолжить трекинг"
-          @click="emit('continue', entry)"
-        />
-        <v-btn
-          icon="mdi-trash-can-outline"
-          size="small"
-          variant="text"
-          color="error"
-          title="Удалить запись"
-          @click="emit('delete', entry)"
-        />
-      </div>
+    <!-- 5. Кнопки действий (80px) -->
+    <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
+      <v-btn icon="mdi-play" size="small" variant="text" color="success" title="Продолжить трекинг" @click="emit('continue', entry)" />
+      <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" title="Удалить запись" @click="emit('delete', entry)" />
     </div>
 
     <!-- Ошибка валидации -->
@@ -262,12 +252,12 @@ function saveTimeRange() {
 <style scoped>
 .entry-row {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 220px 170px 90px 80px;
   align-items: center;
-  justify-content: space-between;
+  gap: 1rem;
   background: var(--card-bg) !important;
   border: 1px solid var(--border);
-  gap: 1rem;
   transition: border-color 0.2s;
 }
 
@@ -327,13 +317,6 @@ function saveTimeRange() {
   background: var(--bg);
 }
 
-.field-right-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-shrink: 0;
-}
-
 .time-range-text {
   font-size: 0.85rem;
   color: var(--text);
@@ -384,7 +367,8 @@ function saveTimeRange() {
   font-family: var(--mono);
   font-size: 0.8rem;
   outline: none;
-  width: 70px;
+  width: 55px;
+  text-align: center;
 }
 
 .row-validation-error {
@@ -403,6 +387,9 @@ function saveTimeRange() {
 .cursor-pointer {
   cursor: pointer;
 }
+
+.min-w-0 { min-width: 0; }
+.w-100 { width: 100%; }
 
 @media (max-width: 768px) {
   .entry-row {

@@ -67,62 +67,43 @@ function handleDeleteGroup() {
         class="group-header-card pa-2 px-3 rounded-lg"
         :class="{ 'is-open': isExpanded }"
       >
-        <div class="d-flex align-center ga-2 flex-grow-1 min-w-0">
+        <!-- 1. Название и счетчик (1fr) -->
+        <div class="d-flex align-center ga-2 min-w-0 cursor-pointer" @click="toggleExpand">
           <v-btn
             :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'"
-            size="x-small"
-            variant="text"
-            color="var(--text)"
-            @click="toggleExpand"
+            size="x-small" variant="text" color="var(--text)" class="flex-shrink-0"
           />
-
-          <v-chip size="x-small" variant="flat" color="var(--card-bg)" class="font-weight-bold cursor-pointer" @click="toggleExpand">
+          <v-chip size="x-small" variant="flat" color="var(--card-bg)" class="font-weight-bold flex-shrink-0">
             {{ count }}
           </v-chip>
-
-          <span
-            class="group-title cursor-pointer"
-            :class="{ 'desc-empty': !group.description }"
-            @click="toggleExpand"
-          >
+          <span class="group-title text-truncate d-block" :class="{ 'desc-empty': !group.description }">
             {{ group.description || 'Без описания' }}
           </span>
         </div>
 
-        <div class="flex-shrink-0 min-w-130">
+        <!-- 2. Проект (220px) -->
+        <div class="d-flex justify-start min-w-0">
           <v-chip
             v-if="currentProject"
-            size="small"
-            color="var(--accent)"
-            variant="tonal"
-            prepend-icon="mdi-folder-outline"
-            class="font-weight-medium"
+            size="small" color="var(--accent)" variant="tonal" prepend-icon="mdi-folder-outline"
+            class="font-weight-medium text-truncate" style="max-width: 100%;"
           >
             {{ currentProject.name }}
           </v-chip>
         </div>
 
-        <div class="d-flex align-center ga-4 flex-shrink-0">
-          <span class="group-total-time">{{ formattedTotalDuration }}</span>
+        <!-- 3. Время (Пустое место для сохранения идеальной сетки колонок) (170px) -->
+        <div class="min-w-0"></div>
 
-          <div class="d-flex align-center ga-1">
-            <v-btn
-              icon="mdi-play"
-              size="small"
-              variant="text"
-              color="success"
-              title="Продолжить задачу"
-              @click="handleContinueGroup"
-            />
-            <v-btn
-              icon="mdi-trash-can-outline"
-              size="small"
-              variant="text"
-              color="error"
-              title="Удалить группу"
-              @click="handleDeleteGroup"
-            />
-          </div>
+        <!-- 4. Общее время группы (90px) -->
+        <div class="d-flex justify-end min-w-0">
+          <span class="group-total-time">{{ formattedTotalDuration }}</span>
+        </div>
+
+        <!-- 5. Кнопки (80px) -->
+        <div class="d-flex align-center justify-end ga-1 min-w-0">
+          <v-btn icon="mdi-play" size="small" variant="text" color="success" title="Продолжить задачу" @click="handleContinueGroup" />
+          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" title="Удалить группу" @click="handleDeleteGroup" />
         </div>
       </v-card>
 
@@ -146,12 +127,13 @@ function handleDeleteGroup() {
 
 <style scoped>
 .group-header-card {
-  display: flex;
+  /* Заменили flex на grid */
+  display: grid;
+  grid-template-columns: 1fr 220px 170px 90px 80px;
   align-items: center;
-  justify-content: space-between;
+  gap: 1rem;
   background: var(--code-bg) !important;
   border: 1px solid var(--border);
-  gap: 1rem;
   transition: all 0.2s ease;
 }
 
@@ -187,8 +169,8 @@ function handleDeleteGroup() {
   text-align: right;
 }
 
-.min-w-130 {
-  min-width: 130px;
+.min-w-0 {
+  min-width: 0;
 }
 
 .cursor-pointer {
