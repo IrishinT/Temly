@@ -4,6 +4,7 @@ import { useTimerStore } from '@/stores/timer'
 import { useDebounceFn } from '@vueuse/core'
 import type { ProjectResponse } from '@/types/api'
 import ProjectSelect from './ProjectSelect.vue'
+import DescriptionInput from './DescriptionInput.vue'
 
 const props = defineProps<{
   projects: ProjectResponse[]
@@ -95,14 +96,11 @@ async function toggleTimer() {
       
       <!-- Поле задачи -->
       <v-col cols="12" md="5" class="py-1">
-        <v-text-field
+        <DescriptionInput
           v-model="description"
-          @input="onDescriptionInput"
-          placeholder="Над чем вы работаете?"
-          variant="outlined"
           density="comfortable"
-          hide-details
-          class="dark-field"
+          placeholder="Над чем вы работаете?"
+          @change="onDescriptionInput"
         />
       </v-col>
 

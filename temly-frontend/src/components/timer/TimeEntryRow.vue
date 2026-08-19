@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed } from 'vue'
 import { formatDurationClock, hasTimeOverlap } from '@/utils/history'
 import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import TimeRangeInput from './TimeRangeInput.vue'
 import ProjectSelect from './ProjectSelect.vue'
+import DescriptionInput from './DescriptionInput.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -29,26 +30,10 @@ type ActiveField = null | 'description' | 'project' | 'time'
 const activeField = ref<ActiveField>(null)
 const validationError = ref('')
 
-const editDescription = ref('')
-
-const descInputRef = ref<HTMLInputElement | null>(null)
-
 const formattedDuration = computed(() => formatDurationClock(props.entry.duration))
 
-function startEditDescription() {
-  editDescription.value = props.entry.description || ''
-  activeField.value = 'description'
-  nextTick(() => descInputRef.value?.focus())
-}
-
-function cancelEdit() {
-  activeField.value = null
-  validationError.value = ''
-}
-
-function saveDescription() {
-  if (activeField.value !== 'description') return
-  const trimmed = editDescription.value.trim()
+function onSaveDescription(newDesc: string) {
+  const trimmed = newDesc.trim()
   if (trimmed !== (props.entry.description || '')) {
     emit('update', {
       id: props.entry.id,
@@ -60,7 +45,6 @@ function saveDescription() {
       }
     })
   }
-  activeField.value = null
 }
 
 function onProjectSelected(newProjectId: number | null) {
@@ -107,24 +91,12 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   >
     <!-- 1. Описание задачи (1fr) -->
     <div class="field-desc-wrapper min-w-0">
-      <input
-        v-if="activeField === 'description'"
-        ref="descInputRef"
-        v-model="editDescription"
-        class="inline-input w-100"
-        placeholder="Название задачи..."
-        @blur="saveDescription"
-        @keydown.enter="saveDescription"
-        @keydown.esc="cancelEdit"
+      <DescriptionInput
+        :model-value="entry.description"
+        density="compact"
+        placeholder="Без описания"
+        @save="onSaveDescription"
       />
-      <span
-        v-else
-        class="desc-text text-truncate d-block cursor-pointer"
-        :class="{ 'desc-empty': !entry.description }"
-        @click="startEditDescription"
-      >
-        {{ entry.description || 'Без описания' }}
-      </span>
     </div>
 
     <!-- 2. Проект (220px) -->
