@@ -11,9 +11,23 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 
+const temlyTheme = {
+  dark: true,
+  colors: {
+    background: '#121318', // Основной фон приложения (--bg)
+    surface: '#20222c',    // Фон карточек, меню, селектов (--card-bg)
+    primary: '#aa3bff',    // Наш фиолетовый акцент (--accent)
+    error: '#ef4444',
+    success: '#22c55e'
+  }
+}
+
 const vuetify = createVuetify({
   theme: {
-    defaultTheme: 'dark'
+    defaultTheme: 'temlyTheme',
+    themes: {
+      temlyTheme,
+    }
   }
 })
 
