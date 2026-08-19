@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
-import dayjs from 'dayjs'
-import { formatDurationClock, formatTimeRange, hasTimeOverlap } from '@/utils/history'
+import { formatDurationClock, hasTimeOverlap } from '@/utils/history'
 import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
+import TimeRangeInput from './TimeRangeInput.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -30,14 +30,10 @@ const validationError = ref('')
 
 const editDescription = ref('')
 const editProjectId = ref<number | null>(null)
-const editStartTime = ref('') // "HH:mm"
-const editEndTime = ref('')   // "HH:mm"
 
 const descInputRef = ref<HTMLInputElement | null>(null)
-const startTimeInputRef = ref<HTMLInputElement | null>(null)
 
 const formattedDuration = computed(() => formatDurationClock(props.entry.duration))
-const formattedTimeRange = computed(() => formatTimeRange(props.entry.startTime, props.entry.endTime))
 const currentProject = computed(() => props.projects.find((p) => p.id === props.entry.projectId))
 
 function startEditDescription() {
@@ -49,14 +45,6 @@ function startEditDescription() {
 function startEditProject() {
   editProjectId.value = props.entry.projectId
   activeField.value = 'project'
-}
-
-function startEditTime() {
-  validationError.value = ''
-  editStartTime.value = dayjs(props.entry.startTime).format('HH:mm')
-  editEndTime.value = props.entry.endTime ? dayjs(props.entry.endTime).format('HH:mm') : ''
-  activeField.value = 'time'
-  nextTick(() => startTimeInputRef.value?.focus())
 }
 
 function cancelEdit() {
@@ -96,31 +84,12 @@ function onProjectSelected(newProjectId: number | null) {
   activeField.value = null
 }
 
-function saveTimeRange() {
-  if (activeField.value !== 'time') return
+function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   validationError.value = ''
 
-  if (!editStartTime.value || !editEndTime.value) {
-    validationError.value = 'Укажите время начала и окончания'
-    return
-  }
-
-  const baseDate = dayjs(props.entry.startTime).format('YYYY-MM-DD')
-  const [startH, startM] = editStartTime.value.split(':').map(Number)
-  const [endH, endM] = editEndTime.value.split(':').map(Number)
-
-  let newStart = dayjs(baseDate).hour(startH).minute(startM).second(0)
-  let newEnd = dayjs(baseDate).hour(endH).minute(endM).second(0)
-
-  if (newEnd.isBefore(newStart) || newEnd.isSame(newStart)) {
-    newEnd = newEnd.add(1, 'day')
-  }
-
-  const newStartIso = newStart.toISOString()
-  const newEndIso = newEnd.toISOString()
-
-  if (hasTimeOverlap(props.entry.id, newStartIso, newEndIso, props.allEntries)) {
-    validationError.value = 'Интервал пересекается с другой записью!'
+  // Проверка наложения интервалов
+  if (hasTimeOverlap(props.entry.id, range.startTime, range.endTime, props.allEntries)) {
+    validationError.value = 'Пересекается с другой записью!'
     return
   }
 
@@ -129,8 +98,8 @@ function saveTimeRange() {
     data: {
       description: props.entry.description,
       projectId: props.entry.projectId,
-      startTime: newStartIso,
-      endTime: newEndIso
+      startTime: range.startTime,
+      endTime: range.endTime
     }
   })
   activeField.value = null
@@ -200,35 +169,11 @@ function saveTimeRange() {
 
     <!-- 3. Время (170px) -->
     <div class="field-time-wrapper d-flex justify-end min-w-0">
-      <div v-if="activeField === 'time'" class="time-edit-inline">
-        <input
-          ref="startTimeInputRef"
-          v-model="editStartTime"
-          type="time"
-          class="inline-time-input"
-          @keydown.enter="saveTimeRange"
-          @keydown.esc="cancelEdit"
-        />
-        <span class="text-medium-emphasis mx-1">–</span>
-        <input
-          v-model="editEndTime"
-          type="time"
-          class="inline-time-input"
-          @keydown.enter="saveTimeRange"
-          @keydown.esc="cancelEdit"
-        />
-        <v-btn icon="mdi-check" size="x-small" variant="text" color="success" class="ml-1" @click="saveTimeRange" />
-        <v-btn icon="mdi-close" size="x-small" variant="text" color="error" @click="cancelEdit" />
-      </div>
-
-      <span
-        v-else
-        class="time-range-text cursor-pointer"
-        title="Нажмите для изменения времени"
-        @click="startEditTime"
-      >
-        {{ formattedTimeRange }}
-      </span>
+      <TimeRangeInput
+        :start-time="entry.startTime"
+        :end-time="entry.endTime"
+        @save="onSaveTimeRange"
+      />
     </div>
 
     <!-- 4. Длительность (90px) -->
@@ -253,7 +198,7 @@ function saveTimeRange() {
 .entry-row {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 220px 170px 90px 80px;
+  grid-template-columns: 1fr 200px 210px 90px 80px;
   align-items: center;
   gap: 1rem;
   background: var(--card-bg) !important;

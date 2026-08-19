@@ -129,7 +129,7 @@ function handleDeleteGroup() {
 .group-header-card {
   /* Заменили flex на grid */
   display: grid;
-  grid-template-columns: 1fr 220px 170px 90px 80px;
+  grid-template-columns: 1fr 200px 210px 90px 80px;
   align-items: center;
   gap: 1rem;
   background: var(--code-bg) !important;
