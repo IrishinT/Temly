@@ -168,9 +168,9 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 .entry-row {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 200px 210px 90px 80px;
+  grid-template-columns: 1fr 200px 260px 90px 80px;
   align-items: center;
-  gap: 1rem;
+  gap: 1.25rem;
   background: var(--card-bg) !important;
   border: 1px solid var(--border);
   transition: border-color 0.2s;
