@@ -6,10 +6,18 @@ import type { ProjectResponse } from '@/types/api'
 const projects = ref<ProjectResponse[]>([])
 const newProjectName = ref('')
 const error = ref('')
+const isLoading = ref(true)
 
 async function fetchProjects() {
-  const res = await api.get<ProjectResponse[]>('/projects')
-  projects.value = res.data
+  isLoading.value = true
+  try {
+    const res = await api.get<ProjectResponse[]>('/projects')
+    projects.value = res.data
+  } catch (err) {
+    error.value = 'Ошибка загрузки проектов'
+  } finally {
+    isLoading.value = false
+  }
 }
 
 async function createProject() {
@@ -38,16 +46,35 @@ onMounted(fetchProjects)
 
     <form @submit.prevent="createProject" class="add-project-form">
       <input v-model="newProjectName" type="text" placeholder="Название нового проекта" required />
-      <button type="submit" class="btn-create">Добавить</button>
+      <v-btn type="submit" color="primary" icon="mdi-plus" size="small" elevation="2" title="Добавить"></v-btn>
     </form>
     <div v-if="error" class="error-msg">{{ error }}</div>
+
+    <div v-if="isLoading" class="loading-state text-medium-emphasis">
+      <v-progress-circular indeterminate size="24" class="mr-2" color="primary"></v-progress-circular>
+      Загрузка...
+    </div>
 
     <ul class="projects-list">
       <li v-for="p in projects" :key="p.id" class="project-item">
         <span>{{ p.name }}</span>
-        <button @click="deleteProject(p.id)" class="btn-del">Удалить</button>
+        <!-- Иконка удаления -->
+        <v-btn 
+          icon="mdi-trash-can-outline" 
+          size="small" 
+          variant="text" 
+          color="error" 
+          title="Удалить"
+          @click="deleteProject(p.id)"
+        ></v-btn>
+      </li>
+      <li v-if="projects.length === 0" class="empty-state text-medium-emphasis text-center py-4">
+        У вас пока нет проектов.
       </li>
     </ul>
+
+
+    
   </div>
 </template>
 
@@ -71,14 +98,6 @@ input {
   background: var(--bg);
   color: var(--text-h);
 }
-.btn-create {
-  padding: 0.6rem 1.2rem;
-  background: var(--accent);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
 .projects-list {
   list-style: none;
   padding: 0;
@@ -95,16 +114,14 @@ input {
   border: 1px solid var(--border);
   border-radius: 6px;
 }
-.btn-del {
-  background: transparent;
-  color: #ef4444;
-  border: 1px solid #ef4444;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
 .error-msg {
   color: #ef4444;
   margin-bottom: 1rem;
+}
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
 }
 </style>
