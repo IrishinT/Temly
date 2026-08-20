@@ -63,7 +63,10 @@ function thisWeek() {
     />
 
     <!-- Состояния загрузки и пустоты -->
-    <div v-if="isLoading" class="loading-state">Загрузка данных...</div>
+    <div v-if="isLoading" class="loading-state text-medium-emphasis">
+      <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
+      <span>Загрузка данных...</span>
+    </div>
     
     <div v-else-if="weekSummary.days.length === 0" class="empty-state">
       <p>Записей за эту неделю нет.</p>
