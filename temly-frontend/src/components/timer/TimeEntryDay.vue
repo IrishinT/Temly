@@ -40,7 +40,7 @@ const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDura
     </v-card>
 
     <!-- Список задач дня -->
-    <div class="d-flex flex-column ga-2" v-auto-animate>
+    <div class="d-flex flex-column ga-2">
       <TimeEntryGroupRow
         v-for="entryGroup in day.entryGroups"
         :key="entryGroup.groupKey"

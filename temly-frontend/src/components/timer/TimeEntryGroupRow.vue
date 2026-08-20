@@ -158,19 +158,21 @@ function onGroupDescriptionSave(newDesc: string) {
       </v-card>
 
       <!-- Вложенные строки -->
-      <div v-if="isExpanded" class="d-flex flex-column ga-1" v-auto-animate>
-        <TimeEntryRow
-          v-for="subEntry in group.items"
-          :key="subEntry.id"
-          :entry="subEntry"
-          :projects="projects"
-          :allEntries="allEntries"
-          :isSubRow="true"
-          @update="emit('update', $event)"
-          @delete="emit('delete-entry', $event)"
-          @continue="emit('continue', $event)"
-        />
-      </div>
+       <v-expand-transition>
+          <div v-if="isExpanded" class="d-flex flex-column ga-1">
+          <TimeEntryRow
+            v-for="subEntry in group.items"
+            :key="subEntry.id"
+            :entry="subEntry"
+            :projects="projects"
+            :allEntries="allEntries"
+            :isSubRow="true"
+            @update="emit('update', $event)"
+            @delete="emit('delete-entry', $event)"
+            @continue="emit('continue', $event)"
+          />
+        </div>
+       </v-expand-transition>
     </template>
   </div>
 </template>
