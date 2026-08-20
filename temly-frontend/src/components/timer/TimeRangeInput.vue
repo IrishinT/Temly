@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed  } from 'vue'
 import dayjs from 'dayjs'
 
 const props = defineProps<{
@@ -47,11 +47,14 @@ watch(() => [props.startTime, props.endTime], syncFromProps, { immediate: true }
 
 function getIsoDates() {
   const baseDate = dayjs(props.startTime).format('YYYY-MM-DD')
-  let start = dayjs(baseDate).hour(Number(startH.value)).minute(Number(startM.value)).second(0)
-  let end = dayjs(baseDate).hour(Number(endH.value)).minute(Number(endM.value)).second(0)
+  
+  let start = dayjs(baseDate).hour(Number(startH.value)).minute(Number(startM.value)).second(0).millisecond(0)
+  let end = dayjs(baseDate).hour(Number(endH.value)).minute(Number(endM.value)).second(0).millisecond(0)
 
-  if (end.isBefore(start) || end.isSame(start)) {
-    end = end.add(1, 'day')
+  // Если старт позже конца (например 20:22 > 00:23):
+  // Конец (00:23) — это дата этой карточки, а старт (20:22) был ВЧЕРА (-1 день)
+  if (start.isAfter(end) || start.isSame(end)) {
+    start = start.subtract(1, 'day')
   }
 
   return {
@@ -173,6 +176,15 @@ function handleKeydown(field: 'startH' | 'startM' | 'endH' | 'endM', e: Keyboard
 function handleFocus(e: FocusEvent) {
   (e.target as HTMLInputElement).select()
 }
+
+const isNextDay = computed(() => {
+  const sH = Number(startH.value)
+  const sM = Number(startM.value)
+  const eH = Number(endH.value)
+  const eM = Number(endM.value)
+  return eH < sH || (eH === sH && eM < sM)
+})
+
 </script>
 
 <template>
@@ -234,10 +246,22 @@ function handleFocus(e: FocusEvent) {
       @keydown="handleKeydown('endM', $event)"
       @focus="handleFocus"
     />
+
+    <span v-if="isNextDay" class="next-day-badge" title="Завершение на следующий день">+1</span>
   </div>
 </template>
 
 <style scoped>
+
+.next-day-badge {
+  font-size: 0.75rem;
+  font-family: var(--mono);
+  font-weight: bold;
+  color: var(--accent);
+  margin-left: 2px;
+  user-select: none;
+}
+
 .time-range-cells {
   display: inline-flex;
   align-items: center;

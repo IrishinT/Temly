@@ -110,7 +110,7 @@ export function buildWeekStructure(
     return (
       entryStart.isSame(bounds.start) ||
       entryStart.isSame(bounds.end) ||
-      entryStart.isBetween(bounds.start, bounds.end)
+      entryStart.isBetween(bounds.start, bounds.end, null, '[]')
     )
   })
 
