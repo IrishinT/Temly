@@ -5,6 +5,7 @@ import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from 
 import type { HistoryEntryGroup } from '@/types/history'
 import TimeEntryRow from './TimeEntryRow.vue'
 import ProjectSelect from './ProjectSelect.vue'
+import DescriptionInput from './DescriptionInput.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -22,6 +23,7 @@ const emit = defineEmits<{
   (e: 'delete-entry', entry: TimeEntryResponse): void
   (e: 'delete-group', group: HistoryEntryGroup): void
   (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
+  (e: 'update-group-description', payload: { group: HistoryEntryGroup; description: string | null }): void
   (e: 'continue', entry: TimeEntryResponse): void
 }>()
 
@@ -52,6 +54,16 @@ function onGroupProjectChanged(newProjectId: number | null) {
     emit('update-group-project', {
       group: props.group,
       projectId: newProjectId ?? null
+    })
+  }
+}
+
+function onGroupDescriptionSave(newDesc: string) {
+  const trimmed = newDesc.trim()
+  if (trimmed !== (props.group.description || '')) {
+    emit('update-group-description', {
+      group: props.group,
+      description: trimmed || null
     })
   }
 }
@@ -95,12 +107,15 @@ function onGroupProjectChanged(newProjectId: number | null) {
             />
           </div>
 
-          <span
-            class="group-title text-truncate d-block"
-            :class="{ 'desc-empty': !group.description }"
-          >
-            {{ group.description || 'Без описания' }}
-          </span>
+          <!-- Поле ввода описания для всей группы -->
+          <div class="field-desc-wrapper min-w-0 w-100" @click.stop>
+            <DescriptionInput
+              :model-value="group.description"
+              density="compact"
+              placeholder="Без описания"
+              @save="onGroupDescriptionSave"
+            />
+          </div>
         </div>
 
         <!-- 2. Проект (220px) -->

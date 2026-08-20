@@ -100,6 +100,24 @@ async function handleUpdateGroupProject({ group, projectId }: { group: HistoryEn
   }
 }
 
+async function handleUpdateGroupDescription({ group, description }: { group: HistoryEntryGroup; description: string | null }) {
+  try {
+    await Promise.all(
+      group.items.map((item) =>
+        api.put(`/timer/${item.id}`, {
+          description: description,
+          projectId: item.projectId,
+          startTime: item.startTime,
+          endTime: item.endTime
+        })
+      )
+    )
+    await fetchEntries()
+  } catch (err) {
+    console.error('Ошибка массового обновления описания группы:', err)
+  }
+}
+
 onMounted(() => {
   timer.checkActiveTimer()
   fetchProjects()
@@ -126,6 +144,7 @@ onMounted(() => {
         @delete-group="handleDeleteGroup"
         @continue="handleContinue"
         @update-group-project="handleUpdateGroupProject"
+        @update-group-description="handleUpdateGroupDescription"
       />
     </main>
   </div>
