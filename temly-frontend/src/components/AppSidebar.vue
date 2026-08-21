@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useQueryClient } from '@tanstack/vue-query'
+import { api } from '@/api/client'
+import type { ProjectResponse } from '@/types/api'
 
 const auth = useAuthStore()
+const queryClient = useQueryClient()
 const isRail = ref(false)
+
+function prefetchProjects() {
+  queryClient.prefetchQuery({
+    queryKey: ['projects'],
+    queryFn: async () => {
+      const res = await api.get<ProjectResponse[]>('/projects')
+      return res.data
+    }
+  })
+}
 </script>
 
 <template>
@@ -42,6 +56,7 @@ const isRail = ref(false)
         prepend-icon="mdi-folder-outline"
         title="Проекты"
         color="primary"
+        @mouseenter="prefetchProjects"
       ></v-list-item>
     </v-list>
 
