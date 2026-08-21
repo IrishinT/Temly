@@ -1,53 +1,74 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { api } from '@/api/client'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { ProjectResponse } from '@/types/api'
 
-const projects = ref<ProjectResponse[]>([])
+const queryClient = useQueryClient()
+
 const newProjectName = ref('')
 const error = ref('')
-const isLoading = ref(true)
 
-async function fetchProjects() {
-  isLoading.value = true
-  try {
+// Получение списка (заменяет onMounted, isLoading и ручные запросы)
+const { data: projects, isLoading } = useQuery({
+  queryKey: ['projects'],
+  queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects')
-    projects.value = res.data
-  } catch (err) {
-    error.value = 'Ошибка загрузки проектов'
-  } finally {
-    isLoading.value = false
+    return res.data
   }
-}
+})
 
-async function createProject() {
-  if (!newProjectName.value.trim()) return
-  error.value = ''
-  try {
-    await api.post('/projects', { name: newProjectName.value })
+// Создание проекта
+const createMutation = useMutation({
+  mutationFn: (name: string) => api.post('/projects', { name }),
+  onSuccess: () => {
     newProjectName.value = ''
-    await fetchProjects()
-  } catch (err: any) {
+    // Проекты устарели, качаем заново
+    queryClient.invalidateQueries({ queryKey: ['projects'] })
+  },
+  onError: (err: any) => {
     error.value = err.response?.data?.message || 'Ошибка создания'
   }
-}
+})
 
-async function deleteProject(id: number) {
-  await api.delete(`/projects/${id}`)
-  await fetchProjects()
-}
+// Удаление проекта
+const deleteMutation = useMutation({
+  mutationFn: (id: number) => api.delete(`/projects/${id}`),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['projects'] })
+  }
+})
 
-onMounted(fetchProjects)
+function handleCreate() {
+  if (!newProjectName.value.trim()) return
+  error.value = ''
+  createMutation.mutate(newProjectName.value)
+}
 </script>
 
 <template>
   <div class="projects-view">
     <h2>Управление проектами</h2>
 
-    <form @submit.prevent="createProject" class="add-project-form">
-      <input v-model="newProjectName" type="text" placeholder="Название нового проекта" required />
-      <v-btn type="submit" color="primary" icon="mdi-plus" size="small" elevation="2" title="Добавить"></v-btn>
+    <form @submit.prevent="handleCreate" class="add-project-form">
+      <input 
+        v-model="newProjectName" 
+        type="text" 
+        placeholder="Название нового проекта" 
+        required 
+        :disabled="createMutation.isPending.value"
+      />
+      <v-btn 
+        type="submit" 
+        color="primary" 
+        icon="mdi-plus" 
+        size="small" 
+        elevation="2" 
+        title="Добавить"
+        :loading="createMutation.isPending.value"
+      ></v-btn>
     </form>
+    
     <div v-if="error" class="error-msg">{{ error }}</div>
 
     <div v-if="isLoading" class="loading-state text-medium-emphasis">
@@ -58,17 +79,17 @@ onMounted(fetchProjects)
     <ul class="projects-list">
       <li v-for="p in projects" :key="p.id" class="project-item">
         <span>{{ p.name }}</span>
-        <!-- Иконка удаления -->
         <v-btn 
           icon="mdi-trash-can-outline" 
           size="small" 
           variant="text" 
           color="error" 
           title="Удалить"
-          @click="deleteProject(p.id)"
+          :disabled="deleteMutation.isPending.value"
+          @click="deleteMutation.mutate(p.id)"
         ></v-btn>
       </li>
-      <li v-if="projects.length === 0" class="empty-state text-medium-emphasis text-center py-4">
+      <li v-if="projects?.length === 0" class="empty-state text-medium-emphasis text-center py-4">
         У вас пока нет проектов.
       </li>
     </ul>
@@ -97,7 +118,16 @@ input {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text-h);
+  outline: none;
+  transition: border-color 0.2s;
 }
+input:focus {
+  border-color: var(--accent);
+}
+input:disabled {
+  opacity: 0.7;
+}
+
 .projects-list {
   list-style: none;
   padding: 0;
