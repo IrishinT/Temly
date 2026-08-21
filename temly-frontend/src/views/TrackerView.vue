@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import ActiveTimer from '@/components/timer/ActiveTimer.vue'
 import HistorySection from '@/components/timer/HistorySection.vue'
 
-import type { ProjectResponse, TimeEntryResponse, Page, UpdateTimeEntryRequest } from '@/types/api'
+import type { TimeEntryResponse, Page, UpdateTimeEntryRequest } from '@/types/api'
 import type { HistoryEntryGroup } from '@/types/history'
 
 const timer = useTimerStore()
