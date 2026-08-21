@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { autoAnimatePlugin } from '@formkit/auto-animate/vue'
+import { VueQueryPlugin, type VueQueryPluginOptions } from '@tanstack/vue-query'
 
 // Vuetify
 import 'vuetify/styles'
@@ -31,11 +32,31 @@ const vuetify = createVuetify({
   }
 })
 
+// Настройки кэширования TanStack Query
+const vueQueryPluginOptions: VueQueryPluginOptions = {
+  queryClientConfig: {
+    defaultOptions: {
+      queries: {
+        // Включаем обновление при фокусе (Свернули вкладку, развернули -> данные тихо обновились)
+        refetchOnWindowFocus: true, 
+        
+        // 1 повторная попытка при нестабильном интернете (по умолчанию их 3, это слишком долго)
+        retry: 1, 
+        
+        // Данные считаются "свежими" 30 секунд. 
+        // Если вы переходите между страницами туда-сюда быстрее 30 секунд - спиннеров и сетевых запросов не будет.
+        staleTime: 1000 * 30 
+      }
+    }
+  }
+}
+
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
 app.use(autoAnimatePlugin)
 app.use(vuetify)
+app.use(VueQueryPlugin, vueQueryPluginOptions)
 
 app.mount('#app')
