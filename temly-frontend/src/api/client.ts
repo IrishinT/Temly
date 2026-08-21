@@ -14,6 +14,9 @@ api.interceptors.request.use((config) => {
   if (authStore.token) {
     config.headers.Authorization = `Bearer ${authStore.token}`
   }
+
+  config.headers['Accept-Language'] = navigator.language || 'ru'
+
   return config
 })
 
