@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useTimerStore } from '@/stores/timer'
 import { api } from '@/api/client'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import ActiveTimer from '@/components/timer/ActiveTimer.vue'
 import HistorySection from '@/components/timer/HistorySection.vue'
@@ -11,125 +11,96 @@ import type { ProjectResponse, TimeEntryResponse, Page, UpdateTimeEntryRequest }
 import type { HistoryEntryGroup } from '@/types/history'
 
 const timer = useTimerStore()
-const entries = ref<TimeEntryResponse[]>([])
-const isLoading = ref(false)
-let fetchSeq = 0
+const queryClient = useQueryClient()
 
-const { data: projects } = useQuery({
-  queryKey: ['projects'],
+const { data: entriesData, isLoading } = useQuery({
+  queryKey: ['time-entries'],
   queryFn: async () => {
-    const res = await api.get<ProjectResponse[]>('/projects')
-    return res.data
+    const res = await api.get<Page<TimeEntryResponse>>('/timer?size=500&sort=startTime,desc')
+    return res.data.content
   }
 })
 
-async function fetchEntries(silent = false) {
-  if (!silent) isLoading.value = true
-  const currentSeq = ++fetchSeq
+const entries = computed(() => entriesData.value || [])
 
-  try {
-    const res = await api.get<Page<TimeEntryResponse>>('/timer?size=500&sort=startTime,desc')
-    if (currentSeq === fetchSeq) {
-      entries.value = res.data.content
+// Оптимистичное обновление записи
+const updateEntryMutation = useMutation({
+  mutationFn: ({ id, data }: { id: number; data: UpdateTimeEntryRequest }) => 
+    api.put(`/timer/${id}`, data),
+  
+  // onMutate срабатывает ДО отправки запроса
+  onMutate: async ({ id, data }) => {
+    // Отменяем текущие загрузки истории, чтобы они не перезаписали наш оптимистичный апдейт
+    await queryClient.cancelQueries({ queryKey: ['time-entries'] })
+    
+    // Сохраняем предыдущее состояние (для отката при ошибке)
+    const previousEntries = queryClient.getQueryData<TimeEntryResponse[]>(['time-entries'])
+    
+    // Мгновенно обновляем кэш, чтобы UI отреагировал без задержек
+    if (previousEntries) {
+      queryClient.setQueryData<TimeEntryResponse[]>(['time-entries'], (old) => {
+        if (!old) return []
+        return old.map(entry => 
+          entry.id === id ? { ...entry, ...data } : entry
+        )
+      })
     }
-  } catch (err) {
-    if (currentSeq === fetchSeq) {
-      console.error('Ошибка загрузки истории:', err)
+    
+    return { previousEntries }
+  },
+  // В случае ошибки возвращаем старые данные
+  onError: (err, variables, context) => {
+    if (context?.previousEntries) {
+      queryClient.setQueryData(['time-entries'], context.previousEntries)
     }
-  } finally {
-    if (currentSeq === fetchSeq && !silent) {
-      isLoading.value = false
-    }
+  },
+  // В конце (успех или ошибка) всегда синхронизируем данные с сервером
+  onSettled: () => {
+    queryClient.invalidateQueries({ queryKey: ['time-entries'] })
   }
+})
+
+// Удаление одной записи
+const deleteEntryMutation = useMutation({
+  mutationFn: (id: number) => api.delete(`/timer/${id}`),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] })
+})
+
+// Удаление группы
+const deleteGroupMutation = useMutation({
+  mutationFn: (ids: number[]) => Promise.all(ids.map(id => api.delete(`/timer/${id}`))),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] })
+})
+
+function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) {
+  updateEntryMutation.mutate({ id, data })
 }
 
-const pendingEntryUpdates = new Map<number, {
-  latestPayload: UpdateTimeEntryRequest
-  promise: Promise<void>
-}>()
-
-async function queueEntryUpdate(id: number, payload: UpdateTimeEntryRequest) {
-  // Мгновенный Optimistic UI
-  const target = entries.value.find((e) => e.id === id)
-  if (target) {
-    if (payload.description !== undefined) target.description = payload.description
-    if (payload.projectId !== undefined) {
-      target.projectId = payload.projectId
-      target.projectName = projects.value?.find((p) => p.id === payload.projectId)?.name || null
-    }
-    if (payload.startTime) target.startTime = payload.startTime
-    if (payload.endTime !== undefined) target.endTime = payload.endTime
-  }
-
-  // Если для этой записи уже идет запрос — обновляем целевой payload
-  const existing = pendingEntryUpdates.get(id)
-  if (existing) {
-    existing.latestPayload = { ...existing.latestPayload, ...payload }
-    return existing.promise
-  }
-
-  const queueItem = {
-    latestPayload: { ...payload },
-    promise: Promise.resolve()
-  }
-
-  queueItem.promise = (async () => {
-    await Promise.resolve()
-
-    // Цикл гарантирует, что если во время PUT пришло новое изменение — оно будет отправлено следом
-    while (true) {
-      const payloadToSend = { ...queueItem.latestPayload }
-      try {
-        await api.put(`/timer/${id}`, payloadToSend)
-      } catch (err) {
-        console.error(`Ошибка обновления записи ${id}:`, err)
-      }
-
-      // Проверяем, не изменился ли payload за время сетевого запроса
-      const hasNewer = JSON.stringify(queueItem.latestPayload) !== JSON.stringify(payloadToSend)
-      if (!hasNewer) break
-    }
-
-    pendingEntryUpdates.delete(id)
-    fetchEntries(true) // фоновое подтверждение
-  })()
-
-  pendingEntryUpdates.set(id, queueItem)
-  return queueItem.promise
+function handleDeleteEntry(entry: TimeEntryResponse) {
+  deleteEntryMutation.mutate(entry.id)
 }
 
-// --- Обработчики истории ---
-async function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) {
-  await queueEntryUpdate(id, data)
+function handleDeleteGroup(group: HistoryEntryGroup) {
+  deleteGroupMutation.mutate(group.items.map(i => i.id))
 }
 
-async function handleDeleteEntry(entry: TimeEntryResponse) {
-  entries.value = entries.value.filter((e) => e.id !== entry.id)
-  try {
-    await api.delete(`/timer/${entry.id}`)
-    await fetchEntries(true)
-  } catch (err) {
-    console.error('Ошибка удаления:', err)
-    await fetchEntries(true)
-  }
+function handleUpdateGroupProject({ group, projectId }: { group: HistoryEntryGroup; projectId: number | null }) {
+  group.items.forEach(item => {
+    updateEntryMutation.mutate({ id: item.id, data: { projectId, startTime: item.startTime, endTime: item.endTime } })
+  })
 }
 
-async function handleDeleteGroup(group: HistoryEntryGroup) {
-  const idsToDelete = new Set(group.items.map((i) => i.id))
-  entries.value = entries.value.filter((e) => !idsToDelete.has(e.id))
-  try {
-    await Promise.all(group.items.map((item) => api.delete(`/timer/${item.id}`)))
-    await fetchEntries(true)
-  } catch (err) {
-    console.error('Ошибка удаления группы:', err)
-    await fetchEntries(true)
-  }
+function handleUpdateGroupDescription({ group, description }: { group: HistoryEntryGroup; description: string | null }) {
+  group.items.forEach(item => {
+    updateEntryMutation.mutate({ id: item.id, data: { description, projectId: item.projectId, startTime: item.startTime, endTime: item.endTime } })
+  })
 }
 
 async function handleContinue(entry: TimeEntryResponse) {
   if (timer.isRunning) {
     await timer.stop()
-    await fetchEntries()
+    // Инвалидируем историю, чтобы завершенный таймер появился в списке
+    queryClient.invalidateQueries({ queryKey: ['time-entries'] })
   }
   
   try {
@@ -143,43 +114,16 @@ async function handleContinue(entry: TimeEntryResponse) {
   }
 }
 
-async function handleUpdateGroupProject({ group, projectId }: { group: HistoryEntryGroup; projectId: number | null }) {
-  await Promise.all(
-    group.items.map((item) =>
-      queueEntryUpdate(item.id, {
-        description: item.description,
-        projectId: projectId,
-        startTime: item.startTime,
-        endTime: item.endTime
-      })
-    )
-  )
-}
-
-async function handleUpdateGroupDescription({ group, description }: { group: HistoryEntryGroup; description: string | null }) {
-  await Promise.all(
-    group.items.map((item) =>
-      queueEntryUpdate(item.id, {
-        description: description,
-        projectId: item.projectId,
-        startTime: item.startTime,
-        endTime: item.endTime
-      })
-    )
-  )
-}
-
 
 onMounted(() => {
   timer.checkActiveTimer()
-  fetchEntries()
 })
 </script>
 
 <template>
   <div class="tracker-view">
     <header class="tracker-header">
-      <ActiveTimer @timer-stopped="fetchEntries" />
+      <ActiveTimer @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })" />
     </header>
 
     <main>
