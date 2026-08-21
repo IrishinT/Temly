@@ -6,12 +6,11 @@ import { buildWeekStructure } from '@/utils/history'
 import WeekHeader from './WeekHeader.vue'
 import TimeEntryDay from './TimeEntryDay.vue'
 
-import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
+import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import type { HistoryEntryGroup } from '@/types/history'
 
 const props = defineProps<{
   entries: TimeEntryResponse[]
-  projects: ProjectResponse[]
   isLoading: boolean
 }>()
 
@@ -87,7 +86,6 @@ function thisWeek() {
         v-for="day in weekSummary.days"
         :key="day.dateKey"
         :day="day"
-        :projects="projects"
         :all-entries="entries"
         @update="emit('update', $event)"
         @delete-entry="emit('delete-entry', $event)"

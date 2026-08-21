@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { formatDurationClock } from '@/utils/history'
-import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
+import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import type { HistoryEntryGroup } from '@/types/history'
 import TimeEntryRow from './TimeEntryRow.vue'
 import ProjectSelect from './ProjectSelect.vue'
@@ -10,7 +10,6 @@ import DescriptionInput from './DescriptionInput.vue'
 const props = withDefaults(
   defineProps<{
     group: HistoryEntryGroup
-    projects: ProjectResponse[]
     allEntries?: TimeEntryResponse[]
   }>(),
   {
@@ -76,7 +75,6 @@ function onGroupDescriptionSave(newDesc: string) {
     <TimeEntryRow
       v-if="!isMultiple"
       :entry="group.items[0]"
-      :projects="projects"
       :allEntries="allEntries"
       @update="emit('update', $event)"
       @delete="emit('delete-entry', $event)"
@@ -122,7 +120,6 @@ function onGroupDescriptionSave(newDesc: string) {
         <div class="field-project-wrapper min-w-0" @click.stop>
           <ProjectSelect
             :model-value="group.projectId"
-            :projects="projects"
             density="compact"
             @update:model-value="onGroupProjectChanged"
           />
@@ -164,7 +161,6 @@ function onGroupDescriptionSave(newDesc: string) {
             v-for="subEntry in group.items"
             :key="subEntry.id"
             :entry="subEntry"
-            :projects="projects"
             :allEntries="allEntries"
             :isSubRow="true"
             @update="emit('update', $event)"

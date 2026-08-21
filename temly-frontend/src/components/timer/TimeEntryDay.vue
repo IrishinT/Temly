@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatDurationClock } from '@/utils/history'
-import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
+import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import type { HistoryDayGroup, HistoryEntryGroup } from '@/types/history'
 import TimeEntryGroupRow from './TimeEntryGroupRow.vue'
 
 const props = withDefaults(
   defineProps<{
     day: HistoryDayGroup
-    projects: ProjectResponse[]
     allEntries?: TimeEntryResponse[]
   }>(),
   {
@@ -45,7 +44,6 @@ const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDura
         v-for="entryGroup in day.entryGroups"
         :key="entryGroup.groupKey"
         :group="entryGroup"
-        :projects="projects"
         :allEntries="allEntries"
         @update="emit('update', $event)"
         @delete-entry="emit('delete-entry', $event)"

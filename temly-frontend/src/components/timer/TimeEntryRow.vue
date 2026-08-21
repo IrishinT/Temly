@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { formatDurationClock, hasTimeOverlap } from '@/utils/history'
-import type { ProjectResponse, TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
+import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/types/api'
 import TimeRangeInput from './TimeRangeInput.vue'
 import ProjectSelect from './ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
@@ -9,7 +9,6 @@ import DescriptionInput from './DescriptionInput.vue'
 const props = withDefaults(
   defineProps<{
     entry: TimeEntryResponse
-    projects: ProjectResponse[]
     allEntries?: TimeEntryResponse[]
     isSubRow?: boolean
   }>(),
@@ -103,7 +102,6 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     <div class="field-project-wrapper min-w-0">
       <ProjectSelect
         :model-value="entry.projectId"
-        :projects="projects"
         density="compact"
         @update:model-value="onProjectSelected"
       />

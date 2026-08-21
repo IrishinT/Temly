@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useTimerStore } from '@/stores/timer'
 import { api } from '@/api/client'
+import { useQuery } from '@tanstack/vue-query'
 
 import ActiveTimer from '@/components/timer/ActiveTimer.vue'
 import HistorySection from '@/components/timer/HistorySection.vue'
@@ -10,20 +11,17 @@ import type { ProjectResponse, TimeEntryResponse, Page, UpdateTimeEntryRequest }
 import type { HistoryEntryGroup } from '@/types/history'
 
 const timer = useTimerStore()
-const projects = ref<ProjectResponse[]>([])
 const entries = ref<TimeEntryResponse[]>([])
 const isLoading = ref(false)
 let fetchSeq = 0
 
-// --- Работа с API ---
-async function fetchProjects() {
-  try {
+const { data: projects } = useQuery({
+  queryKey: ['projects'],
+  queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects')
-    projects.value = res.data
-  } catch (err) {
-    console.error('Ошибка загрузки проектов:', err)
+    return res.data
   }
-}
+})
 
 async function fetchEntries(silent = false) {
   if (!silent) isLoading.value = true
@@ -57,7 +55,7 @@ async function queueEntryUpdate(id: number, payload: UpdateTimeEntryRequest) {
     if (payload.description !== undefined) target.description = payload.description
     if (payload.projectId !== undefined) {
       target.projectId = payload.projectId
-      target.projectName = projects.value.find((p) => p.id === payload.projectId)?.name || null
+      target.projectName = projects.value?.find((p) => p.id === payload.projectId)?.name || null
     }
     if (payload.startTime) target.startTime = payload.startTime
     if (payload.endTime !== undefined) target.endTime = payload.endTime
@@ -174,7 +172,6 @@ async function handleUpdateGroupDescription({ group, description }: { group: His
 
 onMounted(() => {
   timer.checkActiveTimer()
-  fetchProjects()
   fetchEntries()
 })
 </script>
@@ -182,16 +179,12 @@ onMounted(() => {
 <template>
   <div class="tracker-view">
     <header class="tracker-header">
-      <ActiveTimer 
-        :projects="projects" 
-        @timer-stopped="fetchEntries" 
-      />
+      <ActiveTimer @timer-stopped="fetchEntries" />
     </header>
 
     <main>
       <HistorySection 
         :entries="entries"
-        :projects="projects"
         :is-loading="isLoading"
         @update="handleUpdateEntry"
         @delete-entry="handleDeleteEntry"

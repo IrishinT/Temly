@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { api } from '@/api/client'
 import type { ProjectResponse } from '@/types/api'
 
 const props = withDefaults(
   defineProps<{
     modelValue: number | null
-    projects: ProjectResponse[]
     density?: 'compact' | 'comfortable' | 'default'
     placeholder?: string
   }>(),
@@ -20,6 +21,15 @@ const emit = defineEmits<{
   (e: 'change', value: number | null): void
 }>()
 
+
+const { data: projects } = useQuery({
+  queryKey: ['projects'],
+  queryFn: async () => {
+    const res = await api.get<ProjectResponse[]>('/projects')
+    return res.data
+  }
+})
+
 const selectedValue = computed({
   get: () => props.modelValue,
   set: (val) => {
@@ -33,7 +43,7 @@ const selectedValue = computed({
 <template>
   <v-select
     v-model="selectedValue"
-    :items="props.projects"
+    :items="projects || []"
     item-title="name"
     item-value="id"
     :placeholder="placeholder"

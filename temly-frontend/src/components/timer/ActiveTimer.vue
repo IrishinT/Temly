@@ -2,13 +2,8 @@
 import { ref, watch, computed } from 'vue'
 import { useTimerStore } from '@/stores/timer'
 import { useDebounceFn } from '@vueuse/core'
-import type { ProjectResponse } from '@/types/api'
 import ProjectSelect from './ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
-
-const props = defineProps<{
-  projects: ProjectResponse[]
-}>()
 
 const emit = defineEmits<{
   (e: 'timer-stopped'): void
@@ -108,7 +103,6 @@ async function toggleTimer() {
       <v-col cols="12" md="3" class="py-1">
         <ProjectSelect
           v-model="selectedProjectId"
-          :projects="props.projects"
           density="comfortable"
           @change="onProjectChange"
         />
