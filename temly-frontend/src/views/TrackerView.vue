@@ -123,7 +123,11 @@ onMounted(() => {
 <template>
   <div class="tracker-view">
     <header class="tracker-header">
-      <ActiveTimer @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })" />
+      <ActiveTimer 
+        :all-entries="entries"
+        @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })"
+        @entry-created="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })"
+      />
     </header>
 
     <main>

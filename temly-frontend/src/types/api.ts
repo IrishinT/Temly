@@ -47,3 +47,10 @@ export interface Page<T> {
   size: number
   number: number
 }
+
+export interface CreateTimeEntryRequest {
+  projectId?: number | null
+  description?: string | null
+  startTime: string
+  endTime: string
+}

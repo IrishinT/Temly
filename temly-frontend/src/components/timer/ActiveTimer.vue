@@ -4,12 +4,21 @@ import { useTimerStore } from '@/stores/timer'
 import { useDebounceFn } from '@vueuse/core'
 import ProjectSelect from './ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
+import ManualTimer from './ManualTimer.vue'
+import type { TimeEntryResponse } from '@/types/api'
+
+defineProps<{
+  allEntries?: TimeEntryResponse[]
+}>()
 
 const emit = defineEmits<{
   (e: 'timer-stopped'): void
+  (e: 'entry-created'): void
 }>()
 
 const timer = useTimerStore()
+
+const mode = ref<'timer' | 'manual'>('timer')
 const description = ref('')
 const selectedProjectId = ref<number | null>(null)
 
@@ -31,6 +40,7 @@ watch(
       initializedEntryId = active.id
       description.value = active.description || ''
       selectedProjectId.value = active.projectId
+      mode.value = 'timer'
     }
   },
   { immediate: true }
@@ -53,6 +63,7 @@ function onProjectChange() {
   }
 }
 
+// Форматирование времени таймера
 const formattedTime = computed(() => {
   const total = timer.elapsedSeconds
   const hours = Math.floor(total / 3600).toString().padStart(2, '0')
@@ -83,50 +94,81 @@ async function toggleTimer() {
     }
   }
 }
+
 </script>
 
 <template>
   <v-card class="pa-4 rounded-xl timer-card" elevation="4">
-    <v-row align="center">
-      
-      <!-- Поле задачи -->
-      <v-col cols="12" md="5" class="py-1">
-        <DescriptionInput
-          v-model="description"
-          density="comfortable"
-          placeholder="Над чем вы работаете?"
-          @change="onDescriptionInput"
+    <div class="d-flex align-center ga-3">
+      <!-- Основное содержимое панели (Таймер или Ручной ввод) -->
+      <div class="flex-grow-1 min-w-0">
+        <!-- Режим ручного ввода -->
+        <ManualTimer
+          v-if="mode === 'manual'"
+          :all-entries="allEntries"
+          @created="emit('entry-created')"
         />
-      </v-col>
 
-      <!-- Выбор проекта -->
-      <v-col cols="12" md="3" class="py-1">
-        <ProjectSelect
-          v-model="selectedProjectId"
-          density="comfortable"
-          @change="onProjectChange"
-        />
-      </v-col>
+        <!-- Режим живого таймера -->
+        <v-row v-else align="center">
+          <v-col cols="12" md="5" class="py-1">
+            <DescriptionInput
+              v-model="description"
+              density="comfortable"
+              placeholder="Над чем вы работаете?"
+              @change="onDescriptionInput"
+            />
+          </v-col>
 
-      <!-- Таймер и Кнопка -->
-      <v-col cols="12" md="4" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
-        <div class="time-display" :class="{ 'time-running': timer.isRunning }">
-          {{ formattedTime }}
-        </div>
+          <v-col cols="12" md="3" class="py-1">
+            <ProjectSelect
+              v-model="selectedProjectId"
+              density="comfortable"
+              @change="onProjectChange"
+            />
+          </v-col>
 
+          <v-col cols="12" md="4" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+            <div class="time-display" :class="{ 'time-running': timer.isRunning }">
+              {{ formattedTime }}
+            </div>
+
+            <v-btn
+              :color="timer.isRunning ? '#ef4444' : '#22c55e'"
+              :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
+              size="large"
+              elevation="2"
+              class="font-weight-bold btn-toggle"
+              @click="toggleTimer"
+            >
+              {{ timer.isRunning ? 'Стоп' : 'Старт' }}
+            </v-btn>
+          </v-col>
+        </v-row>
+      </div>
+
+      <!-- Кнопки переключения режимов -->
+      <div class="mode-switchers d-flex flex-column ga-1">
         <v-btn
-          :color="timer.isRunning ? '#ef4444' : '#22c55e'"
-          :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
-          size="large"
-          elevation="2"
-          @click="toggleTimer"
-          class="font-weight-bold btn-toggle"
-        >
-          {{ timer.isRunning ? 'Стоп' : 'Старт' }}
-        </v-btn>
-      </v-col>
-
-    </v-row>
+          icon="mdi-timer-outline"
+          size="x-small"
+          :variant="mode === 'timer' ? 'flat' : 'text'"
+          :color="mode === 'timer' ? 'primary' : 'default'"
+          title="Режим таймера"
+          :disabled="timer.isRunning"
+          @click="mode = 'timer'"
+        />
+        <v-btn
+          icon="mdi-clock-outline"
+          size="x-small"
+          :variant="mode === 'manual' ? 'flat' : 'text'"
+          :color="mode === 'manual' ? 'primary' : 'default'"
+          title="Ручной ввод"
+          :disabled="timer.isRunning"
+          @click="mode = 'manual'"
+        />
+      </div>
+    </div>
   </v-card>
 </template>
 
@@ -175,4 +217,10 @@ async function toggleTimer() {
   text-transform: none;
   font-size: 1rem;
 }
+
+.mode-switchers {
+  border-left: 1px solid var(--border);
+  padding-left: 0.5rem;
+}
+
 </style>
