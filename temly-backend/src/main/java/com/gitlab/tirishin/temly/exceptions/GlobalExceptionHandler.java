@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
             ResourceNotFoundException ex,
             HttpServletRequest request
     ) {
-        String errorCode = ex.getMessage();
+        String errorCode = ex.getErrorCode();
 
         log.warn("Resource not found: {} | Details: {} | IP: {} | Path: {}",
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
             DuplicateResourceException ex,
             HttpServletRequest request
     ) {
-        String errorCode = ex.getMessage();
+        String errorCode = ex.getErrorCode();
 
         log.warn("Resource conflict: {} | Details: {} | IP: {} | Path: {}",
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
             BadRequestException ex,
             HttpServletRequest request
     ) {
-        String errorCode = ex.getMessage();
+        String errorCode = ex.getErrorCode();
 
         log.warn("Bad request: {} | Details: {} | IP: {} | Path: {}",
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
