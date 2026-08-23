@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notification'
 
 export const api = axios.create({
   baseURL: '/api/v1',
@@ -24,10 +25,23 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+    const authStore = useAuthStore()
+    const notify = useNotificationStore()
+
     if (error.response?.status === 401) {
-      const authStore = useAuthStore()
       authStore.logout()
     }
+
+    if (!error.response) {
+      notify.error('Сервер недоступен. Проверьте подключение к сети.')
+      return Promise.reject(error)
+    }
+
+    if (error.response.status >= 500) {
+      notify.error('Произошла внутренняя ошибка сервера. Попробуйте позже.')
+      return Promise.reject(error)
+    }
+
     return Promise.reject(error)
   }
 )
