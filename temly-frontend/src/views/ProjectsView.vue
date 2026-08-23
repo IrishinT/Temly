@@ -27,7 +27,7 @@ const createMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['projects'] })
   },
   onError: (err: any) => {
-    error.value = err.response?.data?.message || 'Ошибка создания'
+    error.value = err.response?.data?.message || 'Не удалось создать проект'
   }
 })
 
@@ -36,6 +36,9 @@ const deleteMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/projects/${id}`),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['projects'] })
+  },
+  onError: (err: any) => {
+    error.value = err.response?.data?.message || 'Не удалось удалить проект'
   }
 })
 
@@ -44,6 +47,13 @@ function handleCreate() {
   error.value = ''
   createMutation.mutate(newProjectName.value)
 }
+
+function onInputChange() {
+  if (error.value) {
+    error.value = '' // Скрываем ошибку при новом вводе
+  }
+}
+
 </script>
 
 <template>
@@ -57,6 +67,7 @@ function handleCreate() {
         placeholder="Название нового проекта" 
         required 
         :disabled="createMutation.isPending.value"
+        @input="onInputChange"
       />
       <v-btn 
         type="submit" 
@@ -69,7 +80,20 @@ function handleCreate() {
       ></v-btn>
     </form>
     
-    <div v-if="error" class="error-msg">{{ error }}</div>
+    <v-slide-y-transition>
+      <v-alert
+        v-if="error"
+        type="error"
+        variant="tonal"
+        density="compact"
+        closable
+        icon="mdi-alert-circle-outline"
+        class="mb-4 rounded-lg custom-error-alert"
+        @click:close="error = ''"
+      >
+        <span class="text-body-2 font-weight-medium">{{ error }}</span>
+      </v-alert>
+    </v-slide-y-transition>
 
     <div v-if="isLoading" class="loading-state text-medium-emphasis">
       <v-progress-circular indeterminate size="24" class="mr-2" color="primary"></v-progress-circular>

@@ -142,8 +142,9 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <!-- Ошибка валидации -->
-    <div v-if="validationError" class="row-validation-error">
-      {{ validationError }}
+    <div v-if="validationError" class="row-error-banner">
+      <v-icon icon="mdi-alert-circle-outline" size="18" color="error" />
+      <span>{{ validationError }}</span>
     </div>
   </v-card>
 </template>
@@ -289,6 +290,19 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
 .min-w-0 { min-width: 0; }
 .w-100 { width: 100%; }
+
+.row-error-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  margin-top: -0.25rem;
+  border-top: 1px dashed rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
 
 @media (max-width: 768px) {
   .entry-row {
