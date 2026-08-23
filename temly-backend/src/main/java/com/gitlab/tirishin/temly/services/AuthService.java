@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.UserEntity;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
+import com.gitlab.tirishin.temly.exceptions.ErrorCode;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.dto.user.AuthResponse;
 import com.gitlab.tirishin.temly.models.dto.user.AuthenticateUserRequest;
@@ -15,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +37,8 @@ public class AuthService {
         String normalizedEmail = request.email().trim().toLowerCase();
 
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new DuplicateResourceException("User with email '" + normalizedEmail + "' already exists");
+            throw new DuplicateResourceException(USER_ALREADY_EXISTS,
+                    "Email tried: " + normalizedEmail);
         }
 
         UserEntity user = UserEntity.builder()
@@ -65,7 +68,8 @@ public class AuthService {
         );
 
         UserEntity user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + normalizedEmail));
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND,
+                        "Email tried: " + normalizedEmail));
 
         String token = jwtService.generateToken(user.getId(), user.getEmail());
         return new AuthResponse(token, user.getId(), user.getEmail());
@@ -77,7 +81,8 @@ public class AuthService {
     public UserProfileResponse getCurrentUserProfile(Long userId) {
         return userRepository.findById(userId)
                 .map(UserProfileResponse::fromEntity)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND,
+                        "User not found with id: " + userId));
     }
 
 }

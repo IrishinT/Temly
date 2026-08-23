@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.services;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.UserEntity;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
+import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.dto.projects.ProjectResponse;
 import com.gitlab.tirishin.temly.models.dto.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
@@ -11,6 +12,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
 import java.util.List;
 
@@ -30,7 +32,9 @@ public class ProjectService {
         String projectName = request.name().trim();
 
         if (projectRepository.existsByUserIdAndName(userId, projectName)) {
-            throw new DuplicateResourceException("Project with name '" + projectName + "' already exists");
+            throw new DuplicateResourceException(PROJECT_NAME_TAKEN,
+                    "Project with name '" + projectName + "' already exists"
+            );
         }
 
         // getReferenceById создает JPA-прокси без лишнего SELECT в таблицу users
@@ -73,7 +77,9 @@ public class ProjectService {
 
         // Проверка: не занято ли имя другим проектом юзера
         if (projectRepository.existsByUserIdAndName(userId, newName)) {
-            throw new EntityNotFoundException("Project with name '" + newName + "' already exists");
+            throw new DuplicateResourceException(PROJECT_NAME_TAKEN,
+                    "Project with name '" + newName + "' already exists"
+            );
         }
 
         project.setName(newName);
@@ -97,7 +103,7 @@ public class ProjectService {
      */
     private ProjectEntity findProjectOrThrow(Long userId, Long projectId) {
         return projectRepository.findByIdAndUserId(projectId, userId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(PROJECT_NOT_FOUND,
                         "Project not found with id: " + projectId
                 ));
     }

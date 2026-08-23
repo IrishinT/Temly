@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -39,7 +40,10 @@ public class TimeEntryService {
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
         // Проверяем, нет ли уже запущенного таймера
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
-            throw new DuplicateResourceException("error.timer.already_running");
+            throw new DuplicateResourceException(
+                    TIMER_ALREADY_RUNNING,
+                    "User id=" + userId + " already has a running timer."
+            );
         }
 
         UserEntity userProxy = userRepository.getReferenceById(userId);
@@ -61,7 +65,10 @@ public class TimeEntryService {
     @Transactional
     public TimeEntryResponse stopTimer(Long userId) {
         TimeEntryEntity activeEntry = timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
-                .orElseThrow(() -> new BadRequestException("error.timer.no_active"));
+                .orElseThrow(() -> new BadRequestException(
+                        TIMER_NO_ACTIVE,
+                        "No active timer found to stop for user id=" + userId
+                ));
 
         Instant now = Instant.now();
         activeEntry.setEndTime(now);
@@ -154,7 +161,10 @@ public class TimeEntryService {
 
     private TimeEntryEntity findEntryOrThrow(Long userId, Long entryId) {
         return timeEntryRepository.findByIdAndUserId(entryId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Time entry not found with id: " + entryId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        TIME_ENTRY_NOT_FOUND,
+                        String.format("Time entry id=%d not found for user id=%d", entryId, userId)
+                ));
     }
 
     private ProjectEntity resolveProject(Long userId, Long projectId) {
@@ -162,12 +172,18 @@ public class TimeEntryService {
             return null;
         }
         return projectRepository.findByIdAndUserId(projectId, userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found with id: " + projectId));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        PROJECT_NOT_FOUND,
+                        String.format("Project id=%d not found for user id=%d", projectId, userId)
+                ));
     }
 
     private void validateTimeInterval(Instant start, Instant end) {
         if (start != null && end != null && !end.isAfter(start)) {
-            throw new BadRequestException("error.time_entry.invalid_range");
+            throw new BadRequestException(
+                    INVALID_TIME_RANGE,
+                    String.format("Validation failed: start time (%s) is after or equal to end time (%s)", start, end)
+            );
         }
     }
 

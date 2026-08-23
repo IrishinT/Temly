@@ -36,8 +36,12 @@ public class GlobalExceptionHandler {
             ResourceNotFoundException ex,
             HttpServletRequest request
     ) {
-        log.warn("Resource not found: {}", ex.getMessage());
-        return buildResponse(HttpStatus.NOT_FOUND, resolveMessage(ex.getMessage()), request);
+        String errorCode = ex.getMessage();
+
+        log.warn("Resource not found: {} | Details: {} | IP: {} | Path: {}",
+                ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.NOT_FOUND, errorCode, request);
     }
 
     /**
@@ -48,8 +52,12 @@ public class GlobalExceptionHandler {
             DuplicateResourceException ex,
             HttpServletRequest request
     ) {
-        log.warn("Resource conflict: {}", ex.getMessage());
-        return buildResponse(HttpStatus.CONFLICT, resolveMessage(ex.getMessage()), request);
+        String errorCode = ex.getMessage();
+
+        log.warn("Resource conflict: {} | Details: {} | IP: {} | Path: {}",
+                ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.CONFLICT, errorCode, request);
     }
 
     /**
@@ -60,8 +68,12 @@ public class GlobalExceptionHandler {
             BadRequestException ex,
             HttpServletRequest request
     ) {
-        log.warn("Bad request: {}", ex.getMessage());
-        return buildResponse(HttpStatus.BAD_REQUEST, resolveMessage(ex.getMessage()), request);
+        String errorCode = ex.getMessage();
+
+        log.warn("Bad request: {} | Details: {} | IP: {} | Path: {}",
+                ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, errorCode, request);
     }
 
     /**
@@ -77,12 +89,14 @@ public class GlobalExceptionHandler {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        String localizedMessage = resolveMessage("error.validation_failed");
+        log.warn("Validation failed | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
 
         ErrorResponse response = ErrorResponse.ofValidation(
                 HttpStatus.BAD_REQUEST.value(),
+                ErrorCode.VALIDATION_FAILED,
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                localizedMessage,
+                resolveMessage(ErrorCode.VALIDATION_FAILED),
                 request.getRequestURI(),
                 errors
         );
@@ -98,7 +112,10 @@ public class GlobalExceptionHandler {
             BadCredentialsException ex,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.UNAUTHORIZED, resolveMessage("error.bad_credentials"), request);
+        log.info("Auth failed with bad credentials | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.UNAUTHORIZED, ErrorCode.BAD_CREDENTIALS, request);
     }
 
     /**
@@ -109,7 +126,10 @@ public class GlobalExceptionHandler {
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.FORBIDDEN, resolveMessage("error.access_denied"), request);
+        log.info("Access denied | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.FORBIDDEN, ErrorCode.ACCESS_DENIED, request);
     }
 
     /**
@@ -120,8 +140,10 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request
     ) {
-        log.error("Unhandled exception caught in GlobalExceptionHandler", ex);
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, resolveMessage("error.internal"), request);
+        log.error("Unhandled exception caught | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI(), ex);
+
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR, request);
     }
 
     private String resolveMessage(String messageOrKey) {
@@ -133,13 +155,34 @@ public class GlobalExceptionHandler {
         }
     }
 
-    private ResponseEntity<@NonNull ErrorResponse> buildResponse(HttpStatus status, String message, HttpServletRequest request) {
+    private ResponseEntity<@NonNull ErrorResponse> buildResponse(HttpStatus status, String errorCode, HttpServletRequest request) {
+        String localizedMessage = resolveMessage(errorCode);
+
         ErrorResponse response = ErrorResponse.of(
                 status.value(),
+                errorCode,
                 status.getReasonPhrase(),
-                message,
+                localizedMessage,
                 request.getRequestURI()
         );
         return ResponseEntity.status(status).body(response);
+    }
+
+    /**
+     * Извлекает реальный IP адрес клиента, учитывая возможные прокси-сервера.
+     */
+    private String getClientIp(HttpServletRequest request) {
+        String ipAddress = request.getHeader("X-Forwarded-For");
+        if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
+            ipAddress = request.getRemoteAddr();
+        }
+
+        // В случае цепочки прокси-серверов в X-Forwarded-For могут прийти несколько IP через запятую.
+        // Первый IP - это оригинальный клиент.
+        if (ipAddress != null && ipAddress.contains(",")) {
+            ipAddress = ipAddress.split(",")[0].trim();
+        }
+
+        return ipAddress != null ? ipAddress : "Unknown IP";
     }
 }
