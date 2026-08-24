@@ -133,6 +133,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 403 Forbidden (custom)
+     */
+    @ExceptionHandler(com.gitlab.tirishin.temly.exceptions.AccessDeniedException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleAccessDenied(
+            com.gitlab.tirishin.temly.exceptions.AccessDeniedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Access denied: {} | Details: {} | IP: {} | Path: {}",
+                ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.FORBIDDEN, ErrorCode.ACCESS_DENIED, request);
+    }
+
+    /**
      * Непредвиденная внутренняя ошибка сервера (500 Internal Server Error)
      */
     @ExceptionHandler(Exception.class)
