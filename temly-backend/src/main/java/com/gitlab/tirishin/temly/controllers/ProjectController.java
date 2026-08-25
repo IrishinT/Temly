@@ -21,48 +21,53 @@ public class ProjectController {
 
     private final ProjectService projectService;
 
+    /**
+     * Создать проект в текущем пространстве
+     */
     @PostMapping
     public ResponseEntity<@NonNull ProjectResponse> createProject(
-            @AuthenticationPrincipal SecurityUser currentUser,
             @Valid @RequestBody UpdateProjectRequest request
     ) {
-        ProjectResponse response = projectService.createProject(currentUser.getId(), request);
+        ProjectResponse response = projectService.createProject(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /**
+     * Получить список всех проектов текущего пространства
+     */
     @GetMapping
-    public ResponseEntity<@NonNull List<ProjectResponse>> getAllProjects(
-            @AuthenticationPrincipal SecurityUser currentUser
-    ) {
-        List<ProjectResponse> response = projectService.getAllProjects(currentUser.getId());
+    public ResponseEntity<@NonNull List<ProjectResponse>> getAllProjects() {
+        List<ProjectResponse> response = projectService.getAllProjects();
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Получить проект по ID
+     */
     @GetMapping("/{id}")
-    public ResponseEntity<@NonNull ProjectResponse> getProjectById(
-            @AuthenticationPrincipal SecurityUser currentUser,
-            @PathVariable Long id
-    ) {
-        ProjectResponse response = projectService.getProjectById(currentUser.getId(), id);
+    public ResponseEntity<@NonNull ProjectResponse> getProjectById(@PathVariable Long id) {
+        ProjectResponse response = projectService.getProjectById(id);
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Переименовать проект
+     */
     @PutMapping("/{id}")
     public ResponseEntity<@NonNull ProjectResponse> updateProject(
-            @AuthenticationPrincipal SecurityUser currentUser,
             @PathVariable Long id,
             @Valid @RequestBody UpdateProjectRequest request
     ) {
-        ProjectResponse response = projectService.updateProject(currentUser.getId(), id, request);
+        ProjectResponse response = projectService.updateProject(id, request);
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Удалить проект
+     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<@NonNull Void> deleteProject(
-            @AuthenticationPrincipal SecurityUser currentUser,
-            @PathVariable Long id
-    ) {
-        projectService.deleteProject(currentUser.getId(), id);
+    public ResponseEntity<@NonNull Void> deleteProject(@PathVariable Long id) {
+        projectService.deleteProject(id);
         return ResponseEntity.noContent().build();
     }
 
