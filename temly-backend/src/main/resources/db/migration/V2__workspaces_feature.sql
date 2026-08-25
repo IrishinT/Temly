@@ -58,3 +58,5 @@ ALTER TABLE projects ADD CONSTRAINT uq_workspace_project_name UNIQUE (workspace_
 -- Записи времени (TimeEntries): делаем workspace_id обязательным
 ALTER TABLE time_entries ALTER COLUMN workspace_id SET NOT NULL;
 ALTER TABLE time_entries ADD CONSTRAINT fk_time_entries_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE;
+
+CREATE UNIQUE INDEX idx_workspace_single_owner ON workspace_members (workspace_id)  WHERE role = 'OWNER';
