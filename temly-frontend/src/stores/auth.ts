@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { api } from '@/api/client'
 import type { AuthResponse, UserProfileResponse } from '@/types/api'
 import router from '@/router/index'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(localStorage.getItem('temly_jwt'))
@@ -14,6 +15,10 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = data.token
     localStorage.setItem('temly_jwt', data.token)
     user.value = { id: data.userId, email: data.email }
+
+        if (data.defaultWorkspaceId) {
+      useWorkspaceStore().setActiveWorkspace(data.defaultWorkspaceId)
+    }
   }
 
   async function fetchUser() {
@@ -30,6 +35,8 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null
     user.value = null
     localStorage.removeItem('temly_jwt')
+    useWorkspaceStore().clear()
+    
     router.push('/login')
   }
 

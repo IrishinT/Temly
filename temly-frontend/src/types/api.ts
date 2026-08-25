@@ -2,6 +2,7 @@ export interface AuthResponse {
   token: string
   userId: number
   email: string
+  defaultWorkspaceId: number
 }
 
 export interface UserProfileResponse {
@@ -53,4 +54,11 @@ export interface CreateTimeEntryRequest {
   description?: string | null
   startTime: string
   endTime: string
+}
+
+export interface WorkspaceResponse {
+  id: number
+  name: string
+  isPersonal: boolean
+  role: 'OWNER' | 'ADMIN' | 'MEMBER'
 }
