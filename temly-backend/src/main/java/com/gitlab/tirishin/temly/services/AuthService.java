@@ -1,6 +1,9 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.UserEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ErrorCode;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
@@ -9,6 +12,8 @@ import com.gitlab.tirishin.temly.models.dto.user.AuthenticateUserRequest;
 import com.gitlab.tirishin.temly.models.dto.user.CreateUserRequest;
 import com.gitlab.tirishin.temly.models.dto.user.UserProfileResponse;
 import com.gitlab.tirishin.temly.repo.UserRepository;
+import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
+import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,6 +29,8 @@ import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
@@ -45,11 +52,23 @@ public class AuthService {
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .build();
-
         UserEntity savedUser = userRepository.save(user);
 
+        WorkspaceEntity personalWorkspace = WorkspaceEntity.builder()
+                .name("Личное пространство")
+                .isPersonal(true)
+                .build();
+        WorkspaceEntity savedWorkspace = workspaceRepository.save(personalWorkspace);
+
+        WorkspaceMemberEntity membership = WorkspaceMemberEntity.builder()
+                .workspace(savedWorkspace)
+                .user(savedUser)
+                .role(WorkspaceRole.OWNER)
+                .build();
+        workspaceMemberRepository.save(membership);
+
         String token = jwtService.generateToken(savedUser.getId(), savedUser.getEmail());
-        return new AuthResponse(token, savedUser.getId(), savedUser.getEmail());
+        return new AuthResponse(token, savedUser.getId(), savedUser.getEmail(), savedWorkspace.getId());
     }
 
     /**
@@ -71,8 +90,15 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND,
                         "Email tried: " + normalizedEmail));
 
+        Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
+                .stream()
+                .findFirst()
+                .map(member -> member.getWorkspace().getId())
+                .orElse(null);
+
+
         String token = jwtService.generateToken(user.getId(), user.getEmail());
-        return new AuthResponse(token, user.getId(), user.getEmail());
+        return new AuthResponse(token, user.getId(), user.getEmail(), defaultWorkspaceId);
     }
 
     /**
