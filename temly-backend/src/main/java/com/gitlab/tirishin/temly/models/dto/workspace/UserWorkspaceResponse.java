@@ -13,7 +13,7 @@ public record UserWorkspaceResponse(
         return new UserWorkspaceResponse(
                 member.getWorkspace().getId(),
                 member.getWorkspace().getName(),
-                member.getWorkspace().getIsPersonal(),
+                member.getWorkspace().isPersonal(),
                 member.getRole()
         );
     }

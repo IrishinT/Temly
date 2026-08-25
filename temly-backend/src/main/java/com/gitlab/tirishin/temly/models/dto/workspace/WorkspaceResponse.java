@@ -14,7 +14,7 @@ public record WorkspaceResponse(
         return new WorkspaceResponse(
                 entity.getId(),
                 entity.getName(),
-                entity.getIsPersonal(),
+                entity.isPersonal(),
                 entity.getCreatedAt()
         );
     }
