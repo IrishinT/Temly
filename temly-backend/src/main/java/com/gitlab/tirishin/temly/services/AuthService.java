@@ -55,7 +55,7 @@ public class AuthService {
         UserEntity savedUser = userRepository.save(user);
 
         WorkspaceEntity personalWorkspace = WorkspaceEntity.builder()
-                .name("Личное пространство")
+                .name("Personal")
                 .isPersonal(true)
                 .build();
         WorkspaceEntity savedWorkspace = workspaceRepository.save(personalWorkspace);

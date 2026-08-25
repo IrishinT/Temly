@@ -23,6 +23,8 @@ public class ErrorCode {
     public static final String MEMBER_ALREADY_EXISTS = "MEMBER_ALREADY_EXISTS";
     public static final String MEMBER_NOT_FOUND = "MEMBER_NOT_FOUND";
     public static final String CANNOT_REMOVE_OWNER = "CANNOT_REMOVE_OWNER";
+    public static final String WORKSPACE_PERSONAL_EDIT_FORBIDDEN = "WORKSPACE_PERSONAL_EDIT_FORBIDDEN";
+    public static final String WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN = "WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN";
 
     // --- Пользователи и Авторизация ---
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";

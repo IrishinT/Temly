@@ -25,7 +25,7 @@ ALTER TABLE time_entries ADD COLUMN workspace_id BIGINT;
 
 -- 1) Создаем "Личное пространство" для каждого существующего пользователя
 INSERT INTO workspaces (name, is_personal, created_at, tmp_owner_id)
-SELECT 'Личное пространство', true, NOW(), id
+SELECT 'Personal', true, NOW(), id
 FROM users;
 
 -- 2) Добавляем пользователей в их личные пространства с правом владения

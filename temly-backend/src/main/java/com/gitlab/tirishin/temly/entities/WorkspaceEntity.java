@@ -23,7 +23,7 @@ public class WorkspaceEntity {
 
     @Column(name = "is_personal", nullable = false)
     @Builder.Default
-    private Boolean isPersonal = false;
+    private boolean isPersonal = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
