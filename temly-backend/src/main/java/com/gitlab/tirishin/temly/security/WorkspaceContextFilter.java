@@ -59,7 +59,7 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
         }
 
         // Пропускаем глобальное управление самими воркспейсами (получить список моих спейсов или создать новый)
-        return path.equals("/api/v1/workspaces");
+        return path.startsWith("/api/v1/workspaces");
     }
 
     @Override
