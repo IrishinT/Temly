@@ -1,13 +1,54 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { useTimerStore } from '@/stores/timer'
 import { useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import type { ProjectResponse } from '@/types/api'
 
 const auth = useAuthStore()
+const workspaceStore = useWorkspaceStore()
+const timer = useTimerStore()
 const queryClient = useQueryClient()
+
 const isRail = ref(false)
+const isSwitching = ref(false)
+
+watch(
+  () => auth.isAuthenticated,
+  async (isAuth) => {
+    if (isAuth) {
+      await workspaceStore.fetchWorkspaces()
+    }
+  },
+  { immediate: true }
+)
+
+const activeWorkspaceName = computed(() => {
+  const ws = workspaceStore.workspaces.find((w) => w.id === workspaceStore.activeWorkspaceId)
+  return ws ? ws.name : 'Загрузка...'
+})
+
+async function handleSwitchWorkspace(newId: number) {
+  if (workspaceStore.activeWorkspaceId === newId || isSwitching.value) return
+
+  isSwitching.value = true
+
+  try {
+    // Принудительно останавливаем таймер в ТЕКУЩЕМ пространстве
+    if (timer.isRunning) {
+      await timer.stop()
+    }
+  } catch (e) {
+    console.error('Ошибка при остановке таймера перед сменой пространства', e)
+  } finally {
+    // Меняем ID пространства
+    workspaceStore.setActiveWorkspace(newId)
+    // Жестко перезагружаем страницу (самый надежный способ сбросить всё состояние)
+    window.location.reload()
+  }
+}
 
 function prefetchProjects() {
   queryClient.prefetchQuery({
@@ -28,17 +69,49 @@ function prefetchProjects() {
     class="sidebar-drawer"
   >
     <!-- Шапка сайдбара (Логотип и кнопка сворачивания) -->
-    <v-list-item class="px-2 py-3">
+    <v-list-item class="px-2 py-3 cursor-pointer" :disabled="isSwitching">
       <template v-slot:prepend>
+        <!-- .stop предотвращает открытие меню при клике на саму кнопку сворачивания -->
         <v-btn
           :icon="isRail ? 'mdi-menu' : 'mdi-chevron-left'"
           variant="text"
           @click.stop="isRail = !isRail"
         ></v-btn>
       </template>
+
+      <!-- Название приложения -->
       <v-list-item-title class="text-h6 font-weight-bold ml-2">
         Temly
       </v-list-item-title>
+
+      <!-- Название пространства -->
+      <v-list-item-subtitle class="ml-2 mt-1 d-flex align-center font-weight-medium" style="color: var(--accent);">
+        <span class="text-truncate">{{ activeWorkspaceName }}</span>
+        <v-icon icon="mdi-chevron-down" size="14" class="ml-1 opacity-70" />
+      </v-list-item-subtitle>
+
+      <!-- Меню пространств (привязано к клику по шапке) -->
+      <v-menu activator="parent" location="bottom start" offset="8" v-if="!isRail">
+        <v-card class="workspace-menu-card" elevation="4">
+          <v-list density="compact" class="py-1">
+            <v-list-subheader class="text-caption text-uppercase font-weight-bold">Ваши пространства</v-list-subheader>
+            
+            <v-list-item
+              v-for="ws in workspaceStore.workspaces"
+              :key="ws.id"
+              :value="ws.id"
+              :active="ws.id === workspaceStore.activeWorkspaceId"
+              color="primary"
+              @click="handleSwitchWorkspace(ws.id)"
+            >
+              <template v-slot:prepend>
+                <v-icon :icon="ws.isPersonal ? 'mdi-account' : 'mdi-domain'" size="20" class="mr-3 opacity-70" />
+              </template>
+              <v-list-item-title>{{ ws.name }}</v-list-item-title>
+            </v-list-item>
+          </v-list>
+        </v-card>
+      </v-menu>
     </v-list-item>
 
     <v-divider></v-divider>
@@ -88,5 +161,12 @@ function prefetchProjects() {
 
 .text-error {
   color: #ef4444 !important;
+}
+
+.workspace-menu-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 220px;
 }
 </style>
