@@ -3,6 +3,8 @@ package com.gitlab.tirishin.temly.services;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.UserEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
@@ -13,6 +15,8 @@ import com.gitlab.tirishin.temly.models.dto.timer.UpdateTimeEntryRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;
+import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -34,11 +38,12 @@ public class TimeEntryService {
     private final TimeEntryRepository timeEntryRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final WorkspaceRepository workspaceRepository;
 
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
-        // Проверяем, нет ли уже запущенного таймера
+        // Проверяем, нет ли уже запущенного таймера глобально
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
             throw new DuplicateResourceException(
                     TIMER_ALREADY_RUNNING,
@@ -46,10 +51,13 @@ public class TimeEntryService {
             );
         }
 
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
-        ProjectEntity project = resolveProject(userId, request.projectId());
+        WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
+        ProjectEntity project = resolveProject(workspaceId, request.projectId());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
+                .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
                 .description(request.description())
@@ -87,10 +95,13 @@ public class TimeEntryService {
     public TimeEntryResponse createManualEntry(Long userId, CreateTimeEntryRequest request) {
         validateTimeInterval(request.startTime(), request.endTime());
 
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
-        ProjectEntity project = resolveProject(userId, request.projectId());
+        WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
+        ProjectEntity project = resolveProject(workspaceId, request.projectId());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
+                .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
                 .description(request.description())
@@ -104,18 +115,21 @@ public class TimeEntryService {
     }
 
     public Page<@NonNull TimeEntryResponse> getAllEntries(Long userId, Pageable pageable) {
-        return timeEntryRepository.findAllByUserIdOrderByStartTimeDesc(userId, pageable)
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        return timeEntryRepository.findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(workspaceId, userId, pageable)
                 .map(TimeEntryResponse::fromEntity);
     }
 
     public TimeEntryResponse getEntryById(Long userId, Long entryId) {
-        TimeEntryEntity entry = findEntryOrThrow(userId, entryId);
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         return TimeEntryResponse.fromEntity(entry);
     }
 
     @Transactional
     public TimeEntryResponse updateEntry(Long userId, Long entryId, UpdateTimeEntryRequest request) {
-        TimeEntryEntity entry = findEntryOrThrow(userId, entryId);
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
 
         // Обновляем описание, если передано
         if (request.description() != null) {
@@ -147,34 +161,43 @@ public class TimeEntryService {
 
     @Transactional
     public void deleteEntry(Long userId, Long entryId) {
-        TimeEntryEntity entry = findEntryOrThrow(userId, entryId);
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         timeEntryRepository.delete(entry);
     }
 
     public List<TimeEntryResponse> getEntriesForPeriod(Long userId, Instant from, Instant to) {
         validateTimeInterval(from, to);
-        return timeEntryRepository.findAllByUserIdAndPeriodWithProject(userId, from, to)
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        return timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(workspaceId, userId, from, to)
                 .stream()
                 .map(TimeEntryResponse::fromEntity)
                 .toList();
     }
 
-    private TimeEntryEntity findEntryOrThrow(Long userId, Long entryId) {
-        return timeEntryRepository.findByIdAndUserId(entryId, userId)
+    private TimeEntryEntity findEntryOrThrow(Long workspaceId, Long userId, Long entryId) {
+        TimeEntryEntity entry = timeEntryRepository.findByIdAndWorkspaceId(entryId, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         TIME_ENTRY_NOT_FOUND,
-                        String.format("Time entry id=%d not found for user id=%d", entryId, userId)
+                        String.format("Time entry id=%d not found in workspace id=%d", entryId, workspaceId)
                 ));
+
+        if (!entry.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException(ACCESS_DENIED, "You do not have permission to modify this time entry");
+        }
+
+        return entry;
     }
 
-    private ProjectEntity resolveProject(Long userId, Long projectId) {
+
+    private ProjectEntity resolveProject(Long workspaceId, Long projectId) {
         if (projectId == null) {
             return null;
         }
-        return projectRepository.findByIdAndUserId(projectId, userId)
+        return projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         PROJECT_NOT_FOUND,
-                        String.format("Project id=%d not found for user id=%d", projectId, userId)
+                        String.format("Project id=%d not found in workspace id=%d", projectId, workspaceId)
                 ));
     }
 
