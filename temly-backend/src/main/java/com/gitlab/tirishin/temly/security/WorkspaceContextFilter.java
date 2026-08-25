@@ -48,6 +48,11 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
             return true;
         }
 
+        if (path.startsWith("/swagger-ui") ||
+                path.startsWith("/v3/api-docs") || path.equals("/swagger-ui.html")) {
+            return true;
+        }
+
         // Пропускаем эндпоинты аутентификации и ошибок
         if (path.startsWith("/api/v1/auth/") || path.startsWith("/error")) {
             return true;
