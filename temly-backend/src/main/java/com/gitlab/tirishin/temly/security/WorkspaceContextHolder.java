@@ -1,6 +1,8 @@
 package com.gitlab.tirishin.temly.security;
 
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.exceptions.BadRequestException;
+import com.gitlab.tirishin.temly.exceptions.ErrorCode;
 
 public class WorkspaceContextHolder {
 
@@ -19,6 +21,17 @@ public class WorkspaceContextHolder {
     public static Long getWorkspaceId() {
         WorkspaceContext context = CONTEXT.get();
         return context != null ? context.workspaceId() : null;
+    }
+
+    public static Long getRequiredWorkspaceId() {
+        Long workspaceId = getWorkspaceId();
+        if (workspaceId == null) {
+            throw new BadRequestException(
+                    ErrorCode.WORKSPACE_HEADER_MISSING,
+                    "Workspace context is not set for current thread"
+            );
+        }
+        return workspaceId;
     }
 
     public static WorkspaceRole getRole() {
