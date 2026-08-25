@@ -35,6 +35,11 @@ public class SecurityConfig {
                         // Разрешаем публичный доступ к регистрации и логину
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
                         // Все остальные эндпоинты требуют Bearer токен
                         .anyRequest().authenticated()
                 )
