@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { useWorkspaceStore, getWorkspaceDisplayName } from '@/stores/workspace'
 import { useTimerStore } from '@/stores/timer'
 import { useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/api/client'
+import { t } from '@/locales'
 import type { ProjectResponse } from '@/types/api'
 
 const auth = useAuthStore()
@@ -31,8 +32,7 @@ watch(
 )
 
 const activeWorkspaceName = computed(() => {
-  const ws = workspaceStore.workspaces.find((w) => w.id === workspaceStore.activeWorkspaceId)
-  return ws ? ws.name : 'Загрузка...'
+  return workspaceStore.currentWorkspaceDisplayName || t('workspace.loading')
 })
 
 async function handleCreateWorkspace() {
@@ -127,8 +127,9 @@ function prefetchProjects() {
           <v-list density="compact" class="py-1">
             <v-list-subheader class="text-caption text-uppercase font-weight-bold">Ваши пространства</v-list-subheader>
             
+            <!-- Итерируемся по sortedWorkspaces -->
             <v-list-item
-              v-for="ws in workspaceStore.workspaces"
+              v-for="ws in workspaceStore.sortedWorkspaces"
               :key="ws.id"
               :value="ws.id"
               :active="ws.id === workspaceStore.activeWorkspaceId"
@@ -138,8 +139,10 @@ function prefetchProjects() {
               <template v-slot:prepend>
                 <v-icon :icon="ws.isPersonal ? 'mdi-account' : 'mdi-domain'" size="20" class="mr-3 opacity-70" />
               </template>
-              <v-list-item-title>{{ ws.name }}</v-list-item-title>
+              <!-- Выводим локализованное название -->
+              <v-list-item-title>{{ getWorkspaceDisplayName(ws) }}</v-list-item-title>
             </v-list-item>
+
             <v-divider class="my-1"></v-divider>
             
             <div class="px-2 pb-2 pt-1">

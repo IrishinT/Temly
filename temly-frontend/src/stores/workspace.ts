@@ -2,6 +2,15 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/api/client'
 import type { WorkspaceResponse, CreateWorkspaceRequest } from '@/types/api'
+import { t } from '@/locales'
+
+export function getWorkspaceDisplayName(ws: WorkspaceResponse | null | undefined): string {
+  if (!ws) return ''
+  if (ws.isPersonal) {
+    return t('workspace.personal')
+  }
+  return ws.name
+}
 
 export const useWorkspaceStore = defineStore('workspace', () => {
   const activeWorkspaceId = ref<number | null>(
@@ -13,6 +22,19 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const currentWorkspace = computed(() => 
     workspaces.value.find((w) => w.id === activeWorkspaceId.value) || null
   )
+
+  const currentWorkspaceDisplayName = computed(() => 
+    getWorkspaceDisplayName(currentWorkspace.value)
+  )
+
+  const sortedWorkspaces = computed(() => {
+    return [...workspaces.value].sort((a, b) => {
+      if (a.isPersonal) return -1
+      if (b.isPersonal) return 1
+      return a.name.localeCompare(b.name)
+    })
+  })
+  
   const isCurrentPersonal = computed(() => currentWorkspace.value?.isPersonal ?? false)
   const currentRole = computed(() => currentWorkspace.value?.role ?? 'MEMBER')
   const isOwner = computed(() => currentRole.value === 'OWNER')
@@ -53,7 +75,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   return { 
     activeWorkspaceId, 
     workspaces, 
+    sortedWorkspaces,
     currentWorkspace,
+    currentWorkspaceDisplayName,
     isCurrentPersonal,
     currentRole,
     isOwner,
