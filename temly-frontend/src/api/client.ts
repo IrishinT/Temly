@@ -41,10 +41,16 @@ api.interceptors.response.use(
       authStore.logout()
     }
 
-    if (error.response?.data?.code === 'NOT_A_WORKSPACE_MEMBER') {
+    const errorCode = error.response?.data?.code
+
+    if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
       const workspaceStore = useWorkspaceStore()
       workspaceStore.fetchWorkspaces() // Перезапрашиваем список (стор сам выберет доступный)
       notify.error('Доступ к пространству ограничен. Выполнен переход в другое пространство.')
+    }
+
+    if (error.response?.status === 403 && errorCode === 'ACCESS_DENIED') {
+      notify.error(error.response?.data?.message || 'У вас недостаточно прав для выполнения этого действия.')
     }
 
     if (!error.response) {
