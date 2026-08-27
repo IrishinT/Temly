@@ -22,6 +22,9 @@ const newMemberEmail = ref('')
 const newMemberRole = ref<WorkspaceRole>('MEMBER')
 const addError = ref('')
 
+const transferTarget = ref<WorkspaceMemberResponse | null>(null)
+const deleteTarget = ref<WorkspaceMemberResponse | null>(null)
+
 const roleOptions = [
   { title: 'Участник', value: 'MEMBER' },
   { title: 'Администратор', value: 'ADMIN' }
@@ -53,6 +56,50 @@ function handleAddMember() {
     email: newMemberEmail.value.trim(),
     role: newMemberRole.value
   })
+}
+
+const updateRoleMutation = useMutation({
+  mutationFn: ({ userId, role }: { userId: number; role: WorkspaceRole }) =>
+    api.patch(`/members/${userId}/role`, { role }),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+    notify.success('Роль участника обновлена')
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || 'Не удалось изменить роль')
+  }
+})
+
+const transferOwnershipMutation = useMutation({
+  mutationFn: (userId: number) => api.post(`/members/${userId}/transfer-ownership`),
+  onSuccess: async () => {
+    transferTarget.value = null
+    notify.success('Права владельца успешно переданы')
+    await workspaceStore.fetchWorkspaces()
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || 'Ошибка передачи прав')
+  }
+})
+
+const removeMemberMutation = useMutation({
+  mutationFn: (userId: number) => api.delete(`/members/${userId}`),
+  onSuccess: () => {
+    deleteTarget.value = null
+    notify.success('Участник удален из пространства')
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || 'Не удалось удалить участника')
+  }
+})
+
+function canManageMember(member: WorkspaceMemberResponse) {
+  // Нельзя управлять собой и владельцем пространства
+  if (member.userId === authStore.user?.id) return false
+  if (member.role === 'OWNER') return false
+  return workspaceStore.canManageWorkspace
 }
 
 function formatDate(iso: string) {
@@ -170,8 +217,60 @@ const { data: members, isLoading, isError } = useQuery({
                   {{ formatDate(member.joinedAt) }}
                 </td>
                 <td class="text-right">
-                  <!-- Заглушка для меню действий (Добавим на шаге 3.4) -->
-                  <v-btn icon="mdi-dots-vertical" variant="text" size="small" color="var(--text)" disabled />
+                  <v-menu v-if="canManageMember(member) || (workspaceStore.isOwner && member.userId !== authStore.user?.id)" location="bottom end">
+                    <template v-slot:activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        icon="mdi-dots-vertical"
+                        variant="text"
+                        size="small"
+                        color="var(--text)"
+                      />
+                    </template>
+
+                    <v-list density="compact" class="action-menu-card py-1">
+                      <!-- Смена роли -->
+                      <v-list-item
+                        v-if="workspaceStore.canManageWorkspace && member.role !== 'OWNER'"
+                        @click="updateRoleMutation.mutate({ 
+                          userId: member.userId, 
+                          role: member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN' 
+                        })"
+                      >
+                        <template v-slot:prepend>
+                          <v-icon :icon="member.role === 'ADMIN' ? 'mdi-account-arrow-down-outline' : 'mdi-shield-crown-outline'" size="18" class="mr-2" />
+                        </template>
+                        <v-list-item-title>
+                          {{ member.role === 'ADMIN' ? 'Сделать участником' : 'Сделать администратором' }}
+                        </v-list-item-title>
+                      </v-list-item>
+
+                      <!-- Передача прав владельца (Только Owner) -->
+                      <v-list-item
+                        v-if="workspaceStore.isOwner"
+                        class="text-warning"
+                        @click="transferTarget = member"
+                      >
+                        <template v-slot:prepend>
+                          <v-icon icon="mdi-crown-outline" size="18" class="mr-2" color="warning" />
+                        </template>
+                        <v-list-item-title>Передать владение</v-list-item-title>
+                      </v-list-item>
+
+                      <v-divider class="my-1"></v-divider>
+
+                      <!-- Удаление из пространства -->
+                      <v-list-item
+                        class="text-error"
+                        @click="deleteTarget = member"
+                      >
+                        <template v-slot:prepend>
+                          <v-icon icon="mdi-account-remove-outline" size="18" class="mr-2" color="error" />
+                        </template>
+                        <v-list-item-title>Удалить из команды</v-list-item-title>
+                      </v-list-item>
+                    </v-list>
+                  </v-menu>
                 </td>
               </tr>
             </tbody>
@@ -246,6 +345,57 @@ const { data: members, isLoading, isError } = useQuery({
         </v-card-actions>
       </v-card>
     </v-dialog>
+    <!-- Диалог подтверждения передачи прав владельца -->
+    <v-dialog :model-value="!!transferTarget" max-width="440" @update:model-value="transferTarget = null">
+      <v-card class="bg-surface rounded-xl border pa-1">
+        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
+          Передать права владения?
+        </v-card-title>
+        <v-card-text class="px-5 text-medium-emphasis">
+          Вы передаете статус владельца пространства пользователю 
+          <b class="text-h">{{ transferTarget?.email }}</b>. 
+          Ваша роль будет изменена на <b>ADMIN</b>.
+        </v-card-text>
+        <v-card-actions class="px-5 pb-5 pt-3">
+          <v-spacer></v-spacer>
+          <v-btn variant="text" class="text-none" @click="transferTarget = null">Отмена</v-btn>
+          <v-btn
+            color="warning"
+            variant="flat"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            :loading="transferOwnershipMutation.isPending.value"
+            @click="transferTarget && transferOwnershipMutation.mutate(transferTarget.userId)"
+          >
+            Передать
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Диалог подтверждения удаления участника -->
+    <v-dialog :model-value="!!deleteTarget" max-width="420" @update:model-value="deleteTarget = null">
+      <v-card class="bg-surface rounded-xl border pa-1">
+        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
+          Удалить участника?
+        </v-card-title>
+        <v-card-text class="px-5 text-medium-emphasis">
+          Пользователь <b class="text-h">{{ deleteTarget?.email }}</b> потеряет доступ к проектам и таймерам этой организации.
+        </v-card-text>
+        <v-card-actions class="px-5 pb-5 pt-3">
+          <v-spacer></v-spacer>
+          <v-btn variant="text" class="text-none" @click="deleteTarget = null">Отмена</v-btn>
+          <v-btn
+            color="error"
+            variant="flat"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            :loading="removeMemberMutation.isPending.value"
+            @click="deleteTarget && removeMemberMutation.mutate(deleteTarget.userId)"
+          >
+            Удалить
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -311,6 +461,17 @@ const { data: members, isLoading, isError } = useQuery({
 
 .role-select :deep(.v-field__outline) {
   --v-field-border-opacity: 0.2;
+}
+
+.action-menu-card {
+  background: var(--card-bg) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 210px;
+}
+
+.text-h {
+  color: var(--text-h);
 }
 
 </style>
