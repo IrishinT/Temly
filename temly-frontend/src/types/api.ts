@@ -1,3 +1,5 @@
+export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER'
+
 export interface AuthResponse {
   token: string
   userId: number
@@ -61,4 +63,28 @@ export interface WorkspaceResponse {
   name: string
   isPersonal: boolean
   role: 'OWNER' | 'ADMIN' | 'MEMBER'
+}
+
+export interface CreateWorkspaceRequest {
+  name: string
+}
+
+export interface UpdateWorkspaceRequest {
+  name: string
+}
+
+export interface WorkspaceMemberResponse {
+  userId: number
+  email: string
+  role: WorkspaceRole
+  joinedAt: string
+}
+
+export interface AddMemberRequest {
+  email: string
+  role: WorkspaceRole
+}
+
+export interface UpdateMemberRoleRequest {
+  role: WorkspaceRole
 }
