@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { api } from '@/api/client'
-import type { WorkspaceResponse } from '@/types/api'
+import type { WorkspaceResponse, CreateWorkspaceRequest } from '@/types/api'
 
 export const useWorkspaceStore = defineStore('workspace', () => {
   const activeWorkspaceId = ref<number | null>(
@@ -9,11 +9,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   )
   const workspaces = ref<WorkspaceResponse[]>([])
 
+  // --- Вычисляемые свойства текущего пространства ---
+  const currentWorkspace = computed(() => 
+    workspaces.value.find((w) => w.id === activeWorkspaceId.value) || null
+  )
+  const isCurrentPersonal = computed(() => currentWorkspace.value?.isPersonal ?? false)
+  const currentRole = computed(() => currentWorkspace.value?.role ?? 'MEMBER')
+  const isOwner = computed(() => currentRole.value === 'OWNER')
+  const canManageWorkspace = computed(() => currentRole.value === 'OWNER' || currentRole.value === 'ADMIN')
+
   async function fetchWorkspaces() {
     const res = await api.get<WorkspaceResponse[]>('/workspaces')
     workspaces.value = res.data
 
-    // Если текущего спейса нет в списке (например, нас удалили),
+    // Если текущего спейса нет в списке (например, нас удалили или мы вышли),
     // переключаемся на персональный или первый доступный
     if (activeWorkspaceId.value && !workspaces.value.some(w => w.id === activeWorkspaceId.value)) {
       const fallback = workspaces.value.find(w => w.isPersonal) || workspaces.value[0]
@@ -26,11 +35,32 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     localStorage.setItem('temly_workspace_id', id.toString())
   }
 
+  async function createWorkspace(name: string) {
+    const payload: CreateWorkspaceRequest = { name }
+    const res = await api.post<WorkspaceResponse>('/workspaces', payload)
+    
+    await fetchWorkspaces() // Обновляем список
+    setActiveWorkspace(res.data.id) // Сразу переключаемся на новый
+    return res.data
+  }
+
   function clear() {
     activeWorkspaceId.value = null
     workspaces.value = []
     localStorage.removeItem('temly_workspace_id')
   }
 
-  return { activeWorkspaceId, workspaces, fetchWorkspaces, setActiveWorkspace, clear }
+  return { 
+    activeWorkspaceId, 
+    workspaces, 
+    currentWorkspace,
+    isCurrentPersonal,
+    currentRole,
+    isOwner,
+    canManageWorkspace,
+    fetchWorkspaces, 
+    setActiveWorkspace,
+    createWorkspace,
+    clear 
+  }
 })
