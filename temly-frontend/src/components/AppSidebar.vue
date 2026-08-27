@@ -69,13 +69,22 @@ function prefetchProjects() {
     class="sidebar-drawer"
   >
     <!-- Шапка сайдбара (Логотип и кнопка сворачивания) -->
-    <v-list-item class="px-2 py-3 cursor-pointer" :disabled="isSwitching">
+<!-- В свернутом состоянии: просто кнопка по центру -->
+    <div v-if="isRail" class="d-flex justify-center py-2">
+      <v-btn
+        icon="mdi-menu"
+        variant="text"
+        @click="isRail = false"
+      ></v-btn>
+    </div>
+
+    <!-- В развернутом состоянии: логотип, кнопка сворачивания и меню пространств -->
+    <v-list-item v-else class="px-2 py-3 cursor-pointer" :disabled="isSwitching">
       <template v-slot:prepend>
-        <!-- .stop предотвращает открытие меню при клике на саму кнопку сворачивания -->
         <v-btn
-          :icon="isRail ? 'mdi-menu' : 'mdi-chevron-left'"
+          icon="mdi-chevron-left"
           variant="text"
-          @click.stop="isRail = !isRail"
+          @click.stop="isRail = true"
         ></v-btn>
       </template>
 
@@ -90,8 +99,8 @@ function prefetchProjects() {
         <v-icon icon="mdi-chevron-down" size="14" class="ml-1 opacity-70" />
       </v-list-item-subtitle>
 
-      <!-- Меню пространств (привязано к клику по шапке) -->
-      <v-menu activator="parent" location="bottom start" offset="8" v-if="!isRail">
+      <!-- Меню пространств -->
+      <v-menu activator="parent" location="bottom start" offset="8">
         <v-card class="workspace-menu-card" elevation="4">
           <v-list density="compact" class="py-1">
             <v-list-subheader class="text-caption text-uppercase font-weight-bold">Ваши пространства</v-list-subheader>
