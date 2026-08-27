@@ -126,19 +126,39 @@ function prefetchProjects() {
     <v-divider></v-divider>
 
     <!-- Основное меню -->
+    <!-- Основное меню -->
     <v-list density="compact" nav class="mt-2">
+      <!-- Секция Трекинг -->
+      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">ТРЕКИНГ</v-list-subheader>
       <v-list-item
         to="/"
         prepend-icon="mdi-timer-outline"
         title="Таймер"
         color="primary"
       ></v-list-item>
+
+      <!-- Секция Пространство -->
+      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold mt-2">ПРОСТРАНСТВО</v-list-subheader>
       <v-list-item
         to="/projects"
         prepend-icon="mdi-folder-outline"
         title="Проекты"
         color="primary"
         @mouseenter="prefetchProjects"
+      ></v-list-item>
+      
+      <v-list-item
+        to="/workspace/team"
+        prepend-icon="mdi-account-group-outline"
+        title="Команда"
+        color="primary"
+      ></v-list-item>
+
+      <v-list-item
+        to="/workspace/settings"
+        prepend-icon="mdi-cog-outline"
+        title="Настройки"
+        color="primary"
       ></v-list-item>
     </v-list>
 
