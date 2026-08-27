@@ -3,13 +3,30 @@ import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useAuthStore } from '@/stores/auth'
+import dayjs from 'dayjs'
 import type { WorkspaceMemberResponse } from '@/types/api'
 
+const authStore = useAuthStore()
 const workspaceStore = useWorkspaceStore()
 
 // Вычисляемые свойства для удобства в шаблоне
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
 const workspaceName = computed(() => workspaceStore.currentWorkspace?.name || '')
+
+function formatDate(iso: string) {
+  return dayjs(iso).format('D MMMM YYYY')
+}
+
+function getRoleColor(role: string) {
+  if (role === 'OWNER') return 'primary'
+  if (role === 'ADMIN') return 'info'
+  return 'default'
+}
+
+function getInitials(email: string) {
+  return email.substring(0, 2).toUpperCase()
+}
 
 // Загрузка участников (только для не-персональных пространств)
 const { data: members, isLoading, isError } = useQuery({
@@ -57,9 +74,57 @@ const { data: members, isLoading, isError } = useQuery({
         Не удалось загрузить список участников.
       </v-alert>
 
-      <div v-else class="members-content">
-        <!-- В следующем шаге здесь появится таблица -->
-        <p class="text-medium-emphasis">Загружено участников: {{ members?.length }}</p>
+    <div v-else class="members-content">
+        <v-card variant="flat" class="border rounded-xl bg-surface overflow-hidden">
+          <v-table class="bg-transparent members-table">
+            <thead>
+              <tr>
+                <th class="text-left font-weight-bold">Пользователь</th>
+                <th class="text-left font-weight-bold">Роль</th>
+                <th class="text-left font-weight-bold">Дата подключения</th>
+                <th class="text-right font-weight-bold"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="member in members" :key="member.userId">
+                <td class="py-3">
+                  <div class="d-flex align-center ga-3">
+                    <v-avatar color="var(--accent-bg)" size="36">
+                      <span class="text-primary font-weight-bold text-caption">{{ getInitials(member.email) }}</span>
+                    </v-avatar>
+                    <span class="font-weight-medium">{{ member.email }}</span>
+                    <v-chip
+                      v-if="member.userId === authStore.user?.id"
+                      size="x-small"
+                      color="primary"
+                      variant="tonal"
+                      class="ml-2 font-weight-bold"
+                    >
+                      Вы
+                    </v-chip>
+                  </div>
+                </td>
+                <td>
+                  <v-chip
+                    :color="getRoleColor(member.role)"
+                    size="small"
+                    variant="tonal"
+                    class="font-weight-bold text-uppercase"
+                  >
+                    {{ member.role }}
+                  </v-chip>
+                </td>
+                <td class="text-medium-emphasis">
+                  {{ formatDate(member.joinedAt) }}
+                </td>
+                <td class="text-right">
+                  <!-- Заглушка для меню действий (Добавим на шаге 3.4) -->
+                  <v-btn icon="mdi-dots-vertical" variant="text" size="small" color="var(--text)" disabled />
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </v-card>
       </div>
     </div>
   </div>
@@ -80,4 +145,26 @@ const { data: members, isLoading, isError } = useQuery({
   background: var(--code-bg) !important;
   border: 1px dashed var(--border) !important;
 }
+
+.bg-surface {
+  background: var(--code-bg) !important;
+}
+
+.members-table th {
+  color: var(--text) !important;
+  font-size: 0.85rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.members-table td {
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-h);
+}
+
+.members-table tr:last-child td {
+  border-bottom: none !important;
+}
+
 </style>

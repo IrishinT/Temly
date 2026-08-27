@@ -12,6 +12,12 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 
+import dayjs from 'dayjs'
+import 'dayjs/locale/ru'
+
+const userLang = navigator.language?.toLowerCase().startsWith('ru') ? 'ru' : 'en'
+dayjs.locale(userLang)
+
 const temlyTheme = {
   dark: true,
   colors: {
