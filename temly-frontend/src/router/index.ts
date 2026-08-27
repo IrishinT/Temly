@@ -28,6 +28,18 @@ const router = createRouter({
       component: () => import('@/views/ProjectsView.vue'),
       meta: { requiresAuth: true }
     },
+        {
+      path: '/workspace/team',
+      name: 'team',
+      component: () => import('@/views/TeamView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/workspace/settings',
+      name: 'settings',
+      component: () => import('@/views/WorkspaceSettingsView.vue'),
+      meta: { requiresAuth: true }
+    },
     {
       path: '/:pathMatch(.*)*',
       redirect: '/'
