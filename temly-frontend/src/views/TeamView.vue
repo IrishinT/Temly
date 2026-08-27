@@ -1,18 +1,59 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { computed, ref } from 'vue'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/api/client'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useAuthStore } from '@/stores/auth'
 import dayjs from 'dayjs'
-import type { WorkspaceMemberResponse } from '@/types/api'
+import { useNotificationStore } from '@/stores/notification'
+import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole } from '@/types/api'
 
 const authStore = useAuthStore()
 const workspaceStore = useWorkspaceStore()
+const queryClient = useQueryClient()
+const notify = useNotificationStore()
 
 // Вычисляемые свойства для удобства в шаблоне
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
 const workspaceName = computed(() => workspaceStore.currentWorkspace?.name || '')
+
+const isAddDialogOpen = ref(false)
+const newMemberEmail = ref('')
+const newMemberRole = ref<WorkspaceRole>('MEMBER')
+const addError = ref('')
+
+const roleOptions = [
+  { title: 'Участник', value: 'MEMBER' },
+  { title: 'Администратор', value: 'ADMIN' }
+]
+
+const addMemberMutation = useMutation({
+  mutationFn: (payload: AddMemberRequest) => api.post('/members', payload),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+    notify.success('Участник успешно добавлен в команду')
+    closeAddDialog()
+  },
+  onError: (err: any) => {
+    addError.value = err.response?.data?.message || 'Не удалось добавить участника'
+  }
+})
+
+function closeAddDialog() {
+  isAddDialogOpen.value = false
+  newMemberEmail.value = ''
+  newMemberRole.value = 'MEMBER'
+  addError.value = ''
+}
+
+function handleAddMember() {
+  if (!newMemberEmail.value.trim()) return
+  addError.value = ''
+  addMemberMutation.mutate({
+    email: newMemberEmail.value.trim(),
+    role: newMemberRole.value
+  })
+}
 
 function formatDate(iso: string) {
   return dayjs(iso).format('D MMMM YYYY')
@@ -41,8 +82,19 @@ const { data: members, isLoading, isError } = useQuery({
 
 <template>
   <div class="team-view">
-    <header class="d-flex align-center justify-space-between mb-6">
+    <header class="d-flex align-center justify-space-between mb-6 flex-wrap ga-3">
       <h2>Команда пространства: <span class="text-primary">{{ workspaceName }}</span></h2>
+
+      <v-btn
+        v-if="!isPersonal && workspaceStore.canManageWorkspace"
+        color="primary"
+        prepend-icon="mdi-account-plus-outline"
+        variant="flat"
+        class="text-none font-weight-bold rounded-lg px-4"
+        @click="isAddDialogOpen = true"
+      >
+        Добавить участника
+      </v-btn>
     </header>
 
     <!-- Заглушка для личного пространства -->
@@ -127,6 +179,73 @@ const { data: members, isLoading, isError } = useQuery({
         </v-card>
       </div>
     </div>
+    <!-- Диалог добавления участника -->
+    <v-dialog v-model="isAddDialogOpen" max-width="440">
+      <v-card class="bg-surface rounded-xl border">
+        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
+          Пригласить участника
+        </v-card-title>
+
+        <v-card-text class="px-5 pt-3 pb-2 d-flex flex-column ga-3">
+          <div>
+            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
+              Email пользователя
+            </label>
+            <input
+              v-model="newMemberEmail"
+              type="email"
+              placeholder="colleague@example.com"
+              class="custom-input"
+              @input="addError = ''"
+              @keyup.enter="handleAddMember"
+              autofocus
+            />
+          </div>
+
+          <div>
+            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
+              Роль в пространстве
+            </label>
+            <v-select
+              v-model="newMemberRole"
+              :items="roleOptions"
+              item-title="title"
+              item-value="value"
+              density="compact"
+              variant="outlined"
+              hide-details
+              class="role-select"
+            ></v-select>
+          </div>
+
+          <div v-if="addError" class="text-error text-caption">
+            {{ addError }}
+          </div>
+        </v-card-text>
+
+        <v-card-actions class="px-5 pb-5 pt-3">
+          <v-spacer></v-spacer>
+          <v-btn 
+            variant="text" 
+            class="text-none"
+            @click="closeAddDialog" 
+            :disabled="addMemberMutation.isPending.value"
+          >
+            Отмена
+          </v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            :loading="addMemberMutation.isPending.value"
+            :disabled="!newMemberEmail.trim()"
+            @click="handleAddMember"
+          >
+            Добавить
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -165,6 +284,33 @@ const { data: members, isLoading, isError } = useQuery({
 
 .members-table tr:last-child td {
   border-bottom: none !important;
+}
+
+.custom-input {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  outline: none;
+  transition: border-color 0.2s;
+  font-size: 0.95rem;
+}
+
+.custom-input:focus {
+  border-color: var(--accent);
+}
+
+.role-select :deep(.v-field) {
+  background-color: var(--bg) !important;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text-h);
+}
+
+.role-select :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.2;
 }
 
 </style>
