@@ -1,0 +1,317 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { formatDurationClock, hasTimeOverlap } from '@/modules/tracker/utils/history.ts'
+import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
+import TimeRangeInput from './TimeRangeInput.vue'
+import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
+import DescriptionInput from './DescriptionInput.vue'
+
+const props = withDefaults(
+  defineProps<{
+    entry: TimeEntryResponse
+    allEntries?: TimeEntryResponse[]
+    isSubRow?: boolean
+  }>(),
+  {
+    allEntries: () => [],
+    isSubRow: false
+  }
+)
+
+const emit = defineEmits<{
+  (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
+  (e: 'delete', entry: TimeEntryResponse): void
+  (e: 'continue', entry: TimeEntryResponse): void
+}>()
+
+// --- Состояния редактирования ---
+type ActiveField = null | 'description' | 'project' | 'time'
+const activeField = ref<ActiveField>(null)
+const validationError = ref('')
+
+const formattedDuration = computed(() => formatDurationClock(props.entry.duration))
+
+function onSaveDescription(newDesc: string) {
+  const trimmed = newDesc.trim()
+  if (trimmed !== (props.entry.description || '')) {
+    emit('update', {
+      id: props.entry.id,
+      data: {
+        description: trimmed || null,
+        projectId: props.entry.projectId,
+        startTime: props.entry.startTime,
+        endTime: props.entry.endTime
+      }
+    })
+  }
+}
+
+function onProjectSelected(newProjectId: number | null) {
+  if (newProjectId !== props.entry.projectId) {
+    emit('update', {
+      id: props.entry.id,
+      data: {
+        description: props.entry.description,
+        projectId: newProjectId ?? null,
+        startTime: props.entry.startTime,
+        endTime: props.entry.endTime
+      }
+    })
+  }
+}
+
+function onSaveTimeRange(range: { startTime: string; endTime: string }) {
+  validationError.value = ''
+
+  // Проверка наложения интервалов
+  if (hasTimeOverlap(props.entry.id, range.startTime, range.endTime, props.allEntries)) {
+    validationError.value = 'Пересекается с другой записью!'
+    return
+  }
+
+  emit('update', {
+    id: props.entry.id,
+    data: {
+      description: props.entry.description,
+      projectId: props.entry.projectId,
+      startTime: range.startTime,
+      endTime: range.endTime
+    }
+  })
+  activeField.value = null
+}
+</script>
+
+<template>
+  <v-card
+    variant="flat"
+    class="entry-row pa-3 px-4 rounded-xl"
+    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
+  >
+    <!-- 1. Описание задачи (1fr) -->
+    <div class="field-desc-wrapper min-w-0">
+      <DescriptionInput
+        :model-value="entry.description"
+        density="compact"
+        placeholder="Без описания"
+        @save="onSaveDescription"
+      />
+    </div>
+
+    <!-- 2. Проект (220px) -->
+    <div class="field-project-wrapper min-w-0">
+      <ProjectSelect
+        :model-value="entry.projectId"
+        density="compact"
+        @update:model-value="onProjectSelected"
+      />
+    </div>
+
+    <!-- 3. Время (170px) -->
+    <div class="field-time-wrapper d-flex justify-end min-w-0">
+      <TimeRangeInput
+        :start-time="entry.startTime"
+        :end-time="entry.endTime"
+        @save="onSaveTimeRange"
+      />
+    </div>
+
+    <!-- 4. Длительность (90px) -->
+    <div class="field-duration-wrapper d-flex justify-end min-w-0">
+      <span class="duration-text">{{ formattedDuration }}</span>
+    </div>
+
+    <!-- 5. Кнопки действий (80px) -->
+    <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
+      <v-btn
+        icon="mdi-play"
+        size="default"
+        variant="text"
+        color="success"
+        title="Продолжить трекинг"
+        @click="emit('continue', entry)"
+      />
+      <v-btn
+        icon="mdi-trash-can-outline"
+        size="default"
+        variant="text"
+        color="error"
+        title="Удалить запись"
+        @click="emit('delete', entry)"
+      />
+    </div>
+
+    <!-- Ошибка валидации -->
+    <div v-if="validationError" class="row-error-banner">
+      <v-icon icon="mdi-alert-circle-outline" size="18" color="error" />
+      <span>{{ validationError }}</span>
+    </div>
+  </v-card>
+</template>
+
+<style scoped>
+.entry-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 200px 260px 115px 90px;
+  align-items: center;
+  gap: 1.25rem;
+  background: var(--card-bg) !important;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.entry-row:hover {
+  border-color: var(--accent-border);
+}
+
+.entry-row.is-sub-row {
+  background: var(--card-bg) !important;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  margin-left: 2rem;
+}
+
+.entry-row.has-error {
+  border-color: #ef4444 !important;
+}
+
+.field-desc-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.desc-text {
+  display: block;
+  color: var(--text-h);
+  font-weight: 500;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+}
+
+.desc-text:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.desc-empty {
+  color: var(--text);
+  font-style: italic;
+}
+
+.field-project-wrapper {
+  flex-shrink: 0;
+  min-width: 130px;
+}
+
+.inline-select-box {
+  width: 150px;
+}
+
+.dark-v-select :deep(.v-field) {
+  font-size: 0.8rem;
+  background: var(--bg);
+}
+
+.time-range-text {
+  font-size: 0.85rem;
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+}
+
+.time-range-text:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-h);
+}
+
+.duration-text {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--text-h);
+  min-width: 75px;
+  text-align: right;
+}
+
+.inline-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text-h);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.time-edit-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.inline-time-input {
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text-h);
+  padding: 0.2rem 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  outline: none;
+  width: 55px;
+  text-align: center;
+}
+
+.row-validation-error {
+  position: absolute;
+  bottom: -1.3rem;
+  right: 1rem;
+  font-size: 0.75rem;
+  color: #ef4444;
+  background: var(--code-bg);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid #ef4444;
+  z-index: 5;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.min-w-0 { min-width: 0; }
+.w-100 { width: 100%; }
+
+.row-error-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  margin-top: -0.25rem;
+  border-top: 1px dashed rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .entry-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .field-right-wrapper {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+</style>

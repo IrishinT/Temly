@@ -1,0 +1,226 @@
+<script setup lang="ts">
+import { ref, watch, computed } from 'vue'
+import { useTimerStore } from '@/modules/tracker/stores/timer.ts'
+import { useDebounceFn } from '@vueuse/core'
+import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
+import DescriptionInput from './DescriptionInput.vue'
+import ManualTimer from './ManualTimer.vue'
+import type { TimeEntryResponse } from '@/modules/tracker/types'
+
+defineProps<{
+  allEntries?: TimeEntryResponse[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'timer-stopped'): void
+  (e: 'entry-created'): void
+}>()
+
+const timer = useTimerStore()
+
+const mode = ref<'timer' | 'manual'>('timer')
+const description = ref('')
+const selectedProjectId = ref<number | null>(null)
+
+// Запоминаем ID последней инициализированной записи, чтобы не затирать ввод пользователя
+let initializedEntryId: number | null = null
+
+watch(
+  () => timer.activeEntry,
+  (active) => {
+    if (!active) {
+      initializedEntryId = null
+      description.value = ''
+      selectedProjectId.value = null
+      return
+    }
+
+    // Подтягиваем данные только при загрузке страницы или смене записи извне
+    if (active.id !== 0 && active.id !== initializedEntryId) {
+      initializedEntryId = active.id
+      description.value = active.description || ''
+      selectedProjectId.value = active.projectId
+      mode.value = 'timer'
+    }
+  },
+  { immediate: true }
+)
+
+// Автосохранение при вводе (500мс)
+const autoSaveDescription = useDebounceFn(() => {
+  if (timer.isRunning) {
+    timer.updateActive({ description: description.value })
+  }
+}, 500)
+
+function onDescriptionInput() {
+  if (timer.isRunning) autoSaveDescription()
+}
+
+function onProjectChange() {
+  if (timer.isRunning) {
+    timer.updateActive({ projectId: selectedProjectId.value })
+  }
+}
+
+// Форматирование времени таймера
+const formattedTime = computed(() => {
+  const total = timer.elapsedSeconds
+  const hours = Math.floor(total / 3600).toString().padStart(2, '0')
+  const minutes = Math.floor((total % 3600) / 60).toString().padStart(2, '0')
+  const seconds = (total % 60).toString().padStart(2, '0')
+  return `${hours}:${minutes}:${seconds}`
+})
+
+async function toggleTimer() {
+  if (timer.isRunning) {
+    // Принудительно ставим в очередь последние значения инпутов перед остановкой, 
+    // чтобы сохранить то, что юзер ввел за миллисекунды до нажатия кнопки
+    timer.updateActive({
+      description: description.value.trim() || null,
+      projectId: selectedProjectId.value
+    })
+    
+    await timer.stop()
+    emit('timer-stopped')
+  } else {
+    try {
+      await timer.start({
+        description: description.value.trim() || undefined,
+        projectId: selectedProjectId.value
+      })
+    } catch (err) {
+      console.error('Ошибка запуска:', err)
+    }
+  }
+}
+
+</script>
+
+<template>
+  <v-card class="pa-4 rounded-xl timer-card" elevation="4">
+    <div class="d-flex align-center ga-3">
+      <!-- Основное содержимое панели (Таймер или Ручной ввод) -->
+      <div class="flex-grow-1 min-w-0">
+        <!-- Режим ручного ввода -->
+        <ManualTimer
+          v-if="mode === 'manual'"
+          :all-entries="allEntries"
+          @created="emit('entry-created')"
+        />
+
+        <!-- Режим живого таймера -->
+        <v-row v-else align="center">
+          <v-col cols="12" md="5" class="py-1">
+            <DescriptionInput
+              v-model="description"
+              density="comfortable"
+              placeholder="Над чем вы работаете?"
+              @change="onDescriptionInput"
+            />
+          </v-col>
+
+          <v-col cols="12" md="3" class="py-1">
+            <ProjectSelect
+              v-model="selectedProjectId"
+              density="comfortable"
+              @change="onProjectChange"
+            />
+          </v-col>
+
+          <v-col cols="12" md="4" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+            <div class="time-display" :class="{ 'time-running': timer.isRunning }">
+              {{ formattedTime }}
+            </div>
+
+            <v-btn
+              :color="timer.isRunning ? '#ef4444' : '#22c55e'"
+              :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
+              size="large"
+              elevation="2"
+              class="font-weight-bold btn-toggle"
+              @click="toggleTimer"
+            >
+              {{ timer.isRunning ? 'Стоп' : 'Старт' }}
+            </v-btn>
+          </v-col>
+        </v-row>
+      </div>
+
+      <!-- Кнопки переключения режимов -->
+      <div class="mode-switchers d-flex flex-column ga-1">
+        <v-btn
+          icon="mdi-timer-outline"
+          size="x-small"
+          :variant="mode === 'timer' ? 'flat' : 'text'"
+          :color="mode === 'timer' ? 'primary' : 'default'"
+          title="Режим таймера"
+          :disabled="timer.isRunning"
+          @click="mode = 'timer'"
+        />
+        <v-btn
+          icon="mdi-clock-outline"
+          size="x-small"
+          :variant="mode === 'manual' ? 'flat' : 'text'"
+          :color="mode === 'manual' ? 'primary' : 'default'"
+          title="Ручной ввод"
+          :disabled="timer.isRunning"
+          @click="mode = 'manual'"
+        />
+      </div>
+    </div>
+  </v-card>
+</template>
+
+<style scoped>
+/* Стили остаются без изменений */
+.timer-card {
+  background: var(--code-bg) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-h) !important;
+}
+
+.dark-field :deep(.v-field) {
+  background-color: var(--card-bg) !important;
+  border-radius: 10px;
+  color: var(--text-h);
+}
+
+.dark-field :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.15;
+}
+
+.actions-wrapper {
+  gap: 1.25rem;
+  flex-shrink: 0;
+}
+
+.time-display {
+  font-family: var(--mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-h);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.time-running {
+  color: var(--accent) !important;
+}
+
+.btn-toggle {
+  color: white !important;
+  border-radius: 10px;
+  min-width: 120px;
+  flex-shrink: 0;
+  text-transform: none;
+  font-size: 1rem;
+}
+
+.mode-switchers {
+  border-left: 1px solid var(--border);
+  padding-left: 0.5rem;
+}
+
+</style>

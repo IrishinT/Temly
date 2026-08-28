@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import AppSidebar from '@/components/AppSidebar.vue'
-import AppSnackbar from '@/components/AppSnackbar.vue'
+import AppSidebar from '@/common/components/AppSidebar.vue'
+import AppSnackbar from '@/common/components/AppSnackbar.vue'
 
 </script>
 
