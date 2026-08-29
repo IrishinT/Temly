@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useWorkspaceStore, getWorkspaceDisplayName } from '@/modules/workspace/stores/workspace'
+import { useI18n } from 'vue-i18n'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
-import { t } from '@/common/locales'
 
+const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const timer = useTimerStore()
 
@@ -14,7 +15,9 @@ const isCreating = ref(false)
 const createError = ref('')
 
 const activeWorkspaceName = computed(() => {
-  return workspaceStore.currentWorkspaceDisplayName || t('workspace.loading')
+  const ws = workspaceStore.currentWorkspace
+  if (!ws) return t('workspace.loading')
+  return ws.isPersonal ? t('workspace.personal') : ws.name
 })
 
 async function handleSwitchWorkspace(newId: number) {
@@ -94,7 +97,9 @@ async function handleCreateWorkspace() {
               <template v-slot:prepend>
                 <v-icon :icon="ws.isPersonal ? 'mdi-account' : 'mdi-domain'" size="20" class="mr-3 opacity-70" />
               </template>
-              <v-list-item-title>{{ getWorkspaceDisplayName(ws) }}</v-list-item-title>
+              <v-list-item-title>
+                {{ ws.isPersonal ? t('workspace.personal') : ws.name }}
+              </v-list-item-title>
             </v-list-item>
 
             <v-divider class="my-1"></v-divider>

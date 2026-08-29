@@ -6,13 +6,16 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import type { ProjectResponse } from '@/modules/projects/types'
 import WorkspaceSelector from '@/modules/workspace/components/WorkspaceSelector.vue'
-import { t, currentLocale, setLocale, localeOptions, currentLocaleMeta } from '@/common/locales'
+import { useI18n } from 'vue-i18n'
+import { localeOptions, currentLocaleMeta, setLocale } from '@/common/locales'
 
 const auth = useAuthStore()
 const workspaceStore = useWorkspaceStore()
 const queryClient = useQueryClient()
 
 const isRail = ref(false)
+
+const { locale, t } = useI18n()
 const isReloading = ref(false)
 
 watch(
@@ -36,7 +39,8 @@ function prefetchProjects() {
 }
 
 function changeLanguage(code: string) {
-  if (code === currentLocale.value || isReloading.value) return
+  // Меняем currentLocale.value на locale.value
+  if (code === locale.value || isReloading.value) return
   
   isReloading.value = true
   setLocale(code)
@@ -146,7 +150,7 @@ function changeLanguage(code: string) {
             <v-list-item
               v-for="lang in localeOptions"
               :key="lang.code"
-              :active="lang.code === currentLocale"
+              :active="lang.code === locale"
               :disabled="isReloading"
               color="primary"
               link

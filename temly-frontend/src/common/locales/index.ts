@@ -1,5 +1,5 @@
-import { ref, computed } from 'vue'
-import dayjs from 'dayjs'
+import { computed } from 'vue'
+import { createI18n } from 'vue-i18n'
 
 
 // Автоматически находим и загружаем все .ts файлы в текущей папке (кроме index.ts)
@@ -43,43 +43,33 @@ export function detectLocale(): string {
   return DEFAULT_LOCALE
 }
 
-export const currentLocale = ref<string>(detectLocale())
+export const i18n = createI18n({
+  legacy: false, // Обязательно false для Composition API
+  locale: detectLocale(),
+  fallbackLocale: DEFAULT_LOCALE,
+  messages,
+})
+
 export const currentLocaleMeta = computed(() => {
-  return localeOptions.find(l => l.code === currentLocale.value) || localeOptions[0]
+  return localeOptions.find(l => l.code === i18n.global.locale.value) || localeOptions[0]
 })
 
 /**
  * Ручное переключение языка (с сохранением выбора)
  */
 export function setLocale(locale: string | null) {
+  let newLocale = locale
   if (locale && availableLocales.includes(locale)) {
     localStorage.setItem('temly_locale', locale)
   } else {
     localStorage.removeItem('temly_locale')
+    newLocale = detectLocale()
   }
   
+  // Меняем язык в vue-i18n (UI обновится мгновенно)
+  i18n.global.locale.value = newLocale as any
+  
+  // Перезагрузка все еще нужна для dayjs, так как его даты 
+  // внутри компонентов не отслеживают смену языка автоматически
   window.location.reload()
-}
-
-
-/**
- * Получение перевода с поддержкой fallback на DEFAULT_LOCALE
- */
-export function t(path: string): string {
-  const resolvePath = (loc: string): string | undefined => {
-    const keys = path.split('.')
-    let current: any = messages[loc]
-
-    for (const key of keys) {
-      if (current && typeof current === 'object' && key in current) {
-        current = current[key]
-      } else {
-        return undefined
-      }
-    }
-    return typeof current === 'string' ? current : undefined
-  }
-
-  // 1. Ищем в текущем языке -> 2. В дефолтном языке -> 3. Возвращаем ключ
-  return resolvePath(currentLocale.value) ?? resolvePath(DEFAULT_LOCALE) ?? path
 }

@@ -2,15 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/common/api/client'
 import type { WorkspaceResponse, CreateWorkspaceRequest } from '@/modules/workspace/types'
-import { t } from '@/common/locales'
-
-export function getWorkspaceDisplayName(ws: WorkspaceResponse | null | undefined): string {
-  if (!ws) return ''
-  if (ws.isPersonal) {
-    return t('workspace.personal')
-  }
-  return ws.name
-}
 
 export const useWorkspaceStore = defineStore('workspace', () => {
   const activeWorkspaceId = ref<number | null>(
@@ -21,10 +12,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // --- Вычисляемые свойства текущего пространства ---
   const currentWorkspace = computed(() => 
     workspaces.value.find((w) => w.id === activeWorkspaceId.value) || null
-  )
-
-  const currentWorkspaceDisplayName = computed(() => 
-    getWorkspaceDisplayName(currentWorkspace.value)
   )
 
   const sortedWorkspaces = computed(() => {
@@ -77,7 +64,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     workspaces, 
     sortedWorkspaces,
     currentWorkspace,
-    currentWorkspaceDisplayName,
     isCurrentPersonal,
     currentRole,
     isOwner,

@@ -12,9 +12,10 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 
+import { detectLocale, i18n } from '@/common/locales'
 import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
-import { t, detectLocale } from '@/common/locales'
+import 'dayjs/locale/en'
 
 dayjs.locale(detectLocale())
 
@@ -64,5 +65,6 @@ app.use(router)
 app.use(autoAnimatePlugin)
 app.use(vuetify)
 app.use(VueQueryPlugin, vueQueryPluginOptions)
+app.use(i18n)
 
 app.mount('#app')
