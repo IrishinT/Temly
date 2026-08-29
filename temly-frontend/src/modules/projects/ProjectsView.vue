@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { ProjectResponse } from '@/modules/projects/types'
 
 const queryClient = useQueryClient()
 
+const { t } = useI18n()
 const newProjectName = ref('')
 const error = ref('')
 
@@ -27,7 +29,7 @@ const createMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['projects'] })
   },
   onError: (err: any) => {
-    error.value = err.response?.data?.message || 'Не удалось создать проект'
+    error.value = err.response?.data?.message || t('projects.createError')
   }
 })
 
@@ -38,7 +40,7 @@ const deleteMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['projects'] })
   },
   onError: (err: any) => {
-    error.value = err.response?.data?.message || 'Не удалось удалить проект'
+    error.value = err.response?.data?.message || t('projects.deleteError')
   }
 })
 
@@ -58,13 +60,13 @@ function onInputChange() {
 
 <template>
   <div class="projects-view">
-    <h2>Управление проектами</h2>
+    <h2>{{ t('projects.title') }}</h2>
 
     <form @submit.prevent="handleCreate" class="add-project-form">
       <input 
         v-model="newProjectName" 
         type="text" 
-        placeholder="Название нового проекта" 
+        :placeholder="t('projects.newProjectPlaceholder')" 
         required 
         :disabled="createMutation.isPending.value"
         @input="onInputChange"
@@ -75,7 +77,7 @@ function onInputChange() {
         icon="mdi-plus" 
         size="small" 
         elevation="2" 
-        title="Добавить"
+        :title="t('projects.add')"
         :loading="createMutation.isPending.value"
       ></v-btn>
     </form>
@@ -97,7 +99,7 @@ function onInputChange() {
 
     <div v-if="isLoading" class="loading-state text-medium-emphasis">
       <v-progress-circular indeterminate size="24" class="mr-2" color="primary"></v-progress-circular>
-      Загрузка...
+      {{ t('projects.loading') }}
     </div>
 
     <ul class="projects-list">
@@ -108,13 +110,13 @@ function onInputChange() {
           size="small" 
           variant="text" 
           color="error" 
-          title="Удалить"
+          :title="t('projects.delete')"
           :disabled="deleteMutation.isPending.value"
           @click="deleteMutation.mutate(p.id)"
         ></v-btn>
       </li>
       <li v-if="projects?.length === 0" class="empty-state text-medium-emphasis text-center py-4">
-        У вас пока нет проектов.
+        {{ t('projects.empty') }}
       </li>
     </ul>
 

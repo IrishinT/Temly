@@ -45,5 +45,16 @@ export default {
     nextDayBadge: 'Ends next day',
     hourShort: 'h',
     minuteShort: 'm',
+  },
+  projects: {
+    title: 'Project Management',
+    newProjectPlaceholder: 'New project name',
+    add: 'Add',
+    delete: 'Delete',
+    loading: 'Loading...',
+    empty: 'You have no projects yet.',
+    noProject: 'No project',
+    createError: 'Failed to create project',
+    deleteError: 'Failed to delete project'
   }
 }

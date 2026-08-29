@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import type { ProjectResponse } from '@/modules/projects/types'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -11,8 +14,7 @@ const props = withDefaults(
     placeholder?: string
   }>(),
   {
-    density: 'compact',
-    placeholder: 'Без проекта'
+    density: 'compact'
   }
 )
 
@@ -46,7 +48,7 @@ const selectedValue = computed({
     :items="projects || []"
     item-title="name"
     item-value="id"
-    :placeholder="placeholder"
+    :placeholder="placeholder || t('projects.noProject')"
     :density="density"
     variant="outlined"
     hide-details

@@ -47,5 +47,16 @@ export default {
     nextDayBadge: 'Завершение на следующий день',
     hourShort: 'ч',
     minuteShort: 'м',
+  },
+  projects: {
+    title: 'Управление проектами',
+    newProjectPlaceholder: 'Название нового проекта',
+    add: 'Добавить',
+    delete: 'Удалить',
+    loading: 'Загрузка...',
+    empty: 'У вас пока нет проектов.',
+    noProject: 'Без проекта',
+    createError: 'Не удалось создать проект',
+    deleteError: 'Не удалось удалить проект'
   }
 }
