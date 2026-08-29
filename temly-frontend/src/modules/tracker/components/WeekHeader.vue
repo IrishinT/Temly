@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   weekLabel: string
@@ -47,13 +50,13 @@ const formattedWeekTotal = computed(() => formatDurationClock(props.totalDuratio
         class="font-weight-bold ml-2 text-none"
         @click="emit('this-week')"
       >
-        Эта неделя
+        {{ t('tracker.thisWeek') }}
       </v-btn>
     </div>
 
     <!-- Общее время за неделю -->
     <div class="d-flex align-center ga-2">
-      <span class="text-body-2 text-medium-emphasis">Всего за неделю:</span>
+      <span class="text-body-2 text-medium-emphasis">{{ t('tracker.weekTotal') }}</span>
       <v-chip
         variant="flat"
         color="var(--card-bg)"

@@ -5,6 +5,9 @@ import isToday from 'dayjs/plugin/isToday'
 import isYesterday from 'dayjs/plugin/isYesterday'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import isBetween from 'dayjs/plugin/isBetween'
+import { i18n } from '@/common/locales'
+
+const { t } = i18n.global
 
 import type { TimeEntryResponse, HistoryDayGroup, HistoryEntryGroup, WeekSummary } from '@/modules/tracker/types'
 
@@ -14,7 +17,6 @@ dayjs.extend(isToday)
 dayjs.extend(isYesterday)
 dayjs.extend(customParseFormat)
 dayjs.extend(isBetween)
-dayjs.locale('ru')
 
 /**
  * Возвращает границы ISO-недели (Пн 00:00:00 — Вс 23:59:59) для заданной даты
@@ -56,14 +58,17 @@ export function formatDurationClock(sec: number | null | undefined): string {
  * Форматирует суммарное время для заголовков (например: "34ч 15м" или "45м")
  */
 export function formatSummaryDuration(sec: number | null | undefined): string {
-  if (sec == null || sec <= 0) return '0м'
+  const mShort = t('tracker.minuteShort')
+  const hShort = t('tracker.hourShort')
+
+  if (sec == null || sec <= 0) return `0${mShort}`
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
 
   if (h > 0) {
-    return `${h}ч ${m > 0 ? `${m}м` : ''}`.trim()
+    return `${h}${hShort} ${m > 0 ? `${m}${mShort}` : ''}`.trim()
   }
-  return `${m}м`
+  return `${m}${mShort}`
 }
 
 /**
@@ -71,7 +76,7 @@ export function formatSummaryDuration(sec: number | null | undefined): string {
  */
 export function formatTimeRange(startTime: string, endTime: string | null): string {
   const start = dayjs(startTime).format('HH:mm')
-  if (!endTime) return `${start} – Сейчас`
+  if (!endTime) return `${start} – ${t('tracker.now')}`
   const end = dayjs(endTime).format('HH:mm')
   return `${start} – ${end}`
 }
@@ -82,10 +87,10 @@ export function formatTimeRange(startTime: string, endTime: string | null): stri
 export function formatDayTitle(dateStr: string): string {
   const d = dayjs(dateStr)
   if (d.isToday()) {
-    return `Сегодня, ${d.format('D MMMM')}`
+    return `${t('tracker.today')}, ${d.format('D MMMM')}`
   }
   if (d.isYesterday()) {
-    return `Вчера, ${d.format('D MMMM')}`
+    return `${t('tracker.yesterday')}, ${d.format('D MMMM')}`
   }
   return d.format('dd, D MMMM YYYY')
 }

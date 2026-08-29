@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatDurationClock, hasTimeOverlap } from '@/modules/tracker/utils/history.ts'
 import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import TimeRangeInput from './TimeRangeInput.vue'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -65,7 +68,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
   // Проверка наложения интервалов
   if (hasTimeOverlap(props.entry.id, range.startTime, range.endTime, props.allEntries)) {
-    validationError.value = 'Пересекается с другой записью!'
+    validationError.value = t('tracker.overlapError')
     return
   }
 
@@ -93,7 +96,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       <DescriptionInput
         :model-value="entry.description"
         density="compact"
-        placeholder="Без описания"
+        :placeholder="t('tracker.noDescription')"
         @save="onSaveDescription"
       />
     </div>
@@ -128,7 +131,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         size="default"
         variant="text"
         color="success"
-        title="Продолжить трекинг"
+        :title="t('tracker.continueTracking')"
         @click="emit('continue', entry)"
       />
       <v-btn
@@ -136,7 +139,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         size="default"
         variant="text"
         color="error"
-        title="Удалить запись"
+        :title="t('tracker.deleteEntry')"
         @click="emit('delete', entry)"
       />
     </div>

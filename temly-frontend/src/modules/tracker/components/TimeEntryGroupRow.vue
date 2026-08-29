@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history.ts'
 import type { HistoryEntryGroup, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types.ts'
 import TimeEntryRow from './TimeEntryRow.vue'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -42,7 +45,7 @@ function handleContinueGroup() {
 
 function handleDeleteGroup() {
   const desc = props.group.description || 'Без описания'
-  if (confirm(`Удалить все ${count.value} записи задачи "${desc}"?`)) {
+  if (confirm(t('tracker.deleteGroupConfirm', { count: count.value, desc }))) {
     emit('delete-group', props.group)
   }
 }
@@ -93,7 +96,7 @@ function onGroupDescriptionSave(newDesc: string) {
           <div
             class="group-expand-btn"
             :class="{ 'is-active': isExpanded }"
-            title="Раскрыть / скрыть записи"
+            :title="t('tracker.expandCollapse')"
             @click.stop="toggleExpand"
           >
             <span class="group-count-number">{{ count }}</span>
@@ -109,7 +112,7 @@ function onGroupDescriptionSave(newDesc: string) {
             <DescriptionInput
               :model-value="group.description"
               density="compact"
-              placeholder="Без описания"
+              :placeholder="t('tracker.noDescription')"
               @save="onGroupDescriptionSave"
             />
           </div>
@@ -139,7 +142,7 @@ function onGroupDescriptionSave(newDesc: string) {
           size="default"
           variant="text"
           color="success"
-          title="Продолжить задачу"
+          :title="t('tracker.continueTask')"
           @click="handleContinueGroup"
         />
         <v-btn
@@ -147,7 +150,7 @@ function onGroupDescriptionSave(newDesc: string) {
           size="default"
           variant="text"
           color="error"
-          title="Удалить группу"
+          :title="t('tracker.deleteGroup')"
           @click="handleDeleteGroup"
         />
       </div>

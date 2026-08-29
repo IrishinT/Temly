@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useTimerStore } from '@/modules/tracker/stores/timer.ts'
 import { useDebounceFn } from '@vueuse/core'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
+
+
+const { t } = useI18n()
 
 defineProps<{
   allEntries?: TimeEntryResponse[]
@@ -115,7 +119,7 @@ async function toggleTimer() {
             <DescriptionInput
               v-model="description"
               density="comfortable"
-              placeholder="Над чем вы работаете?"
+              :placeholder="t('tracker.workingOn')"
               @change="onDescriptionInput"
             />
           </v-col>
@@ -141,7 +145,7 @@ async function toggleTimer() {
               class="font-weight-bold btn-toggle"
               @click="toggleTimer"
             >
-              {{ timer.isRunning ? 'Стоп' : 'Старт' }}
+              {{ timer.isRunning ? t('tracker.stop') : t('tracker.start') }}
             </v-btn>
           </v-col>
         </v-row>
@@ -154,7 +158,7 @@ async function toggleTimer() {
           size="x-small"
           :variant="mode === 'timer' ? 'flat' : 'text'"
           :color="mode === 'timer' ? 'primary' : 'default'"
-          title="Режим таймера"
+          :title="t('tracker.timerMode')"
           :disabled="timer.isRunning"
           @click="mode = 'timer'"
         />
@@ -163,7 +167,7 @@ async function toggleTimer() {
           size="x-small"
           :variant="mode === 'manual' ? 'flat' : 'text'"
           :color="mode === 'manual' ? 'primary' : 'default'"
-          title="Ручной ввод"
+          :title="t('tracker.manualMode')"
           :disabled="timer.isRunning"
           @click="mode = 'manual'"
         />

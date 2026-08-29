@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, computed  } from 'vue'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   startTime: string
@@ -247,7 +250,7 @@ const isNextDay = computed(() => {
       @focus="handleFocus"
     />
 
-    <span v-if="isNextDay" class="next-day-badge" title="Завершение на следующий день">+1</span>
+    <span v-if="isNextDay" class="next-day-badge" :title="t('tracker.nextDayBadge')">+1</span>
   </div>
 </template>
 

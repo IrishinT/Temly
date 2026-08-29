@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { createI18n } from 'vue-i18n'
+import dayjs from 'dayjs'
 
 
 // Автоматически находим и загружаем все .ts файлы в текущей папке (кроме index.ts)
@@ -73,3 +74,5 @@ export function setLocale(locale: string | null) {
   // внутри компонентов не отслеживают смену языка автоматически
   window.location.reload()
 }
+
+dayjs.locale(detectLocale())

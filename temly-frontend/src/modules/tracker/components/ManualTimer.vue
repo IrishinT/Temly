@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { api } from '@/common/api/client.ts'
 import { useNotificationStore } from '@/common/stores/notification.ts'
@@ -8,6 +9,8 @@ import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracke
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import TimeRangeInput from './TimeRangeInput.vue'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -39,7 +42,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   validationError.value = ''
 
   if (hasTimeOverlap(0, range.startTime, range.endTime, props.allEntries)) {
-    validationError.value = 'Пересекается с другой записью!'
+    validationError.value = t('tracker.overlapError')
   }
 }
 
@@ -47,7 +50,7 @@ async function handleSubmit() {
   validationError.value = ''
 
   if (hasTimeOverlap(0, startTime.value, endTime.value, props.allEntries)) {
-    validationError.value = 'Пересекается с другой записью!'
+    validationError.value = t('tracker.overlapError')
     return
   }
 
@@ -63,10 +66,10 @@ async function handleSubmit() {
     await api.post<TimeEntryResponse>('/timer/create', payload)
     
     description.value = ''
-    notify.success('Запись успешно добавлена')
+    notify.success(t('tracker.entryAdded'))
     emit('created')
   } catch (err: any) {
-    notify.error(err.response?.data?.message || 'Ошибка сохранения записи')
+    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
   } finally {
     isSubmitting.value = false
   }
@@ -81,7 +84,7 @@ async function handleSubmit() {
         <DescriptionInput
           v-model="description"
           density="comfortable"
-          placeholder="Над чем вы работали?"
+          :placeholder="t('tracker.workedOn')"
         />
       </v-col>
 
@@ -110,7 +113,7 @@ async function handleSubmit() {
           class="font-weight-bold btn-add"
           @click="handleSubmit"
         >
-          Добавить
+          {{ t('tracker.add') }}
         </v-btn>
       </v-col>
     </v-row>

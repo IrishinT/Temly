@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { buildWeekStructure } from '@/modules/tracker/utils/history.ts'
 
@@ -7,6 +8,8 @@ import WeekHeader from './WeekHeader.vue'
 import TimeEntryDay from './TimeEntryDay.vue'
 
 import type { HistoryEntryGroup, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   entries: TimeEntryResponse[]
@@ -63,11 +66,11 @@ function thisWeek() {
     <!-- Состояния загрузки и пустоты -->
     <div v-if="isLoading" class="loading-state text-medium-emphasis">
       <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
-      <span>Загрузка данных...</span>
+      <span>{{ t('tracker.loading') }}</span>
     </div>
     
     <div v-else-if="weekSummary.days.length === 0" class="empty-state">
-      <p>Записей за эту неделю нет.</p>
+      <p>{{ t('tracker.emptyWeek') }}</p>
       <v-btn 
         v-if="!isCurrentWeek" 
         variant="outlined" 
@@ -75,7 +78,7 @@ function thisWeek() {
         class="mt-4 text-none"
         @click="thisWeek"
       >
-        Вернуться на текущую неделю
+        {{ t('tracker.returnToCurrentWeek') }}
       </v-btn>
     </div>
 
