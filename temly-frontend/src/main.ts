@@ -14,9 +14,9 @@ import './style.css'
 
 import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
+import { t, detectLocale } from '@/common/locales'
 
-const userLang = navigator.language?.toLowerCase().startsWith('ru') ? 'ru' : 'en'
-dayjs.locale(userLang)
+dayjs.locale(detectLocale())
 
 const temlyTheme = {
   dark: true,

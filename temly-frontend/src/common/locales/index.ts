@@ -1,4 +1,6 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import dayjs from 'dayjs'
+
 
 // Автоматически находим и загружаем все .ts файлы в текущей папке (кроме index.ts)
 const modules = import.meta.glob<{ default: Record<string, any> }>('./*.ts', { eager: true })
@@ -14,6 +16,12 @@ for (const path in modules) {
 
 export const DEFAULT_LOCALE = 'en'
 export const availableLocales = Object.keys(messages)
+
+export const localeOptions = availableLocales.map(code => ({
+  code,
+  label: messages[code].meta?.label || code.toUpperCase(),
+  flag: messages[code].meta?.flag || '🌐'
+}))
 
 /**
  * Определение языка пользователя:
@@ -36,16 +44,23 @@ export function detectLocale(): string {
 }
 
 export const currentLocale = ref<string>(detectLocale())
+export const currentLocaleMeta = computed(() => {
+  return localeOptions.find(l => l.code === currentLocale.value) || localeOptions[0]
+})
 
 /**
  * Ручное переключение языка (с сохранением выбора)
  */
-export function setLocale(locale: string) {
-  if (messages[locale]) {
-    currentLocale.value = locale
+export function setLocale(locale: string | null) {
+  if (locale && availableLocales.includes(locale)) {
     localStorage.setItem('temly_locale', locale)
+  } else {
+    localStorage.removeItem('temly_locale')
   }
+  
+  window.location.reload()
 }
+
 
 /**
  * Получение перевода с поддержкой fallback на DEFAULT_LOCALE

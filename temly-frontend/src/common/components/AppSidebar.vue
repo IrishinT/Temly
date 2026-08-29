@@ -6,12 +6,14 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import type { ProjectResponse } from '@/modules/projects/types'
 import WorkspaceSelector from '@/modules/workspace/components/WorkspaceSelector.vue'
+import { t, currentLocale, setLocale, localeOptions, currentLocaleMeta } from '@/common/locales'
 
 const auth = useAuthStore()
 const workspaceStore = useWorkspaceStore()
 const queryClient = useQueryClient()
 
 const isRail = ref(false)
+const isReloading = ref(false)
 
 watch(
   () => auth.isAuthenticated,
@@ -32,6 +34,14 @@ function prefetchProjects() {
     }
   })
 }
+
+function changeLanguage(code: string) {
+  if (code === currentLocale.value || isReloading.value) return
+  
+  isReloading.value = true
+  setLocale(code)
+}
+
 </script>
 
 <template>
@@ -71,20 +81,24 @@ function prefetchProjects() {
     <!-- Основное меню -->
     <v-list density="compact" nav class="mt-2">
       <!-- Секция Трекинг -->
-      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">ТРЕКИНГ</v-list-subheader>
+      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">
+        {{ t('sidebar.tracking') }}
+      </v-list-subheader>
       <v-list-item
         to="/"
         prepend-icon="mdi-timer-outline"
-        title="Таймер"
+        :title="t('sidebar.timer')"
         color="primary"
       ></v-list-item>
 
       <!-- Секция Пространство -->
-      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold mt-2">ПРОСТРАНСТВО</v-list-subheader>
+      <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold mt-2">
+        {{ t('sidebar.space') }}
+      </v-list-subheader>
       <v-list-item
         to="/projects"
         prepend-icon="mdi-folder-outline"
-        title="Проекты"
+        :title="t('sidebar.projects')"
         color="primary"
         @mouseenter="prefetchProjects"
       ></v-list-item>
@@ -92,14 +106,14 @@ function prefetchProjects() {
       <v-list-item
         to="/workspace/team"
         prepend-icon="mdi-account-group-outline"
-        title="Команда"
+        :title="t('sidebar.team')"
         color="primary"
       ></v-list-item>
 
       <v-list-item
         to="/workspace/settings"
         prepend-icon="mdi-cog-outline"
-        title="Настройки"
+        :title="t('sidebar.settings')"
         color="primary"
       ></v-list-item>
     </v-list>
@@ -108,6 +122,44 @@ function prefetchProjects() {
     <template v-slot:append>
       <v-divider></v-divider>
       <v-list density="compact" nav>
+        <!-- Выпадающее меню выбора языка -->
+        <v-menu location="end" offset="10">
+          <template v-slot:activator="{ props }">
+            <v-list-item
+              v-bind="props"
+              class="text-medium-emphasis"
+              link
+            >
+              <!-- Кладем флаг и текст в один flex-контейнер -->
+              <v-list-item-title class="d-flex align-center ga-3">
+                <span style="font-size: 1.2rem; line-height: 1;">{{ currentLocaleMeta.flag }}</span>
+                <span>{{ currentLocaleMeta.label }}</span>
+              </v-list-item-title>
+              
+              <template v-slot:append v-if="!isRail">
+                <v-icon icon="mdi-chevron-right" size="16" class="opacity-50" />
+              </template>
+            </v-list-item>
+          </template>
+
+          <v-list density="compact" nav class="bg-surface border rounded-lg" min-width="150">
+            <v-list-item
+              v-for="lang in localeOptions"
+              :key="lang.code"
+              :active="lang.code === currentLocale"
+              :disabled="isReloading"
+              color="primary"
+              link
+              @click="changeLanguage(lang.code)"
+            >
+              <v-list-item-title class="d-flex align-center ga-3">
+                <span style="font-size: 1.2rem; line-height: 1;">{{ lang.flag }}</span>
+                <span>{{ lang.label }}</span>
+              </v-list-item-title>
+            </v-list-item>
+          </v-list>
+        </v-menu>
+
         <v-list-item
           prepend-icon="mdi-account-outline"
           :title="auth.user?.email"
@@ -115,7 +167,7 @@ function prefetchProjects() {
         ></v-list-item>
         <v-list-item
           prepend-icon="mdi-logout"
-          title="Выйти"
+          :title="t('sidebar.logout')"
           @click="auth.logout()"
           class="text-error"
         ></v-list-item>
