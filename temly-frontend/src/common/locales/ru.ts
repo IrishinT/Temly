@@ -72,6 +72,14 @@ export default {
     create: 'Создать',
     createError: 'Не удалось создать пространство',
     loading: 'Загрузка участников...',
-    loadError: 'Не удалось загрузить список участников.'
+    loadError: 'Не удалось загрузить список участников.',
+    tableUser: 'Пользователь',
+    tableRole: 'Роль',
+    tableJoinedAt: 'Дата подключения',
+    youBadge: 'Вы',
+    makeMember: 'Сделать участником',
+    makeAdmin: 'Сделать администратором',
+    transferOwnership: 'Передать владение',
+    removeFromTeam: 'Удалить из команды'
   }
 }

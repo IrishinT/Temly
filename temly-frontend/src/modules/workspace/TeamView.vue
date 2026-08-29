@@ -12,6 +12,7 @@ import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
 import AddMemberDialog from './components/AddMemberDialog.vue'
 import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
+import TeamMemberRow from './components/TeamMemberRow.vue'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -177,106 +178,26 @@ const { data: members, isLoading, isError } = useQuery({
         {{ t('team.loadError') }}
       </v-alert>
 
-    <div v-else class="members-content">
+      <div v-else class="members-content">
         <v-card variant="flat" class="border rounded-xl bg-surface overflow-hidden">
           <v-table class="bg-transparent members-table">
             <thead>
               <tr>
-                <th class="text-left font-weight-bold">Пользователь</th>
-                <th class="text-left font-weight-bold">Роль</th>
-                <th class="text-left font-weight-bold">Дата подключения</th>
+                <th class="text-left font-weight-bold">{{ t('team.tableUser') }}</th>
+                <th class="text-left font-weight-bold">{{ t('team.tableRole') }}</th>
+                <th class="text-left font-weight-bold">{{ t('team.tableJoinedAt') }}</th>
                 <th class="text-right font-weight-bold"></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="member in members" :key="member.userId">
-                <td class="py-3">
-                  <div class="d-flex align-center ga-3">
-                    <v-avatar color="var(--accent-bg)" size="36">
-                      <span class="text-primary font-weight-bold text-caption">{{ getInitials(member.email) }}</span>
-                    </v-avatar>
-                    <span class="font-weight-medium">{{ member.email }}</span>
-                    <v-chip
-                      v-if="member.userId === authStore.user?.id"
-                      size="x-small"
-                      color="primary"
-                      variant="tonal"
-                      class="ml-2 font-weight-bold"
-                    >
-                      Вы
-                    </v-chip>
-                  </div>
-                </td>
-                <td>
-                  <v-chip
-                    :color="getRoleColor(member.role)"
-                    size="small"
-                    variant="tonal"
-                    class="font-weight-bold text-uppercase"
-                  >
-                    {{ member.role }}
-                  </v-chip>
-                </td>
-                <td class="text-medium-emphasis">
-                  {{ formatDate(member.joinedAt) }}
-                </td>
-                <td class="text-right">
-                  <v-menu v-if="canManageMember(member) || (workspaceStore.isOwner && member.userId !== authStore.user?.id)" location="bottom end">
-                    <template v-slot:activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon="mdi-dots-vertical"
-                        variant="text"
-                        size="small"
-                        color="var(--text)"
-                      />
-                    </template>
-
-                    <v-list density="compact" class="action-menu-card py-1">
-                      <!-- Смена роли -->
-                      <v-list-item
-                        v-if="workspaceStore.canManageWorkspace && member.role !== 'OWNER'"
-                        @click="updateRoleMutation.mutate({ 
-                          userId: member.userId, 
-                          role: member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN' 
-                        })"
-                      >
-                        <template v-slot:prepend>
-                          <v-icon :icon="member.role === 'ADMIN' ? 'mdi-account-arrow-down-outline' : 'mdi-shield-crown-outline'" size="18" class="mr-2" />
-                        </template>
-                        <v-list-item-title>
-                          {{ member.role === 'ADMIN' ? 'Сделать участником' : 'Сделать администратором' }}
-                        </v-list-item-title>
-                      </v-list-item>
-
-                      <!-- Передача прав владельца (Только Owner) -->
-                      <v-list-item
-                        v-if="workspaceStore.isOwner"
-                        class="text-warning"
-                        @click="transferTarget = member"
-                      >
-                        <template v-slot:prepend>
-                          <v-icon icon="mdi-crown-outline" size="18" class="mr-2" color="warning" />
-                        </template>
-                        <v-list-item-title>Передать владение</v-list-item-title>
-                      </v-list-item>
-
-                      <v-divider class="my-1"></v-divider>
-
-                      <!-- Удаление из пространства -->
-                      <v-list-item
-                        class="text-error"
-                        @click="deleteTarget = member"
-                      >
-                        <template v-slot:prepend>
-                          <v-icon icon="mdi-account-remove-outline" size="18" class="mr-2" color="error" />
-                        </template>
-                        <v-list-item-title>Удалить из команды</v-list-item-title>
-                      </v-list-item>
-                    </v-list>
-                  </v-menu>
-                </td>
-              </tr>
+              <TeamMemberRow
+                v-for="member in members"
+                :key="member.userId"
+                :member="member"
+                @change-role="updateRoleMutation.mutate($event)"
+                @transfer-ownership="transferTarget = $event"
+                @remove="deleteTarget = $event"
+              />
             </tbody>
           </v-table>
         </v-card>

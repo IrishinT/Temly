@@ -70,6 +70,14 @@ export default {
     create: 'Create',
     createError: 'Failed to create workspace',
     loading: 'Loading members...',
-    loadError: 'Failed to load members list.'
+    loadError: 'Failed to load members list.',
+    tableUser: 'User',
+    tableRole: 'Role',
+    tableJoinedAt: 'Date joined',
+    youBadge: 'You',
+    makeMember: 'Make member',
+    makeAdmin: 'Make admin',
+    transferOwnership: 'Transfer ownership',
+    removeFromTeam: 'Remove from team'
   }
 }
