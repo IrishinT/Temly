@@ -86,19 +86,22 @@ const transferMutation = useMutation({
 
         <div v-else>
           <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-            Новый владелец
+            Email нового владельца
           </label>
-          <v-select
+          <v-autocomplete
             v-model="selectedUserId"
             :items="eligibleMembers"
             item-title="email"
             item-value="userId"
-            placeholder="Выберите участника"
+            placeholder="Введите email участника..."
+            no-data-text="Участник с таким email не найден"
             density="compact"
             variant="outlined"
+            prepend-inner-icon="mdi-email-outline"
             hide-details
-            class="member-select"
-          ></v-select>
+            clearable
+            class="member-autocomplete"
+          />
         </div>
       </v-card-text>
 

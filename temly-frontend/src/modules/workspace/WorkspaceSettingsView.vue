@@ -84,18 +84,6 @@ const leaveMutation = useMutation({
     <v-card class="bg-surface rounded-xl border pa-6 mb-6" elevation="0">
       <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-2">
         <h3 class="text-h6 font-weight-bold">Общая информация</h3>
-        
-        <div class="d-flex align-center ga-2">
-          <!-- Тип пространства -->
-          <v-chip size="small" variant="tonal" :color="isPersonal ? 'default' : 'primary'" class="font-weight-bold">
-            {{ isPersonal ? 'Личное пространство' : 'Командное пространство' }}
-          </v-chip>
-          
-          <!-- Роль текущего пользователя -->
-          <v-chip size="small" variant="tonal" color="info" class="font-weight-bold text-uppercase">
-            Ваша роль: {{ workspaceStore.currentRole }}
-          </v-chip>
-        </div>
       </div>
 
       <v-divider class="mb-5"></v-divider>
