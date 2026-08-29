@@ -56,5 +56,20 @@ export default {
     noProject: 'No project',
     createError: 'Failed to create project',
     deleteError: 'Failed to delete project'
+  },
+  team: {
+    title: 'Workspace team:',
+    addMember: 'Add member',
+    personalTitle: 'This is your personal workspace',
+    personalDesc: 'You cannot invite members to a personal workspace. To collaborate with colleagues on projects, create a team workspace.',
+    createWorkspace: 'Create workspace',
+    newWorkspaceTitle: 'New workspace',
+    workspaceNameLabel: 'Company or team name',
+    workspaceNamePlaceholder: 'E.g., My awesome agency',
+    cancel: 'Cancel',
+    create: 'Create',
+    createError: 'Failed to create workspace',
+    loading: 'Loading members...',
+    loadError: 'Failed to load members list.'
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n' 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -7,7 +8,12 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import dayjs from 'dayjs'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole } from '@/modules/workspace/types'
+import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
+import AddMemberDialog from './components/AddMemberDialog.vue'
+import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
+import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
 
+const { t } = useI18n()
 const authStore = useAuthStore()
 const workspaceStore = useWorkspaceStore()
 const queryClient = useQueryClient()
@@ -22,13 +28,10 @@ const newMemberEmail = ref('')
 const newMemberRole = ref<WorkspaceRole>('MEMBER')
 const addError = ref('')
 
+const isCreateDialogOpen = ref(false)
+
 const transferTarget = ref<WorkspaceMemberResponse | null>(null)
 const deleteTarget = ref<WorkspaceMemberResponse | null>(null)
-
-const roleOptions = [
-  { title: 'Участник', value: 'MEMBER' },
-  { title: 'Администратор', value: 'ADMIN' }
-]
 
 const addMemberMutation = useMutation({
   mutationFn: (payload: AddMemberRequest) => api.post('/members', payload),
@@ -47,15 +50,6 @@ function closeAddDialog() {
   newMemberEmail.value = ''
   newMemberRole.value = 'MEMBER'
   addError.value = ''
-}
-
-function handleAddMember() {
-  if (!newMemberEmail.value.trim()) return
-  addError.value = ''
-  addMemberMutation.mutate({
-    email: newMemberEmail.value.trim(),
-    role: newMemberRole.value
-  })
 }
 
 const updateRoleMutation = useMutation({
@@ -125,12 +119,13 @@ const { data: members, isLoading, isError } = useQuery({
   },
   enabled: !isPersonal.value // В Personal-режиме API вернёт ошибку, поэтому отключаем запрос
 })
+
 </script>
 
 <template>
   <div class="team-view">
     <header class="d-flex align-center justify-space-between mb-6 flex-wrap ga-3">
-      <h2>Команда пространства: <span class="text-primary">{{ workspaceName }}</span></h2>
+      <h2>{{ t('team.title') }} <span class="text-primary">{{ workspaceName }}</span></h2>
 
       <v-btn
         v-if="!isPersonal && workspaceStore.canManageWorkspace"
@@ -140,28 +135,37 @@ const { data: members, isLoading, isError } = useQuery({
         class="text-none font-weight-bold rounded-lg px-4"
         @click="isAddDialogOpen = true"
       >
-        Добавить участника
+        {{ t('team.addMember') }}
       </v-btn>
     </header>
 
     <!-- Заглушка для личного пространства -->
     <v-card 
       v-if="isPersonal" 
-      class="pa-10 text-center rounded-xl team-placeholder-card" 
+      class="pa-10 text-center rounded-xl team-placeholder-card d-flex flex-column align-center justify-center" 
       elevation="0"
     >
       <v-icon icon="mdi-account-group-outline" size="64" class="text-medium-emphasis mb-4" />
-      <h3 class="text-h5 font-weight-bold mb-2">Это ваше личное пространство</h3>
-      <p class="text-medium-emphasis mb-0 max-w-md mx-auto" style="max-width: 400px;">
-        В персональное пространство нельзя приглашать участников. Чтобы работать над проектами совместно с коллегами, создайте командное пространство в меню слева.
+      <h3 class="text-h5 font-weight-bold mb-2">{{ t('team.personalTitle') }}</h3>
+      <p class="text-medium-emphasis mb-5" style="max-width: 440px;">
+        {{ t('team.personalDesc') }}
       </p>
+      <v-btn
+        color="primary"
+        prepend-icon="mdi-plus"
+        variant="flat"
+        class="text-none font-weight-bold rounded-lg px-5"
+        @click="isCreateDialogOpen = true"
+      >
+        {{ t('team.createWorkspace') }}
+      </v-btn>
     </v-card>
 
     <!-- Основной контент для командного пространства -->
     <div v-else>
       <div v-if="isLoading" class="d-flex align-center justify-center pa-10 text-medium-emphasis">
         <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
-        <span>Загрузка участников...</span>
+        <span>{{ t('team.loading') }}</span>
       </div>
       
       <v-alert
@@ -170,7 +174,7 @@ const { data: members, isLoading, isError } = useQuery({
         variant="tonal"
         class="rounded-lg"
       >
-        Не удалось загрузить список участников.
+        {{ t('team.loadError') }}
       </v-alert>
 
     <div v-else class="members-content">
@@ -279,123 +283,31 @@ const { data: members, isLoading, isError } = useQuery({
       </div>
     </div>
     <!-- Диалог добавления участника -->
-    <v-dialog v-model="isAddDialogOpen" max-width="440">
-      <v-card class="bg-surface rounded-xl border">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-          Пригласить участника
-        </v-card-title>
-
-        <v-card-text class="px-5 pt-3 pb-2 d-flex flex-column ga-3">
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-              Email пользователя
-            </label>
-            <input
-              v-model="newMemberEmail"
-              type="email"
-              placeholder="colleague@example.com"
-              class="custom-input"
-              @input="addError = ''"
-              @keyup.enter="handleAddMember"
-              autofocus
-            />
-          </div>
-
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-              Роль в пространстве
-            </label>
-            <v-select
-              v-model="newMemberRole"
-              :items="roleOptions"
-              item-title="title"
-              item-value="value"
-              density="compact"
-              variant="outlined"
-              hide-details
-              class="role-select"
-            ></v-select>
-          </div>
-
-          <div v-if="addError" class="text-error text-caption">
-            {{ addError }}
-          </div>
-        </v-card-text>
-
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer></v-spacer>
-          <v-btn 
-            variant="text" 
-            class="text-none"
-            @click="closeAddDialog" 
-            :disabled="addMemberMutation.isPending.value"
-          >
-            Отмена
-          </v-btn>
-          <v-btn
-            color="primary"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
-            :loading="addMemberMutation.isPending.value"
-            :disabled="!newMemberEmail.trim()"
-            @click="handleAddMember"
-          >
-            Добавить
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CreateWorkspaceDialog v-model="isCreateDialogOpen" />
     <!-- Диалог подтверждения передачи прав владельца -->
-    <v-dialog :model-value="!!transferTarget" max-width="440" @update:model-value="transferTarget = null">
-      <v-card class="bg-surface rounded-xl border pa-1">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-          Передать права владения?
-        </v-card-title>
-        <v-card-text class="px-5 text-medium-emphasis">
-          Вы передаете статус владельца пространства пользователю 
-          <b class="text-h">{{ transferTarget?.email }}</b>. 
-          Ваша роль будет изменена на <b>ADMIN</b>.
-        </v-card-text>
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer></v-spacer>
-          <v-btn variant="text" class="text-none" @click="transferTarget = null">Отмена</v-btn>
-          <v-btn
-            color="warning"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
-            :loading="transferOwnershipMutation.isPending.value"
-            @click="transferTarget && transferOwnershipMutation.mutate(transferTarget.userId)"
-          >
-            Передать
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <AddMemberDialog
+      v-model="isAddDialogOpen"
+      :loading="addMemberMutation.isPending.value"
+      :error="addError"
+      @submit="addMemberMutation.mutate($event)"
+      @clear-error="addError = ''"
+    />
 
     <!-- Диалог подтверждения удаления участника -->
-    <v-dialog :model-value="!!deleteTarget" max-width="420" @update:model-value="deleteTarget = null">
-      <v-card class="bg-surface rounded-xl border pa-1">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-          Удалить участника?
-        </v-card-title>
-        <v-card-text class="px-5 text-medium-emphasis">
-          Пользователь <b class="text-h">{{ deleteTarget?.email }}</b> потеряет доступ к проектам и таймерам этой организации.
-        </v-card-text>
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer></v-spacer>
-          <v-btn variant="text" class="text-none" @click="deleteTarget = null">Отмена</v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
-            :loading="removeMemberMutation.isPending.value"
-            @click="deleteTarget && removeMemberMutation.mutate(deleteTarget.userId)"
-          >
-            Удалить
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <TransferOwnershipDialog
+      :target="transferTarget"
+      :loading="transferOwnershipMutation.isPending.value"
+      @close="transferTarget = null"
+      @confirm="transferOwnershipMutation.mutate($event)"
+    />
+
+    <RemoveMemberDialog
+      :target="deleteTarget"
+      :loading="removeMemberMutation.isPending.value"
+      @close="deleteTarget = null"
+      @confirm="removeMemberMutation.mutate($event)"
+    />
+
   </div>
 </template>
 
@@ -436,42 +348,10 @@ const { data: members, isLoading, isError } = useQuery({
   border-bottom: none !important;
 }
 
-.custom-input {
-  width: 100%;
-  padding: 0.6rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  transition: border-color 0.2s;
-  font-size: 0.95rem;
-}
-
-.custom-input:focus {
-  border-color: var(--accent);
-}
-
-.role-select :deep(.v-field) {
-  background-color: var(--bg) !important;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  color: var(--text-h);
-}
-
-.role-select :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
 .action-menu-card {
   background: var(--card-bg) !important;
   border: 1px solid var(--border);
   border-radius: 8px;
   min-width: 210px;
 }
-
-.text-h {
-  color: var(--text-h);
-}
-
 </style>
