@@ -68,4 +68,39 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("to") Instant to
     );
 
+    /**
+     * Выборка всех записей за сегодня (включая активные) с загрузкой проектов и пользователей
+     * */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND (t.startTime >= :startOfDay OR (t.endTime IS NULL AND t.startTime < :startOfDay))
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllTodayEntriesWithProjectAndUser(
+            @Param("workspaceId") Long workspaceId,
+            @Param("startOfDay") Instant startOfDay
+    );
+
+    /**
+     * Последние завершенные записи для каждого пользователя пространства
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime IS NOT NULL
+          AND t.id IN (
+              SELECT MAX(t2.id) FROM TimeEntryEntity t2
+              WHERE t2.workspace.id = :workspaceId AND t2.endTime IS NOT NULL
+              GROUP BY t2.user.id
+          )
+    """)
+    List<TimeEntryEntity> findLastCompletedEntriesPerUser(
+            @Param("workspaceId") Long workspaceId
+    );
+
 }
