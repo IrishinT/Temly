@@ -21,15 +21,16 @@ const workspaceStore = useWorkspaceStore()
 
 const isCurrentUser = computed(() => props.member.userId === authStore.user?.id)
 
+// Управлять участником можно, если это не мы сами, не владелец и у нас есть права
 const canManage = computed(() => {
-  if (isCurrentUser.value) return false
-  if (props.member.role === 'OWNER') return false
+  if (isCurrentUser.value || props.member.role === 'OWNER') return false
   return workspaceStore.canManageWorkspace
 })
 
-const showMenu = computed(() => {
-  return canManage.value || (workspaceStore.isOwner && !isCurrentUser.value)
-})
+const roleOptions = computed(() => [
+  { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
+  { title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole }
+])
 
 function getInitials(email: string) {
   return email.substring(0, 2).toUpperCase()
@@ -39,15 +40,16 @@ function formatDate(iso: string) {
   return dayjs(iso).format('D MMMM YYYY')
 }
 
-function getRoleColor(role: WorkspaceRole) {
-  if (role === 'OWNER') return 'primary'
-  if (role === 'ADMIN') return 'info'
-  return 'default'
+function getRoleLabel(role: WorkspaceRole) {
+  if (role === 'OWNER') return t('team.roleOwner')
+  if (role === 'ADMIN') return t('team.roleAdmin')
+  return t('team.roleMember')
 }
 
-function toggleRole() {
-  const nextRole: WorkspaceRole = props.member.role === 'ADMIN' ? 'MEMBER' : 'ADMIN'
-  emit('change-role', { userId: props.member.userId, role: nextRole })
+function onRoleSelect(newRole: WorkspaceRole) {
+  if (newRole !== props.member.role) {
+    emit('change-role', { userId: props.member.userId, role: newRole })
+  }
 }
 </script>
 
@@ -55,19 +57,19 @@ function toggleRole() {
   <tr class="member-row">
     <!-- Аватар и Email -->
     <td class="py-3">
-      <div class="d-flex align-center ga-3">
-        <v-avatar color="var(--accent-bg)" size="36">
+      <div class="d-flex align-center ga-3 text-truncate">
+        <v-avatar color="var(--accent-bg)" size="36" class="flex-shrink-0">
           <span class="text-primary font-weight-bold text-caption">
             {{ getInitials(member.email) }}
           </span>
         </v-avatar>
-        <span class="font-weight-medium">{{ member.email }}</span>
+        <span class="font-weight-medium text-truncate">{{ member.email }}</span>
         <v-chip
           v-if="isCurrentUser"
           size="x-small"
           color="primary"
           variant="tonal"
-          class="ml-2 font-weight-bold"
+          class="ml-2 font-weight-bold flex-shrink-0"
         >
           {{ t('team.youBadge') }}
         </v-chip>
@@ -75,67 +77,51 @@ function toggleRole() {
     </td>
 
     <!-- Роль -->
-    <td>
+    <td class="py-2">
+      <v-select
+        v-if="canManage"
+        :model-value="member.role"
+        :items="roleOptions"
+        item-title="title"
+        item-value="value"
+        density="compact"
+        variant="outlined"
+        hide-details
+        class="role-select-field"
+        @update:model-value="onRoleSelect"
+      >
+        <template #prepend-inner>
+          <v-icon icon="mdi-shield-account-outline" size="18" class="text-medium-emphasis" />
+        </template>
+      </v-select>
+
       <v-chip
-        :color="getRoleColor(member.role)"
+        v-else
+        :color="member.role === 'OWNER' ? 'primary' : member.role === 'ADMIN' ? 'info' : 'default'"
         size="small"
         variant="tonal"
         class="font-weight-bold text-uppercase"
       >
-        {{ member.role }}
+        {{ getRoleLabel(member.role) }}
       </v-chip>
     </td>
 
     <!-- Дата добавления -->
-    <td class="text-medium-emphasis">
+    <td class="text-medium-emphasis text-no-wrap">
       {{ formatDate(member.joinedAt) }}
     </td>
 
-    <!-- Действия -->
+    <!-- Кнопка исключения из команды (Кик) -->
     <td class="text-right">
-      <v-menu v-if="showMenu" location="bottom end">
-        <template v-slot:activator="{ props: menuProps }">
-          <v-btn
-            v-bind="menuProps"
-            icon="mdi-dots-vertical"
-            variant="text"
-            size="small"
-            color="var(--text)"
-          />
-        </template>
-
-        <v-list density="compact" class="action-menu-card py-1">
-          <!-- Смена роли -->
-          <v-list-item
-            v-if="workspaceStore.canManageWorkspace && member.role !== 'OWNER'"
-            @click="toggleRole"
-          >
-            <template v-slot:prepend>
-              <v-icon
-                :icon="member.role === 'ADMIN' ? 'mdi-account-arrow-down-outline' : 'mdi-shield-crown-outline'"
-                size="18"
-                class="mr-2"
-              />
-            </template>
-            <v-list-item-title>
-              {{ member.role === 'ADMIN' ? t('team.makeMember') : t('team.makeAdmin') }}
-            </v-list-item-title>
-          </v-list-item>
-
-          <v-divider class="my-1"></v-divider>
-
-          <!-- Удаление -->
-          <v-list-item
-            class="text-error"
-            @click="emit('remove', member)"
-          >
-            <template v-slot:prepend>
-              <v-icon icon="mdi-account-remove-outline" size="18" class="mr-2" color="error" />
-            </template>
-            <v-list-item-title>{{ t('team.removeFromTeam') }}</v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-menu>
+      <v-btn
+        v-if="canManage"
+        icon="mdi-account-remove-outline"
+        variant="text"
+        size="small"
+        color="error"
+        :title="t('team.removeFromTeam')"
+        @click="emit('remove', member)"
+      />
     </td>
   </tr>
 </template>
@@ -154,10 +140,31 @@ function toggleRole() {
   color: var(--accent);
 }
 
-.action-menu-card {
-  background: var(--card-bg) !important;
-  border: 1px solid var(--border);
+.role-select-field {
+  width: 100%;
+  max-width: 190px;
+}
+
+.role-select-field :deep(.v-field) {
+  background-color: var(--card-bg) !important;
   border-radius: 8px;
-  min-width: 210px;
+  font-size: 0.85rem;
+  color: var(--text-h);
+}
+
+.role-select-field :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.2;
+}
+
+.role-select-field :deep(.v-field:hover .v-field__outline) {
+  --v-field-border-opacity: 0.5;
+}
+
+.role-select-field :deep(.v-select__selection-text) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 </style>

@@ -88,6 +88,9 @@ export default {
     ownershipTransferred: 'Права владельца успешно переданы',
     transferOwnershipError: 'Ошибка передачи прав',
     memberRemoved: 'Участник удален из пространства',
-    removeMemberError: 'Не удалось удалить участника'
+    removeMemberError: 'Не удалось удалить участника',
+    roleOwner: 'Владелец',
+    roleAdmin: 'Администратор',
+    roleMember: 'Участник',
   }
 }

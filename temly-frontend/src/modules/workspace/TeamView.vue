@@ -145,10 +145,12 @@ const { data: members, isLoading, isError } = useQuery({
           <v-table class="bg-transparent members-table">
             <thead>
               <tr>
+                <!-- Колонка пользователя забирает все оставшееся свободное место -->
                 <th class="text-left font-weight-bold">{{ t('team.tableUser') }}</th>
-                <th class="text-left font-weight-bold">{{ t('team.tableRole') }}</th>
-                <th class="text-left font-weight-bold">{{ t('team.tableJoinedAt') }}</th>
-                <th class="text-right font-weight-bold"></th>
+                <!-- Фиксированные ширины для остальных колонок -->
+                <th class="text-left font-weight-bold" style="width: 220px;">{{ t('team.tableRole') }}</th>
+                <th class="text-left font-weight-bold" style="width: 180px;">{{ t('team.tableJoinedAt') }}</th>
+                <th class="text-right font-weight-bold" style="width: 60px;"></th>
               </tr>
             </thead>
             <tbody>
@@ -187,6 +189,20 @@ const { data: members, isLoading, isError } = useQuery({
 </template>
 
 <style scoped>
+.members-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.members-table th {
+  color: var(--text) !important;
+  font-size: 0.85rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border) !important;
+  white-space: nowrap;
+}
+
 .team-view {
   display: flex;
   flex-direction: column;

@@ -86,6 +86,9 @@ export default {
     ownershipTransferred: 'Ownership transferred successfully',
     transferOwnershipError: 'Failed to transfer ownership',
     memberRemoved: 'Member removed from workspace',
-    removeMemberError: 'Failed to remove member'
+    removeMemberError: 'Failed to remove member',
+    roleOwner: 'Owner',
+    roleAdmin: 'Admin',
+    roleMember: 'Member',
   }
 }
