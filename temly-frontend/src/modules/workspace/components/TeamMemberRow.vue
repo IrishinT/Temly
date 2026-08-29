@@ -12,7 +12,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'change-role', payload: { userId: number; role: WorkspaceRole }): void
-  (e: 'transfer-ownership', member: WorkspaceMemberResponse): void
   (e: 'remove', member: WorkspaceMemberResponse): void
 }>()
 
@@ -121,18 +120,6 @@ function toggleRole() {
             <v-list-item-title>
               {{ member.role === 'ADMIN' ? t('team.makeMember') : t('team.makeAdmin') }}
             </v-list-item-title>
-          </v-list-item>
-
-          <!-- Передача владения -->
-          <v-list-item
-            v-if="workspaceStore.isOwner"
-            class="text-warning"
-            @click="emit('transfer-ownership', member)"
-          >
-            <template v-slot:prepend>
-              <v-icon icon="mdi-crown-outline" size="18" class="mr-2" color="warning" />
-            </template>
-            <v-list-item-title>{{ t('team.transferOwnership') }}</v-list-item-title>
           </v-list-item>
 
           <v-divider class="my-1"></v-divider>

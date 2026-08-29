@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceResponse, UpdateWorkspaceRequest } from '@/modules/workspace/types'
+import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 
 const authStore = useAuthStore()
 const workspaceStore = useWorkspaceStore()
@@ -20,6 +21,7 @@ const workspaceName = ref(currentWorkspace.value?.name || '')
 const isLeaveDialogOpen = ref(false)
 const isDeleteDialogOpen = ref(false)
 const deleteConfirmName = ref('')
+const isTransferDialogOpen = ref(false)
 
 // Синхронизируем при загрузке или смене пространства
 watch(
@@ -67,24 +69,6 @@ const leaveMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || 'Не удалось покинуть пространство')
-  }
-})
-
-const deleteWorkspaceMutation = useMutation({
-  mutationFn: () => api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`),
-  onSuccess: async () => {
-    notify.success('Пространство безвозвратно удалено')
-    isDeleteDialogOpen.value = false
-    
-    // Переключаемся на Personal-пространство
-    const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
-    if (personal) {
-      workspaceStore.setActiveWorkspace(personal.id)
-    }
-    window.location.href = '/'
-  },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось удалить пространство')
   }
 })
 
@@ -170,26 +154,50 @@ const deleteWorkspaceMutation = useMutation({
 
       <v-divider class="mb-5"></v-divider>
 
-      <!-- Вариант 1: Владелец (Удаление организации) -->
-      <div v-if="workspaceStore.isOwner" class="d-flex align-center justify-space-between flex-wrap ga-4">
-        <div>
-          <div class="font-weight-bold text-body-1">Удалить это пространство</div>
-          <div class="text-caption text-medium-emphasis">
-            Все проекты, таймеры и данные участников будут безвозвратно удалены.
+      <!-- Блоки для владельца -->
+      <div v-if="workspaceStore.isOwner" class="d-flex flex-column ga-5">
+        <!-- 1. Передача владения -->
+        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+          <div>
+            <div class="font-weight-bold text-body-1">Передать права владения</div>
+            <div class="text-caption text-medium-emphasis">
+              Назначьте другого участника владельцем этого пространства.
+            </div>
           </div>
+
+          <v-btn
+            color="error"
+            variant="tonal"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            @click="isTransferDialogOpen = true"
+          >
+            Передать владение
+          </v-btn>
         </div>
 
-        <v-btn
-          color="error"
-          variant="flat"
-          class="text-none font-weight-bold px-4 rounded-lg"
-          @click="isDeleteDialogOpen = true; deleteConfirmName = ''"
-        >
-          Удалить пространство
-        </v-btn>
+        <v-divider></v-divider>
+
+        <!-- 2. Удаление пространства -->
+        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+          <div>
+            <div class="font-weight-bold text-body-1">Удалить это пространство</div>
+            <div class="text-caption text-medium-emphasis">
+              Все проекты, таймеры и данные участников будут безвозвратно удалены.
+            </div>
+          </div>
+
+          <v-btn
+            color="error"
+            variant="flat"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            @click="isDeleteDialogOpen = true; deleteConfirmName = ''"
+          >
+            Удалить пространство
+          </v-btn>
+        </div>
       </div>
 
-      <!-- Вариант 2: Участник или Админ (Выход из организации) -->
+      <!-- Блок для участника / админа (Выход из пространства) -->
       <div v-else class="d-flex align-center justify-space-between flex-wrap ga-4">
         <div>
           <div class="font-weight-bold text-body-1">Покинуть пространство</div>
@@ -207,6 +215,7 @@ const deleteWorkspaceMutation = useMutation({
           Покинуть пространство
         </v-btn>
       </div>
+
     </v-card>
 
     <!-- Диалог подтверждения выхода из пространства -->
@@ -235,41 +244,7 @@ const deleteWorkspaceMutation = useMutation({
     </v-dialog>
 
     <!-- Диалог подтверждения удаления пространства -->
-    <v-dialog v-model="isDeleteDialogOpen" max-width="460">
-      <v-card class="bg-surface rounded-xl border pa-1">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold text-error">
-          Удалить пространство?
-        </v-card-title>
-        <v-card-text class="px-5 text-medium-emphasis">
-          <p class="mb-3">
-            Это действие <b>нельзя отменить</b>. Будут навсегда удалены все связанные проекты и записи учета времени.
-          </p>
-          <p class="mb-2 text-caption font-weight-medium">
-            Для подтверждения введите название пространства: <span class="text-primary font-weight-bold">{{ currentWorkspace?.name }}</span>
-          </p>
-          <input
-            v-model="deleteConfirmName"
-            type="text"
-            class="custom-input w-100"
-            :placeholder="currentWorkspace?.name"
-          />
-        </v-card-text>
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer></v-spacer>
-          <v-btn variant="text" class="text-none" @click="isDeleteDialogOpen = false">Отмена</v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
-            :loading="deleteWorkspaceMutation.isPending.value"
-            :disabled="deleteConfirmName !== currentWorkspace?.name"
-            @click="deleteWorkspaceMutation.mutate()"
-          >
-            Удалить навсегда
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <TransferOwnershipDialog v-model="isTransferDialogOpen" />
   </div>
 </template>
 

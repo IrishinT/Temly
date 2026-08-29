@@ -8,7 +8,6 @@ import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole } from '@/modules/workspace/types'
 import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
 import AddMemberDialog from './components/AddMemberDialog.vue'
-import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
 import TeamMemberRow from './components/TeamMemberRow.vue'
 
@@ -59,19 +58,6 @@ const updateRoleMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('team.updateRoleError'))
-  }
-})
-
-const transferOwnershipMutation = useMutation({
-  mutationFn: (userId: number) => api.post(`/members/${userId}/transfer-ownership`),
-  onSuccess: async () => {
-    transferTarget.value = null
-    notify.success(t('team.ownershipTransferred'))
-    await workspaceStore.fetchWorkspaces()
-    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
-  },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('team.transferOwnershipError'))
   }
 })
 
@@ -188,14 +174,6 @@ const { data: members, isLoading, isError } = useQuery({
       :error="addError"
       @submit="addMemberMutation.mutate($event)"
       @clear-error="addError = ''"
-    />
-
-    <!-- Диалог подтверждения удаления участника -->
-    <TransferOwnershipDialog
-      :target="transferTarget"
-      :loading="transferOwnershipMutation.isPending.value"
-      @close="transferTarget = null"
-      @confirm="transferOwnershipMutation.mutate($event)"
     />
 
     <RemoveMemberDialog
