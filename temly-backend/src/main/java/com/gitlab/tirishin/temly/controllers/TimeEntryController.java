@@ -6,6 +6,10 @@ import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
 import com.gitlab.tirishin.temly.models.timer.UpdateTimeEntryRequest;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.services.TimeEntryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +35,19 @@ public class TimeEntryController {
     /**
      * Запустить таймер в текущем пространстве
      */
+    @Operation(
+            summary = "Запустить таймер в текущем пространстве",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @PostMapping("/start")
     public ResponseEntity<@NonNull TimeEntryResponse> startTimer(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -43,6 +60,9 @@ public class TimeEntryController {
     /**
      * Остановить активный таймер
      */
+    @Operation(
+            summary = "Остановить активный таймер"
+    )
     @PostMapping("/stop")
     public ResponseEntity<@NonNull TimeEntryResponse> stopTimer(
             @AuthenticationPrincipal SecurityUser currentUser
@@ -54,6 +74,9 @@ public class TimeEntryController {
     /**
      * Получить активный таймер пользователя
      */
+    @Operation(
+            summary = "Получить активный таймер пользователя"
+    )
     @GetMapping("/get")
     public ResponseEntity<@NonNull TimeEntryResponse> getCurrentTimer(
             @AuthenticationPrincipal SecurityUser currentUser
@@ -66,6 +89,19 @@ public class TimeEntryController {
     /**
      * Создать запись времени вручную в текущем пространстве
      */
+    @Operation(
+            summary = "Создать запись времени вручную в текущем пространстве",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @PostMapping("/create")
     public ResponseEntity<@NonNull TimeEntryResponse> createEntry(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -78,6 +114,19 @@ public class TimeEntryController {
     /**
      * Получить историю записей текущего пользователя в текущем пространстве
      */
+    @Operation(
+            summary = "Получить историю записей текущего пользователя в текущем пространстве",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @GetMapping
     public ResponseEntity<@NonNull Page<@NonNull TimeEntryResponse>> getAllEntries(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -90,6 +139,19 @@ public class TimeEntryController {
     /**
      * Получить запись времени по ее ID
      */
+    @Operation(
+            summary = "Получить запись времени по ее ID",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @GetMapping("/{id}")
     public ResponseEntity<@NonNull TimeEntryResponse> getEntryById(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -102,6 +164,19 @@ public class TimeEntryController {
     /**
      * Получить записи за интервал дат для текущего пользователя в текущем пространстве
      */
+    @Operation(
+            summary = "Получить записи за интервал дат для текущего пользователя в текущем пространстве",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @GetMapping("/period")
     public ResponseEntity<@NonNull List<TimeEntryResponse>> getEntriesForPeriod(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -115,6 +190,19 @@ public class TimeEntryController {
     /**
      * Редактировать запись времени
      */
+    @Operation(
+            summary = "Редактировать запись времени",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @PutMapping("/{id}")
     public ResponseEntity<@NonNull TimeEntryResponse> updateEntry(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -128,6 +216,19 @@ public class TimeEntryController {
     /**
      * Удалить запись времени
      */
+    @Operation(
+            summary = "Удалить запись времени",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @DeleteMapping("/{id}")
     public ResponseEntity<@NonNull Void> deleteEntry(
             @AuthenticationPrincipal SecurityUser currentUser,

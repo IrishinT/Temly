@@ -3,6 +3,10 @@ package com.gitlab.tirishin.temly.controllers;
 import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
 import com.gitlab.tirishin.temly.models.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.services.ProjectService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +26,20 @@ public class ProjectController {
     /**
      * Создать проект в текущем пространстве
      */
+    @Operation(
+            summary = "Создать проект в текущем пространстве",
+            description = "Возвращает объект созданного проекта",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @PostMapping
     public ResponseEntity<@NonNull ProjectResponse> createProject(
             @Valid @RequestBody UpdateProjectRequest request
@@ -33,6 +51,20 @@ public class ProjectController {
     /**
      * Получить список всех проектов текущего пространства
      */
+    @Operation(
+            summary = "Получить список всех проектов текущего пространства",
+            description = "Возвращает список всех проектов текущего пространства",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @GetMapping
     public ResponseEntity<@NonNull List<ProjectResponse>> getAllProjects() {
         List<ProjectResponse> response = projectService.getAllProjects();
@@ -42,6 +74,19 @@ public class ProjectController {
     /**
      * Получить проект по ID
      */
+    @Operation(
+            summary = "Получить проект по ID",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @GetMapping("/{id}")
     public ResponseEntity<@NonNull ProjectResponse> getProjectById(@PathVariable Long id) {
         ProjectResponse response = projectService.getProjectById(id);
@@ -51,6 +96,19 @@ public class ProjectController {
     /**
      * Переименовать проект
      */
+    @Operation(
+            summary = "Переименовать проект",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @PutMapping("/{id}")
     public ResponseEntity<@NonNull ProjectResponse> updateProject(
             @PathVariable Long id,
@@ -63,6 +121,19 @@ public class ProjectController {
     /**
      * Удалить проект
      */
+    @Operation(
+            summary = "Удалить проект",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
     @DeleteMapping("/{id}")
     public ResponseEntity<@NonNull Void> deleteProject(@PathVariable Long id) {
         projectService.deleteProject(id);

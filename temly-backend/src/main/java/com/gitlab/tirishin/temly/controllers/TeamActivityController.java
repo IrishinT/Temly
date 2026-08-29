@@ -4,6 +4,8 @@ import com.gitlab.tirishin.temly.models.teamactivity.TeamActivityResponse;
 import com.gitlab.tirishin.temly.services.TeamActivityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +28,17 @@ public class TeamActivityController {
     @Operation(
             summary = "Получить сводку активности команды за сегодня",
             description = "Возвращает текущие статусы сотрудников (активные и завершенные таймеры), " +
-                    "почасовой пульс команды (0..23 ч) и доли проектов за сегодня с учетом часового пояса клиента."
+                    "почасовой пульс команды (0..23 ч) и доли проектов за сегодня с учетом часового пояса клиента.",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Данные активности успешно получены"),
