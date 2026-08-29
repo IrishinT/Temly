@@ -2,13 +2,13 @@
 import { ref, computed, watch } from 'vue'
 import { useMutation } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
-import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceResponse, UpdateWorkspaceRequest } from '@/modules/workspace/types'
 import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
+import DeleteWorkspaceDialog from './components/DeleteWorkspaceDialog.vue'
+import LeaveWorkspaceDialog from './components/LeaveWorkspaceDialog.vue'
 
-const authStore = useAuthStore()
 const workspaceStore = useWorkspaceStore()
 const notify = useNotificationStore()
 
@@ -20,8 +20,8 @@ const canEdit = computed(() => workspaceStore.canManageWorkspace && !isPersonal.
 const workspaceName = ref(currentWorkspace.value?.name || '')
 const isLeaveDialogOpen = ref(false)
 const isDeleteDialogOpen = ref(false)
-const deleteConfirmName = ref('')
 const isTransferDialogOpen = ref(false)
+const deleteConfirmName = ref('')
 
 // Синхронизируем при загрузке или смене пространства
 watch(
@@ -53,24 +53,6 @@ function handleSave() {
   if (!workspaceName.value.trim() || !canEdit.value || !isNameChanged.value) return
   renameMutation.mutate({ name: workspaceName.value.trim() })
 }
-
-const leaveMutation = useMutation({
-  mutationFn: () => api.delete(`/members/${authStore.user?.id}`),
-  onSuccess: async () => {
-    notify.success('Вы вышли из пространства')
-    isLeaveDialogOpen.value = false
-    
-    // Переключаемся на Personal-пространство
-    const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
-    if (personal) {
-      workspaceStore.setActiveWorkspace(personal.id)
-    }
-    window.location.href = '/'
-  },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось покинуть пространство')
-  }
-})
 
 </script>
 
@@ -207,32 +189,13 @@ const leaveMutation = useMutation({
     </v-card>
 
     <!-- Диалог подтверждения выхода из пространства -->
-    <v-dialog v-model="isLeaveDialogOpen" max-width="420">
-      <v-card class="bg-surface rounded-xl border pa-1">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-          Покинуть пространство?
-        </v-card-title>
-        <v-card-text class="px-5 text-medium-emphasis">
-          Вы уверены, что хотите выйти из организации <b>{{ currentWorkspace?.name }}</b>? Вы сможете вернуться только по повторному приглашению администратора.
-        </v-card-text>
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer></v-spacer>
-          <v-btn variant="text" class="text-none" @click="isLeaveDialogOpen = false">Отмена</v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
-            :loading="leaveMutation.isPending.value"
-            @click="leaveMutation.mutate()"
-          >
-            Покинуть
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <LeaveWorkspaceDialog v-model="isLeaveDialogOpen" :workspace-name="currentWorkspace?.name" />
 
     <!-- Диалог подтверждения удаления пространства -->
     <TransferOwnershipDialog v-model="isTransferDialogOpen" />
+
+    <!-- Диалог подтверждения удаления пространства -->
+    <DeleteWorkspaceDialog v-model="isDeleteDialogOpen" :workspace-name="currentWorkspace?.name" />
   </div>
 </template>
 
@@ -280,9 +243,4 @@ const leaveMutation = useMutation({
 .danger-zone-card {
   border-color: rgba(239, 68, 68, 0.3) !important;
 }
-
-.w-100 {
-  width: 100%;
-}
-
 </style>

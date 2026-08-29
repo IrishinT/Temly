@@ -22,7 +22,6 @@ const notify = useNotificationStore()
 
 const selectedUserId = ref<number | null>(null)
 
-// Загружаем список участников только при открытом диалоге
 const { data: members, isLoading } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
@@ -32,7 +31,6 @@ const { data: members, isLoading } = useQuery({
   enabled: computed(() => props.modelValue)
 })
 
-// Исключаем текущего владельца из списка кандидатов
 const eligibleMembers = computed(() => {
   return (members.value || []).filter((m) => m.userId !== authStore.user?.id)
 })
@@ -56,28 +54,28 @@ const transferMutation = useMutation({
     notify.error(err.response?.data?.message || 'Не удалось передать права владения')
   }
 })
+
+function close() {
+  emit('update:modelValue', false)
+}
 </script>
 
 <template>
-  <v-dialog
-    :model-value="modelValue"
-    max-width="460"
-    @update:model-value="emit('update:modelValue', $event)"
-  >
-    <v-card class="bg-surface rounded-xl border pa-1">
-      <v-card-title class="pt-5 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+  <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
+    <v-card class="bg-surface rounded-xl border pa-2">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
         <v-icon icon="mdi-crown-outline" size="22" color="error" />
         Передать права владения
       </v-card-title>
 
-      <v-card-text class="px-5 text-medium-emphasis">
-        <p class="mb-4">
+      <v-card-text class="px-5 pt-2 pb-3">
+        <p class="text-body-2 text-medium-emphasis mb-4">
           Выберите участника, которому перейдут права главного владельца пространства. Ваша роль будет изменена на <b>ADMIN</b>.
         </p>
 
         <div v-if="isLoading" class="d-flex align-center justify-center py-4">
           <v-progress-circular indeterminate size="24" color="primary" class="mr-2" />
-          <span>Загрузка участников...</span>
+          <span class="text-caption text-medium-emphasis">Загрузка участников...</span>
         </div>
 
         <div v-else-if="eligibleMembers.length === 0" class="text-caption text-error">
@@ -85,7 +83,7 @@ const transferMutation = useMutation({
         </div>
 
         <div v-else>
-          <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
             Email нового владельца
           </label>
           <v-autocomplete
@@ -94,36 +92,40 @@ const transferMutation = useMutation({
             item-title="email"
             item-value="userId"
             placeholder="Введите email участника..."
-            no-data-text="Участник с таким email не найден"
+            no-data-text="Участник не найден"
             density="compact"
             variant="outlined"
             prepend-inner-icon="mdi-email-outline"
             hide-details
             clearable
-            class="member-autocomplete"
+            class="member-select"
           />
         </div>
       </v-card-text>
 
-      <v-card-actions class="px-5 pb-5 pt-3">
-        <v-spacer></v-spacer>
+      <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+        <!-- Безопасная заметная кнопка Отмена -->
         <v-btn
-          variant="text"
-          class="text-none"
+          variant="tonal"
+          size="large"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
           :disabled="transferMutation.isPending.value"
-          @click="emit('update:modelValue', false)"
+          @click="close"
         >
           Отмена
         </v-btn>
+
+        <!-- Кнопка передачи прав -->
         <v-btn
           color="error"
           variant="flat"
-          class="text-none font-weight-bold px-4 rounded-lg"
+          size="large"
+          class="text-none font-weight-bold flex-1-1 rounded-lg"
           :loading="transferMutation.isPending.value"
           :disabled="!selectedUserId"
           @click="selectedUserId && transferMutation.mutate(selectedUserId)"
         >
-          Передать владение
+          Передать
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -144,5 +146,10 @@ const transferMutation = useMutation({
 
 .member-select :deep(.v-field__outline) {
   --v-field-border-opacity: 0.2;
+}
+
+.cancel-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-h) !important;
 }
 </style>
