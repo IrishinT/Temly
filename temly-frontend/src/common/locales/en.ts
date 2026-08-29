@@ -90,5 +90,12 @@ export default {
     roleOwner: 'Owner',
     roleAdmin: 'Admin',
     roleMember: 'Member',
+    inviteTitle: 'Invite member',
+    userEmailLabel: 'User email',
+    userRoleLabel: 'Workspace role',
+    addBtn: 'Add',
+    removeMemberTitle: 'Remove member?',
+    removeMemberDesc: 'User {email} will lose access to projects and timers in this workspace.',
+    removeBtn: 'Remove',
   }
 }

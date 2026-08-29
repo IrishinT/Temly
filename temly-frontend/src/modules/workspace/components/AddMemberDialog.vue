@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AddMemberRequest, WorkspaceRole } from '@/modules/workspace/types'
 
@@ -20,10 +20,10 @@ const { t } = useI18n()
 const email = ref('')
 const role = ref<WorkspaceRole>('MEMBER')
 
-const roleOptions = [
-  { title: 'Участник', value: 'MEMBER' },
-  { title: 'Администратор', value: 'ADMIN' }
-]
+const roleOptions = computed(() => [
+  { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
+  { title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole }
+])
 
 watch(
   () => props.modelValue,
@@ -50,13 +50,13 @@ function handleSubmit() {
   >
     <v-card class="bg-surface rounded-xl border">
       <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-        Пригласить участника
+        {{ t('team.inviteTitle') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-3 pb-2 d-flex flex-column ga-3">
         <div>
           <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-            Email пользователя
+            {{ t('team.userEmailLabel') }}
           </label>
           <input
             v-model="email"
@@ -71,7 +71,7 @@ function handleSubmit() {
 
         <div>
           <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-            Роль в пространстве
+            {{ t('team.userRoleLabel') }}
           </label>
           <v-select
             v-model="role"
@@ -108,7 +108,7 @@ function handleSubmit() {
           :disabled="!email.trim()"
           @click="handleSubmit"
         >
-          Добавить
+          {{ t('team.addBtn') }}
         </v-btn>
       </v-card-actions>
     </v-card>

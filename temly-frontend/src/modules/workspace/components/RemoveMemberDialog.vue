@@ -19,10 +19,14 @@ const { t } = useI18n()
   <v-dialog :model-value="!!target" max-width="420" @update:model-value="emit('close')">
     <v-card class="bg-surface rounded-xl border pa-1">
       <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
-        Удалить участника?
+        {{ t('team.removeMemberTitle') }}
       </v-card-title>
       <v-card-text class="px-5 text-medium-emphasis">
-        Пользователь <b class="text-h">{{ target?.email }}</b> потеряет доступ к проектам и таймерам этой организации.
+        <i18n-t keypath="team.removeMemberDesc" tag="span">
+          <template #email>
+            <b class="text-h">{{ target?.email }}</b>
+          </template>
+        </i18n-t>
       </v-card-text>
       <v-card-actions class="px-5 pb-5 pt-3">
         <v-spacer></v-spacer>
@@ -36,7 +40,7 @@ const { t } = useI18n()
           :loading="loading"
           @click="target && emit('confirm', target.userId)"
         >
-          Удалить
+          {{ t('team.removeBtn') }}
         </v-btn>
       </v-card-actions>
     </v-card>

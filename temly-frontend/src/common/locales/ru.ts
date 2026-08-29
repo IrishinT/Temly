@@ -92,5 +92,12 @@ export default {
     roleOwner: 'Владелец',
     roleAdmin: 'Администратор',
     roleMember: 'Участник',
+    inviteTitle: 'Пригласить участника',
+    userEmailLabel: 'Email пользователя',
+    userRoleLabel: 'Роль в пространстве',
+    addBtn: 'Добавить',
+    removeMemberTitle: 'Удалить участника?',
+    removeMemberDesc: 'Пользователь {email} потеряет доступ к проектам и таймерам этой организации.',
+    removeBtn: 'Удалить',
   }
 }
