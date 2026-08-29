@@ -83,7 +83,7 @@ function changeLanguage(code: string) {
     <v-divider></v-divider>
 
     <!-- Основное меню -->
-    <v-list density="compact" nav class="mt-2">
+    <v-list density="compact" nav slim class="mt-2">
       <!-- Секция Трекинг -->
       <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">
         {{ t('sidebar.tracking') }}
@@ -125,7 +125,7 @@ function changeLanguage(code: string) {
     <!-- Нижняя часть (Пользователь и выход) -->
     <template v-slot:append>
       <v-divider></v-divider>
-      <v-list density="compact" nav>
+      <v-list density="compact" nav slim>
         <!-- Выпадающее меню выбора языка -->
         <v-menu location="end" offset="10">
           <template v-slot:activator="{ props }">
@@ -184,6 +184,12 @@ function changeLanguage(code: string) {
 .sidebar-drawer {
   background: var(--code-bg) !important;
   border-right: 1px solid var(--border) !important;
+}
+
+.sidebar-drawer :deep(.v-list-item-title),
+.sidebar-drawer :deep(.v-list-subheader__text) {
+  line-height: 1.4 !important;
+  overflow: visible !important;
 }
 
 .text-error {
