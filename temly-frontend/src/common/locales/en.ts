@@ -78,6 +78,14 @@ export default {
     makeMember: 'Make member',
     makeAdmin: 'Make admin',
     transferOwnership: 'Transfer ownership',
-    removeFromTeam: 'Remove from team'
+    removeFromTeam: 'Remove from team',
+    memberAdded: 'Member successfully added to team',
+    addMemberError: 'Failed to add member',
+    roleUpdated: 'Member role updated',
+    updateRoleError: 'Failed to update role',
+    ownershipTransferred: 'Ownership transferred successfully',
+    transferOwnershipError: 'Failed to transfer ownership',
+    memberRemoved: 'Member removed from workspace',
+    removeMemberError: 'Failed to remove member'
   }
 }

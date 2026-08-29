@@ -80,6 +80,14 @@ export default {
     makeMember: 'Сделать участником',
     makeAdmin: 'Сделать администратором',
     transferOwnership: 'Передать владение',
-    removeFromTeam: 'Удалить из команды'
+    removeFromTeam: 'Удалить из команды',
+    memberAdded: 'Участник успешно добавлен в команду',
+    addMemberError: 'Не удалось добавить участника',
+    roleUpdated: 'Роль участника обновлена',
+    updateRoleError: 'Не удалось изменить роль',
+    ownershipTransferred: 'Права владельца успешно переданы',
+    transferOwnershipError: 'Ошибка передачи прав',
+    memberRemoved: 'Участник удален из пространства',
+    removeMemberError: 'Не удалось удалить участника'
   }
 }
