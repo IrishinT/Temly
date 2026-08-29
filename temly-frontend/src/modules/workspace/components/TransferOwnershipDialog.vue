@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: boolean
@@ -45,13 +48,13 @@ watch(
 const transferMutation = useMutation({
   mutationFn: (userId: number) => api.post(`/members/${userId}/transfer-ownership`),
   onSuccess: async () => {
-    notify.success('Права владельца успешно переданы')
+    notify.success(t('settings.transferSuccess'))
     emit('update:modelValue', false)
     await workspaceStore.fetchWorkspaces()
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
   },
   onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось передать права владения')
+    notify.error(err.response?.data?.message || t('settings.transferError'))
   }
 })
 
@@ -65,34 +68,34 @@ function close() {
     <v-card class="bg-surface rounded-xl border pa-2">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
         <v-icon icon="mdi-crown-outline" size="22" color="error" />
-        Передать права владения
+        {{ t('settings.transferDialogTitle') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-2 pb-3">
         <p class="text-body-2 text-medium-emphasis mb-4">
-          Выберите участника, которому перейдут права главного владельца пространства. Ваша роль будет изменена на <b>ADMIN</b>.
+          {{ t('settings.transferDialogDesc') }}
         </p>
 
         <div v-if="isLoading" class="d-flex align-center justify-center py-4">
           <v-progress-circular indeterminate size="24" color="primary" class="mr-2" />
-          <span class="text-caption text-medium-emphasis">Загрузка участников...</span>
+          <span class="text-caption text-medium-emphasis">{{ t('settings.transferLoading') }}</span>
         </div>
 
         <div v-else-if="eligibleMembers.length === 0" class="text-caption text-error">
-          В пространстве нет других участников для передачи прав.
+          {{ t('settings.transferNoMembers') }}
         </div>
 
         <div v-else>
           <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
-            Email нового владельца
+            {{ t('settings.transferEmailLabel') }}
           </label>
           <v-autocomplete
             v-model="selectedUserId"
             :items="eligibleMembers"
             item-title="email"
             item-value="userId"
-            placeholder="Введите email участника..."
-            no-data-text="Участник не найден"
+            :placeholder="t('settings.transferEmailPlaceholder')"
+            :no-data-text="t('settings.transferNotFound')"
             density="compact"
             variant="outlined"
             prepend-inner-icon="mdi-email-outline"
@@ -112,7 +115,7 @@ function close() {
           :disabled="transferMutation.isPending.value"
           @click="close"
         >
-          Отмена
+          {{ t('settings.cancel') }}
         </v-btn>
 
         <!-- Кнопка передачи прав -->
@@ -125,7 +128,7 @@ function close() {
           :disabled="!selectedUserId"
           @click="selectedUserId && transferMutation.mutate(selectedUserId)"
         >
-          Передать
+          {{ t('settings.transferConfirmBtn') }}
         </v-btn>
       </v-card-actions>
     </v-card>

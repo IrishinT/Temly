@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: boolean
@@ -39,7 +42,7 @@ const isDeleteAllowed = computed(() => isNameMatched.value && isConfirmed.value)
 const deleteMutation = useMutation({
   mutationFn: () => api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`),
   onSuccess: async () => {
-    notify.success('Пространство безвозвратно удалено')
+    notify.success(t('settings.deleteSuccess'))
     emit('update:modelValue', false)
 
     const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
@@ -49,7 +52,7 @@ const deleteMutation = useMutation({
     window.location.href = '/'
   },
   onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось удалить пространство')
+    notify.error(err.response?.data?.message || t('settings.deleteError'))
   }
 })
 
@@ -63,23 +66,23 @@ function close() {
     <v-card class="bg-surface rounded-xl border pa-2 danger-dialog">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
-        Безвозвратное удаление
+        {{ t('settings.deleteDialogTitle') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-2 pb-3 d-flex flex-column ga-4">
         <p class="text-body-2 text-medium-emphasis mb-0">
-          Это действие <b>нельзя отменить</b>. Все проекты, таймеры и данные участников в этом пространстве будут уничтожены навсегда.
+          {{ t('settings.deleteDialogDesc') }}
         </p>
 
         <div>
           <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
-            Для подтверждения введите: <b class="text-h">{{ workspaceName }}</b>
+            {{ t('settings.deleteConfirmPrompt') }} <b class="text-h">{{ workspaceName }}</b>
           </label>
           <input
             v-model="confirmName"
             type="text"
             class="custom-input w-100"
-            placeholder="Введите точное название пространства"
+            :placeholder="t('settings.deleteInputPlaceholder')"
             autofocus
           />
         </div>
@@ -98,7 +101,7 @@ function close() {
             @click.stop
           />
           <span class="text-caption text-medium-emphasis user-select-none line-height-sm">
-            Я осознаю последствия и подтверждаю полное удаление организации
+            {{ t('settings.deleteCheckbox') }}
           </span>
         </div>
       </v-card-text>
@@ -112,7 +115,7 @@ function close() {
           :disabled="deleteMutation.isPending.value"
           @click="close"
         >
-          Отмена
+          {{ t('settings.cancel') }}
         </v-btn>
 
         <!-- Опасная деструктивная кнопка -->
@@ -125,7 +128,7 @@ function close() {
           :disabled="!isDeleteAllowed"
           @click="deleteMutation.mutate()"
         >
-          Удалить
+          {{ t('settings.deleteConfirmBtn') }}
         </v-btn>
       </v-card-actions>
     </v-card>

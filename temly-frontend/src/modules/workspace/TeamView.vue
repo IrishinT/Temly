@@ -42,6 +42,12 @@ const addMemberMutation = useMutation({
   }
 })
 
+const displayWorkspaceName = computed(() => {
+  const ws = workspaceStore.currentWorkspace
+  if (!ws) return ''
+  return ws.isPersonal ? t('workspace.personal') : ws.name
+})
+
 function closeAddDialog() {
   isAddDialogOpen.value = false
   newMemberEmail.value = ''
@@ -88,7 +94,17 @@ const { data: members, isLoading, isError } = useQuery({
 <template>
   <div class="team-view">
     <header class="d-flex align-center justify-space-between mb-6 flex-wrap ga-3">
-      <h2>{{ t('team.title') }} <span class="text-primary">{{ workspaceName }}</span></h2>
+      <h2 class="d-flex align-center ga-2 flex-wrap mb-0">
+        <span>{{ t('team.title') }}</span>
+        <span class="d-inline-flex align-center ga-1 text-primary">
+          <v-icon
+            :icon="isPersonal ? 'mdi-account' : 'mdi-domain'"
+            size="24"
+            color="var(--accent)"
+          />
+          {{ displayWorkspaceName }}
+        </span>
+      </h2>
 
       <v-btn
         v-if="!isPersonal && workspaceStore.canManageWorkspace"

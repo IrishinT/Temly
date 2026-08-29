@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+
+const { t } = useI18n()
 
 defineProps<{
   modelValue: boolean
@@ -21,7 +24,7 @@ const notify = useNotificationStore()
 const leaveMutation = useMutation({
   mutationFn: () => api.delete(`/members/${authStore.user?.id}`),
   onSuccess: async () => {
-    notify.success('Вы вышли из пространства')
+    notify.success(t('settings.leaveSuccess'))
     emit('update:modelValue', false)
 
     // Переключаемся на Personal-пространство
@@ -32,7 +35,7 @@ const leaveMutation = useMutation({
     window.location.href = '/'
   },
   onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось покинуть пространство')
+    notify.error(err.response?.data?.message || t('settings.leaveError'))
   }
 })
 
@@ -46,12 +49,11 @@ function close() {
     <v-card class="bg-surface rounded-xl border pa-2">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
         <v-icon icon="mdi-exit-to-app" size="24" color="error" />
-        Покинуть пространство?
+        {{ t('settings.leaveDialogTitle') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-2 pb-3 text-body-2 text-medium-emphasis">
-        Вы уверены, что хотите выйти из организации <b class="text-h">{{ workspaceName }}</b>? 
-        Вы потеряете доступ к таймерам и проектам, а вернуться сможете только по повторному приглашению администратора.
+        {{ t('settings.leaveDialogDesc', { name: workspaceName }) }}
       </v-card-text>
 
       <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
@@ -63,7 +65,7 @@ function close() {
           :disabled="leaveMutation.isPending.value"
           @click="close"
         >
-          Отмена
+          {{ t('settings.cancel') }}
         </v-btn>
 
         <!-- Кнопка подтверждения выхода -->
@@ -75,7 +77,7 @@ function close() {
           :loading="leaveMutation.isPending.value"
           @click="leaveMutation.mutate()"
         >
-          Покинуть
+          {{ t('settings.leaveConfirmBtn') }}
         </v-btn>
       </v-card-actions>
     </v-card>

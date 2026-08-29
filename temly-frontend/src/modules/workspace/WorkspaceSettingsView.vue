@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -9,6 +10,7 @@ import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import DeleteWorkspaceDialog from './components/DeleteWorkspaceDialog.vue'
 import LeaveWorkspaceDialog from './components/LeaveWorkspaceDialog.vue'
 
+const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const notify = useNotificationStore()
 
@@ -36,16 +38,22 @@ const isNameChanged = computed(() => {
   return workspaceName.value.trim() !== (currentWorkspace.value?.name || '')
 })
 
+const displayWorkspaceName = computed(() => {
+  const ws = currentWorkspace.value
+  if (!ws) return ''
+  return ws.isPersonal ? t('workspace.personal') : ws.name
+})
+
 // Мутация переименования
 const renameMutation = useMutation({
   mutationFn: (payload: UpdateWorkspaceRequest) =>
     api.put<WorkspaceResponse>(`/workspaces/${workspaceStore.activeWorkspaceId}`, payload),
   onSuccess: async () => {
-    notify.success('Название пространства успешно обновлено')
+    notify.success(t('settings.savedSuccess'))
     await workspaceStore.fetchWorkspaces()
   },
   onError: (err: any) => {
-    notify.error(err.response?.data?.message || 'Не удалось обновить название')
+    notify.error(err.response?.data?.message || t('settings.saveError'))
   }
 })
 
@@ -58,14 +66,25 @@ function handleSave() {
 
 <template>
   <div class="settings-view">
+    <!-- Шапка с иконкой типа пространства -->
     <header class="mb-6">
-      <h2>Настройки пространства: <span class="text-primary">{{ currentWorkspace?.name }}</span></h2>
+      <h2 class="d-flex align-center ga-2 flex-wrap mb-0">
+        <span>{{ t('settings.title') }}</span>
+        <span class="d-inline-flex align-center ga-1 text-primary">
+          <v-icon
+            :icon="isPersonal ? 'mdi-account' : 'mdi-domain'"
+            size="24"
+            color="var(--accent)"
+          />
+          {{ displayWorkspaceName }}
+        </span>
+      </h2>
     </header>
 
     <!-- Карточка 1: Основная информация и переименование -->
     <v-card class="bg-surface rounded-xl border pa-6 mb-6" elevation="0">
       <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-2">
-        <h3 class="text-h6 font-weight-bold">Общая информация</h3>
+        <h3 class="text-h6 font-weight-bold">{{ t('settings.generalInfo') }}</h3>
       </div>
 
       <v-divider class="mb-5"></v-divider>
@@ -74,7 +93,7 @@ function handleSave() {
       <form @submit.prevent="handleSave" class="settings-form">
         <div class="input-group">
           <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
-            Название пространства
+            {{ t('settings.workspaceNameLabel') }}
           </label>
           
           <div class="d-flex ga-3 align-center flex-wrap flex-sm-nowrap">
@@ -82,7 +101,7 @@ function handleSave() {
               v-model="workspaceName"
               type="text"
               class="custom-input"
-              placeholder="Название организации"
+              :placeholder="t('settings.workspaceNamePlaceholder')"
               :disabled="!canEdit"
               required
             />
@@ -96,7 +115,7 @@ function handleSave() {
               :loading="renameMutation.isPending.value"
               :disabled="!isNameChanged || !workspaceName.trim()"
             >
-              Сохранить
+              {{ t('settings.save') }}
             </v-btn>
           </div>
         </div>
@@ -104,11 +123,11 @@ function handleSave() {
         <!-- Поясняющие подсказки -->
         <p v-if="isPersonal" class="text-caption text-medium-emphasis mt-2 mb-0">
           <v-icon icon="mdi-information-outline" size="14" class="mr-1" />
-          Личное пространство нельзя переименовать.
+          {{ t('settings.personalNotice') }}
         </p>
         <p v-else-if="!workspaceStore.canManageWorkspace" class="text-caption text-medium-emphasis mt-2 mb-0">
           <v-icon icon="mdi-lock-outline" size="14" class="mr-1" />
-          Только администраторы и владелец пространства могут изменять название.
+          {{ t('settings.permissionNotice') }}
         </p>
       </form>
     </v-card>
@@ -116,10 +135,10 @@ function handleSave() {
     <v-card v-if="!isPersonal" class="bg-surface rounded-xl border danger-zone-card pa-6" elevation="0">
       <h3 class="text-h6 font-weight-bold text-error mb-2 d-flex align-center ga-2">
         <v-icon icon="mdi-alert-octagon-outline" size="22" color="error" />
-        Опасная зона
+        {{ t('settings.dangerZone') }}
       </h3>
       <p class="text-caption text-medium-emphasis mb-4">
-        Действия в этом блоке могут привести к потере доступа к данным организации.
+        {{ t('settings.dangerZoneDesc') }}
       </p>
 
       <v-divider class="mb-5"></v-divider>
@@ -129,9 +148,9 @@ function handleSave() {
         <!-- 1. Передача владения -->
         <div class="d-flex align-center justify-space-between flex-wrap ga-4">
           <div>
-            <div class="font-weight-bold text-body-1">Передать права владения</div>
+            <div class="font-weight-bold text-body-1">{{ t('settings.transferOwnership') }}</div>
             <div class="text-caption text-medium-emphasis">
-              Назначьте другого участника владельцем этого пространства.
+              {{ t('settings.transferOwnershipDesc') }}
             </div>
           </div>
 
@@ -141,7 +160,7 @@ function handleSave() {
             class="text-none font-weight-bold px-4 rounded-lg"
             @click="isTransferDialogOpen = true"
           >
-            Передать владение
+            {{ t('settings.transferBtn') }}
           </v-btn>
         </div>
 
@@ -150,9 +169,9 @@ function handleSave() {
         <!-- 2. Удаление пространства -->
         <div class="d-flex align-center justify-space-between flex-wrap ga-4">
           <div>
-            <div class="font-weight-bold text-body-1">Удалить это пространство</div>
+            <div class="font-weight-bold text-body-1">{{ t('settings.deleteWorkspace') }}</div>
             <div class="text-caption text-medium-emphasis">
-              Все проекты, таймеры и данные участников будут безвозвратно удалены.
+              {{ t('settings.deleteWorkspaceDesc') }}
             </div>
           </div>
 
@@ -162,7 +181,7 @@ function handleSave() {
             class="text-none font-weight-bold px-4 rounded-lg"
             @click="isDeleteDialogOpen = true; deleteConfirmName = ''"
           >
-            Удалить пространство
+            {{ t('settings.deleteBtn') }}
           </v-btn>
         </div>
       </div>
@@ -170,9 +189,9 @@ function handleSave() {
       <!-- Блок для участника / админа (Выход из пространства) -->
       <div v-else class="d-flex align-center justify-space-between flex-wrap ga-4">
         <div>
-          <div class="font-weight-bold text-body-1">Покинуть пространство</div>
+          <div class="font-weight-bold text-body-1">{{ t('settings.leaveWorkspace') }}</div>
           <div class="text-caption text-medium-emphasis">
-            Вы потеряете доступ к проектам и отслеживанию времени в этой организации.
+            {{ t('settings.leaveWorkspaceDesc') }}
           </div>
         </div>
 
@@ -182,7 +201,7 @@ function handleSave() {
           class="text-none font-weight-bold px-4 rounded-lg"
           @click="isLeaveDialogOpen = true"
         >
-          Покинуть пространство
+          {{ t('settings.leaveBtn') }}
         </v-btn>
       </div>
 
