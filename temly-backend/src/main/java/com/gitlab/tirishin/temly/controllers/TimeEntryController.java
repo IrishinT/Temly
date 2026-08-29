@@ -29,6 +29,9 @@ public class TimeEntryController {
 
     private final TimeEntryService timeEntryService;
 
+    /**
+     * Запустить таймер в текущем пространстве
+     */
     @PostMapping("/start")
     public ResponseEntity<@NonNull TimeEntryResponse> startTimer(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -38,6 +41,9 @@ public class TimeEntryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /**
+     * Остановить активный таймер
+     */
     @PostMapping("/stop")
     public ResponseEntity<@NonNull TimeEntryResponse> stopTimer(
             @AuthenticationPrincipal SecurityUser currentUser
@@ -46,6 +52,9 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Получить активный таймер пользователя
+     */
     @GetMapping("/get")
     public ResponseEntity<@NonNull TimeEntryResponse> getCurrentTimer(
             @AuthenticationPrincipal SecurityUser currentUser
@@ -55,6 +64,9 @@ public class TimeEntryController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    /**
+     * Создать запись времени вручную в текущем пространстве
+     */
     @PostMapping("/create")
     public ResponseEntity<@NonNull TimeEntryResponse> createEntry(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -64,6 +76,9 @@ public class TimeEntryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /**
+     * Получить историю записей текущего пользователя в текущем пространстве
+     */
     @GetMapping
     public ResponseEntity<@NonNull Page<@NonNull TimeEntryResponse>> getAllEntries(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -73,6 +88,9 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Получить запись времени по ее ID
+     */
     @GetMapping("/{id}")
     public ResponseEntity<@NonNull TimeEntryResponse> getEntryById(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -82,6 +100,9 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Получить записи за интервал дат для текущего пользователя в текущем пространстве
+     */
     @GetMapping("/period")
     public ResponseEntity<@NonNull List<TimeEntryResponse>> getEntriesForPeriod(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -92,6 +113,9 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Редактировать запись времени
+     */
     @PutMapping("/{id}")
     public ResponseEntity<@NonNull TimeEntryResponse> updateEntry(
             @AuthenticationPrincipal SecurityUser currentUser,
@@ -102,6 +126,9 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Удалить запись времени
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<@NonNull Void> deleteEntry(
             @AuthenticationPrincipal SecurityUser currentUser,

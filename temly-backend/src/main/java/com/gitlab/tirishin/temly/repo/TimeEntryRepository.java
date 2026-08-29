@@ -33,16 +33,20 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
 
 
     /**
-     * Поиск записи по её ID и ID связанного проекта
+     * Поиск записи по её ID в пространстве
      * */
     @EntityGraph(attributePaths = {"project"})
-    Optional<TimeEntryEntity> findByIdAndUserId(Long id, Long userId);
+    Optional<TimeEntryEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
 
     /**
-     * История записей пользователя с пагинацией
+     * История записей пользователя с пагинацией в пространстве
      * */
-    Page<@NonNull TimeEntryEntity> findAllByUserIdOrderByStartTimeDesc(Long userId, Pageable pageable);
+    Page<@NonNull TimeEntryEntity> findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(
+            Long workspaceId,
+            Long userId,
+            Pageable pageable
+    );
 
 
     /**
@@ -51,12 +55,14 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     @Query("""
         SELECT t FROM TimeEntryEntity t
         LEFT JOIN FETCH t.project
-        WHERE t.user.id = :userId
+        WHERE t.workspace.id = :workspaceId
+          AND t.user.id = :userId
           AND t.startTime >= :from
           AND t.startTime < :to
         ORDER BY t.startTime DESC
     """)
-    List<TimeEntryEntity> findAllByUserIdAndPeriodWithProject(
+    List<TimeEntryEntity> findAllByWorkspaceIdAndUserIdAndPeriodWithProject(
+            @Param("workspaceId") Long workspaceId,
             @Param("userId") Long userId,
             @Param("from") Instant from,
             @Param("to") Instant to

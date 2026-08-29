@@ -12,25 +12,25 @@ import java.util.Optional;
 public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity, @NonNull Long> {
 
     /**
-     * Получить все проекты конкретного пользователя
+     * Получить все проекты конкретного пространства
      * */
-    List<ProjectEntity> findAllByUserId(Long userId);
+    List<ProjectEntity> findAllByWorkspaceId(Long workspaceId);
 
 
     /**
-     * Безопасный поиск проекта по его идентификатору и идентификатору пользователя
+     * Безопасный поиск проекта по его идентификатору и идентификатору проекта
      * Позволяет ограничить доступ к чужим проектам
      * */
-    Optional<ProjectEntity> findByIdAndUserId(Long id, Long userId);
+    Optional<ProjectEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
     /**
-     * Проверяет существует ли проект у пользователя по названию проекта
+     * Проверяет существует ли проект в пространстве по названию проекта
      * */
-    boolean existsByUserIdAndName(Long userId, String name);
+    boolean existsByWorkspaceIdAndName(Long workspaceId, String name);
 
     /**
-     * Проверка принадлежности проекта пользователю.
+     * Проверка принадлежности проекта пространству.
      */
-    boolean existsByIdAndUserId(Long id, Long userId);
+    boolean existsByIdAndWorkspaceId(Long id, Long workspaceId);
 
 }

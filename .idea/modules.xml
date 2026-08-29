@@ -3,6 +3,7 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/com.gitlab.tirishin.temly.main.iml" filepath="$PROJECT_DIR$/.idea/modules/com.gitlab.tirishin.temly.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/com.gitlab.tirishin.temly.test.iml" filepath="$PROJECT_DIR$/.idea/modules/com.gitlab.tirishin.temly.test.iml" />
     </modules>
   </component>
 </project>

@@ -14,6 +14,18 @@ public class ErrorCode {
     public static final String RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND";
     public static final String JWT_INVALID = "JWT_INVALID";
 
+    // --- Воркспейсы и Участники ---
+    public static final String WORKSPACE_HEADER_MISSING = "WORKSPACE_HEADER_MISSING";
+    public static final String WORKSPACE_HEADER_INVALID = "WORKSPACE_HEADER_INVALID";
+    public static final String WORKSPACE_NOT_FOUND = "WORKSPACE_NOT_FOUND";
+    public static final String NOT_A_WORKSPACE_MEMBER = "NOT_A_WORKSPACE_MEMBER";
+    public static final String WORKSPACE_PERSONAL_DELETE_FORBIDDEN = "WORKSPACE_PERSONAL_DELETE_FORBIDDEN";
+    public static final String MEMBER_ALREADY_EXISTS = "MEMBER_ALREADY_EXISTS";
+    public static final String MEMBER_NOT_FOUND = "MEMBER_NOT_FOUND";
+    public static final String CANNOT_REMOVE_OWNER = "CANNOT_REMOVE_OWNER";
+    public static final String WORKSPACE_PERSONAL_EDIT_FORBIDDEN = "WORKSPACE_PERSONAL_EDIT_FORBIDDEN";
+    public static final String WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN = "WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN";
+
     // --- Пользователи и Авторизация ---
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";
     public static final String USER_ALREADY_EXISTS = "USER_ALREADY_EXISTS";

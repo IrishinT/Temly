@@ -12,6 +12,13 @@ import App from './App.vue'
 import router from './router'
 import './style.css'
 
+import { detectLocale, i18n } from '@/common/locales'
+import dayjs from 'dayjs'
+import 'dayjs/locale/ru'
+import 'dayjs/locale/en'
+
+dayjs.locale(detectLocale())
+
 const temlyTheme = {
   dark: true,
   colors: {
@@ -58,5 +65,6 @@ app.use(router)
 app.use(autoAnimatePlugin)
 app.use(vuetify)
 app.use(VueQueryPlugin, vueQueryPluginOptions)
+app.use(i18n)
 
 app.mount('#app')

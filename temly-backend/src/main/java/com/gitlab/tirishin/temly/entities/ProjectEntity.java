@@ -17,8 +17,8 @@ public class ProjectEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private UserEntity user;
+    @JoinColumn(name = "workspace_id", nullable = false)
+    private WorkspaceEntity workspace;
 
     @Column(name = "name", nullable = false, length = 100)
     private String name;
