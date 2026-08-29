@@ -1,9 +1,9 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.dto.workspace.CreateWorkspaceRequest;
-import com.gitlab.tirishin.temly.models.dto.workspace.UpdateWorkspaceRequest;
-import com.gitlab.tirishin.temly.models.dto.workspace.UserWorkspaceResponse;
-import com.gitlab.tirishin.temly.models.dto.workspace.WorkspaceResponse;
+import com.gitlab.tirishin.temly.models.workspace.CreateWorkspaceRequest;
+import com.gitlab.tirishin.temly.models.workspace.UpdateWorkspaceRequest;
+import com.gitlab.tirishin.temly.models.workspace.UserWorkspaceResponse;
+import com.gitlab.tirishin.temly.models.workspace.WorkspaceResponse;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.services.WorkspaceService;
 import jakarta.validation.Valid;

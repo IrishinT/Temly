@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.user;
+package com.gitlab.tirishin.temly.models.user;
 
 import com.gitlab.tirishin.temly.entities.UserEntity;
 

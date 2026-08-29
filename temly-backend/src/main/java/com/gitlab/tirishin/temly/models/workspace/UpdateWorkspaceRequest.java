@@ -1,9 +1,9 @@
-package com.gitlab.tirishin.temly.models.dto.workspace;
+package com.gitlab.tirishin.temly.models.workspace;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record CreateWorkspaceRequest(
+public record UpdateWorkspaceRequest(
         @NotBlank(message = "Workspace name cannot be blank")
         @Size(min = 1, max = 100, message = "Workspace name must be between 1 and 100 characters")
         String name

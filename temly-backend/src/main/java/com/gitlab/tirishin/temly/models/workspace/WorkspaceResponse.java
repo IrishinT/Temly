@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.workspace;
+package com.gitlab.tirishin.temly.models.workspace;
 
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 

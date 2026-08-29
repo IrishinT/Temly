@@ -1,17 +1,14 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
-import com.gitlab.tirishin.temly.entities.UserEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.models.dto.projects.ProjectResponse;
-import com.gitlab.tirishin.temly.models.dto.projects.UpdateProjectRequest;
+import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
+import com.gitlab.tirishin.temly.models.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
-import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

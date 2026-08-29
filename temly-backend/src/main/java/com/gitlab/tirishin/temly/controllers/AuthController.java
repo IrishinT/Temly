@@ -1,9 +1,9 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.dto.user.AuthResponse;
-import com.gitlab.tirishin.temly.models.dto.user.AuthenticateUserRequest;
-import com.gitlab.tirishin.temly.models.dto.user.CreateUserRequest;
-import com.gitlab.tirishin.temly.models.dto.user.UserProfileResponse;
+import com.gitlab.tirishin.temly.models.user.AuthResponse;
+import com.gitlab.tirishin.temly.models.user.AuthenticateUserRequest;
+import com.gitlab.tirishin.temly.models.user.CreateUserRequest;
+import com.gitlab.tirishin.temly.models.user.UserProfileResponse;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.services.AuthService;
 import jakarta.validation.Valid;

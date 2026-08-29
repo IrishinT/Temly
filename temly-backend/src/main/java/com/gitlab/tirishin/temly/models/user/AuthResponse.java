@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.user;
+package com.gitlab.tirishin.temly.models.user;
 
 public record AuthResponse(
         String token,

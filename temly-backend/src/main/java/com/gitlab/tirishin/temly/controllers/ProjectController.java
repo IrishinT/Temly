@@ -1,15 +1,13 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.dto.projects.ProjectResponse;
-import com.gitlab.tirishin.temly.models.dto.projects.UpdateProjectRequest;
-import com.gitlab.tirishin.temly.security.SecurityUser;
+import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
+import com.gitlab.tirishin.temly.models.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.services.ProjectService;
 import jakarta.validation.Valid;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

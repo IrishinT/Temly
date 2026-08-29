@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.projects;
+package com.gitlab.tirishin.temly.models.projects;
 
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 

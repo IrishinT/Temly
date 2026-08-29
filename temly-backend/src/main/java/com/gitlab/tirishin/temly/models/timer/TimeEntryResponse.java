@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.timer;
+package com.gitlab.tirishin.temly.models.timer;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 

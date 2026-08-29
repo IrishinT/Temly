@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto;
+package com.gitlab.tirishin.temly.models;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 

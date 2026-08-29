@@ -1,12 +1,11 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.dto.timer.CreateTimeEntryRequest;
-import com.gitlab.tirishin.temly.models.dto.timer.StartTimerRequest;
-import com.gitlab.tirishin.temly.models.dto.timer.TimeEntryResponse;
-import com.gitlab.tirishin.temly.models.dto.timer.UpdateTimeEntryRequest;
+import com.gitlab.tirishin.temly.models.timer.CreateTimeEntryRequest;
+import com.gitlab.tirishin.temly.models.timer.StartTimerRequest;
+import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
+import com.gitlab.tirishin.temly.models.timer.UpdateTimeEntryRequest;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.services.TimeEntryService;
-import jakarta.annotation.Nonnull;
 import jakarta.validation.Valid;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;

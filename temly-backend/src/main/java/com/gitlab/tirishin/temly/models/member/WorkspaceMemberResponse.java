@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.member;
+package com.gitlab.tirishin.temly.models.member;
 
 import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;

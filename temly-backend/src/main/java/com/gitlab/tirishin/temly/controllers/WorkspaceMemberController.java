@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.dto.member.AddMemberRequest;
-import com.gitlab.tirishin.temly.models.dto.member.UpdateMemberRoleRequest;
-import com.gitlab.tirishin.temly.models.dto.member.WorkspaceMemberResponse;
+import com.gitlab.tirishin.temly.models.member.AddMemberRequest;
+import com.gitlab.tirishin.temly.models.member.UpdateMemberRoleRequest;
+import com.gitlab.tirishin.temly.models.member.WorkspaceMemberResponse;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.services.WorkspaceMemberService;

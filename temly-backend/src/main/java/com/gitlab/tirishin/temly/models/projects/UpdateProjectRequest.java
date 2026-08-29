@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.projects;
+package com.gitlab.tirishin.temly.models.projects;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
