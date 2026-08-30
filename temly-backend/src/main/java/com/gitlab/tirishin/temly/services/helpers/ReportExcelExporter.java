@@ -1,0 +1,103 @@
+package com.gitlab.tirishin.temly.services.helpers;
+
+import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.stereotype.Component;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+@Component
+public class ReportExcelExporter {
+
+    private static final String[] HEADERS = {
+            "Date",
+            "User",
+            "Project",
+            "Description",
+            "Start Time",
+            "End Time",
+            "Duration (HH:mm:ss)",
+            "Hours (dec)"
+    };
+
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    /**
+     * Экспорт плоского списка записей времени в файл Excel (.xlsx)
+     */
+    public byte[] exportToExcel(List<TimeEntryEntity> entries, ZoneId zoneId) throws IOException {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Time Entries");
+
+            CellStyle headerStyle = createHeaderStyle(workbook);
+
+            // Заголовки таблицы
+            Row headerRow = sheet.createRow(0);
+            for (int i = 0; i < HEADERS.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(HEADERS[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Заполнение строк данными
+            int rowIndex = 1;
+            for (TimeEntryEntity entry : entries) {
+                Row row = sheet.createRow(rowIndex++);
+                long duration = AnalyticsUtils.getEffectiveDuration(entry);
+
+                String dateStr = entry.getStartTime().atZone(zoneId).toLocalDate().toString();
+                String userEmail = entry.getUser().getEmail();
+                String projectName = entry.getProject() != null ? entry.getProject().getName() : "-";
+                String description = entry.getDescription() != null && !entry.getDescription().isBlank()
+                        ? entry.getDescription().trim()
+                        : "-";
+                String startTimeStr = entry.getStartTime().atZone(zoneId).format(TIME_FORMATTER);
+                String endTimeStr = entry.getEndTime() != null
+                        ? entry.getEndTime().atZone(zoneId).format(TIME_FORMATTER)
+                        : "-";
+
+                row.createCell(0).setCellValue(dateStr);
+                row.createCell(1).setCellValue(userEmail);
+                row.createCell(2).setCellValue(projectName);
+                row.createCell(3).setCellValue(description);
+                row.createCell(4).setCellValue(startTimeStr);
+                row.createCell(5).setCellValue(endTimeStr);
+                row.createCell(6).setCellValue(formatDuration(duration));
+                row.createCell(7).setCellValue(formatHoursDecimal(duration));
+            }
+
+            // Автоподбор ширины столбцов
+            for (int i = 0; i < HEADERS.length; i++) {
+                sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, Math.max(sheet.getColumnWidth(i) + 800, 3000));
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    private String formatDuration(long totalSeconds) {
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return String.format("%02d:%02d:%02d", hours, minutes, seconds);
+    }
+
+    private double formatHoursDecimal(long totalSeconds) {
+        return Math.round(((double) totalSeconds / 3600.0) * 100.0) / 100.0;
+    }
+
+    private CellStyle createHeaderStyle(Workbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        style.setFont(font);
+        return style;
+    }
+}
