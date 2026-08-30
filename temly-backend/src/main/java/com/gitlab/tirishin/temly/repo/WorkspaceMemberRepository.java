@@ -34,4 +34,9 @@ public interface WorkspaceMemberRepository extends JpaRepository<@NonNull Worksp
     @EntityGraph(attributePaths = {"user"})
     List<WorkspaceMemberEntity> findAllByWorkspaceId(Long workspaceId);
 
+    /**
+     * Получить общее количество участников пространства.
+     */
+    long countByWorkspaceId(Long workspaceId);
+
 }

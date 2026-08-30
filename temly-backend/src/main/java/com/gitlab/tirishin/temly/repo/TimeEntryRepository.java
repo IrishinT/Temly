@@ -103,4 +103,28 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("workspaceId") Long workspaceId
     );
 
+    /**
+     * Выборка всех завершенных записей пространства в интервале [from, to)
+     * с поддержкой опциональных фильтров по пользователю и проекту.
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime IS NOT NULL
+          AND t.startTime >= :from
+          AND t.startTime < :to
+          AND (:userId IS NULL OR t.user.id = :userId)
+          AND (:projectId IS NULL OR t.project.id = :projectId)
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllCompletedInPeriodForAnalytics(
+            @Param("workspaceId") Long workspaceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("userId") Long userId,
+            @Param("projectId") Long projectId
+    );
+
 }
