@@ -10,6 +10,7 @@ import com.gitlab.tirishin.temly.models.teamactivity.TeamActivityResponse;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
 import com.gitlab.tirishin.temly.services.helpers.TeamActivityCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,7 @@ public class TeamActivityService {
         }
 
         // Временные рамки
-        ZoneId zoneId = activityCalculator.parseZoneId(tzString);
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
         Instant now = Instant.now();
         ZonedDateTime startOfDayZoned = ZonedDateTime.now(zoneId).truncatedTo(ChronoUnit.DAYS);
         Instant startOfToday = startOfDayZoned.toInstant();

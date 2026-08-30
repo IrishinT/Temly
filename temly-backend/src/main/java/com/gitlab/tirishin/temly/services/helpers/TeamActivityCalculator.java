@@ -17,21 +17,6 @@ import java.util.*;
 public class TeamActivityCalculator {
 
     /**
-     * Безопасный парсинг часового пояса с fallback на UTC
-     */
-    public ZoneId parseZoneId(String tzString) {
-        if (tzString == null || tzString.isBlank()) {
-            return ZoneId.of("UTC");
-        }
-        try {
-            return ZoneId.of(tzString.trim());
-        } catch (Exception ex) {
-            log.warn("Invalid timezone '{}' provided, falling back to UTC", tzString);
-            return ZoneId.of("UTC");
-        }
-    }
-
-    /**
      * Формирование списка участников с их статусами, таймерами и наработкой
      */
     public List<TeamMemberStatusDto> calculateMemberStatuses(
@@ -210,9 +195,7 @@ public class TeamActivityCalculator {
         for (Map.Entry<Long, Long> entry : projectSeconds.entrySet()) {
             Long projectId = entry.getKey();
             long seconds = entry.getValue();
-            double percentage = grandTotalSeconds > 0
-                    ? Math.round(((double) seconds / grandTotalSeconds * 100.0) * 100.0) / 100.0
-                    : 0.0;
+            double percentage = AnalyticsUtils.calculatePercentage(seconds, grandTotalSeconds);
 
             shares.add(new ProjectShareDto(
                     projectId,
