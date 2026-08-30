@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -125,6 +126,41 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("to") Instant to,
             @Param("userId") Long userId,
             @Param("projectId") Long projectId
+    );
+
+    /**
+     * Гибкая выборка записей для модуля динамических отчетов.
+     * Поддерживает множественные фильтры по пользователям, проектам, учет записей без проектов и поиск по описанию.
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime IS NOT NULL
+          AND t.startTime >= :from
+          AND t.startTime < :to
+          AND (:hasUserFilter = false OR t.user.id IN :userIds)
+          AND (
+              (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
+              OR (:hasProjectFilter = true AND (
+                  t.project.id IN :projectIds OR (:includeWithoutProject = true AND t.project IS NULL)
+              ))
+          )
+          AND (:hasSearchQuery = false OR LOWER(t.description) LIKE LOWER(CONCAT('%', :searchQuery, '%')))
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllForReport(
+            @Param("workspaceId") Long workspaceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("hasUserFilter") boolean hasUserFilter,
+            @Param("userIds") Collection<Long> userIds,
+            @Param("hasProjectFilter") boolean hasProjectFilter,
+            @Param("projectIds") Collection<Long> projectIds,
+            @Param("includeWithoutProject") boolean includeWithoutProject,
+            @Param("hasSearchQuery") boolean hasSearchQuery,
+            @Param("searchQuery") String searchQuery
     );
 
 }
