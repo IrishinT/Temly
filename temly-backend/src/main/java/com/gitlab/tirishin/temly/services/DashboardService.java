@@ -35,7 +35,7 @@ public class DashboardService {
     /**
      * Получить полный пакет данных для дашборда за выбранный период
      */
-    public DashboardOverviewResponse getDashboardOverview(
+    public DashboardOverviewResponse getDashboard(
             Long currentUserId,
             Instant from,
             Instant to,
