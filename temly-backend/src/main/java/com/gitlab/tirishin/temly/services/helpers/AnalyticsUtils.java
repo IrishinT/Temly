@@ -1,7 +1,9 @@
 package com.gitlab.tirishin.temly.services.helpers;
 
+import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Duration;
 import java.time.ZoneId;
 
 @Slf4j
@@ -34,4 +36,21 @@ public class AnalyticsUtils {
         }
         return Math.round(((double) part / total * 100.0) * 100.0) / 100.0;
     }
+
+    /**
+     * Продолжительность записи времени в секундах
+     */
+    public static long getEffectiveDuration(TimeEntryEntity entry) {
+        if (entry == null) {
+            return 0L;
+        }
+        if (entry.getDuration() != null) {
+            return entry.getDuration();
+        }
+        if (entry.getStartTime() != null && entry.getEndTime() != null) {
+            return Math.max(0, Duration.between(entry.getStartTime(), entry.getEndTime()).toSeconds());
+        }
+        return 0L;
+    }
+
 }

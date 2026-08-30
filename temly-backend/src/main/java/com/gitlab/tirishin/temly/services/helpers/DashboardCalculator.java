@@ -11,6 +11,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils.getEffectiveDuration;
+
 @Slf4j
 @Component
 public class DashboardCalculator {
@@ -231,7 +233,7 @@ public class DashboardCalculator {
                     .orElse(null);
 
             long dayTotal = dayEntries.stream()
-                    .mapToLong(this::getEffectiveDuration)
+                    .mapToLong(AnalyticsUtils::getEffectiveDuration)
                     .sum();
 
             schedule.add(new WorkScheduleDayDto(date, earliestStart, latestEnd, dayTotal));
@@ -316,15 +318,5 @@ public class DashboardCalculator {
                 uniqueUsers.size(),
                 totalMembersCount
         );
-    }
-
-    private long getEffectiveDuration(TimeEntryEntity entry) {
-        if (entry.getDuration() != null) {
-            return entry.getDuration();
-        }
-        if (entry.getStartTime() != null && entry.getEndTime() != null) {
-            return Math.max(0, Duration.between(entry.getStartTime(), entry.getEndTime()).toSeconds());
-        }
-        return 0L;
     }
 }
