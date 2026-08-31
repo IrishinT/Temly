@@ -173,6 +173,14 @@ export default {
       allMembers: 'Все участники',
       reset: 'Сбросить',
     },
+    summary: {
+      totalTime: 'Общее время',
+      totalEntries: 'Записей',
+      expandAll: 'Развернуть всё',
+      collapseAll: 'Свернуть всё',
+      noProject: 'Без проекта',
+      noDescription: 'Без описания'
+    },
     searchPlaceholder: 'Поиск по задаче...',
     groupBy: 'Группировка',
     addLevel: 'Добавить уровень',

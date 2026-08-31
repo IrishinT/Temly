@@ -156,7 +156,7 @@ function resetFilters() {
           dark
           auto-apply
           :enable-time-picker="false"
-          position="left"
+          teleport="body"
           class="custom-dp"
         >
           <template #trigger>

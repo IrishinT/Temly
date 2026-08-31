@@ -1,11 +1,41 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
+import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useReportFilters } from './composables/useReportFilters'
 import ReportFilterBar from './components/ReportFilterBar.vue'
 import ReportPipelineBuilder from './components/ReportPipelineBuilder.vue'
+import ReportTree from './components/ReportTree.vue'
+import type { ReportSummaryResponse } from './types'
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
+
+const { data: summaryData, isLoading } = useQuery({
+  queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
+  queryFn: async () => {
+    const payload = {
+      from: filters.from,
+      to: filters.to,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      projectIds: filters.projectIds.length ? filters.projectIds : undefined,
+      userIds: filters.userIds.length ? filters.userIds : undefined,
+      searchQuery: filters.searchQuery.trim() || undefined,
+      includeWithoutProject: filters.includeWithoutProject,
+      groupBy: filters.groupBy
+    }
+    const res = await api.post<ReportSummaryResponse>('/reports/summary', payload)
+    return res.data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0)
+})
+
+const roots = computed(() => summaryData.value?.roots || [])
+const grandTotal = computed(() => summaryData.value?.grandTotalSeconds || 0)
+const totalEntries = computed(() => summaryData.value?.totalEntriesCount || 0)
 
 </script>
 
@@ -21,9 +51,14 @@ const { filters } = useReportFilters()
       <ReportPipelineBuilder v-model="filters.groupBy" class="mb-6" />
     </header>
 
-    <v-card class="pa-6 border rounded-xl bg-surface" elevation="0">
-      <p class="text-medium-emphasis">Тест</p>
-    </v-card>
+    <main>
+      <ReportTree
+        :roots="roots"
+        :grand-total-seconds="grandTotal"
+        :total-entries-count="totalEntries"
+        :is-loading="isLoading"
+      />
+    </main>
   </div>
 </template>
 
@@ -32,9 +67,5 @@ const { filters } = useReportFilters()
   display: flex;
   flex-direction: column;
   flex: 1;
-}
-
-.bg-surface {
-  background: var(--code-bg) !important;
 }
 </style>

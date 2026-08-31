@@ -171,6 +171,14 @@ export default {
       allMembers: 'All members',
       reset: 'Reset',
     },
+    summary: {
+      totalTime: 'Total time',
+      totalEntries: 'Entries',
+      expandAll: 'Expand all',
+      collapseAll: 'Collapse all',
+      noProject: 'No project',
+      noDescription: 'No description'
+    },
     searchPlaceholder: 'Search tasks...',
     groupBy: 'Group by',
     addLevel: 'Add level',

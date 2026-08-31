@@ -11,6 +11,18 @@ export interface ReportFilterState {
   groupBy: ReportDimension[]
 }
 
+export interface ReportTimeEntryDto {
+  id: number
+  description: string | null
+  startTime: string
+  endTime: string | null
+  duration: number | null
+  projectId: number | null
+  projectName: string | null
+  userId: number
+  userEmail: string
+}
+
 export interface ReportNode {
   dimension: ReportDimension
   id: number | null
@@ -18,7 +30,8 @@ export interface ReportNode {
   totalDurationSeconds: number
   percentage: number
   entriesCount: number
-  children: ReportNode[]
+  children: ReportNode[],
+  entries?: ReportTimeEntryDto[]
 }
 
 export interface ReportSummaryResponse {
