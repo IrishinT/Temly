@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+</script>
+
+<template>
+  <div class="reports-view">
+    <header class="mb-6">
+      <h2 class="mb-0">{{ t('reports.title') }}</h2>
+    </header>
+
+    <v-card class="pa-6 border rounded-xl bg-surface" elevation="0">
+      <p class="text-medium-emphasis">Тест</p>
+    </v-card>
+  </div>
+</template>
+
+<style scoped>
+.reports-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.bg-surface {
+  background: var(--code-bg) !important;
+}
+</style>
