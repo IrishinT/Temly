@@ -171,7 +171,10 @@ export default {
     filters: {
       allProjects: 'Все проекты',
       allMembers: 'Все участники',
+      reset: 'Сбросить',
     },
     searchPlaceholder: 'Поиск по задаче...',
+    groupBy: 'Группировка',
+    addLevel: 'Добавить уровень',
   },
 }

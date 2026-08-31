@@ -169,7 +169,10 @@ export default {
     filters: {
       allProjects: 'All projects',
       allMembers: 'All members',
+      reset: 'Reset',
     },
     searchPlaceholder: 'Search tasks...',
+    groupBy: 'Group by',
+    addLevel: 'Add level',
   },
 }

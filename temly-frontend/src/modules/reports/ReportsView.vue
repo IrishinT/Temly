@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useReportFilters } from './composables/useReportFilters'
 import ReportFilterBar from './components/ReportFilterBar.vue'
+import ReportPipelineBuilder from './components/ReportPipelineBuilder.vue'
 
 const { t } = useI18n()
 const { filters } = useReportFilters()
@@ -14,7 +15,10 @@ const { filters } = useReportFilters()
       <h2 class="mb-4">{{ t('reports.title') }}</h2>
       
       <!-- Панель фильтров -->
-      <ReportFilterBar :filters="filters" />
+      <ReportFilterBar :filters="filters" class="mb-3" />
+
+      <!-- Конструктор цепочки группировки -->
+      <ReportPipelineBuilder v-model="filters.groupBy" class="mb-6" />
     </header>
 
     <v-card class="pa-6 border rounded-xl bg-surface" elevation="0">

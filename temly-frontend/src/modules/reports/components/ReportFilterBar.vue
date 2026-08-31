@@ -27,6 +27,11 @@ const updateSearch = useDebounceFn((val: string) => {
 }, 400)
 watch(localSearch, (newVal) => updateSearch(newVal))
 
+// Синхронизация при внешнем сбросе
+watch(() => props.filters.searchQuery, (newVal) => {
+  if (newVal !== localSearch.value) localSearch.value = newVal
+})
+
 // --- 2. Даты и Пресеты ---
 const presetGenerators = {
   today: () => [dayjs().startOf('day'), dayjs().endOf('day')],
@@ -89,7 +94,7 @@ const formattedDateRange = computed(() => {
   return `${start} — ${end}`
 })
 
-// --- 3. Данные для селекторов Проектов и Участников ---
+// --- 3. Данные для Проектов и Участников ---
 const { data: projects } = useQuery({
   queryKey: ['projects'],
   queryFn: async () => {
@@ -109,125 +114,164 @@ const { data: members } = useQuery({
   },
   enabled: canFilterUsers
 })
+
+// Проверка наличия активных фильтров (для кнопки сброса)
+const hasActiveFilters = computed(() => {
+  return props.filters.projectIds.length > 0 || 
+         props.filters.userIds.length > 0 || 
+         props.filters.searchQuery.trim().length > 0
+})
+
+function resetFilters() {
+  props.filters.projectIds = []
+  props.filters.userIds = []
+  props.filters.searchQuery = ''
+  localSearch.value = ''
+}
 </script>
 
 <template>
-  <div class="d-flex flex-wrap ga-3 align-center report-filter-bar">
-    <!-- Селектор пресетов -->
-    <div class="filter-item preset-select">
-      <v-select
-        v-model="selectedPreset"
-        :items="presetsList"
-        item-title="title"
-        item-value="value"
-        density="compact"
-        variant="outlined"
-        hide-details
-        prepend-inner-icon="mdi-format-list-bulleted"
-      ></v-select>
+  <v-card class="filter-panel pa-4 rounded-xl border" elevation="0">
+    <!-- РЯД 1: Основные фильтры дат, проектов и участников -->
+    <div class="d-flex flex-wrap align-center ga-3">
+      <!-- Пресеты -->
+      <div class="filter-item preset-select">
+        <v-select
+          v-model="selectedPreset"
+          :items="presetsList"
+          item-title="title"
+          item-value="value"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-format-list-bulleted"
+        ></v-select>
+      </div>
+
+      <!-- Календарь -->
+      <div class="filter-item date-picker-wrapper">
+        <VueDatePicker
+          v-model="dateRange"
+          range
+          dark
+          auto-apply
+          :enable-time-picker="false"
+          position="left"
+          class="custom-dp"
+        >
+          <template #trigger>
+            <v-text-field
+              :model-value="formattedDateRange"
+              readonly
+              density="compact"
+              variant="outlined"
+              hide-details
+              prepend-inner-icon="mdi-calendar-range"
+              class="pointer-cursor"
+            ></v-text-field>
+          </template>
+        </VueDatePicker>
+      </div>
+
+      <!-- Проекты -->
+      <div class="filter-item multiselect">
+        <v-select
+          v-model="filters.projectIds"
+          :items="projects || []"
+          item-title="name"
+          item-value="id"
+          density="compact"
+          variant="outlined"
+          hide-details
+          multiple
+          clearable
+          :placeholder="t('reports.filters.allProjects')"
+          prepend-inner-icon="mdi-folder-outline"
+        >
+          <template #selection="{ item, index }">
+            <span v-if="index === 0" class="text-truncate" style="max-width: 110px;">
+              {{ item.name }}
+            </span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
+              (+{{ filters.projectIds.length - 1 }})
+            </span>
+          </template>
+        </v-select>
+      </div>
+
+      <!-- Участники -->
+      <div v-if="canFilterUsers" class="filter-item multiselect">
+        <v-select
+          v-model="filters.userIds"
+          :items="members || []"
+          item-title="email"
+          item-value="userId"
+          density="compact"
+          variant="outlined"
+          hide-details
+          multiple
+          clearable
+          :placeholder="t('reports.filters.allMembers')"
+          prepend-inner-icon="mdi-account-group-outline"
+        >
+          <template #selection="{ item, index }">
+            <span v-if="index === 0" class="text-truncate" style="max-width: 110px;">
+              {{ (item.email || '').split('@')[0] }}
+            </span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
+              (+{{ filters.userIds.length - 1 }})
+            </span>
+          </template>
+        </v-select>
+      </div>
     </div>
 
-    <!-- Календарь -->
-    <div class="filter-item date-picker-wrapper">
-      <VueDatePicker
-        v-model="dateRange"
-        range
-        dark
-        auto-apply
-        :enable-time-picker="false"
-        position="left"
-        class="custom-dp"
+    <v-divider class="my-3 opacity-20"></v-divider>
+
+    <!-- РЯД 2: Просторный поиск + сброс -->
+    <div class="d-flex align-center justify-space-between flex-wrap ga-3">
+      <div class="search-wrapper flex-grow-1">
+        <v-text-field
+          v-model="localSearch"
+          :placeholder="t('reports.searchPlaceholder')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-magnify"
+          clearable
+          class="search-field"
+        ></v-text-field>
+      </div>
+
+      <v-btn
+        v-if="hasActiveFilters"
+        variant="text"
+        color="medium-emphasis"
+        size="small"
+        prepend-icon="mdi-filter-remove-outline"
+        class="text-none font-weight-medium"
+        @click="resetFilters"
       >
-        <template #trigger>
-          <v-text-field
-            :model-value="formattedDateRange"
-            readonly
-            density="compact"
-            variant="outlined"
-            hide-details
-            prepend-inner-icon="mdi-calendar-range"
-            class="pointer-cursor"
-          ></v-text-field>
-        </template>
-      </VueDatePicker>
+        {{ t('reports.filters.reset') }}
+      </v-btn>
     </div>
-
-    <!-- Проекты (Мультивыбор) -->
-    <div class="filter-item multiselect">
-      <v-select
-        v-model="filters.projectIds"
-        :items="projects || []"
-        item-title="name"
-        item-value="id"
-        density="compact"
-        variant="outlined"
-        hide-details
-        multiple
-        clearable
-        :placeholder="t('reports.filters.allProjects')"
-        prepend-inner-icon="mdi-folder-outline"
-      >
-        <template #selection="{ item, index }">
-          <span v-if="index === 0" class="text-truncate" style="max-width: 100px;">
-            {{ item.name }}
-          </span>
-          <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
-            (+{{ filters.projectIds.length - 1 }})
-          </span>
-        </template>
-      </v-select>
-    </div>
-
-    <!-- Участники (Мультивыбор) -->
-    <div v-if="canFilterUsers" class="filter-item multiselect">
-      <v-select
-        v-model="filters.userIds"
-        :items="members || []"
-        item-title="email"
-        item-value="userId"
-        density="compact"
-        variant="outlined"
-        hide-details
-        multiple
-        clearable
-        :placeholder="t('reports.filters.allMembers')"
-        prepend-inner-icon="mdi-account-group-outline"
-      >
-        <template #selection="{ item, index }">
-          <span v-if="index === 0" class="text-truncate" style="max-width: 100px;">
-            {{ (item.email || '').split('@')[0] }}
-          </span>
-          <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
-            (+{{ filters.userIds.length - 1 }})
-          </span>
-        </template>
-      </v-select>
-    </div>
-
-    <!-- Поиск по задаче -->
-    <div class="filter-item search-input">
-      <v-text-field
-        v-model="localSearch"
-        :placeholder="t('reports.searchPlaceholder')"
-        density="compact"
-        variant="outlined"
-        hide-details
-        prepend-inner-icon="mdi-magnify"
-        clearable
-      ></v-text-field>
-    </div>
-  </div>
+  </v-card>
 </template>
 
 <style scoped>
-.report-filter-bar :deep(.v-field) {
+.filter-panel {
+  background: var(--code-bg) !important;
+  border-color: var(--border) !important;
+}
+
+.filter-panel :deep(.v-field) {
   background-color: var(--card-bg) !important;
   border-radius: 8px;
   color: var(--text-h);
   font-size: 0.9rem;
 }
 
-.report-filter-bar :deep(.v-field__outline) {
+.filter-panel :deep(.v-field__outline) {
   --v-field-border-opacity: 0.2;
 }
 
@@ -236,23 +280,26 @@ const { data: members } = useQuery({
 }
 
 .preset-select {
-  max-width: 180px;
-  min-width: 150px;
+  max-width: 220px;
+  min-width: 200px;
 }
 
 .date-picker-wrapper {
-  max-width: 230px;
-  min-width: 210px;
+  max-width: 240px;
+  min-width: 220px;
 }
 
 .multiselect {
-  max-width: 240px;
-  min-width: 180px;
+  max-width: 260px;
+  min-width: 190px;
 }
 
-.search-input {
-  max-width: 320px;
-  min-width: 200px;
+.search-wrapper {
+  min-width: 240px;
+}
+
+.search-field :deep(.v-field) {
+  background-color: rgba(255, 255, 255, 0.03) !important;
 }
 
 .pointer-cursor :deep(.v-field) {
