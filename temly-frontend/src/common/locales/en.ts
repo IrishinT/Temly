@@ -14,7 +14,8 @@ export default {
     projects: 'Projects',
     team: 'Team',
     settings: 'Settings',
-    logout: 'Logout'
+    logout: 'Logout',
+    reports: 'Reports',
   },
   tracker: {
     today: 'Today',
@@ -143,5 +144,16 @@ export default {
     leaveSuccess: 'You have left the workspace',
     leaveError: 'Failed to leave workspace',
     cancel: 'Cancel'
-  }
+  },
+  reports: {
+    title: 'Reports',
+    empty: 'No data for the selected period',
+    loading: 'Loading report...',
+    dimensions: {
+      project: 'Project',
+      user: 'User',
+      date: 'Date',
+      description: 'Task'
+    }
+  },
 }

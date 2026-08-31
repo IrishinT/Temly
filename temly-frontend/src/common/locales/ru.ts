@@ -16,7 +16,8 @@ export default {
     projects: 'Проекты',
     team: 'Команда',
     settings: 'Настройки',
-    logout: 'Выйти'
+    logout: 'Выйти',
+    reports: 'Отчеты',
   },
   tracker: {
     today: 'Сегодня',
@@ -145,5 +146,16 @@ export default {
     leaveSuccess: 'Вы вышли из пространства',
     leaveError: 'Не удалось покинуть пространство',
     cancel: 'Отмена'
-  }
+  },
+  reports: {
+    title: 'Отчеты',
+    empty: 'Нет данных за выбранный период',
+    loading: 'Загрузка отчета...',
+    dimensions: {
+      project: 'Проект',
+      user: 'Сотрудник',
+      date: 'Дата',
+      description: 'Задача'
+    }
+  },
 }

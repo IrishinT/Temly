@@ -95,6 +95,13 @@ function changeLanguage(code: string) {
         color="primary"
       ></v-list-item>
 
+      <v-list-item
+        to="/reports"
+        prepend-icon="mdi-chart-box-outline"
+        :title="t('sidebar.reports')"
+        color="primary"
+      ></v-list-item>
+
       <!-- Секция Пространство -->
       <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold mt-2">
         {{ t('sidebar.space') }}
