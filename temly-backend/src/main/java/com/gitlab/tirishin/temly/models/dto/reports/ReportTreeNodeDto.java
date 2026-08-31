@@ -12,5 +12,6 @@ public record ReportTreeNodeDto(
         long totalDurationSeconds,
         double percentage,
         long entriesCount,
-        List<ReportTreeNodeDto> children
+        List<ReportTreeNodeDto> children,
+        List<ReportTimeEntryDto> entries
 ) {}

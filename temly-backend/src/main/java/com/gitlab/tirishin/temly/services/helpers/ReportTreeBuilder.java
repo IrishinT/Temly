@@ -2,10 +2,10 @@ package com.gitlab.tirishin.temly.services.helpers;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportDimension;
+import com.gitlab.tirishin.temly.models.dto.reports.ReportTimeEntryDto;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
@@ -30,6 +30,7 @@ public class ReportTreeBuilder {
         }
 
         ReportDimension currentDim = dimensions.get(currentDepth);
+        boolean isLeaf = (currentDepth + 1 >= dimensions.size());
 
         // Группируем записи текущего уровня
         Map<GroupKey, List<TimeEntryEntity>> grouped = new LinkedHashMap<>();
@@ -51,14 +52,24 @@ public class ReportTreeBuilder {
             // Процент от родительского узла
             double percentage = AnalyticsUtils.calculatePercentage(groupTotalSeconds, parentTotalSeconds);
 
-            // Рекурсивный спуск на следующий уровень измерений
-            List<ReportTreeNodeDto> children = buildTree(
-                    groupEntries,
-                    dimensions,
-                    currentDepth + 1,
-                    groupTotalSeconds,
-                    zoneId
-            );
+            List<ReportTreeNodeDto> children;
+            List<ReportTimeEntryDto> leafEntries;
+
+            if (isLeaf) {
+                // Конечный узел: детей нет, заполняем список конкретных записей (новые сверху)
+                children = Collections.emptyList();
+                leafEntries = mapToReportEntries(groupEntries);
+            } else {
+                // Промежуточный узел: спускаемся глубже, список записей равен null
+                children = buildTree(
+                        groupEntries,
+                        dimensions,
+                        currentDepth + 1,
+                        groupTotalSeconds,
+                        zoneId
+                );
+                leafEntries = null;
+            }
 
             nodes.add(new ReportTreeNodeDto(
                     currentDim,
@@ -67,13 +78,31 @@ public class ReportTreeBuilder {
                     groupTotalSeconds,
                     percentage,
                     groupEntries.size(),
-                    children
+                    children,
+                    leafEntries
             ));
         }
 
         // Сортировка узлов на текущем уровне по убыванию времени
         nodes.sort((a, b) -> Long.compare(b.totalDurationSeconds(), a.totalDurationSeconds()));
         return nodes;
+    }
+
+    private List<ReportTimeEntryDto> mapToReportEntries(List<TimeEntryEntity> entries) {
+        return entries.stream()
+                .sorted((a, b) -> b.getStartTime().compareTo(a.getStartTime()))
+                .map(e -> new ReportTimeEntryDto(
+                        e.getId(),
+                        e.getDescription(),
+                        e.getStartTime(),
+                        e.getEndTime(),
+                        AnalyticsUtils.getEffectiveDuration(e),
+                        e.getProject() != null ? e.getProject().getId() : null,
+                        e.getProject() != null ? e.getProject().getName() : null,
+                        e.getUser().getId(),
+                        e.getUser().getEmail()
+                ))
+                .toList();
     }
 
     private GroupKey extractKey(TimeEntryEntity entry, ReportDimension dimension, ZoneId zoneId) {
