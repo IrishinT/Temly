@@ -10,6 +10,11 @@ defineProps<{
   grandTotalSeconds: number
   totalEntriesCount: number
   isLoading: boolean
+  isExporting?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'export'): void
 }>()
 
 const { t } = useI18n()
@@ -33,8 +38,10 @@ function onCollapseAll() {
       v-if="roots.length > 0 || !isLoading"
       :total-seconds="grandTotalSeconds"
       :entries-count="totalEntriesCount"
+      :is-exporting="isExporting"
       @expand-all="onExpandAll"
       @collapse-all="onCollapseAll"
+      @export="emit('export')"
     />
 
     <!-- Состояние загрузки -->

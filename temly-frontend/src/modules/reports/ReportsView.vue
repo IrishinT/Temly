@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useReportFilters } from './composables/useReportFilters'
+import { useReportExport } from './composables/useReportExport'
 import ReportFilterBar from './components/ReportFilterBar.vue'
 import ReportPipelineBuilder from './components/ReportPipelineBuilder.vue'
 import ReportTree from './components/ReportTree.vue'
@@ -13,6 +14,7 @@ import type { ReportSummaryResponse } from './types'
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
+const { exportExcel, isExporting } = useReportExport()
 
 const { data: summaryData, isLoading } = useQuery({
   queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
@@ -57,6 +59,8 @@ const totalEntries = computed(() => summaryData.value?.totalEntriesCount || 0)
         :grand-total-seconds="grandTotal"
         :total-entries-count="totalEntries"
         :is-loading="isLoading"
+        :is-exporting="isExporting"
+        @export="exportExcel(filters)"
       />
     </main>
   </div>

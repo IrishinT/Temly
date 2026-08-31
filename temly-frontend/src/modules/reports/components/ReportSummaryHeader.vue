@@ -6,11 +6,13 @@ import { formatDurationClock } from '@/modules/tracker/utils/history'
 const props = defineProps<{
   totalSeconds: number
   entriesCount: number
+  isExporting?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'expand-all'): void
   (e: 'collapse-all'): void
+  (e: 'export'): void
 }>()
 
 const { t } = useI18n()
@@ -38,8 +40,8 @@ const formattedTotal = computed(() => formatDurationClock(props.totalSeconds))
       </div>
     </div>
 
-    <!-- Управление деревом (Развернуть/Свернуть) -->
-    <div class="d-flex align-center ga-2">
+    <!-- Действия (Свернуть/Развернуть + Экспорт в Excel) -->
+    <div class="d-flex align-center flex-wrap ga-2">
       <v-btn
         variant="text"
         size="small"
@@ -50,6 +52,7 @@ const formattedTotal = computed(() => formatDurationClock(props.totalSeconds))
       >
         {{ t('reports.summary.expandAll') }}
       </v-btn>
+
       <v-btn
         variant="text"
         size="small"
@@ -59,6 +62,19 @@ const formattedTotal = computed(() => formatDurationClock(props.totalSeconds))
         @click="emit('collapse-all')"
       >
         {{ t('reports.summary.collapseAll') }}
+      </v-btn>
+
+      <!-- Кнопка Экспорта в Excel -->
+      <v-btn
+        color="#22c55e"
+        variant="tonal"
+        size="small"
+        prepend-icon="mdi-file-excel-outline"
+        class="text-none font-weight-bold ml-2 rounded-lg export-btn"
+        :loading="isExporting"
+        @click="emit('export')"
+      >
+        {{ t('reports.export.button') }}
       </v-btn>
     </div>
   </div>
@@ -80,5 +96,9 @@ const formattedTotal = computed(() => formatDurationClock(props.totalSeconds))
 
 .text-h {
   color: var(--text-h);
+}
+
+.export-btn {
+  letter-spacing: 0.02em;
 }
 </style>

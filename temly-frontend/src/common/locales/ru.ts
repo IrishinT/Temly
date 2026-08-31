@@ -181,6 +181,11 @@ export default {
       noProject: 'Без проекта',
       noDescription: 'Без описания'
     },
+    export: {
+      button: 'Экспорт в Excel',
+      success: 'Отчет успешно скачан',
+      error: 'Не удалось экспортировать отчет'
+    },
     searchPlaceholder: 'Поиск по задаче...',
     groupBy: 'Группировка',
     addLevel: 'Добавить уровень',

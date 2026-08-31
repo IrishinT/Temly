@@ -179,6 +179,11 @@ export default {
       noProject: 'No project',
       noDescription: 'No description'
     },
+      export: {
+      button: 'Export to Excel',
+      success: 'Report downloaded successfully',
+      error: 'Failed to export report'
+    },
     searchPlaceholder: 'Search tasks...',
     groupBy: 'Group by',
     addLevel: 'Add level',
