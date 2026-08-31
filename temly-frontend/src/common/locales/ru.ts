@@ -156,6 +156,22 @@ export default {
       user: 'Сотрудник',
       date: 'Дата',
       description: 'Задача'
-    }
+    },
+    presets: {
+      today: 'Сегодня',
+      yesterday: 'Вчера',
+      thisWeek: 'Эта неделя',
+      lastWeek: 'Прошлая неделя',
+      thisMonth: 'Этот месяц',
+      lastMonth: 'Прошлый месяц',
+      thisYear: 'Этот год',
+      lastYear: 'Прошлый год',
+      custom: 'Произвольный'
+    },
+    filters: {
+      allProjects: 'Все проекты',
+      allMembers: 'Все участники',
+    },
+    searchPlaceholder: 'Поиск по задаче...',
   },
 }

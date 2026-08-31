@@ -154,6 +154,22 @@ export default {
       user: 'User',
       date: 'Date',
       description: 'Task'
-    }
+    },
+    presets: {
+      today: 'Today',
+      yesterday: 'Yesterday',
+      thisWeek: 'This week',
+      lastWeek: 'Last week',
+      thisMonth: 'This month',
+      lastMonth: 'Last month',
+      thisYear: 'This year',
+      lastYear: 'Last year',
+      custom: 'Custom'
+    },
+    filters: {
+      allProjects: 'All projects',
+      allMembers: 'All members',
+    },
+    searchPlaceholder: 'Search tasks...',
   },
 }

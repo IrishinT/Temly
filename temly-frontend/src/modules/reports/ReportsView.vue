@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useReportFilters } from './composables/useReportFilters'
+import ReportFilterBar from './components/ReportFilterBar.vue'
 
 const { t } = useI18n()
+const { filters } = useReportFilters()
+
 </script>
 
 <template>
   <div class="reports-view">
     <header class="mb-6">
-      <h2 class="mb-0">{{ t('reports.title') }}</h2>
+      <h2 class="mb-4">{{ t('reports.title') }}</h2>
+      
+      <!-- Панель фильтров -->
+      <ReportFilterBar :filters="filters" />
     </header>
 
     <v-card class="pa-6 border rounded-xl bg-surface" elevation="0">

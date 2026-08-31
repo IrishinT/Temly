@@ -3,6 +3,7 @@
     "@formkit/auto-animate": "^0.10.0",
     "@lucide/vue": "^1.31.0",
     "@mdi/font": "^7.4.47",
+    "@vuepic/vue-datepicker": "^14.0.0",
     "@vueuse/core": "^14.4.0",
     "dayjs": "^1.11.23",
     "vite-plugin-vuetify": "^2.1.3",
