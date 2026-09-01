@@ -7,6 +7,8 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useDashboardFilters } from './composables/useDashboardFilters'
 
 import DashboardFilterBar from './components/DashboardFilterBar.vue'
+import DashboardKpiCards from './components/DashboardKpiCards.vue'
+import TimelineStackedChart from './components/TimelineStackedChart.vue'
 import type { DashboardResponse } from './types'
 
 const { t } = useI18n()
@@ -61,13 +63,17 @@ const { data: dashboardData, isLoading, isError } = useQuery({
         Не удалось загрузить данные дашборда.
       </v-alert>
 
-      <!-- Основная сетка дашборда (пока пустая, заполним на следующем этапе) -->
+      <!-- Основная сетка дашборда  -->
       <div v-else-if="dashboardData" class="dashboard-grid">
-        <!-- Место для DashboardKpiCards.vue -->
+
+        <DashboardKpiCards 
+          :summary="dashboardData.summary"
+          :is-personal="workspaceStore.isCurrentPersonal"
+        />
         
         <v-row>
           <v-col cols="12" lg="6">
-            <!-- Место для TimelineStackedChart.vue -->
+            <TimelineStackedChart :timeline="dashboardData.timeline" />
           </v-col>
           <v-col cols="12" lg="6">
             <!-- Место для CumulativeAreaChart.vue -->
