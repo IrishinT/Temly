@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
+import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useDashboardFilters } from './composables/useDashboardFilters'
+
+import DashboardFilterBar from './components/DashboardFilterBar.vue'
+import type { DashboardResponse } from './types'
+
+const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
+const { filters } = useDashboardFilters()
+
+// Основной запрос данных дашборда
+const { data: dashboardData, isLoading, isError } = useQuery({
+  queryKey: ['dashboard', workspaceStore.activeWorkspaceId, filters],
+  queryFn: async () => {
+    const params: Record<string, any> = {
+      from: filters.from,
+      to: filters.to,
+      tz: filters.tz,
+    }
+    
+    // Передаем массивы как параметры (Axios обработает их как projectId=1&projectId=2)
+    if (filters.projectIds.length) params.projectId = filters.projectIds
+    if (filters.userIds.length) params.userId = filters.userIds
+
+    const res = await api.get<DashboardResponse>('/dashboard', { params })
+    return res.data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+})
+
+</script>
+
+<template>
+  <div class="dashboard-view">
+    <header class="mb-6">
+      <h2 class="mb-4">{{ t('sidebar.dashboard') }}</h2>
+      
+      <!-- Панель фильтров -->
+      <DashboardFilterBar :filters="filters" />
+    </header>
+
+    <main>
+      <!-- Состояние загрузки -->
+      <v-card v-if="isLoading" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
+        <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
+        <p class="text-medium-emphasis mb-0">Собираем аналитику...</p>
+      </v-card>
+
+      <!-- Ошибка загрузки -->
+      <v-alert
+        v-else-if="isError"
+        type="error"
+        variant="tonal"
+        class="rounded-xl border"
+      >
+        Не удалось загрузить данные дашборда.
+      </v-alert>
+
+      <!-- Основная сетка дашборда (пока пустая, заполним на следующем этапе) -->
+      <div v-else-if="dashboardData" class="dashboard-grid">
+        <!-- Место для DashboardKpiCards.vue -->
+        
+        <v-row>
+          <v-col cols="12" lg="6">
+            <!-- Место для TimelineStackedChart.vue -->
+          </v-col>
+          <v-col cols="12" lg="6">
+            <!-- Место для CumulativeAreaChart.vue -->
+          </v-col>
+        </v-row>
+      </div>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.dashboard-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.bg-surface {
+  background: var(--code-bg) !important;
+  border-color: var(--border) !important;
+}
+</style>
