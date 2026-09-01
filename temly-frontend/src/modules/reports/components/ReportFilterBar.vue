@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { useDebounceFn } from '@vueuse/core'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 
@@ -21,19 +20,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-// --- 1. Поиск ---
-const localSearch = ref(props.filters.searchQuery)
-const updateSearch = useDebounceFn((val: string) => {
-  props.filters.searchQuery = val || ''
-}, 400)
-watch(localSearch, (newVal) => updateSearch(newVal))
-
-// Синхронизация при внешнем сбросе
-watch(() => props.filters.searchQuery, (newVal) => {
-  if (newVal !== localSearch.value) localSearch.value = newVal
-})
-
-// --- 2. Даты и Пресеты ---
+// Даты и Пресеты
 const presetGenerators = {
   today: () => [dayjs().startOf('day'), dayjs().endOf('day')],
   yesterday: () => [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')],
@@ -95,7 +82,7 @@ const formattedDateRange = computed(() => {
   return `${start} — ${end}`
 })
 
-// --- 3. Данные для Проектов и Участников ---
+// Данные для Проектов и Участников
 const { data: projects } = useQuery({
   queryKey: ['projects'],
   queryFn: async () => {
@@ -118,16 +105,12 @@ const { data: members } = useQuery({
 
 // Проверка наличия активных фильтров (для кнопки сброса)
 const hasActiveFilters = computed(() => {
-  return props.filters.projectIds.length > 0 || 
-         props.filters.userIds.length > 0 || 
-         props.filters.searchQuery.trim().length > 0
+  return props.filters.projectIds.length > 0 || props.filters.userIds.length > 0
 })
 
 function resetFilters() {
   props.filters.projectIds = []
   props.filters.userIds = []
-  props.filters.searchQuery = ''
-  localSearch.value = ''
 }
 </script>
 
@@ -227,24 +210,8 @@ function resetFilters() {
           </template>
         </v-select>
       </div>
-    </div>
 
-    <v-divider class="my-3 opacity-20"></v-divider>
-
-    <!-- РЯД 2: Просторный поиск + сброс -->
-    <div class="d-flex align-center justify-space-between flex-wrap ga-3">
-      <div class="search-wrapper flex-grow-1">
-        <v-text-field
-          v-model="localSearch"
-          :placeholder="t('reports.searchPlaceholder')"
-          density="compact"
-          variant="outlined"
-          hide-details
-          prepend-inner-icon="mdi-magnify"
-          clearable
-          class="search-field"
-        ></v-text-field>
-      </div>
+           <v-spacer></v-spacer>
 
       <v-btn
         v-if="hasActiveFilters"
@@ -295,14 +262,6 @@ function resetFilters() {
 .multiselect {
   max-width: 260px;
   min-width: 190px;
-}
-
-.search-wrapper {
-  min-width: 240px;
-}
-
-.search-field :deep(.v-field) {
-  background-color: rgba(255, 255, 255, 0.03) !important;
 }
 
 .pointer-cursor :deep(.v-field) {

@@ -171,11 +171,6 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
                 +{{ getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff }}
               </span>
             </div>
-
-            <!-- Описание задачи (если группировка была не по DESCRIPTION) -->
-            <span v-if="node.dimension !== 'DESCRIPTION' && entry.description" class="text-body-2 text-truncate text-medium-emphasis">
-              — {{ entry.description }}
-            </span>
           </div>
 
           <!-- Длительность записи -->

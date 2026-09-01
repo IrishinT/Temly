@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useDebounceFn } from '@vueuse/core'
+
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string
+    placeholder?: string
+  }>(),
+  {
+    modelValue: '',
+    placeholder: ''
+  }
+)
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void
+}>()
+
+const { t } = useI18n()
+
+const internalValue = ref(props.modelValue)
+
+// Дебаунс ввода на 400мс
+const updateModel = useDebounceFn((val: string) => {
+  emit('update:modelValue', val || '')
+}, 400)
+
+watch(internalValue, (newVal) => {
+  updateModel(newVal)
+})
+
+watch(
+  () => props.modelValue,
+  (newVal) => {
+    if (newVal !== internalValue.value) {
+      internalValue.value = newVal || ''
+    }
+  }
+)
+</script>
+
+<template>
+  <v-text-field
+    v-model="internalValue"
+    :placeholder="placeholder || t('reports.searchPlaceholder')"
+    density="compact"
+    variant="outlined"
+    hide-details
+    prepend-inner-icon="mdi-magnify"
+    clearable
+    class="report-search-field"
+  />
+</template>
+
+<style scoped>
+.report-search-field :deep(.v-field) {
+  background-color: var(--code-bg) !important;
+  border-radius: 12px;
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.report-search-field :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.2;
+}
+
+.report-search-field :deep(.v-field:hover .v-field__outline) {
+  --v-field-border-opacity: 0.45;
+}
+</style>

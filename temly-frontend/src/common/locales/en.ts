@@ -189,6 +189,14 @@ export default {
       success: 'Report downloaded successfully',
       error: 'Failed to export report'
     },
+    charts: {
+      projectsShare: 'Project shares',
+      teamWorkload: 'Team workload',
+    },
+    sections: {
+      analytics: 'Period analytics',
+      details: 'Time entries details',
+    },
     searchPlaceholder: 'Search tasks...',
     groupBy: 'Group by',
     addLevel: 'Add level',

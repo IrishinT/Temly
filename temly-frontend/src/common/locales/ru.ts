@@ -190,6 +190,14 @@ export default {
       success: 'Отчет успешно скачан',
       error: 'Не удалось экспортировать отчет'
     },
+    charts: {
+      projectsShare: 'Доли проектов',
+      teamWorkload: 'Вклад сотрудников',
+    },
+    sections: {
+      analytics: 'Аналитика периода',
+      details: 'Детализация записей',
+    },
     searchPlaceholder: 'Поиск по задаче...',
     groupBy: 'Группировка',
     addLevel: 'Добавить уровень',
