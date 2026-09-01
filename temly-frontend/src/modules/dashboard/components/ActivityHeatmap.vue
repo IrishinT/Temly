@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { HeatmapCellDto } from '../types'
 
@@ -7,8 +8,17 @@ const props = defineProps<{
   heatmap: HeatmapCellDto[]
 }>()
 
+const { t, locale } = useI18n()
+
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
-const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+
+// Гарантированный массив дней недели без сбоев i18n
+const DAYS_BY_LOCALE: Record<string, string[]> = {
+  ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+}
+
+const currentDays = computed(() => DAYS_BY_LOCALE[locale.value] || DAYS_BY_LOCALE.en)
 
 const chartOption = computed(() => {
   let maxSeconds = 0
@@ -19,9 +29,9 @@ const chartOption = computed(() => {
   const effectiveMax = maxSeconds > 0 ? maxSeconds : 3600
 
   const data = props.heatmap.map(cell => [
-    cell.hour,          // X: Час (0..23)
-    cell.dayOfWeek - 1, // Y: День (0 = Пн .. 6 = Вс)
-    cell.seconds        // Значение в секундах
+    cell.hour,
+    cell.dayOfWeek - 1,
+    cell.seconds
   ])
 
   return {
@@ -40,13 +50,13 @@ const chartOption = computed(() => {
         const nextHour = (hour + 1) % 24
         const timeSlot = `${String(hour).padStart(2, '0')}:00 – ${String(nextHour).padStart(2, '0')}:00`
         
-        return `<div style="font-weight:bold;margin-bottom:4px;">${DAYS[dayIndex]}, ${timeSlot}</div>
+        return `<div style="font-weight:bold;margin-bottom:4px;">${currentDays.value[dayIndex]}, ${timeSlot}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span style="opacity:0.7;">Всего:</span> <b>${formatSummaryDuration(sec)}</b>
+                  <span style="opacity:0.7;">${t('dashboard.charts.total')}</span> 
+                  <b>${formatSummaryDuration(sec)}</b>
                 </div>`
       }
     },
-    // Убираем нижний отступ, чтобы график занял всю высоту
     grid: { left: '2%', right: '3%', bottom: '5%', top: '4%', containLabel: true },
     xAxis: {
       type: 'category',
@@ -57,14 +67,14 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'category',
-      data: DAYS,
+      data: currentDays.value,
       inverse: true,
       splitArea: { show: false },
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
       axisLabel: { color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }
     },
     visualMap: {
-      show: false, // Отключаем ненужный нижний элемент
+      show: false,
       type: 'piecewise',
       pieces: [
         { min: 0, max: 0, color: '#282a36' },
@@ -76,7 +86,7 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Активность',
+        name: 'Activity',
         type: 'heatmap',
         data,
         label: { show: false },
@@ -95,7 +105,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
       <v-icon icon="mdi-calendar-clock" color="#aa3bff" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Тепловая карта активности</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.heatmapTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

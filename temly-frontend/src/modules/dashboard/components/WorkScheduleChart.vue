@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import dayjs from 'dayjs'
+import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { WorkSchedulePointDto } from '../types'
 
 const props = defineProps<{
   schedule: WorkSchedulePointDto[]
 }>()
+
+const { t } = useI18n()
 
 // Оставляем только дни с существенной активностью (от 2 минут), убирая пустые дни и артефакты
 const activeSchedule = computed(() => {
@@ -50,7 +53,7 @@ const chartOption = computed(() => {
       formatter: (params: any[]) => {
         const item = params.find(p => p.seriesIndex === 1)?.data
         if (!item || item.trackedSeconds === 0) {
-          return `<b>${dayjs(activeSchedule.value[params[0].dataIndex].date).format('D MMMM YYYY')}</b><br/>Нет записей`
+          return `<b>${dayjs(activeSchedule.value[params[0].dataIndex].date).format('D MMMM YYYY')}</b><br/>${t('dashboard.charts.noEntries')}`
         }
 
         const startStr = dayjs(item.rawStart).format('HH:mm')
@@ -58,10 +61,10 @@ const chartOption = computed(() => {
 
         return `<div style="font-weight:bold;margin-bottom:6px;">${dayjs(item.date).format('D MMMM YYYY')}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:2px;">
-                  <span>Границы дня:</span> <b>${startStr} – ${endStr}</b>
+                  <span>${t('dashboard.charts.scheduleBounds')}</span> <b>${startStr} – ${endStr}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span>Чистое время:</span> <b>${formatSummaryDuration(item.trackedSeconds)}</b>
+                  <span>${t('dashboard.charts.pureTime')}</span> <b>${formatSummaryDuration(item.trackedSeconds)}</b>
                 </div>`
       }
     },
@@ -88,7 +91,7 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Смещение',
+        name: 'Offset',
         type: 'bar',
         stack: 'Schedule',
         itemStyle: { color: 'transparent' },
@@ -96,7 +99,7 @@ const chartOption = computed(() => {
         data: baseOffsets
       },
       {
-        name: 'Рабочий интервал',
+        name: 'Schedule',
         type: 'bar',
         stack: 'Schedule',
         barMaxWidth: 16,
@@ -115,7 +118,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
       <v-icon icon="mdi-timelapse" color="#f59e0b" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Границы рабочего дня</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.scheduleTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

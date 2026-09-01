@@ -79,7 +79,7 @@ const chartOption = computed(() => {
           }
         })
         res += `<hr style="margin:8px 0; border:0; border-top:1px solid rgba(255,255,255,0.1);" />`
-        res += `<div style="display:flex;justify-content:space-between;"><span>Всего:</span> <b>${formatSummaryDuration(totalSec)}</b></div>`
+        res += `<div style="display:flex;justify-content:space-between;"><span>${t('dashboard.charts.total')}</span> <b>${formatSummaryDuration(totalSec)}</b></div>`
         return res
       }
     },
@@ -92,7 +92,7 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'Часы',
+      name: t('dashboard.charts.hours'),
       nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 20, 0, 0] },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
       axisLabel: { color: 'rgba(255,255,255,0.5)' }
@@ -106,7 +106,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
       <v-icon icon="mdi-chart-bar" color="primary" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Время по проектам</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.timelineTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

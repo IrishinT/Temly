@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { TeamWorkloadDto } from '../types'
 
 const props = defineProps<{
   workload: TeamWorkloadDto[]
 }>()
+
+const { t } = useI18n()
 
 // Палитра для участников команды
 const USER_COLORS = [
@@ -46,10 +49,10 @@ const chartOption = computed(() => {
         const p = params[0]
         return `<div style="font-weight:bold;margin-bottom:6px;">${p.data.userEmail}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:2px;">
-                  <span>Отработано:</span> <b>${formatSummaryDuration(p.data.rawSeconds)}</b>
+                  <span>${t('dashboard.charts.tracked')}</span> <b>${formatSummaryDuration(p.data.rawSeconds)}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span>Доля в команде:</span> <b>${p.data.percentage}%</b>
+                  <span>${t('dashboard.charts.teamShare')}</span> <b>${p.data.percentage}%</b>
                 </div>`
       }
     },
@@ -67,7 +70,7 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'Часы',
+      name: t('dashboard.charts.hours'),
       nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 20, 0, 0] },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
       axisLabel: { color: 'rgba(255,255,255,0.5)' }
@@ -88,7 +91,7 @@ const chartOption = computed(() => {
   <v-card v-if="workload && workload.length > 0" class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
       <v-icon icon="mdi-account-group" color="#06b6d4" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Вклад и нагрузка участников</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.workloadTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

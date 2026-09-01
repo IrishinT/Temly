@@ -31,10 +31,10 @@ const chartOption = computed(() => {
                   ${p.marker} <span style="font-weight:bold;">${p.name}</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span>Время:</span> <b>${formatSummaryDuration(p.data.value)}</b>
+                  <span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(p.data.value)}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span>Доля:</span> <b>${p.data.percentage}%</b>
+                  <span>${t('dashboard.charts.share')}</span> <b>${p.data.percentage}%</b>
                 </div>`
       }
     },
@@ -51,7 +51,7 @@ const chartOption = computed(() => {
       {
         name: 'Распределение времени',
         type: 'pie',
-        radius: ['50%', '75%'], // Крупный и сочный размер
+        radius: ['50%', '75%'],
         center: ['50%', '42%'],
         avoidLabelOverlap: false,
         itemStyle: {
@@ -77,7 +77,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
       <v-icon icon="mdi-chart-donut" color="#06b6d4" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Распределение по проектам</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.sharesTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

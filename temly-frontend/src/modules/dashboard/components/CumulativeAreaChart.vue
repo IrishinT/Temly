@@ -82,7 +82,7 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'Часы',
+      name: t('dashboard.charts.hours'),
       nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 20, 0, 0] },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
       axisLabel: { color: 'rgba(255,255,255,0.5)' }
@@ -96,7 +96,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
       <v-icon icon="mdi-trending-up" color="#f59e0b" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Рост часов</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.cumulativeTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

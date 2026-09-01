@@ -21,7 +21,7 @@ const { t } = useI18n()
         </v-avatar>
         <div class="min-w-0">
           <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold text-truncate">
-            Общее время
+            {{ t('dashboard.kpi.totalTime') }}
           </div>
           <div class="text-h5 font-weight-bold text-truncate kpi-value">
             {{ formatSummaryDuration(summary.totalSeconds) }}
@@ -38,7 +38,7 @@ const { t } = useI18n()
         </v-avatar>
         <div class="min-w-0">
           <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold text-truncate">
-            Всего записей
+           {{ t('dashboard.kpi.totalEntries') }}
           </div>
           <div class="text-h5 font-weight-bold text-truncate kpi-value">
             {{ summary.totalEntriesCount }}
@@ -55,7 +55,7 @@ const { t } = useI18n()
         </v-avatar>
         <div class="min-w-0">
           <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold text-truncate">
-            В среднем за день
+            {{ t('dashboard.kpi.avgDaily') }}
           </div>
           <div class="text-h5 font-weight-bold text-truncate kpi-value">
             {{ formatSummaryDuration(summary.averageSecondsPerActiveDay) }}
@@ -72,7 +72,7 @@ const { t } = useI18n()
         </v-avatar>
         <div class="min-w-0">
           <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold text-truncate">
-            Участники
+            {{ t('dashboard.kpi.teamMembers') }}
           </div>
           <!-- Выравниваем цифры в одну строку с одинаковым шрифтом -->
           <div class="text-h5 font-weight-bold text-truncate kpi-value">

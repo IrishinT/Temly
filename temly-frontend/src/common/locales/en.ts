@@ -184,7 +184,7 @@ export default {
       noProject: 'No project',
       noDescription: 'No description'
     },
-      export: {
+    export: {
       button: 'Export to Excel',
       success: 'Report downloaded successfully',
       error: 'Failed to export report'
@@ -193,4 +193,34 @@ export default {
     groupBy: 'Group by',
     addLevel: 'Add level',
   },
+      dashboard: {
+      title: 'Dashboard',
+      loading: 'Gathering analytics...',
+      loadError: 'Failed to load dashboard data.',
+      kpi: {
+        totalTime: 'Total time',
+        totalEntries: 'Total entries',
+        avgDaily: 'Average per day',
+        teamMembers: 'Members',
+        of: 'of'
+      },
+      charts: {
+        timelineTitle: 'Time by projects',
+        cumulativeTitle: 'Running total',
+        sharesTitle: 'Distribution by projects',
+        workloadTitle: 'Team workload and contribution',
+        heatmapTitle: 'Activity heatmap',
+        scheduleTitle: 'Work schedule & bounds',
+        hours: 'Hours',
+        time: 'Time:',
+        share: 'Share:',
+        teamShare: 'Team share:',
+        total: 'Total:',
+        tracked: 'Tracked:',
+        pureTime: 'Tracked time:',
+        scheduleBounds: 'Day bounds:',
+        noEntries: 'No entries',
+        daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      }
+    },
 }

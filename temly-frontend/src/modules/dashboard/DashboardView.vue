@@ -45,7 +45,7 @@ const { data: dashboardData, isLoading, isError } = useQuery({
 <template>
   <div class="dashboard-view">
     <header class="mb-6">
-      <h2 class="mb-4">{{ t('sidebar.dashboard') }}</h2>
+      <h2 class="mb-4">{{ t('dashboard.title') }}</h2>
       
       <!-- Панель фильтров -->
       <DashboardFilterBar :filters="filters" />
@@ -55,19 +55,14 @@ const { data: dashboardData, isLoading, isError } = useQuery({
       <!-- Состояние загрузки -->
       <v-card v-if="isLoading" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
         <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
-        <p class="text-medium-emphasis mb-0">Собираем аналитику...</p>
+        <p class="text-medium-emphasis mb-0">{{ t('dashboard.loading') }}</p>
       </v-card>
 
       <!-- Ошибка загрузки -->
-      <v-alert
-        v-else-if="isError"
-        type="error"
-        variant="tonal"
-        class="rounded-xl border"
-      >
-        Не удалось загрузить данные дашборда.
+      <v-alert v-else-if="isError" type="error" variant="tonal" class="rounded-xl border">
+        {{ t('dashboard.loadError') }}
       </v-alert>
-
+      
       <!-- Основная сетка дашборда  -->
       <div v-else-if="dashboardData" class="dashboard-grid">
 

@@ -194,4 +194,34 @@ export default {
     groupBy: 'Группировка',
     addLevel: 'Добавить уровень',
   },
+  dashboard: {
+      title: 'Дашборд',
+      loading: 'Собираем аналитику...',
+      loadError: 'Не удалось загрузить данные дашборда.',
+      kpi: {
+        totalTime: 'Общее время',
+        totalEntries: 'Всего записей',
+        avgDaily: 'В среднем за день',
+        teamMembers: 'Участники',
+        of: 'из'
+      },
+      charts: {
+        timelineTitle: 'Время по проектам',
+        cumulativeTitle: 'Рост часов',
+        sharesTitle: 'Распределение по проектам',
+        workloadTitle: 'Вклад и нагрузка участников',
+        heatmapTitle: 'Тепловая карта активности',
+        scheduleTitle: 'Границы рабочего дня',
+        hours: 'Часы',
+        time: 'Время:',
+        share: 'Доля:',
+        teamShare: 'Доля в команде:',
+        total: 'Всего:',
+        tracked: 'Отработано:',
+        pureTime: 'Чистое время:',
+        scheduleBounds: 'Границы дня:',
+        noEntries: 'Нет записей',
+        daysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+      }
+    },
 }
