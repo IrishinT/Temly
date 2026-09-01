@@ -20,6 +20,7 @@ export default {
     settings: 'Настройки',
     logout: 'Выйти',
     reports: 'Отчеты',
+    dashboard: 'Дашборд',
   },
   tracker: {
     today: 'Сегодня',

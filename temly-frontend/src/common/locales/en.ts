@@ -19,6 +19,7 @@ export default {
     settings: 'Settings',
     logout: 'Logout',
     reports: 'Reports',
+    dashboard: 'Dashboard',
   },
   tracker: {
     today: 'Today',

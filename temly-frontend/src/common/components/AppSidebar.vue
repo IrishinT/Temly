@@ -94,10 +94,17 @@ function changeLanguage(code: string) {
         :title="t('sidebar.timer')"
         color="primary"
       ></v-list-item>
+      
+      <v-list-item
+        to="/dashboard"
+        prepend-icon="mdi-chart-box-outline"
+        :title="t('sidebar.dashboard')"
+        color="primary"
+      ></v-list-item>
 
       <v-list-item
         to="/reports"
-        prepend-icon="mdi-chart-box-outline"
+        prepend-icon="mdi-file-tree-outline"
         :title="t('sidebar.reports')"
         color="primary"
       ></v-list-item>
