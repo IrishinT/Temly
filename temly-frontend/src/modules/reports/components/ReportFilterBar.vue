@@ -12,6 +12,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import type { ReportFilterState } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
+import { currentDateLocale } from '@/common/locales'
 
 const props = defineProps<{
   filters: ReportFilterState
@@ -150,15 +151,17 @@ function resetFilters() {
 
       <!-- Календарь -->
       <div class="filter-item date-picker-wrapper">
-        <VueDatePicker
-          v-model="dateRange"
-          range
-          dark
-          auto-apply
-          :enable-time-picker="false"
-          teleport="body"
-          class="custom-dp"
-        >
+          <VueDatePicker
+            v-model="dateRange"
+            range
+            dark
+            auto-apply
+            :locale="currentDateLocale"
+            :enable-time-picker="false"
+            :time-config="{ enableTimePicker: false }"
+            teleport="body"
+            class="custom-dp"
+          >
           <template #trigger>
             <v-text-field
               :model-value="formattedDateRange"

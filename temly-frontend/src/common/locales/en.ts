@@ -1,7 +1,10 @@
+import { enUS } from 'date-fns/locale'
+
 export default {
   meta: {
     label: 'English',
-    flag: '🇬🇧'
+    flag: '🇬🇧',
+    dateLocale: enUS 
   },
   workspace: {
     personal: 'Personal',

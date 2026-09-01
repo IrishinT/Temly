@@ -1,9 +1,11 @@
 import 'dayjs/locale/ru'
+import { ru } from 'date-fns/locale'
 
 export default {
   meta: {
     label: 'Русский',
-    flag: '🇷🇺'
+    flag: '🇷🇺',
+    dateLocale: ru
   },
   workspace: {
     personal: 'Личное',
