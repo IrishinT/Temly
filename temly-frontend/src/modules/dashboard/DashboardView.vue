@@ -9,6 +9,8 @@ import { useDashboardFilters } from './composables/useDashboardFilters'
 import DashboardFilterBar from './components/DashboardFilterBar.vue'
 import DashboardKpiCards from './components/DashboardKpiCards.vue'
 import TimelineStackedChart from './components/TimelineStackedChart.vue'
+import CumulativeAreaChart from './components/CumulativeAreaChart.vue'
+import ProjectSharesDonut from './components/ProjectSharesDonut.vue'
 import type { DashboardResponse } from './types'
 
 const { t } = useI18n()
@@ -71,12 +73,23 @@ const { data: dashboardData, isLoading, isError } = useQuery({
           :is-personal="workspaceStore.isCurrentPersonal"
         />
         
+        <!-- Динамика выработки -->
         <v-row>
           <v-col cols="12" lg="6">
             <TimelineStackedChart :timeline="dashboardData.timeline" />
           </v-col>
           <v-col cols="12" lg="6">
-            <!-- Место для CumulativeAreaChart.vue -->
+            <CumulativeAreaChart :timeline="dashboardData.timeline" />
+          </v-col>
+        </v-row>
+
+        <!-- Доли проектов и Топ задач -->
+        <v-row class="mb-4">
+          <v-col cols="12" lg="5">
+            <ProjectSharesDonut :shares="dashboardData.projectShares" />
+          </v-col>
+          <v-col cols="12" lg="7">
+            <!-- Здесь будет TopTimeEatersCard.vue -->
           </v-col>
         </v-row>
       </div>
