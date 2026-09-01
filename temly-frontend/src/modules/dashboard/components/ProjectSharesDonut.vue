@@ -40,9 +40,9 @@ const chartOption = computed(() => {
     },
     legend: {
       type: 'scroll',
-      orient: 'vertical',
-      right: '0%',
-      top: 'middle',
+      orient: 'horizontal',
+      bottom: '0%',
+      left: 'center',
       textStyle: { color: 'rgba(255,255,255,0.7)' },
       pageTextStyle: { color: '#fff' },
       pageIconColor: '#aa3bff'
@@ -51,16 +51,21 @@ const chartOption = computed(() => {
       {
         name: 'Распределение времени',
         type: 'pie',
-        radius: ['60%', '80%'], // Сделали кольцо тоньше
-        center: ['35%', '50%'],
+        radius: ['50%', '75%'], // Крупный и сочный размер
+        center: ['50%', '42%'],
         avoidLabelOverlap: false,
         itemStyle: {
-          borderRadius: 6, // Красивые скругления
-          borderColor: '#20222c', // Точный HEX цвет карточки вместо var()
+          borderRadius: 6,
+          borderColor: '#20222c',
           borderWidth: 3
         },
-        label: { show: false },
-        labelLine: { show: false },
+        label: {
+          show: false
+        },
+        emphasis: {
+          scale: true,
+          scaleSize: 6
+        },
         data
       }
     ]
@@ -70,7 +75,10 @@ const chartOption = computed(() => {
 
 <template>
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
-    <h3 class="text-h6 font-weight-bold mb-4">Распределение по проектам</h3>
+    <div class="d-flex align-center ga-2 mb-2">
+      <v-icon icon="mdi-chart-donut" color="#06b6d4" size="24" />
+      <h3 class="text-h6 font-weight-bold mb-0">Распределение по проектам</h3>
+    </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>

@@ -94,7 +94,10 @@ const chartOption = computed(() => {
 
 <template>
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
-    <h3 class="text-h6 font-weight-bold mb-4">Рост часов</h3>
+    <div class="d-flex align-center ga-2 mb-4">
+      <v-icon icon="mdi-trending-up" color="#f59e0b" size="24" />
+      <h3 class="text-h6 font-weight-bold mb-0">Рост часов</h3>
+    </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>

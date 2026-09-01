@@ -104,7 +104,10 @@ const chartOption = computed(() => {
 
 <template>
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
-    <h3 class="text-h6 font-weight-bold mb-4">Время по проектам</h3>
+    <div class="d-flex align-center ga-2 mb-4">
+      <v-icon icon="mdi-chart-bar" color="primary" size="24" />
+      <h3 class="text-h6 font-weight-bold mb-0">Время по проектам</h3>
+    </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>

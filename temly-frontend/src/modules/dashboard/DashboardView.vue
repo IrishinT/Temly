@@ -11,6 +11,9 @@ import DashboardKpiCards from './components/DashboardKpiCards.vue'
 import TimelineStackedChart from './components/TimelineStackedChart.vue'
 import CumulativeAreaChart from './components/CumulativeAreaChart.vue'
 import ProjectSharesDonut from './components/ProjectSharesDonut.vue'
+import ActivityHeatmap from './components/ActivityHeatmap.vue'
+import WorkScheduleChart from './components/WorkScheduleChart.vue'
+import TeamWorkloadCard from './components/TeamWorkloadCard.vue'
 import type { DashboardResponse } from './types'
 
 const { t } = useI18n()
@@ -85,11 +88,21 @@ const { data: dashboardData, isLoading, isError } = useQuery({
 
         <!-- Доли проектов и Топ задач -->
         <v-row class="mb-4">
-          <v-col cols="12" lg="5">
+          <v-col cols="12" :lg="workspaceStore.isCurrentPersonal ? 12 : 6">
             <ProjectSharesDonut :shares="dashboardData.projectShares" />
           </v-col>
-          <v-col cols="12" lg="7">
-            <!-- Здесь будет TopTimeEatersCard.vue -->
+          <v-col v-if="!workspaceStore.isCurrentPersonal" cols="12" lg="6">
+            <TeamWorkloadCard :workload="dashboardData.teamWorkload" />
+          </v-col>
+        </v-row>
+
+        <!--  Режим дня -->
+        <v-row class="mb-4">
+          <v-col cols="12" lg="6">
+            <ActivityHeatmap :heatmap="dashboardData.heatmap" />
+          </v-col>
+          <v-col cols="12" lg="6">
+            <WorkScheduleChart :schedule="dashboardData.workSchedule" />
           </v-col>
         </v-row>
       </div>
