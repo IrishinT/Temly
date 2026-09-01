@@ -4,37 +4,53 @@ import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { TeamWorkloadDto } from '../types'
 
-const props = defineProps<{
-  workload: TeamWorkloadDto[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    workload: TeamWorkloadDto[]
+    userEmail?: string
+    totalSeconds?: number
+  }>(),
+  {
+    workload: () => [],
+    userEmail: '',
+    totalSeconds: 0
+  }
+)
 
 const { t } = useI18n()
 
-// Палитра для участников команды
+const isTeam = computed(() => props.workload && props.workload.length > 0)
+
+// Если массив команды пустой (MEMBER или Personal), создаем один столбик для себя
+const displayData = computed(() => {
+  if (isTeam.value) {
+    return [...props.workload].sort((a, b) => b.totalSeconds - a.totalSeconds)
+  }
+  return [
+    {
+      userId: 0,
+      userEmail: props.userEmail || 'Вы',
+      totalSeconds: props.totalSeconds,
+      percentage: 100
+    }
+  ]
+})
+
 const USER_COLORS = [
-  '#06b6d4', // Cyan
-  '#aa3bff', // Purple
-  '#3b82f6', // Blue
-  '#10b981', // Emerald
-  '#f59e0b', // Amber
-  '#ec4899', // Pink
-  '#8b5cf6', // Violet
-  '#f97316'  // Orange
+  '#06b6d4', '#aa3bff', '#3b82f6', '#10b981',
+  '#f59e0b', '#ec4899', '#8b5cf6', '#f97316'
 ]
 
 const chartOption = computed(() => {
-  // Сортируем от лидера к меньшему (лидер слева)
-  const sorted = [...props.workload].sort((a, b) => b.totalSeconds - a.totalSeconds)
-  
-  const xAxisData = sorted.map(u => u.userEmail.split('@')[0])
-  const seriesData = sorted.map((u, index) => ({
+  const xAxisData = displayData.value.map(u => u.userEmail.split('@')[0])
+  const seriesData = displayData.value.map((u, index) => ({
     value: u.totalSeconds / 3600,
     rawSeconds: u.totalSeconds,
     percentage: u.percentage,
     userEmail: u.userEmail,
     itemStyle: {
-      color: USER_COLORS[index % USER_COLORS.length],
-      borderRadius: [6, 6, 0, 0] // Скругление сверху
+      color: isTeam.value ? USER_COLORS[index % USER_COLORS.length] : '#aa3bff',
+      borderRadius: [6, 6, 0, 0]
     }
   }))
 
@@ -56,17 +72,12 @@ const chartOption = computed(() => {
                 </div>`
       }
     },
-    // Просторные отступы, чтобы подписи "Часы" и имена не срезались
     grid: { left: '2%', right: '3%', bottom: '8%', top: '14%', containLabel: true },
     xAxis: {
       type: 'category',
       data: xAxisData,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: {
-        color: '#fff',
-        fontWeight: 'bold',
-        interval: 0
-      }
+      axisLabel: { color: '#fff', fontWeight: 'bold', interval: 0 }
     },
     yAxis: {
       type: 'value',
@@ -77,9 +88,9 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Часы',
+        name: 'Hours',
         type: 'bar',
-        barMaxWidth: 36,
+        barMaxWidth: isTeam.value ? 36 : 48,
         data: seriesData
       }
     ]
@@ -88,10 +99,12 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card v-if="workload && workload.length > 0" class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
+  <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
-      <v-icon icon="mdi-account-group" color="#06b6d4" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.workloadTitle') }}</h3>
+      <v-icon :icon="isTeam ? 'mdi-account-group' : 'mdi-account'" :color="isTeam ? '#06b6d4' : '#aa3bff'" size="24" />
+      <h3 class="text-h6 font-weight-bold mb-0">
+        {{ isTeam ? t('dashboard.charts.workloadTitle') : t('dashboard.charts.personalWorkloadTitle') }}
+      </h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

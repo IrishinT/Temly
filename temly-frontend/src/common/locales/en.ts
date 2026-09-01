@@ -193,10 +193,12 @@ export default {
     groupBy: 'Group by',
     addLevel: 'Add level',
   },
-      dashboard: {
+  dashboard: {
       title: 'Dashboard',
       loading: 'Gathering analytics...',
       loadError: 'Failed to load dashboard data.',
+      empty: 'No data for the selected period',
+      emptySub: 'Try changing the date range or resetting filters',
       kpi: {
         totalTime: 'Total time',
         totalEntries: 'Total entries',
@@ -211,6 +213,7 @@ export default {
         workloadTitle: 'Team workload and contribution',
         heatmapTitle: 'Activity heatmap',
         scheduleTitle: 'Work schedule & bounds',
+        personalWorkloadTitle: 'Personal output',
         hours: 'Hours',
         time: 'Time:',
         share: 'Share:',

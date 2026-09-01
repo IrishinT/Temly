@@ -8,6 +8,7 @@ import '@vuepic/vue-datepicker/dist/main.css'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { currentDateLocale } from '@/common/locales'
 import type { DashboardFilterState } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
@@ -134,7 +135,9 @@ function resetFilters() {
           range
           dark
           auto-apply
+          :locale="currentDateLocale"
           :enable-time-picker="false"
+          :time-config="{ enableTimePicker: false }"
           teleport="body"
           class="custom-dp"
         >

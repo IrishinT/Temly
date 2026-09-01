@@ -40,6 +40,10 @@ const { data: dashboardData, isLoading, isError } = useQuery({
   enabled: computed(() => !!workspaceStore.activeWorkspaceId)
 })
 
+const isEmptyPeriod = computed(() => {
+  return !dashboardData.value || dashboardData.value.summary.totalSeconds === 0
+})
+
 </script>
 
 <template>
@@ -62,6 +66,15 @@ const { data: dashboardData, isLoading, isError } = useQuery({
       <v-alert v-else-if="isError" type="error" variant="tonal" class="rounded-xl border">
         {{ t('dashboard.loadError') }}
       </v-alert>
+
+       <!-- ПУСТОЕ СОСТОЯНИЕ -->
+      <v-card v-else-if="isEmptyPeriod" class="pa-12 border rounded-xl bg-surface text-center" elevation="0">
+        <v-icon icon="mdi-chart-box-outline" size="56" class="text-medium-emphasis mb-3 opacity-40" />
+        <h3 class="text-h6 font-weight-bold mb-2">{{ t('dashboard.empty') }}</h3>
+        <p class="text-body-2 text-medium-emphasis mb-0" style="max-width: 460px; margin: 0 auto;">
+          {{ t('dashboard.emptySub') }}
+        </p>
+      </v-card>
       
       <!-- Основная сетка дашборда  -->
       <div v-else-if="dashboardData" class="dashboard-grid">

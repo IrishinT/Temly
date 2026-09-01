@@ -198,6 +198,8 @@ export default {
       title: 'Дашборд',
       loading: 'Собираем аналитику...',
       loadError: 'Не удалось загрузить данные дашборда.',
+      empty: 'Нет данных за выбранный период',
+      emptySub: 'Попробуйте изменить диапазон дат или сбросить фильтры',
       kpi: {
         totalTime: 'Общее время',
         totalEntries: 'Всего записей',
@@ -212,6 +214,7 @@ export default {
         workloadTitle: 'Вклад и нагрузка участников',
         heatmapTitle: 'Тепловая карта активности',
         scheduleTitle: 'Границы рабочего дня',
+        personalWorkloadTitle: 'Личная выработка',
         hours: 'Часы',
         time: 'Время:',
         share: 'Доля:',
