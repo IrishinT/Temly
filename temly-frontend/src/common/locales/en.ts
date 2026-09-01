@@ -40,6 +40,7 @@ export default {
     entryAdded: 'Entry added successfully',
     entrySaveError: 'Error saving entry',
     overlapError: 'Overlaps with another entry!',
+    startLaterEnd: 'The end time must be later than the start time.',
     noDescription: 'No description',
     continueTracking: 'Continue tracking',
     deleteEntry: 'Delete entry',

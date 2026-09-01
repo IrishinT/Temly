@@ -2,10 +2,10 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { api } from '@/common/api/client.ts'
-import { useNotificationStore } from '@/common/stores/notification.ts'
-import { hasTimeOverlap } from '@/modules/tracker/utils/history.ts'
-import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types.ts'
+import { api } from '@/common/api/client'
+import { useNotificationStore } from '@/common/stores/notification'
+import { hasTimeOverlap } from '@/modules/tracker/utils/history'
+import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import TimeRangeInput from './TimeRangeInput.vue'
@@ -15,20 +15,24 @@ const { t } = useI18n()
 const props = withDefaults(
   defineProps<{
     allEntries?: TimeEntryResponse[]
+    description?: string
+    projectId?: number | null
   }>(),
   {
-    allEntries: () => []
+    allEntries: () => [],
+    description: '',
+    projectId: null
   }
 )
 
 const emit = defineEmits<{
+  (e: 'update:description', value: string): void
+  (e: 'update:projectId', value: number | null): void
   (e: 'created'): void
 }>()
 
 const notify = useNotificationStore()
 
-const description = ref('')
-const selectedProjectId = ref<number | null>(null)
 const isSubmitting = ref(false)
 const validationError = ref('')
 
@@ -57,15 +61,16 @@ async function handleSubmit() {
   isSubmitting.value = true
   try {
     const payload: CreateTimeEntryRequest = {
-      description: description.value.trim() || null,
-      projectId: selectedProjectId.value,
+      description: props.description.trim() || null,
+      projectId: props.projectId,
       startTime: startTime.value,
       endTime: endTime.value
     }
 
     await api.post<TimeEntryResponse>('/timer/create', payload)
     
-    description.value = ''
+    // Очищаем общее описание после успешного создания
+    emit('update:description', '')
     notify.success(t('tracker.entryAdded'))
     emit('created')
   } catch (err: any) {
@@ -79,20 +84,22 @@ async function handleSubmit() {
 <template>
   <div class="manual-timer-wrapper">
     <v-row align="center">
-      <!-- 1. Описание задачи -->
+      <!-- 1. Описание задачи (напрямую читает props.description и эмитит update:description) -->
       <v-col cols="12" md="5" class="py-1">
         <DescriptionInput
-          v-model="description"
+          :model-value="props.description"
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
+          @update:model-value="emit('update:description', $event)"
         />
       </v-col>
 
-      <!-- 2. Проект -->
+      <!-- 2. Проект (напрямую читает props.projectId и эмитит update:projectId) -->
       <v-col cols="12" md="3" class="py-1">
         <ProjectSelect
-          v-model="selectedProjectId"
+          :model-value="props.projectId"
           density="comfortable"
+          @update:model-value="emit('update:projectId', $event)"
         />
       </v-col>
 

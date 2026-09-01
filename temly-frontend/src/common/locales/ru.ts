@@ -41,6 +41,7 @@ export default {
     entryAdded: 'Запись успешно добавлена',
     entrySaveError: 'Ошибка сохранения записи',
     overlapError: 'Пересекается с другой записью!',
+    startLaterEnd: 'Время окончания должно быть позже времени начала',
     noDescription: 'Без описания',
     continueTracking: 'Продолжить трекинг',
     deleteEntry: 'Удалить запись',
