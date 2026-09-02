@@ -93,11 +93,12 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
         LEFT JOIN FETCH t.project
         JOIN FETCH t.user
         WHERE t.workspace.id = :workspaceId
-          AND t.endTime IS NOT NULL
-          AND t.id IN (
-              SELECT MAX(t2.id) FROM TimeEntryEntity t2
-              WHERE t2.workspace.id = :workspaceId AND t2.endTime IS NOT NULL
-              GROUP BY t2.user.id
+          AND t.endTime = (
+              SELECT MAX(t2.endTime)
+              FROM TimeEntryEntity t2
+              WHERE t2.workspace.id = :workspaceId
+                AND t2.user.id = t.user.id
+                AND t2.endTime IS NOT NULL
           )
     """)
     List<TimeEntryEntity> findLastCompletedEntriesPerUser(
