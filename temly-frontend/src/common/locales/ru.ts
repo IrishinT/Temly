@@ -21,6 +21,7 @@ export default {
     logout: 'Выйти',
     reports: 'Отчеты',
     dashboard: 'Дашборд',
+    live: 'Лайв',
   },
   tracker: {
     today: 'Сегодня',
@@ -235,4 +236,30 @@ export default {
         daysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
       }
     },
+    live: {
+    title: 'Лайв Мониторинг',
+    subtitle: 'Активность команды в реальном времени',
+    pulseTitle: 'Пульс суток',
+    distributionTitle: 'Распределение по проектам',
+    todayTotal: 'сегодня',
+    todayTracked: 'Сегодня:',
+    activeBadge: 'В работе',
+    pausedBadge: 'На паузе',
+    activeCount: '{active} из {total} сотрудников в работе',
+    allProjects: 'Все проекты',
+    searchPlaceholder: 'Поиск по сотруднику или задаче...',
+    noMembersFound: 'Сотрудники не найдены',
+    noActivityToday: 'Сегодня еще не запускал таймер',
+    pausedAgo: 'Был {time} назад',
+    durationWas: 'длился {duration}',
+    currentHour: 'сейчас ({hour}:00)',
+    pulseTooltip: {
+      hour: 'Время:',
+      tracked: 'Отработано:',
+      activeUsers: 'Сотрудников онлайн:'
+    },
+    accessDeniedTitle: 'Доступ ограничен',
+    accessDeniedDesc: 'Мониторинг реального времени доступен только администраторам и владельцам командных пространств.',
+    emptyPulse: 'За сегодня активности еще не зафиксировано'
+  },
 }

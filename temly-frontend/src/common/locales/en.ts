@@ -20,6 +20,7 @@ export default {
     logout: 'Logout',
     reports: 'Reports',
     dashboard: 'Dashboard',
+    live: 'Live',
   },
   tracker: {
     today: 'Today',
@@ -233,5 +234,31 @@ export default {
         noEntries: 'No entries',
         daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       }
+    },
+    live: {
+      title: 'Live Monitoring',
+      subtitle: 'Real-time team activity',
+      pulseTitle: '24-hour pulse (00:00 — 23:00)',
+      distributionTitle: 'Project distribution',
+      todayTotal: 'today',
+      todayTracked: 'Today:',
+      activeBadge: 'Working',
+      pausedBadge: 'Paused',
+      activeCount: '{active} of {total} members working',
+      allProjects: 'All projects',
+      searchPlaceholder: 'Search by member or task...',
+      noMembersFound: 'No members found',
+      noActivityToday: 'No timer started today yet',
+      pausedAgo: 'Active {time} ago',
+      durationWas: 'lasted {duration}',
+      currentHour: 'now ({hour}:00)',
+      pulseTooltip: {
+        hour: 'Time:',
+        tracked: 'Tracked:',
+        activeUsers: 'Members online:'
+      },
+      accessDeniedTitle: 'Access Restricted',
+      accessDeniedDesc: 'Real-time live monitoring is only available to administrators and owners of team workspaces.',
+      emptyPulse: 'No activity tracked today yet'
     },
 }
