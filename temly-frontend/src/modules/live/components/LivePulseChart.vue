@@ -51,7 +51,7 @@ const chartOption = computed(() => {
         
         let title = `${String(h).padStart(2, '0')}:00 – ${String(nextH).padStart(2, '0')}:00`
         if (h === currentHour) {
-          title += ` <span style="color:#22c55e; margin-left:8px;">${t('live.currentHourBadge', { hour: h })}</span>`
+          title += ` <span style="color:#22c55e; margin-left:8px;">${t('live.currentHour')}</span>`
         }
 
         return `<div style="font-weight:bold;margin-bottom:8px;">${title}</div>

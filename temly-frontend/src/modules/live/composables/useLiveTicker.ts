@@ -5,6 +5,12 @@ const currentTimestamp = ref(Date.now())
 let subscribers = 0
 let intervalId: number | null = null
 
+export type AgoData = 
+  | { type: 'justNow' }
+  | { type: 'minutes'; m: number }
+  | { type: 'hours'; h: number; m: number }
+  | { type: 'days'; d: number }
+
 function startTicker() {
   if (intervalId === null) {
     intervalId = window.setInterval(() => {
@@ -47,23 +53,24 @@ export function useLiveTicker() {
   }
 
   // Расчет "Сколько минут/часов назад" для пользователей на паузе
-  function getAgoText(endTimeIso: string): string {
+  function getAgoData(endTimeIso: string): AgoData {
     const endMs = new Date(endTimeIso).getTime()
     const diffSec = Math.max(0, Math.floor((currentTimestamp.value - endMs) / 1000))
     
-    if (diffSec < 60) return 'только что'
+    if (diffSec < 60) return { type: 'justNow' }
     const mins = Math.floor(diffSec / 60)
-    if (mins < 60) return `${mins} мин`
+    if (mins < 60) return { type: 'minutes', m: mins }
     
     const hours = Math.floor(mins / 60)
-    if (hours < 24) return `${hours} ч ${mins % 60} мин`
-    return `${Math.floor(hours / 24)} дн`
+    if (hours < 24) return { type: 'hours', h: hours, m: mins % 60 }
+    
+    return { type: 'days', d: Math.floor(hours / 24) }
   }
 
   return {
     currentTimestamp,
     formatSeconds,
     getElapsedSeconds,
-    getAgoText
+    getAgoData
   }
 }

@@ -27,8 +27,8 @@ const chartOption = computed(() => {
       subtext: t('live.todayTotal'),
       left: 'center',
       top: 'center',
-      textStyle: { color: '#fff', fontSize: 24, fontWeight: 'bold', fontFamily: 'monospace' },
-      subtextStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 13, textTransform: 'uppercase' }
+      textStyle: { color: '#fff', fontSize: 22, fontWeight: 'bold', fontFamily: 'monospace' },
+      subtextStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textTransform: 'uppercase' }
     },
     tooltip: {
       trigger: 'item',
@@ -44,12 +44,23 @@ const chartOption = computed(() => {
                 </div>`
       }
     },
-    legend: { show: false }, // Убираем легенду для экономии места, она дублируется тултипом
+    legend: {
+      show: true,
+      type: 'scroll',
+      orient: 'horizontal',
+      bottom: '0%',
+      left: 'center',
+      textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      pageTextStyle: { color: '#fff' },
+      pageIconColor: '#aa3bff',
+      itemWidth: 10,
+      itemHeight: 10
+    },
     series: [
       {
         type: 'pie',
-        radius: ['65%', '85%'],
-        center: ['50%', '50%'],
+        radius: ['55%', '75%'],
+        center: ['50%', '45%'], 
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 4,
