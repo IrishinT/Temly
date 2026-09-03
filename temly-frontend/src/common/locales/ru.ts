@@ -1,9 +1,11 @@
 import 'dayjs/locale/ru'
+import { ru } from 'date-fns/locale'
 
 export default {
   meta: {
     label: 'Русский',
-    flag: '🇷🇺'
+    flag: '🇷🇺',
+    dateLocale: ru
   },
   workspace: {
     personal: 'Личное',
@@ -16,7 +18,10 @@ export default {
     projects: 'Проекты',
     team: 'Команда',
     settings: 'Настройки',
-    logout: 'Выйти'
+    logout: 'Выйти',
+    reports: 'Отчеты',
+    dashboard: 'Дашборд',
+    live: 'Лайв',
   },
   tracker: {
     today: 'Сегодня',
@@ -37,6 +42,7 @@ export default {
     entryAdded: 'Запись успешно добавлена',
     entrySaveError: 'Ошибка сохранения записи',
     overlapError: 'Пересекается с другой записью!',
+    startLaterEnd: 'Время окончания должно быть позже времени начала',
     noDescription: 'Без описания',
     continueTracking: 'Продолжить трекинг',
     deleteEntry: 'Удалить запись',
@@ -145,5 +151,119 @@ export default {
     leaveSuccess: 'Вы вышли из пространства',
     leaveError: 'Не удалось покинуть пространство',
     cancel: 'Отмена'
-  }
+  },
+  reports: {
+    title: 'Отчеты',
+    empty: 'Нет данных за выбранный период',
+    loading: 'Загрузка отчета...',
+    dimensions: {
+      project: 'Проект',
+      user: 'Сотрудник',
+      date: 'Дата',
+      description: 'Задача'
+    },
+    presets: {
+      today: 'Сегодня',
+      yesterday: 'Вчера',
+      thisWeek: 'Эта неделя',
+      lastWeek: 'Прошлая неделя',
+      thisMonth: 'Этот месяц',
+      lastMonth: 'Прошлый месяц',
+      thisYear: 'Этот год',
+      lastYear: 'Прошлый год',
+      custom: 'Произвольный'
+    },
+    filters: {
+      allProjects: 'Все проекты',
+      allMembers: 'Все участники',
+      reset: 'Сбросить',
+    },
+    summary: {
+      totalTime: 'Общее время',
+      totalEntries: 'Записей',
+      expandAll: 'Развернуть всё',
+      collapseAll: 'Свернуть всё',
+      noProject: 'Без проекта',
+      noDescription: 'Без описания'
+    },
+    export: {
+      button: 'Экспорт в Excel',
+      success: 'Отчет успешно скачан',
+      error: 'Не удалось экспортировать отчет'
+    },
+    charts: {
+      projectsShare: 'Доли проектов',
+      teamWorkload: 'Вклад сотрудников',
+    },
+    sections: {
+      analytics: 'Аналитика периода',
+      details: 'Детализация записей',
+    },
+    searchPlaceholder: 'Поиск по задаче...',
+    groupBy: 'Группировка',
+    addLevel: 'Добавить уровень',
+  },
+  dashboard: {
+      title: 'Дашборд',
+      loading: 'Собираем аналитику...',
+      loadError: 'Не удалось загрузить данные дашборда.',
+      empty: 'Нет данных за выбранный период',
+      emptySub: 'Попробуйте изменить диапазон дат или сбросить фильтры',
+      kpi: {
+        totalTime: 'Общее время',
+        totalEntries: 'Всего записей',
+        avgDaily: 'В среднем за день',
+        teamMembers: 'Участники',
+        of: 'из'
+      },
+      charts: {
+        timelineTitle: 'Время по проектам',
+        cumulativeTitle: 'Рост часов',
+        sharesTitle: 'Распределение по проектам',
+        workloadTitle: 'Вклад и нагрузка участников',
+        heatmapTitle: 'Тепловая карта активности',
+        scheduleTitle: 'Границы рабочего дня',
+        personalWorkloadTitle: 'Личная выработка',
+        hours: 'Часы',
+        time: 'Время:',
+        share: 'Доля:',
+        teamShare: 'Доля в команде:',
+        total: 'Всего:',
+        tracked: 'Отработано:',
+        pureTime: 'Чистое время:',
+        scheduleBounds: 'Границы дня:',
+        noEntries: 'Нет записей',
+        daysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+      }
+    },
+    live: {
+    title: 'Лайв Мониторинг',
+    subtitle: 'Активность команды в реальном времени',
+    pulseTitle: 'Пульс суток',
+    distributionTitle: 'Распределение по проектам',
+    todayTotal: 'сегодня',
+    todayTracked: 'Сегодня:',
+    activeBadge: 'В работе',
+    pausedBadge: 'На паузе',
+    activeCount: '{active} из {total} сотрудников в работе',
+    noProject: 'Без проекта',
+    allProjects: 'Все проекты',
+    searchPlaceholder: 'Поиск по сотруднику или задаче...',
+    noMembersFound: 'Сотрудники не найдены',
+    noActivityToday: 'Ещё не запускал таймер',
+    pausedJustNow: 'Только что',
+    pausedMinutes: 'Был {m} мин назад',
+    pausedHours: 'Был {h} ч {m} мин назад',
+    pausedDays: 'Был {d} дн назад',
+    durationWas: 'длился {duration}',
+    currentHour: 'сейчас',
+    pulseTooltip: {
+      hour: 'Время:',
+      tracked: 'Отработано:',
+      activeUsers: 'Сотрудников онлайн:'
+    },
+    accessDeniedTitle: 'Доступ ограничен',
+    accessDeniedDesc: 'Мониторинг реального времени доступен только администраторам и владельцам командных пространств.',
+    emptyPulse: 'За сегодня активности еще не зафиксировано'
+  },
 }

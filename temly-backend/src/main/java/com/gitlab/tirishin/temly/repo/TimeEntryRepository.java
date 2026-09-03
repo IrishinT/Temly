@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -66,6 +67,101 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("userId") Long userId,
             @Param("from") Instant from,
             @Param("to") Instant to
+    );
+
+    /**
+     * Выборка всех записей за сегодня (включая активные) с загрузкой проектов и пользователей
+     * */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND (t.startTime >= :startOfDay OR (t.endTime IS NULL AND t.startTime < :startOfDay))
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllTodayEntriesWithProjectAndUser(
+            @Param("workspaceId") Long workspaceId,
+            @Param("startOfDay") Instant startOfDay
+    );
+
+    /**
+     * Последние завершенные записи для каждого пользователя пространства
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime = (
+              SELECT MAX(t2.endTime)
+              FROM TimeEntryEntity t2
+              WHERE t2.workspace.id = :workspaceId
+                AND t2.user.id = t.user.id
+                AND t2.endTime IS NOT NULL
+          )
+    """)
+    List<TimeEntryEntity> findLastCompletedEntriesPerUser(
+            @Param("workspaceId") Long workspaceId
+    );
+
+    /**
+     * Выборка всех завершенных записей пространства в интервале [from, to)
+     * с поддержкой опциональных фильтров по пользователю и проекту.
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime IS NOT NULL
+          AND t.startTime >= :from
+          AND t.startTime < :to
+          AND (:userId IS NULL OR t.user.id = :userId)
+          AND (:projectId IS NULL OR t.project.id = :projectId)
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllCompletedInPeriodForAnalytics(
+            @Param("workspaceId") Long workspaceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("userId") Long userId,
+            @Param("projectId") Long projectId
+    );
+
+    /**
+     * Гибкая выборка записей для модуля динамических отчетов.
+     * Поддерживает множественные фильтры по пользователям, проектам, учет записей без проектов и поиск по описанию.
+     */
+    @Query("""
+        SELECT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project
+        JOIN FETCH t.user
+        WHERE t.workspace.id = :workspaceId
+          AND t.endTime IS NOT NULL
+          AND t.startTime >= :from
+          AND t.startTime < :to
+          AND (:hasUserFilter = false OR t.user.id IN :userIds)
+          AND (
+              (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
+              OR (:hasProjectFilter = true AND (
+                  t.project.id IN :projectIds OR (:includeWithoutProject = true AND t.project IS NULL)
+              ))
+          )
+          AND (:hasSearchQuery = false OR LOWER(t.description) LIKE LOWER(CONCAT('%', :searchQuery, '%')))
+        ORDER BY t.startTime ASC
+    """)
+    List<TimeEntryEntity> findAllForReport(
+            @Param("workspaceId") Long workspaceId,
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("hasUserFilter") boolean hasUserFilter,
+            @Param("userIds") Collection<Long> userIds,
+            @Param("hasProjectFilter") boolean hasProjectFilter,
+            @Param("projectIds") Collection<Long> projectIds,
+            @Param("includeWithoutProject") boolean includeWithoutProject,
+            @Param("hasSearchQuery") boolean hasSearchQuery,
+            @Param("searchQuery") String searchQuery
     );
 
 }

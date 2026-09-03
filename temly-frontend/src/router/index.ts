@@ -41,6 +41,24 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/reports',
+      name: 'reports',
+      component: () => import('@/modules/reports/ReportsView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import('@/modules/dashboard/DashboardView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/live',
+      name: 'live',
+      component: () => import('@/modules/live/LiveView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/:pathMatch(.*)*',
       redirect: '/'
     }

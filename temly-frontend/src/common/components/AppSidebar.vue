@@ -95,6 +95,33 @@ function changeLanguage(code: string) {
         color="primary"
       ></v-list-item>
 
+      <v-list-item
+        v-if="!workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace"
+        to="/live"
+        :title="t('sidebar.live')"
+        color="primary"
+      >
+        <template #prepend>
+          <div class="live-icon-wrapper">
+            <v-icon icon="mdi-broadcast" color="#22c55e" size="24" class="live-icon" />
+          </div>
+        </template>
+      </v-list-item>
+      
+      <v-list-item
+        to="/dashboard"
+        prepend-icon="mdi-chart-box-outline"
+        :title="t('sidebar.dashboard')"
+        color="primary"
+      ></v-list-item>
+
+      <v-list-item
+        to="/reports"
+        prepend-icon="mdi-file-tree-outline"
+        :title="t('sidebar.reports')"
+        color="primary"
+      ></v-list-item>
+
       <!-- Секция Пространство -->
       <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold mt-2">
         {{ t('sidebar.space') }}
@@ -194,6 +221,32 @@ function changeLanguage(code: string) {
 
 .text-error {
   color: #ef4444 !important;
+}
+
+.live-icon-wrapper {
+  margin-inline-end: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+}
+
+.live-icon {
+  animation: broadcast-pulse 1.5s ease-in-out infinite alternate;
+  transform-origin: center center;
+}
+
+@keyframes broadcast-pulse {
+  0% {
+    filter: drop-shadow(0 0 2px rgba(34, 197, 94, 0.2));
+    opacity: 0.65;
+    transform: scale(0.9);
+  }
+  100% {
+    filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
+    opacity: 1;
+    transform: scale(1.1);
+  }
 }
 
 </style>

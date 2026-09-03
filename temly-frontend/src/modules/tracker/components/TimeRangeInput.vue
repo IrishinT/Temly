@@ -56,8 +56,8 @@ function getIsoDates() {
 
   // Если старт позже конца (например 20:22 > 00:23):
   // Конец (00:23) — это дата этой карточки, а старт (20:22) был ВЧЕРА (-1 день)
-  if (start.isAfter(end) || start.isSame(end)) {
-    start = start.subtract(1, 'day')
+  if (end.isBefore(start) || end.isSame(start)) {
+    end = end.add(1, 'day')
   }
 
   return {

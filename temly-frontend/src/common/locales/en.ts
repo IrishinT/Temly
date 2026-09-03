@@ -1,7 +1,10 @@
+import { enUS } from 'date-fns/locale'
+
 export default {
   meta: {
     label: 'English',
-    flag: '🇬🇧'
+    flag: '🇬🇧',
+    dateLocale: enUS 
   },
   workspace: {
     personal: 'Personal',
@@ -14,7 +17,10 @@ export default {
     projects: 'Projects',
     team: 'Team',
     settings: 'Settings',
-    logout: 'Logout'
+    logout: 'Logout',
+    reports: 'Reports',
+    dashboard: 'Dashboard',
+    live: 'Live',
   },
   tracker: {
     today: 'Today',
@@ -35,6 +41,7 @@ export default {
     entryAdded: 'Entry added successfully',
     entrySaveError: 'Error saving entry',
     overlapError: 'Overlaps with another entry!',
+    startLaterEnd: 'The end time must be later than the start time.',
     noDescription: 'No description',
     continueTracking: 'Continue tracking',
     deleteEntry: 'Delete entry',
@@ -143,5 +150,120 @@ export default {
     leaveSuccess: 'You have left the workspace',
     leaveError: 'Failed to leave workspace',
     cancel: 'Cancel'
-  }
+  },
+  reports: {
+    title: 'Reports',
+    empty: 'No data for the selected period',
+    loading: 'Loading report...',
+    dimensions: {
+      project: 'Project',
+      user: 'User',
+      date: 'Date',
+      description: 'Task'
+    },
+    presets: {
+      today: 'Today',
+      yesterday: 'Yesterday',
+      thisWeek: 'This week',
+      lastWeek: 'Last week',
+      thisMonth: 'This month',
+      lastMonth: 'Last month',
+      thisYear: 'This year',
+      lastYear: 'Last year',
+      custom: 'Custom'
+    },
+    filters: {
+      allProjects: 'All projects',
+      allMembers: 'All members',
+      reset: 'Reset',
+    },
+    summary: {
+      totalTime: 'Total time',
+      totalEntries: 'Entries',
+      expandAll: 'Expand all',
+      collapseAll: 'Collapse all',
+      noProject: 'No project',
+      noDescription: 'No description'
+    },
+    export: {
+      button: 'Export to Excel',
+      success: 'Report downloaded successfully',
+      error: 'Failed to export report'
+    },
+    charts: {
+      projectsShare: 'Project shares',
+      teamWorkload: 'Team workload',
+    },
+    sections: {
+      analytics: 'Period analytics',
+      details: 'Time entries details',
+    },
+    searchPlaceholder: 'Search tasks...',
+    groupBy: 'Group by',
+    addLevel: 'Add level',
+  },
+  dashboard: {
+      title: 'Dashboard',
+      loading: 'Gathering analytics...',
+      loadError: 'Failed to load dashboard data.',
+      empty: 'No data for the selected period',
+      emptySub: 'Try changing the date range or resetting filters',
+      kpi: {
+        totalTime: 'Total time',
+        totalEntries: 'Total entries',
+        avgDaily: 'Average per day',
+        teamMembers: 'Members',
+        of: 'of'
+      },
+      charts: {
+        timelineTitle: 'Time by projects',
+        cumulativeTitle: 'Running total',
+        sharesTitle: 'Distribution by projects',
+        workloadTitle: 'Team workload and contribution',
+        heatmapTitle: 'Activity heatmap',
+        scheduleTitle: 'Work schedule & bounds',
+        personalWorkloadTitle: 'Personal output',
+        hours: 'Hours',
+        time: 'Time:',
+        share: 'Share:',
+        teamShare: 'Team share:',
+        total: 'Total:',
+        tracked: 'Tracked:',
+        pureTime: 'Tracked time:',
+        scheduleBounds: 'Day bounds:',
+        noEntries: 'No entries',
+        daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+      }
+    },
+    live: {
+      title: 'Live Monitoring',
+      subtitle: 'Real-time team activity',
+      pulseTitle: '24-hour pulse (00:00 — 23:00)',
+      distributionTitle: 'Project distribution',
+      todayTotal: 'today',
+      todayTracked: 'Today:',
+      activeBadge: 'Working',
+      pausedBadge: 'Paused',
+      activeCount: '{active} of {total} members working',
+      noProject: 'No project',
+      allProjects: 'All projects',
+      searchPlaceholder: 'Search by member or task...',
+      noMembersFound: 'No members found',
+      noActivityToday: 'No timer started yet',
+      pausedJustNow: 'Just now',
+      pausedMinutes: 'Active {m}m ago',
+      pausedHours: 'Active {h}h {m}m ago',
+      pausedDays: 'Active {d}d ago',
+      durationWas: 'lasted {duration}',
+      pausedAgo: 'Active {time} ago',
+      currentHour: 'now',
+      pulseTooltip: {
+        hour: 'Time:',
+        tracked: 'Tracked:',
+        activeUsers: 'Members online:'
+      },
+      accessDeniedTitle: 'Access Restricted',
+      accessDeniedDesc: 'Real-time live monitoring is only available to administrators and owners of team workspaces.',
+      emptyPulse: 'No activity tracked today yet'
+    },
 }

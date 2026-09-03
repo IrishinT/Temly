@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDurationClock, hasTimeOverlap } from '@/modules/tracker/utils/history.ts'
+import { formatDurationClock, isValidTimeRange } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import TimeRangeInput from './TimeRangeInput.vue'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
@@ -67,7 +67,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   validationError.value = ''
 
   // Проверка наложения интервалов
-  if (hasTimeOverlap(props.entry.id, range.startTime, range.endTime, props.allEntries)) {
+  if (!isValidTimeRange(range.startTime, range.endTime)) {
     validationError.value = t('tracker.overlapError')
     return
   }

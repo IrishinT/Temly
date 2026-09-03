@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { createI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
+import { enUS } from 'date-fns/locale'
 
 
 // Автоматически находим и загружаем все .ts файлы в текущей папке (кроме index.ts)
@@ -53,6 +54,11 @@ export const i18n = createI18n({
 
 export const currentLocaleMeta = computed(() => {
   return localeOptions.find(l => l.code === i18n.global.locale.value) || localeOptions[0]
+})
+
+export const currentDateLocale = computed(() => {
+  const currentLang = i18n.global.locale.value
+  return messages[currentLang]?.meta?.dateLocale || enUS
 })
 
 /**

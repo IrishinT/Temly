@@ -218,3 +218,12 @@ export function hasTimeOverlap(
     return Math.max(targetStart, existingStart) < Math.min(targetEnd, existingEnd)
   })
 }
+
+/**
+ * Проверяет корректность интервала: время окончания должно быть строго позже начала
+ */
+export function isValidTimeRange(startIso: string, endIso: string): boolean {
+  const start = dayjs(startIso).valueOf()
+  const end = dayjs(endIso).valueOf()
+  return end > start
+}

@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.exceptions;
 
-import com.gitlab.tirishin.temly.models.dto.ErrorResponse;
+import com.gitlab.tirishin.temly.models.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;

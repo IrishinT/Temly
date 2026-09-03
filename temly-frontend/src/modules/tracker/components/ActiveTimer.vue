@@ -109,6 +109,8 @@ async function toggleTimer() {
         <!-- Режим ручного ввода -->
         <ManualTimer
           v-if="mode === 'manual'"
+          v-model:description="description"
+          v-model:project-id="selectedProjectId"
           :all-entries="allEntries"
           @created="emit('entry-created')"
         />

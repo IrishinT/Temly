@@ -17,6 +17,12 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/ru'
 import 'dayjs/locale/en'
 
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { BarChart, LineChart, PieChart, HeatmapChart, CustomChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent, VisualMapComponent } from 'echarts/components'
+import VChart from 'vue-echarts'
+
 dayjs.locale(detectLocale())
 
 const temlyTheme = {
@@ -58,7 +64,15 @@ const vueQueryPluginOptions: VueQueryPluginOptions = {
   }
 }
 
+use([
+  CanvasRenderer,
+  BarChart, LineChart, PieChart, HeatmapChart, CustomChart,
+  GridComponent, TooltipComponent, LegendComponent, TitleComponent, VisualMapComponent
+])
+
 const app = createApp(App)
+
+app.component('v-chart', VChart)
 
 app.use(createPinia())
 app.use(router)
