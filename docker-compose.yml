@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: temly-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: temly
+      POSTGRES_USER: temly
+      POSTGRES_PASSWORD: temly_secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temly -d temly"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./temly-backend
+      dockerfile: Dockerfile
+    container_name: temly-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/temly
+      SPRING_DATASOURCE_USERNAME: temly
+      SPRING_DATASOURCE_PASSWORD: temly_secret
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/temly
+      SPRING_FLYWAY_USER: temly
+      SPRING_FLYWAY_PASSWORD: temly_secret
+
+  frontend:
+    build:
+      context: ./temly-frontend
+      dockerfile: Dockerfile
+    container_name: temly-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  postgres_data:
