@@ -37,7 +37,9 @@ const { data: summaryData, isLoading: isSummaryLoading } = useQuery({
     const res = await api.post<ReportSummaryResponse>('/reports/summary', payload)
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0),
+  staleTime: 0,
+  refetchOnMount: 'always'
 })
 
 // 2. Запрос аналитики для графиков с правильной передачей массивов
@@ -61,7 +63,9 @@ const { data: rawDashboardData, isLoading: isChartsLoading } = useQuery({
     })
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && !!filters.from && !!filters.to)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && !!filters.from && !!filters.to),
+  staleTime: 0,
+  refetchOnMount: 'always'
 })
 
 // Клиентская фильтрация данных графиков (для 100% гарантии точности с фильтром проектов)

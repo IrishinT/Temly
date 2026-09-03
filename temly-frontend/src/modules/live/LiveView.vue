@@ -52,12 +52,16 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
         <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ -->
         <v-row class="mb-4">
           <v-col cols="12" lg="8">
-            <LivePulseChart :pulse="activityData.hourlyPulse" />
+            <LivePulseChart 
+              :pulse="activityData.hourlyPulse" 
+              :members="activityData.members" 
+            />
           </v-col>
           <v-col cols="12" lg="4">
             <LiveProjectDonut 
               :shares="activityData.projectShare" 
-              :total-tracked-today-seconds="activityData.summary.totalTrackedTodaySeconds" 
+              :summary-total="activityData.summary.totalTrackedTodaySeconds" 
+              :members="activityData.members"
             />
           </v-col>
         </v-row>

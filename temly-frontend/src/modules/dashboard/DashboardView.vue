@@ -37,7 +37,9 @@ const { data: dashboardData, isLoading, isError } = useQuery({
     const res = await api.get<DashboardResponse>('/dashboard', { params })
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId),
+  staleTime: 0,
+  refetchOnMount: 'always'
 })
 
 const isEmptyPeriod = computed(() => {
