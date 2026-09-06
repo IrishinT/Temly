@@ -2,8 +2,11 @@ package com.gitlab.tirishin.temly.entities;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Table(name = "time_entries")
 @Entity
@@ -29,6 +32,15 @@ public class TimeEntryEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id")
     private ProjectEntity project;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "time_entry_tags",
+            joinColumns = @JoinColumn(name = "time_entry_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    @Builder.Default
+    private Set<TagEntity> tags = new HashSet<>();
 
     @Column(name = "description")
     private String description;
