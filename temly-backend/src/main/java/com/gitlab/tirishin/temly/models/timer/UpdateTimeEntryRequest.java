@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.models.timer;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 
 public record UpdateTimeEntryRequest (
         Long projectId,
@@ -12,6 +13,8 @@ public record UpdateTimeEntryRequest (
 
         Instant startTime,
 
-        Instant endTime
+        Instant endTime,
+
+        List<Long> tagIds
 ) {
 }

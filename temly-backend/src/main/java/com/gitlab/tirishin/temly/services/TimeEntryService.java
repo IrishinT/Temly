@@ -1,9 +1,6 @@
 package com.gitlab.tirishin.temly.services;
 
-import com.gitlab.tirishin.temly.entities.ProjectEntity;
-import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
@@ -29,6 +26,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +37,7 @@ public class TimeEntryService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final TagService tagService;
 
 
     @Transactional
@@ -55,11 +54,13 @@ public class TimeEntryService {
         UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = resolveProject(workspaceId, request.projectId());
+        Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
+                .tags(tags)
                 .description(request.description())
                 .startTime(Instant.now())
                 .endTime(null)
@@ -99,11 +100,13 @@ public class TimeEntryService {
         UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = resolveProject(workspaceId, request.projectId());
+        Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
+                .tags(tags)
                 .description(request.description())
                 .startTime(request.startTime())
                 .endTime(request.endTime())
@@ -138,9 +141,15 @@ public class TimeEntryService {
 
         // Обновляем проект, если передан
         if (request.projectId() != null) {
-            entry.setProject(resolveProject(userId, request.projectId()));
+            entry.setProject(resolveProject(workspaceId, request.projectId()));
         } else {
             entry.setProject(null);
+        }
+
+        // Обновляем теги, если передан список
+        if (request.tagIds() != null) {
+            Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
+            entry.setTags(tags);
         }
 
         // Обновляем временные границы

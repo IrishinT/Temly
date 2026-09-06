@@ -1,8 +1,12 @@
 package com.gitlab.tirishin.temly.models.timer;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import com.gitlab.tirishin.temly.models.tags.TagResponse;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 public record TimeEntryResponse(
         Long id,
@@ -11,7 +15,8 @@ public record TimeEntryResponse(
         Instant endTime,
         Long duration,
         Long projectId,
-        String projectName
+        String projectName,
+        List<TagResponse> tags
 ) {
 
     public static TimeEntryResponse fromEntity(TimeEntryEntity entity) {
@@ -23,6 +28,14 @@ public record TimeEntryResponse(
             projectName = entity.getProject().getName();
         }
 
+        List<TagResponse> tags = Collections.emptyList();
+        if (entity.getTags() != null && !entity.getTags().isEmpty()) {
+            tags = entity.getTags().stream()
+                    .map(TagResponse::fromEntity)
+                    .sorted(Comparator.comparing(TagResponse::name))
+                    .toList();
+        }
+
         return new TimeEntryResponse(
                 entity.getId(),
                 entity.getDescription(),
@@ -30,7 +43,8 @@ public record TimeEntryResponse(
                 entity.getEndTime(),
                 entity.getDuration(),
                 projectId,
-                projectName
+                projectName,
+                tags
         );
     }
 }
