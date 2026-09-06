@@ -20,6 +20,9 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
     @EntityGraph(attributePaths = {"client"})
     List<ProjectEntity> findAllByWorkspaceId(Long workspaceId);
 
+    @EntityGraph(attributePaths = {"client"})
+    List<ProjectEntity> findAllByWorkspaceIdAndIsArchived(Long workspaceId, boolean isArchived);
+
 
     /**
      * Безопасный поиск проекта по его идентификатору и идентификатору проекта
@@ -36,19 +39,5 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
      * Проверка принадлежности проекта пространству.
      */
     boolean existsByIdAndWorkspaceId(Long id, Long workspaceId);
-
-    /**
-     * Получить только активные проекты для селектора Timer Bar.
-     * Проект считается активным, если он сам не в архиве И (у него нет клиента ИЛИ его клиент не в архиве).
-     */
-    @Query("""
-        SELECT p FROM ProjectEntity p
-        LEFT JOIN FETCH p.client c
-        WHERE p.workspace.id = :workspaceId
-          AND p.isArchived = false
-          AND (c IS NULL OR c.isArchived = false)
-        ORDER BY c.name ASC, p.name ASC
-    """)
-    List<ProjectEntity> findAllActiveForSelector(@Param("workspaceId") Long workspaceId);
 
 }

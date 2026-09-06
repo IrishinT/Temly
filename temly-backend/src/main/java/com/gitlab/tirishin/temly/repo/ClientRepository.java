@@ -16,4 +16,6 @@ public interface ClientRepository extends JpaRepository<@NonNull ClientEntity, @
     boolean existsByWorkspaceIdAndName(Long workspaceId, String name);
 
     List<ClientEntity> findAllByWorkspaceIdOrderByNameAsc(Long workspaceId);
+
+    List<ClientEntity> findAllByWorkspaceIdAndIsArchivedOrderByNameAsc(Long workspaceId, boolean isArchived);
 }

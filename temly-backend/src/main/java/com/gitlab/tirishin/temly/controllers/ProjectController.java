@@ -140,4 +140,21 @@ public class ProjectController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(
+            summary = "Архивировать / Разархивировать проект",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @PatchMapping("/{id}/archive")
+    public ResponseEntity<@NonNull ProjectResponse> toggleArchive(@PathVariable Long id) {
+        ProjectResponse response = projectService.toggleArchive(id);
+        return ResponseEntity.ok(response);
+    }
+
 }

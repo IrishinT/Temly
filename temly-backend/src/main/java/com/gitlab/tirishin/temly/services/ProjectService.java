@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.entities.ClientEntity;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
@@ -23,6 +24,7 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final ClientService clientService;
 
     /**
      * Создать новый проект в текущем пространстве
@@ -41,10 +43,14 @@ public class ProjectService {
 
         // getReferenceById создает JPA-прокси без лишнего SELECT в таблицу users
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
+        ClientEntity client = clientService.findClientOrThrow(workspaceId, request.clientId());
+
 
         ProjectEntity project = ProjectEntity.builder()
                 .workspace(workspaceProxy)
                 .name(projectName)
+                .client(client)
+                .isArchived(false)
                 .build();
 
         ProjectEntity saved = projectRepository.save(project);
@@ -55,7 +61,7 @@ public class ProjectService {
      * Получить список всех проектов текущего пространства
      */
     public List<ProjectResponse> getAllProjects() {
-        Long workspaceId = WorkspaceContextHolder.getWorkspaceId();
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return projectRepository.findAllByWorkspaceId(workspaceId)
                 .stream()
                 .map(ProjectResponse::fromEntity)
@@ -66,7 +72,7 @@ public class ProjectService {
      * Получить проект по ID с проверкой прав владения
      */
     public ProjectResponse getProjectById(Long projectId) {
-        Long workspaceId = WorkspaceContextHolder.getWorkspaceId();
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         return ProjectResponse.fromEntity(project);
     }
@@ -76,19 +82,35 @@ public class ProjectService {
      */
     @Transactional
     public ProjectResponse updateProject(Long projectId, UpdateProjectRequest request) {
-        Long workspaceId = WorkspaceContextHolder.getWorkspaceId();
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         String newName = request.name().trim();
 
-        // Проверяем уникальность, только если имя действительно меняется
-        if (!project.getName().equals(newName) && projectRepository.existsByWorkspaceIdAndName(workspaceId, newName)) {
+        if (!project.getName().equalsIgnoreCase(newName) && projectRepository.existsByWorkspaceIdAndName(workspaceId, newName)) {
             throw new DuplicateResourceException(
                     PROJECT_NAME_TAKEN,
                     "Project with name '" + newName + "' already exists in workspace id=" + workspaceId
             );
         }
 
+        ClientEntity client = clientService.findClientOrThrow(workspaceId, request.clientId());
+
         project.setName(newName);
+        project.setClient(client);
+
+        ProjectEntity updated = projectRepository.save(project);
+        return ProjectResponse.fromEntity(updated);
+    }
+
+    /**
+     * Закинуть в архив / разархивировать
+     * */
+    @Transactional
+    public ProjectResponse toggleArchive(Long projectId) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+
+        project.setArchived(!project.isArchived());
         ProjectEntity updated = projectRepository.save(project);
         return ProjectResponse.fromEntity(updated);
     }
@@ -98,7 +120,7 @@ public class ProjectService {
      */
     @Transactional
     public void deleteProject(Long projectId) {
-        Long workspaceId = WorkspaceContextHolder.getWorkspaceId();
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         projectRepository.delete(project);
     }
