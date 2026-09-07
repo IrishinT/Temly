@@ -4,6 +4,7 @@ public enum WorkspacePermission {
     // Пространство
     WORKSPACE_UPDATE,
     WORKSPACE_DELETE,
+    WORKSPACE_TRANSFER_OWNERSHIP,
 
     // Участники
     MEMBERS_VIEW,

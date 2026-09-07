@@ -1,9 +1,6 @@
 package com.gitlab.tirishin.temly.services;
 
-import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
@@ -14,6 +11,7 @@ import com.gitlab.tirishin.temly.models.workspace.WorkspaceResponse;
 import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,8 +77,8 @@ public class WorkspaceService {
     public WorkspaceResponse updateWorkspace(Long userId, Long workspaceId, UpdateWorkspaceRequest request) {
         WorkspaceMemberEntity member = findMemberOrThrow(workspaceId, userId);
 
-        if (member.getRole() == WorkspaceRole.MEMBER) {
-            throw new AccessDeniedException(ACCESS_DENIED, "Only OWNER or ADMIN can rename workspace");
+        if (!member.getRole().hasPermission(WorkspacePermission.WORKSPACE_UPDATE)) {
+            throw new AccessDeniedException(ACCESS_DENIED, "No permission to update workspace");
         }
 
         WorkspaceEntity workspace = member.getWorkspace();
@@ -105,7 +103,7 @@ public class WorkspaceService {
     public void deleteWorkspace(Long userId, Long workspaceId) {
         WorkspaceMemberEntity member = findMemberOrThrow(workspaceId, userId);
 
-        if (member.getRole() != WorkspaceRole.OWNER) {
+        if (!member.getRole().hasPermission(WorkspacePermission.WORKSPACE_DELETE)) {
             throw new AccessDeniedException(ACCESS_DENIED, "Only OWNER can delete workspace");
         }
 

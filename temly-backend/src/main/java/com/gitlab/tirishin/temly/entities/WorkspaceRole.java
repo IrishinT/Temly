@@ -13,9 +13,9 @@ import static com.gitlab.tirishin.temly.entities.WorkspacePermission.*;
 @RequiredArgsConstructor
 public enum WorkspaceRole {
 
-    OWNER(EnumSet.allOf(WorkspacePermission.class)),
+    OWNER(1000, EnumSet.allOf(WorkspacePermission.class)),
 
-    ADMIN(EnumSet.of(
+    ADMIN(10, EnumSet.of(
             WORKSPACE_UPDATE,
             MEMBERS_VIEW,
             MEMBERS_MANAGE,
@@ -27,7 +27,7 @@ public enum WorkspaceRole {
             TIME_TRACK
     )),
 
-    MANAGER(EnumSet.of(
+    MANAGER(5, EnumSet.of(
             MEMBERS_VIEW,
             CLIENTS_MANAGE,
             PROJECTS_MANAGE,
@@ -37,14 +37,29 @@ public enum WorkspaceRole {
             TIME_TRACK
     )),
 
-    MEMBER(EnumSet.of(
+    MEMBER(1, EnumSet.of(
             MEMBERS_VIEW,
             TIME_TRACK
     ));
 
+    private final int weight;
     private final Set<WorkspacePermission> permissions;
 
     public boolean hasPermission(WorkspacePermission permission) {
         return permissions.contains(permission);
+    }
+
+    /**
+     * Может ли текущая роль управлять целевой ролью (удалять, менять статус)
+     */
+    public boolean canManage(WorkspaceRole targetRole) {
+        return this.weight > targetRole.weight;
+    }
+
+    /**
+     * Может ли текущая роль назначить указанную роль
+     */
+    public boolean canAssign(WorkspaceRole roleToAssign) {
+        return this.weight > roleToAssign.weight;
     }
 }

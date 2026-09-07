@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TagEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.tags.TagRequest;
@@ -31,6 +32,8 @@ public class TagService {
      */
     @Transactional
     public TagResponse createTag(TagRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TAGS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         String normalizedName = request.name().trim();
 
@@ -78,6 +81,8 @@ public class TagService {
      */
     @Transactional
     public TagResponse updateTag(Long id, TagRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TAGS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TagEntity tag = findTagOrThrow(workspaceId, id);
         String newName = request.name().trim();
@@ -103,6 +108,8 @@ public class TagService {
      */
     @Transactional
     public void deleteTag(Long id) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TAGS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TagEntity tag = findTagOrThrow(workspaceId, id);
         tagRepository.delete(tag);

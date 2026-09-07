@@ -42,6 +42,8 @@ public class TimeEntryService {
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         // Проверяем, нет ли уже запущенного таймера глобально
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
             throw new DuplicateResourceException(
@@ -73,6 +75,8 @@ public class TimeEntryService {
 
     @Transactional
     public TimeEntryResponse stopTimer(Long userId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         TimeEntryEntity activeEntry = timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
                 .orElseThrow(() -> new BadRequestException(
                         TIMER_NO_ACTIVE,
@@ -88,12 +92,16 @@ public class TimeEntryService {
     }
 
     public Optional<TimeEntryResponse> getCurrentTimer(Long userId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         return timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
                 .map(TimeEntryResponse::fromEntity);
     }
 
     @Transactional
     public TimeEntryResponse createManualEntry(Long userId, CreateTimeEntryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         validateTimeInterval(request.startTime(), request.endTime());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
@@ -118,12 +126,16 @@ public class TimeEntryService {
     }
 
     public Page<@NonNull TimeEntryResponse> getAllEntries(Long userId, Pageable pageable) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(workspaceId, userId, pageable)
                 .map(TimeEntryResponse::fromEntity);
     }
 
     public TimeEntryResponse getEntryById(Long userId, Long entryId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         return TimeEntryResponse.fromEntity(entry);
@@ -131,6 +143,8 @@ public class TimeEntryService {
 
     @Transactional
     public TimeEntryResponse updateEntry(Long userId, Long entryId, UpdateTimeEntryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
 
@@ -170,12 +184,16 @@ public class TimeEntryService {
 
     @Transactional
     public void deleteEntry(Long userId, Long entryId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         timeEntryRepository.delete(entry);
     }
 
     public List<TimeEntryResponse> getEntriesForPeriod(Long userId, Instant from, Instant to) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         validateTimeInterval(from, to);
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(workspaceId, userId, from, to)

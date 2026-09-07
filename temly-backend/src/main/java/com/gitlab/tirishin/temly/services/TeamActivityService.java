@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.ErrorCode;
@@ -41,6 +42,8 @@ public class TeamActivityService {
             Long filterUserId,
             Long filterProjectId
     ) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TEAM_ACTIVITY_VIEW);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         WorkspaceRole role = WorkspaceContextHolder.getRole();
 

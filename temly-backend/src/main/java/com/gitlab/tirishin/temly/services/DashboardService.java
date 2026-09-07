@@ -1,6 +1,7 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dashboard.DashboardOverviewResponse;
@@ -55,8 +56,10 @@ public class DashboardService {
         WorkspaceRole role = WorkspaceContextHolder.getRole();
 
         // Рядовой сотрудник видит только себя
+        boolean canViewAll = WorkspaceContextHolder.hasPermission(WorkspacePermission.ALL_REPORTS_VIEW);
+
         Long filterUserId = requestedUserId;
-        if (role == WorkspaceRole.MEMBER) {
+        if (!canViewAll) {
             filterUserId = currentUserId;
         }
 
@@ -82,7 +85,7 @@ public class DashboardService {
 
         // Загрузка команды скрывается для рядовых участников (чтобы не было видно чужих часов)
         List<MemberWorkloadDto> teamWorkload;
-        if (role == WorkspaceRole.MEMBER) {
+        if (!canViewAll) {
             teamWorkload = Collections.emptyList();
         } else {
             teamWorkload = calculator.calculateTeamWorkload(entries);

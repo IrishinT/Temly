@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.services;
 import com.gitlab.tirishin.temly.entities.ClientEntity;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.clients.ClientRequest;
@@ -35,6 +36,8 @@ public class ClientService {
 
     @Transactional
     public ClientResponse createClient(ClientRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         String normalizedName = request.name().trim();
 
@@ -91,6 +94,8 @@ public class ClientService {
 
     @Transactional
     public ClientResponse updateClient(Long id, ClientRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ClientEntity client = findClientOrThrow(workspaceId, id);
         String newName = request.name().trim();
@@ -110,6 +115,8 @@ public class ClientService {
 
     @Transactional
     public ClientResponse toggleArchive(Long id) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ClientEntity client = findClientOrThrow(workspaceId, id);
 

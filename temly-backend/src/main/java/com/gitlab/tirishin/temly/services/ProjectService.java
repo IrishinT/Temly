@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.services;
 import com.gitlab.tirishin.temly.entities.ClientEntity;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
@@ -31,6 +32,8 @@ public class ProjectService {
      */
     @Transactional
     public ProjectResponse createProject(UpdateProjectRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         String projectName = request.name().trim();
 
@@ -82,6 +85,8 @@ public class ProjectService {
      */
     @Transactional
     public ProjectResponse updateProject(Long projectId, UpdateProjectRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         String newName = request.name().trim();
@@ -107,6 +112,8 @@ public class ProjectService {
      * */
     @Transactional
     public ProjectResponse toggleArchive(Long projectId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
 
@@ -120,6 +127,8 @@ public class ProjectService {
      */
     @Transactional
     public void deleteProject(Long projectId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         projectRepository.delete(project);

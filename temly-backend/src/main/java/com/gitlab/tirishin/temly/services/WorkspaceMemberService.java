@@ -1,9 +1,6 @@
 package com.gitlab.tirishin.temly.services;
 
-import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
@@ -13,6 +10,7 @@ import com.gitlab.tirishin.temly.models.member.UpdateMemberRoleRequest;
 import com.gitlab.tirishin.temly.models.member.WorkspaceMemberResponse;
 import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,10 +32,12 @@ public class WorkspaceMemberService {
      */
     @Transactional
     public WorkspaceMemberResponse addMember(Long currentUserId, Long workspaceId, AddMemberRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.MEMBERS_MANAGE);
+
         WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
-        validateCanManageMembers(caller.getRole());
 
         WorkspaceEntity workspace = caller.getWorkspace();
+
         if (workspace.isPersonal()) {
             throw new BadRequestException(
                     WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN,
@@ -45,11 +45,8 @@ public class WorkspaceMemberService {
             );
         }
 
-        if (request.role() == WorkspaceRole.OWNER) {
-            throw new BadRequestException(
-                    ACCESS_DENIED,
-                    "Cannot assign OWNER role during invitation"
-            );
+        if (!caller.getRole().canAssign(request.role())) {
+            throw new AccessDeniedException(ACCESS_DENIED, "Cannot assign a role equal to or higher than your own");
         }
 
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -81,7 +78,11 @@ public class WorkspaceMemberService {
      */
     public List<WorkspaceMemberResponse> getWorkspaceMembers(Long currentUserId, Long workspaceId) {
         // Проверяем, что запрашивающий сам состоит в этом воркспейсе
-        findMemberOrThrow(workspaceId, currentUserId);
+        WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
+
+        if (!caller.getRole().hasPermission(WorkspacePermission.MEMBERS_VIEW)) {
+            throw new AccessDeniedException(ACCESS_DENIED, "No permission to view workspace members");
+        }
 
         return workspaceMemberRepository.findAllByWorkspaceId(workspaceId)
                 .stream()
@@ -99,17 +100,15 @@ public class WorkspaceMemberService {
             Long targetUserId,
             UpdateMemberRoleRequest request
     ) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.MEMBERS_MANAGE);
+
         WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
-        validateCanManageMembers(caller.getRole());
 
         WorkspaceMemberEntity targetMember = findMemberOrThrow(workspaceId, targetUserId);
 
         // Владельца нельзя изменить через этот метод
-        if (targetMember.getRole() == WorkspaceRole.OWNER || request.role() == WorkspaceRole.OWNER) {
-            throw new BadRequestException(
-                    ACCESS_DENIED,
-                    "Cannot modify or assign OWNER role via role update. Use transfer ownership instead."
-            );
+        if (!caller.getRole().canManage(targetMember.getRole())) {
+            throw new AccessDeniedException(ACCESS_DENIED, "Cannot modify a member with equal or higher role");
         }
 
         // Обычный админ не может менять роль другого админа
@@ -127,11 +126,9 @@ public class WorkspaceMemberService {
      */
     @Transactional
     public WorkspaceMemberResponse transferOwnership(Long currentUserId, Long workspaceId, Long newOwnerUserId) {
-        WorkspaceMemberEntity currentOwner = findMemberOrThrow(workspaceId, currentUserId);
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.WORKSPACE_TRANSFER_OWNERSHIP);
 
-        if (currentOwner.getRole() != WorkspaceRole.OWNER) {
-            throw new AccessDeniedException(ACCESS_DENIED, "Only current OWNER can transfer workspace ownership");
-        }
+        WorkspaceMemberEntity currentOwner = findMemberOrThrow(workspaceId, currentUserId);
 
         if (currentOwner.getWorkspace().isPersonal()) {
             throw new BadRequestException(
@@ -174,11 +171,11 @@ public class WorkspaceMemberService {
         boolean isSelfRemoval = currentUserId.equals(targetUserId);
 
         if (!isSelfRemoval) {
-            validateCanManageMembers(caller.getRole());
+            WorkspaceContextHolder.requirePermission(WorkspacePermission.MEMBERS_MANAGE);
 
             // Админ не может выгнать другого админа
-            if (caller.getRole() == WorkspaceRole.ADMIN && targetMember.getRole() == WorkspaceRole.ADMIN) {
-                throw new AccessDeniedException(ACCESS_DENIED, "Admin cannot remove another Admin");
+            if (!caller.getRole().canManage(targetMember.getRole())) {
+                throw new AccessDeniedException(ACCESS_DENIED, "Cannot modify a member with equal or higher role");
             }
         }
 
@@ -191,11 +188,5 @@ public class WorkspaceMemberService {
                         MEMBER_NOT_FOUND,
                         String.format("User id=%d is not a member of workspace id=%d", userId, workspaceId)
                 ));
-    }
-
-    private void validateCanManageMembers(WorkspaceRole callerRole) {
-        if (callerRole != WorkspaceRole.OWNER && callerRole != WorkspaceRole.ADMIN) {
-            throw new AccessDeniedException(ACCESS_DENIED, "Only OWNER or ADMIN can manage workspace members");
-        }
     }
 }
