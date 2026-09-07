@@ -1,6 +1,8 @@
 package com.gitlab.tirishin.temly.security;
 
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.ErrorCode;
 
@@ -37,6 +39,26 @@ public class WorkspaceContextHolder {
     public static WorkspaceRole getRole() {
         WorkspaceContext context = CONTEXT.get();
         return context != null ? context.role() : null;
+    }
+
+    /**
+     * Проверка наличия права у роли текущего участника воркспейса
+     */
+    public static boolean hasPermission(WorkspacePermission permission) {
+        WorkspaceRole role = getRole();
+        return role != null && role.hasPermission(permission);
+    }
+
+    /**
+     * Строгая проверка права: бросает AccessDeniedException, если права нет
+     */
+    public static void requirePermission(WorkspacePermission permission) {
+        if (!hasPermission(permission)) {
+            throw new AccessDeniedException(
+                    ErrorCode.ACCESS_DENIED,
+                    String.format("Current role [%s] does not have required permission [%s]", getRole(), permission)
+            );
+        }
     }
 
     /**
