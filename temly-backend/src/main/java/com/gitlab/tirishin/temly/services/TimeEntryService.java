@@ -221,11 +221,28 @@ public class TimeEntryService {
         if (projectId == null) {
             return null;
         }
-        return projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
+
+        ProjectEntity project = projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         PROJECT_NOT_FOUND,
                         String.format("Project id=%d not found in workspace id=%d", projectId, workspaceId)
                 ));
+
+        if (project.isArchived()) {
+            throw new BadRequestException(
+                    PROJECT_ARCHIVED,
+                    "Cannot track time: project id=" + projectId + " is archived"
+            );
+        }
+
+        if (project.getClient() != null && project.getClient().isArchived()) {
+            throw new BadRequestException(
+                    CLIENT_ARCHIVED,
+                    "Cannot track time: client id=" + project.getClient().getId() + " is archived"
+            );
+        }
+
+        return project;
     }
 
     private void validateTimeInterval(Instant start, Instant end) {

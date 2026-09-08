@@ -28,6 +28,7 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
      * Безопасный поиск проекта по его идентификатору и идентификатору проекта
      * Позволяет ограничить доступ к чужим проектам
      * */
+    @EntityGraph(attributePaths = {"client"})
     Optional<ProjectEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
     /**

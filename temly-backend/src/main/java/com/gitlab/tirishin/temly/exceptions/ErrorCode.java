@@ -46,4 +46,7 @@ public class ErrorCode {
     public static final String TAG_NOT_FOUND = "TAG_NOT_FOUND";
     public static final String TAG_NAME_TAKEN = "TAG_NAME_TAKEN";
 
+    public static final String PROJECT_ARCHIVED = "PROJECT_ARCHIVED";
+    public static final String CLIENT_ARCHIVED = "CLIENT_ARCHIVED";
+
 }
