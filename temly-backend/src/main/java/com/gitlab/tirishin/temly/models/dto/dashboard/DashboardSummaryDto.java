@@ -5,8 +5,5 @@ package com.gitlab.tirishin.temly.models.dto.dashboard;
  */
 public record DashboardSummaryDto(
         long totalSeconds,
-        long totalEntriesCount,
-        long averageSecondsPerActiveDay,
-        int activeMembersCount,
-        int totalMembersCount
+        long averageSecondsPerActiveDay
 ) {}

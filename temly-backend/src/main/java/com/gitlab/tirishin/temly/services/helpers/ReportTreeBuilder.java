@@ -2,8 +2,8 @@ package com.gitlab.tirishin.temly.services.helpers;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportDimension;
-import com.gitlab.tirishin.temly.models.dto.reports.ReportTimeEntryDto;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
+import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -15,9 +15,6 @@ public class ReportTreeBuilder {
 
     private record GroupKey(Long id, String label) {}
 
-    /**
-     * Построение рекурсивного дерева отчета на основе переданной цепочки измерений.
-     */
     public List<ReportTreeNodeDto> buildTree(
             List<TimeEntryEntity> entries,
             List<ReportDimension> dimensions,
@@ -32,7 +29,6 @@ public class ReportTreeBuilder {
         ReportDimension currentDim = dimensions.get(currentDepth);
         boolean isLeaf = (currentDepth + 1 >= dimensions.size());
 
-        // Группируем записи текущего уровня
         Map<GroupKey, List<TimeEntryEntity>> grouped = new LinkedHashMap<>();
         for (TimeEntryEntity entry : entries) {
             GroupKey key = extractKey(entry, currentDim, zoneId);
@@ -49,25 +45,16 @@ public class ReportTreeBuilder {
                     .mapToLong(AnalyticsUtils::getEffectiveDuration)
                     .sum();
 
-            // Процент от родительского узла
             double percentage = AnalyticsUtils.calculatePercentage(groupTotalSeconds, parentTotalSeconds);
 
             List<ReportTreeNodeDto> children;
-            List<ReportTimeEntryDto> leafEntries;
+            List<TimeEntryResponse> leafEntries;
 
             if (isLeaf) {
-                // Конечный узел: детей нет, заполняем список конкретных записей (новые сверху)
                 children = Collections.emptyList();
                 leafEntries = mapToReportEntries(groupEntries);
             } else {
-                // Промежуточный узел: спускаемся глубже, список записей равен null
-                children = buildTree(
-                        groupEntries,
-                        dimensions,
-                        currentDepth + 1,
-                        groupTotalSeconds,
-                        zoneId
-                );
+                children = buildTree(groupEntries, dimensions, currentDepth + 1, groupTotalSeconds, zoneId);
                 leafEntries = null;
             }
 
@@ -83,30 +70,26 @@ public class ReportTreeBuilder {
             ));
         }
 
-        // Сортировка узлов на текущем уровне по убыванию времени
         nodes.sort((a, b) -> Long.compare(b.totalDurationSeconds(), a.totalDurationSeconds()));
         return nodes;
     }
 
-    private List<ReportTimeEntryDto> mapToReportEntries(List<TimeEntryEntity> entries) {
+    private List<TimeEntryResponse> mapToReportEntries(List<TimeEntryEntity> entries) {
         return entries.stream()
                 .sorted((a, b) -> b.getStartTime().compareTo(a.getStartTime()))
-                .map(e -> new ReportTimeEntryDto(
-                        e.getId(),
-                        e.getDescription(),
-                        e.getStartTime(),
-                        e.getEndTime(),
-                        AnalyticsUtils.getEffectiveDuration(e),
-                        e.getProject() != null ? e.getProject().getId() : null,
-                        e.getProject() != null ? e.getProject().getName() : null,
-                        e.getUser().getId(),
-                        e.getUser().getEmail()
-                ))
+                .map(TimeEntryResponse::fromEntity)
                 .toList();
     }
 
     private GroupKey extractKey(TimeEntryEntity entry, ReportDimension dimension, ZoneId zoneId) {
         return switch (dimension) {
+            case CLIENT -> {
+                if (entry.getProject() != null && entry.getProject().getClient() != null) {
+                    yield new GroupKey(entry.getProject().getClient().getId(), entry.getProject().getClient().getName());
+                } else {
+                    yield new GroupKey(null, null);
+                }
+            }
             case PROJECT -> {
                 if (entry.getProject() != null) {
                     yield new GroupKey(entry.getProject().getId(), entry.getProject().getName());

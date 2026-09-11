@@ -2,7 +2,6 @@ package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
-import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
 import com.gitlab.tirishin.temly.models.reports.ReportSummaryRequest;
@@ -10,6 +9,7 @@ import com.gitlab.tirishin.temly.models.reports.ReportSummaryResponse;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
+import com.gitlab.tirishin.temly.services.helpers.DashboardCalculator;
 import com.gitlab.tirishin.temly.services.helpers.ReportExcelExporter;
 import com.gitlab.tirishin.temly.services.helpers.ReportTreeBuilder;
 import lombok.RequiredArgsConstructor;
@@ -33,12 +33,9 @@ public class ReportService {
     private final TimeEntryRepository timeEntryRepository;
     private final ReportTreeBuilder reportTreeBuilder;
     private final ReportExcelExporter reportExcelExporter;
+    private final DashboardCalculator calculator;
 
-    /**
-     * Построение динамического сводного отчета на основе цепочки группировки.
-     */
     public ReportSummaryResponse generateSummaryReport(Long currentUserId, ReportSummaryRequest request) {
-        // Валидация цепочки группировки
         if (request.groupBy() == null || request.groupBy().isEmpty()) {
             throw new BadRequestException(VALIDATION_FAILED, "Grouping chain 'groupBy' cannot be empty");
         }
@@ -46,7 +43,6 @@ public class ReportService {
             throw new BadRequestException(VALIDATION_FAILED, "Duplicate dimensions are not allowed in 'groupBy'");
         }
 
-        // Выборка отфильтрованных данных
         List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request);
         ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
 
@@ -54,7 +50,7 @@ public class ReportService {
                 .mapToLong(AnalyticsUtils::getEffectiveDuration)
                 .sum();
 
-        // Построение рекурсивного дерева
+        // Построение дерева таблицы
         List<ReportTreeNodeDto> roots = reportTreeBuilder.buildTree(
                 entries,
                 request.groupBy(),
@@ -63,16 +59,18 @@ public class ReportService {
                 zoneId
         );
 
+        // Расчет 4-х графиков для сводки наверху страницы
         return new ReportSummaryResponse(
                 grandTotalSeconds,
                 entries.size(),
-                roots
+                roots,
+                calculator.calculateNestedClientShares(entries),
+                calculator.calculateUserShares(entries),
+                calculator.calculateTimeline(entries, request.from(), request.to(), zoneId),
+                calculator.calculateUserTimeline(entries, request.from(), request.to(), zoneId)
         );
     }
 
-    /**
-     * Экспорт отфильтрованных записей времени в плоский файл Excel (.xlsx)
-     */
     public byte[] exportSummaryReportToExcel(Long currentUserId, ReportSummaryRequest request) {
         List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request);
         ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
@@ -88,10 +86,7 @@ public class ReportService {
     private List<TimeEntryEntity> fetchReportEntries(Long currentUserId, ReportSummaryRequest request) {
         Instant from = request.from();
         Instant to = request.to();
-        if (from == null || to == null) {
-            throw new BadRequestException(INVALID_TIME_RANGE, "Dates 'from' and 'to' are required");
-        }
-        if (!from.isBefore(to)) {
+        if (from == null || to == null || !from.isBefore(to)) {
             throw new BadRequestException(INVALID_TIME_RANGE, "Start date 'from' must be strictly before 'to'");
         }
 
@@ -106,8 +101,14 @@ public class ReportService {
         boolean hasUserFilter = effectiveUserIds != null && !effectiveUserIds.isEmpty();
         Collection<Long> userIdsParam = hasUserFilter ? effectiveUserIds : Collections.singletonList(-1L);
 
+        boolean hasClientFilter = request.clientIds() != null && !request.clientIds().isEmpty();
+        Collection<Long> clientIdsParam = hasClientFilter ? request.clientIds() : Collections.singletonList(-1L);
+
         boolean hasProjectFilter = request.projectIds() != null && !request.projectIds().isEmpty();
         Collection<Long> projectIdsParam = hasProjectFilter ? request.projectIds() : Collections.singletonList(-1L);
+
+        boolean hasTagFilter = request.tagIds() != null && !request.tagIds().isEmpty();
+        Collection<Long> tagIdsParam = hasTagFilter ? request.tagIds() : Collections.singletonList(-1L);
 
         boolean includeWithoutProject = request.includeWithoutProject() == null || request.includeWithoutProject();
 
@@ -120,13 +121,15 @@ public class ReportService {
                 to,
                 hasUserFilter,
                 userIdsParam,
+                hasClientFilter,
+                clientIdsParam,
                 hasProjectFilter,
                 projectIdsParam,
                 includeWithoutProject,
+                hasTagFilter,
+                tagIdsParam,
                 hasSearchQuery,
                 searchQuery
         );
     }
-
-
 }

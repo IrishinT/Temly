@@ -1,4 +1,4 @@
-package com.gitlab.tirishin.temly.models.dto.teamactivity;
+package com.gitlab.tirishin.temly.models.dto.dashboard;
 
 public record ProjectShareDto(
         Long projectId,

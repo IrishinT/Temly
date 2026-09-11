@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.models.timer;
 
+import com.gitlab.tirishin.temly.entities.PaletteColor;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.models.tags.TagResponse;
 
@@ -16,16 +17,28 @@ public record TimeEntryResponse(
         Long duration,
         Long projectId,
         String projectName,
+        Long clientId,
+        String clientName,
+        PaletteColor clientColor,
+        Long userId,
+        String userEmail,
         List<TagResponse> tags
 ) {
-
     public static TimeEntryResponse fromEntity(TimeEntryEntity entity) {
         Long projectId = null;
         String projectName = null;
+        Long clientId = null;
+        String clientName = null;
+        PaletteColor clientColor = null;
 
         if (entity.getProject() != null) {
             projectId = entity.getProject().getId();
             projectName = entity.getProject().getName();
+            if (entity.getProject().getClient() != null) {
+                clientId = entity.getProject().getClient().getId();
+                clientName = entity.getProject().getClient().getName();
+                clientColor = entity.getProject().getClient().getColor();
+            }
         }
 
         List<TagResponse> tags = Collections.emptyList();
@@ -44,6 +57,12 @@ public record TimeEntryResponse(
                 entity.getDuration(),
                 projectId,
                 projectName,
+                clientId,
+                clientName,
+                clientColor,
+                entity.getUser().getId(),
+                entity.getUser().getEmail(),
+
                 tags
         );
     }

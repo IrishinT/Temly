@@ -1,7 +1,7 @@
 package com.gitlab.tirishin.temly.models.teamactivity;
 
 import com.gitlab.tirishin.temly.models.dto.teamactivity.HourlyPulseDto;
-import com.gitlab.tirishin.temly.models.dto.teamactivity.ProjectShareDto;
+import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
 import com.gitlab.tirishin.temly.models.dto.teamactivity.TeamActivitySummaryDto;
 import com.gitlab.tirishin.temly.models.dto.teamactivity.TeamMemberStatusDto;
 

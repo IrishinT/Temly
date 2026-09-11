@@ -1,9 +1,6 @@
 package com.gitlab.tirishin.temly.models.dto.dashboard;
 
-/**
- * Фактическая выработка сотрудника за период.
- */
-public record MemberWorkloadDto(
+public record UserShareDto(
         Long userId,
         String userEmail,
         long totalSeconds,

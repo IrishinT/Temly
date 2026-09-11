@@ -6,7 +6,8 @@ import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dashboard.DashboardOverviewResponse;
 import com.gitlab.tirishin.temly.models.dto.dashboard.*;
-import com.gitlab.tirishin.temly.models.dto.teamactivity.ProjectShareDto;
+import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
+import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
@@ -41,8 +42,7 @@ public class DashboardService {
             Instant from,
             Instant to,
             String tzString,
-            Long requestedUserId,
-            Long projectId
+            Long requestedUserId
     ) {
         // Валидация входных дат
         if (from == null || to == null) {
@@ -53,55 +53,33 @@ public class DashboardService {
         }
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
-        WorkspaceRole role = WorkspaceContextHolder.getRole();
 
-        // Рядовой сотрудник видит только себя
-        boolean canViewAll = WorkspaceContextHolder.hasPermission(WorkspacePermission.ALL_REPORTS_VIEW);
-
-        Long filterUserId = requestedUserId;
-        if (!canViewAll) {
-            filterUserId = currentUserId;
+        // Рядовой сотрудник может смотреть только свой дашборд.
+        Long targetUserId = currentUserId;
+        if (requestedUserId != null && !requestedUserId.equals(currentUserId)) {
+            WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+            targetUserId = requestedUserId;
         }
 
-        // Выборка данных из БД
-        int totalMembersCount = (int) workspaceMemberRepository.countByWorkspaceId(workspaceId);
-        List<TimeEntryEntity> entries = timeEntryRepository.findAllCompletedInPeriodForAnalytics(
-                workspaceId, from, to, filterUserId, projectId
+        // Выборка данных через новый метод (с FETCH JOIN клиента и тегов)
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllCompletedInPeriodForDashboard(
+                workspaceId, from, to, targetUserId
         );
 
-        // Подготовка часового пояса и списка дат
         ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
-        List<LocalDate> dates = calculator.getDatesBetween(from, to, zoneId);
 
-        // Делегирование расчетов калькулятору
-        DashboardSummaryDto summary = calculator.calculateSummary(entries, totalMembersCount, zoneId);
-        List<TimelineDayDto> timeline = calculator.calculateTimeline(entries, dates, zoneId);
-        List<CumulativePointDto> cumulative = calculator.calculateCumulativeCurve(timeline);
-        List<ProjectTrendDto> trends = calculator.calculateProjectTrends(entries, dates, zoneId);
-        List<ProjectShareDto> shares = calculator.calculateProjectShares(entries);
-        List<HeatmapCellDto> heatmap = calculator.calculateHeatmap(entries, zoneId);
-        List<WorkScheduleDayDto> schedule = calculator.calculateWorkSchedule(entries, dates, zoneId);
-        List<TopTimeEaterDto> topTimeEaters = calculator.calculateTopTimeEaters(entries, 5);
+        // Маппим плоский список для фронтенда
+        List<TimeEntryResponse> timeEntriesList = entries.stream()
+                .sorted((a, b) -> b.getStartTime().compareTo(a.getStartTime())) // Новые сверху
+                .map(TimeEntryResponse::fromEntity)
+                .toList();
 
-        // Загрузка команды скрывается для рядовых участников (чтобы не было видно чужих часов)
-        List<MemberWorkloadDto> teamWorkload;
-        if (!canViewAll) {
-            teamWorkload = Collections.emptyList();
-        } else {
-            teamWorkload = calculator.calculateTeamWorkload(entries);
-        }
-
-        // Сборка итогового ответа
         return new DashboardOverviewResponse(
-                summary,
-                timeline,
-                cumulative,
-                trends,
-                shares,
-                heatmap,
-                schedule,
-                topTimeEaters,
-                teamWorkload
+                calculator.calculateSummary(entries, zoneId),
+                calculator.calculateNestedClientShares(entries),
+                calculator.calculateTimeline(entries, from, to, zoneId),
+                calculator.calculateAveragePulse(entries, from, to, zoneId),
+                timeEntriesList
         );
     }
 }
