@@ -43,6 +43,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     /**
      * История записей пользователя с пагинацией в пространстве
      * */
+    @EntityGraph(attributePaths = {"project", "project.client", "user", "tags"})
     Page<@NonNull TimeEntryEntity> findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(
             Long workspaceId,
             Long userId,
