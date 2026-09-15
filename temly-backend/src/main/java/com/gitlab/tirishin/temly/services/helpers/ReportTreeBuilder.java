@@ -13,6 +13,12 @@ import java.util.*;
 @Component
 public class ReportTreeBuilder {
 
+    private record SlicedItem(
+            TimeEntryEntity entry,
+            long durationSeconds,
+            LocalDate date
+    ) {}
+
     private record GroupKey(Long id, String label) {}
 
     public List<ReportTreeNodeDto> buildTree(
@@ -26,23 +32,51 @@ public class ReportTreeBuilder {
             return Collections.emptyList();
         }
 
+        // Если среди измерений есть DATE, преобразуем записи в суточные сегменты
+        boolean hasDateDim = dimensions.contains(ReportDimension.DATE);
+        List<SlicedItem> items = new ArrayList<>();
+
+        for (TimeEntryEntity entry : entries) {
+            if (hasDateDim) {
+                for (AnalyticsUtils.EntryDaySegment seg : AnalyticsUtils.splitByDay(entry, zoneId)) {
+                    items.add(new SlicedItem(seg.entry(), seg.seconds(), seg.date()));
+                }
+            } else {
+                items.add(new SlicedItem(entry, AnalyticsUtils.getEffectiveDuration(entry), entry.getStartTime().atZone(zoneId).toLocalDate()));
+            }
+        }
+
+        return buildTreeRecursive(items, dimensions, currentDepth, parentTotalSeconds, zoneId);
+    }
+
+    private List<ReportTreeNodeDto> buildTreeRecursive(
+            List<SlicedItem> items,
+            List<ReportDimension> dimensions,
+            int currentDepth,
+            long parentTotalSeconds,
+            ZoneId zoneId
+    ) {
+        if (items.isEmpty() || currentDepth >= dimensions.size()) {
+            return Collections.emptyList();
+        }
+
         ReportDimension currentDim = dimensions.get(currentDepth);
         boolean isLeaf = (currentDepth + 1 >= dimensions.size());
 
-        Map<GroupKey, List<TimeEntryEntity>> grouped = new LinkedHashMap<>();
-        for (TimeEntryEntity entry : entries) {
-            GroupKey key = extractKey(entry, currentDim, zoneId);
-            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(entry);
+        Map<GroupKey, List<SlicedItem>> grouped = new LinkedHashMap<>();
+        for (SlicedItem item : items) {
+            GroupKey key = extractKey(item, currentDim, zoneId);
+            grouped.computeIfAbsent(key, _ -> new ArrayList<>()).add(item);
         }
 
         List<ReportTreeNodeDto> nodes = new ArrayList<>(grouped.size());
 
-        for (Map.Entry<GroupKey, List<TimeEntryEntity>> group : grouped.entrySet()) {
+        for (Map.Entry<GroupKey, List<SlicedItem>> group : grouped.entrySet()) {
             GroupKey key = group.getKey();
-            List<TimeEntryEntity> groupEntries = group.getValue();
+            List<SlicedItem> groupItems = group.getValue();
 
-            long groupTotalSeconds = groupEntries.stream()
-                    .mapToLong(AnalyticsUtils::getEffectiveDuration)
+            long groupTotalSeconds = groupItems.stream()
+                    .mapToLong(SlicedItem::durationSeconds)
                     .sum();
 
             double percentage = AnalyticsUtils.calculatePercentage(groupTotalSeconds, parentTotalSeconds);
@@ -52,9 +86,14 @@ public class ReportTreeBuilder {
 
             if (isLeaf) {
                 children = Collections.emptyList();
-                leafEntries = mapToReportEntries(groupEntries);
+                // Для листьев достаем уникальные сущности TimeEntry
+                List<TimeEntryEntity> distinctEntries = groupItems.stream()
+                        .map(SlicedItem::entry)
+                        .distinct()
+                        .toList();
+                leafEntries = mapToReportEntries(distinctEntries);
             } else {
-                children = buildTree(groupEntries, dimensions, currentDepth + 1, groupTotalSeconds, zoneId);
+                children = buildTreeRecursive(groupItems, dimensions, currentDepth + 1, groupTotalSeconds, zoneId);
                 leafEntries = null;
             }
 
@@ -64,7 +103,7 @@ public class ReportTreeBuilder {
                     key.label(),
                     groupTotalSeconds,
                     percentage,
-                    groupEntries.size(),
+                    groupItems.size(),
                     children,
                     leafEntries
             ));
@@ -81,7 +120,8 @@ public class ReportTreeBuilder {
                 .toList();
     }
 
-    private GroupKey extractKey(TimeEntryEntity entry, ReportDimension dimension, ZoneId zoneId) {
+    private GroupKey extractKey(SlicedItem item, ReportDimension dimension, ZoneId zoneId) {
+        TimeEntryEntity entry = item.entry();
         return switch (dimension) {
             case CLIENT -> {
                 if (entry.getProject() != null && entry.getProject().getClient() != null) {
@@ -98,10 +138,7 @@ public class ReportTreeBuilder {
                 }
             }
             case USER -> new GroupKey(entry.getUser().getId(), entry.getUser().getEmail());
-            case DATE -> {
-                LocalDate date = entry.getStartTime().atZone(zoneId).toLocalDate();
-                yield new GroupKey(null, date.toString());
-            }
+            case DATE -> new GroupKey(null, item.date().toString());
             case DESCRIPTION -> {
                 String desc = entry.getDescription();
                 if (desc != null && !desc.isBlank()) {

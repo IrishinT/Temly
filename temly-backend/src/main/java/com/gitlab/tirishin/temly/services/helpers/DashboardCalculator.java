@@ -27,8 +27,11 @@ public class DashboardCalculator {
         Set<LocalDate> activeDates = new HashSet<>();
 
         for (TimeEntryEntity entry : entries) {
-            totalSeconds += getEffectiveDuration(entry);
-            activeDates.add(entry.getStartTime().atZone(zoneId).toLocalDate());
+            List<AnalyticsUtils.EntryDaySegment> segments = AnalyticsUtils.splitByDay(entry, zoneId);
+            for (AnalyticsUtils.EntryDaySegment segment : segments) {
+                totalSeconds += segment.seconds();
+                activeDates.add(segment.date());
+            }
         }
 
         long avgPerActiveDay = activeDates.isEmpty() ? 0 : totalSeconds / activeDates.size();
@@ -101,21 +104,24 @@ public class DashboardCalculator {
      */
     public List<TimelineDayDto> calculateTimeline(List<TimeEntryEntity> entries, Instant from, Instant to, ZoneId zoneId) {
         List<LocalDate> dates = getDatesBetween(from, to, zoneId);
-        Map<LocalDate, List<TimeEntryEntity>> entriesByDate = entries.stream()
-                .collect(Collectors.groupingBy(e -> e.getStartTime().atZone(zoneId).toLocalDate()));
+
+        Map<LocalDate, List<AnalyticsUtils.EntryDaySegment>> segmentsByDate = entries.stream()
+                .flatMap(e -> AnalyticsUtils.splitByDay(e, zoneId).stream())
+                .collect(Collectors.groupingBy(AnalyticsUtils.EntryDaySegment::date));
 
         List<TimelineDayDto> timeline = new ArrayList<>(dates.size());
         for (LocalDate date : dates) {
-            List<TimeEntryEntity> dayEntries = entriesByDate.getOrDefault(date, Collections.emptyList());
+            List<AnalyticsUtils.EntryDaySegment> daySegments = segmentsByDate.getOrDefault(date, Collections.emptyList());
             long dayTotalSeconds = 0;
 
             Map<ProjectKey, Long> projectSeconds = new HashMap<>();
             Map<ProjectKey, ClientKey> projectToClient = new HashMap<>();
 
-            for (TimeEntryEntity entry : dayEntries) {
-                long duration = getEffectiveDuration(entry);
+            for (AnalyticsUtils.EntryDaySegment segment : daySegments) {
+                long duration = segment.seconds();
                 dayTotalSeconds += duration;
 
+                TimeEntryEntity entry = segment.entry();
                 ProjectKey pKey = getProjectKey(entry);
                 ClientKey cKey = getClientKey(entry);
                 projectToClient.putIfAbsent(pKey, cKey);
@@ -243,23 +249,25 @@ public class DashboardCalculator {
      */
     public List<UserTimelineDayDto> calculateUserTimeline(List<TimeEntryEntity> entries, Instant from, Instant to, ZoneId zoneId) {
         List<LocalDate> dates = getDatesBetween(from, to, zoneId);
-        Map<LocalDate, List<TimeEntryEntity>> entriesByDate = entries.stream()
-                .collect(Collectors.groupingBy(e -> e.getStartTime().atZone(zoneId).toLocalDate()));
+        Map<LocalDate, List<AnalyticsUtils.EntryDaySegment>> segmentsByDate = entries.stream()
+                .flatMap(e -> AnalyticsUtils.splitByDay(e, zoneId).stream())
+                .collect(Collectors.groupingBy(AnalyticsUtils.EntryDaySegment::date));
 
         List<UserTimelineDayDto> timeline = new ArrayList<>(dates.size());
         for (LocalDate date : dates) {
-            List<TimeEntryEntity> dayEntries = entriesByDate.getOrDefault(date, Collections.emptyList());
+            List<AnalyticsUtils.EntryDaySegment> daySegments =
+                    segmentsByDate.getOrDefault(date, Collections.emptyList());
             long dayTotal = 0;
 
             Map<Long, String> userEmails = new HashMap<>();
             Map<Long, Long> userSeconds = new HashMap<>();
 
-            for (TimeEntryEntity entry : dayEntries) {
-                long duration = getEffectiveDuration(entry);
+            for (AnalyticsUtils.EntryDaySegment segment : daySegments) {
+                long duration = segment.seconds();
                 dayTotal += duration;
 
-                Long uId = entry.getUser().getId();
-                userEmails.putIfAbsent(uId, entry.getUser().getEmail());
+                Long uId = segment.entry().getUser().getId();
+                userEmails.putIfAbsent(uId, segment.entry().getUser().getEmail());
                 userSeconds.merge(uId, duration, Long::sum);
             }
 

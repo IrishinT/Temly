@@ -3,14 +3,60 @@ package com.gitlab.tirishin.temly.services.helpers;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import lombok.extern.slf4j.Slf4j;
 
-import java.time.Duration;
-import java.time.ZoneId;
+import java.time.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 @Slf4j
 public class AnalyticsUtils {
 
     private AnalyticsUtils() {
     }
+
+    public record EntryDaySegment(
+            LocalDate date,
+            long seconds,
+            TimeEntryEntity entry
+    ) {}
+
+    /**
+     * Нарезка записи времени по полуночам (00:00:00) в часовом поясе zoneId.
+     * Если запись не пересекает полночь — вернется 1 сегмент с полным временем.
+     * Если запись длится несколько дней — она расщепляется на суточные интервалы.
+     */
+    public static List<EntryDaySegment> splitByDay(TimeEntryEntity entry, ZoneId zoneId) {
+        if (entry == null || entry.getStartTime() == null) {
+            return Collections.emptyList();
+        }
+
+        Instant start = entry.getStartTime();
+        Instant end = (entry.getEndTime() != null) ? entry.getEndTime() : Instant.now();
+
+        if (!end.isAfter(start)) {
+            return Collections.emptyList();
+        }
+
+        ZonedDateTime current = start.atZone(zoneId);
+        ZonedDateTime endZoned = end.atZone(zoneId);
+        List<EntryDaySegment> segments = new ArrayList<>();
+
+        while (current.isBefore(endZoned)) {
+            LocalDate currentDate = current.toLocalDate();
+            // Полночь следующих суток с учетом перехода летнего/зимнего времени
+            ZonedDateTime nextMidnight = currentDate.plusDays(1).atStartOfDay(zoneId);
+            ZonedDateTime segmentEnd = nextMidnight.isBefore(endZoned) ? nextMidnight : endZoned;
+
+            long seconds = Duration.between(current, segmentEnd).toSeconds();
+            if (seconds > 0) {
+                segments.add(new EntryDaySegment(currentDate, seconds, entry));
+            }
+            current = segmentEnd;
+        }
+
+        return segments;
+    }
+
 
     /**
      * Парсинг часового пояса с fallback на UTC
