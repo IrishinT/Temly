@@ -52,8 +52,9 @@ public class ProjectController {
      * Получить список всех проектов текущего пространства
      */
     @Operation(
-            summary = "Получить список всех проектов текущего пространства",
-            description = "Возвращает список всех проектов текущего пространства",
+            summary = "Получить список проектов текущего пространства",
+            description = "По умолчанию возвращает только активные проекты неархивных клиентов (для таймера). " +
+                    "С флагом includeArchived=true возвращает все проекты.",
             parameters = {
                     @Parameter(
                             name = "X-Workspace-Id",
@@ -66,8 +67,10 @@ public class ProjectController {
             }
     )
     @GetMapping
-    public ResponseEntity<@NonNull List<ProjectResponse>> getAllProjects() {
-        List<ProjectResponse> response = projectService.getAllProjects();
+    public ResponseEntity<@NonNull List<ProjectResponse>> getAllProjects(
+            @RequestParam(required = false, defaultValue = "false") boolean includeArchived
+    ) {
+        List<ProjectResponse> response = projectService.getAllProjects(includeArchived);
         return ResponseEntity.ok(response);
     }
 

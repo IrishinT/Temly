@@ -61,12 +61,20 @@ public class ProjectService {
     }
 
     /**
-     * Получить список всех проектов текущего пространства
+     * Получить список проектов текущего пространства.
+     * @param includeArchived если false — возвращает только активные проекты неархивных клиентов
      */
-    public List<ProjectResponse> getAllProjects() {
+    public List<ProjectResponse> getAllProjects(boolean includeArchived) {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
-        return projectRepository.findAllByWorkspaceId(workspaceId)
-                .stream()
+
+        List<ProjectEntity> projects;
+        if (includeArchived) {
+            projects = projectRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId);
+        } else {
+            projects = projectRepository.findAllActiveByWorkspaceId(workspaceId);
+        }
+
+        return projects.stream()
                 .map(ProjectResponse::fromEntity)
                 .toList();
     }
