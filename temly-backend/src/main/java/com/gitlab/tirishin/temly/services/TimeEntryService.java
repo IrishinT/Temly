@@ -6,6 +6,7 @@ import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.timer.*;
+import com.gitlab.tirishin.temly.models.timer.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;
@@ -23,9 +24,7 @@ import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -214,6 +213,90 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         timeEntryRepository.delete(entry);
+    }
+
+    /**
+     * Пакетное удаление записей времени
+     */
+    @Transactional
+    public void batchDelete(Long userId, List<Long> ids) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        Set<Long> uniqueIds = new HashSet<>(ids);
+
+        // Безопасная выборка: ищем только те записи, которые принадлежат текущему пользователю и воркспейсу
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
+                workspaceId, userId, uniqueIds
+        );
+
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        // Удаление сущностей (JPA корректно удалит связи в join-таблице time_entry_tags)
+        timeEntryRepository.deleteAll(entries);
+    }
+
+    /**
+     * Пакетное обновление описания, проекта и тегов
+     */
+    @Transactional
+    public List<TimeEntryResponse> batchUpdate(Long userId, BatchUpdateEntriesRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        Set<Long> uniqueIds = new HashSet<>(request.ids());
+
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
+                workspaceId, userId, uniqueIds
+        );
+
+        if (entries.size() != uniqueIds.size()) {
+            throw new ResourceNotFoundException(
+                    TIME_ENTRY_NOT_FOUND,
+                    "One or more time entry IDs not found or access denied in workspace id=" + workspaceId
+            );
+        }
+
+        // Обработка проекта (назначаем, отвязываем или не трогаем)
+        boolean shouldUpdateProject = false;
+        ProjectEntity targetProject = null;
+
+        if (Boolean.TRUE.equals(request.clearProject())) {
+            shouldUpdateProject = true;
+        } else if (request.projectId() != null) {
+            shouldUpdateProject = true;
+            targetProject = resolveProject(workspaceId, request.projectId());
+        }
+
+        // Обработка описания (меняем только если передано не-null)
+        boolean shouldUpdateDescription = (request.description() != null);
+
+        // Обработка тегов (null = не трогать, [] = очистить, [id, ...] = заменить)
+        boolean shouldUpdateTags = (request.tagIds() != null);
+        Set<TagEntity> targetTags = Collections.emptySet();
+        if (shouldUpdateTags && !request.tagIds().isEmpty()) {
+            targetTags = tagService.resolveTags(workspaceId, request.tagIds());
+        }
+
+        // Применяем изменения ко всем записям пакета
+        for (TimeEntryEntity entry : entries) {
+            if (shouldUpdateDescription) {
+                entry.setDescription(request.description());
+            }
+            if (shouldUpdateProject) {
+                entry.setProject(targetProject);
+            }
+            if (shouldUpdateTags) {
+                entry.setTags(new HashSet<>(targetTags));
+            }
+        }
+
+        List<TimeEntryEntity> updatedEntries = timeEntryRepository.saveAll(entries);
+        return updatedEntries.stream()
+                .map(TimeEntryResponse::fromEntity)
+                .toList();
     }
 
     public List<TimeEntryResponse> getEntriesForPeriod(Long userId, Instant from, Instant to) {
