@@ -182,4 +182,36 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("searchQuery") String searchQuery
     );
 
+    /**
+     * Выборка всех записей пользователя за неделю с жадной загрузкой проектов, клиентов и тегов.
+     * DISTINCT защищает от декартова произведения при FETCH JOIN коллекции тегов.
+     */
+    @Query("""
+        SELECT DISTINCT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project p
+        LEFT JOIN FETCH p.client c
+        LEFT JOIN FETCH t.tags
+        WHERE t.workspace.id = :workspaceId
+          AND t.user.id = :userId
+          AND t.startTime >= :from
+          AND t.startTime < :to
+        ORDER BY t.startTime DESC
+    """)
+    List<TimeEntryEntity> findAllForWeeklyTracker(
+            @Param("workspaceId") Long workspaceId,
+            @Param("userId") Long userId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
+
+    /**
+     * Безопасная выборка записей по списку ID для пакетных операций
+     */
+    @EntityGraph(attributePaths = {"tags", "project"})
+    List<TimeEntryEntity> findAllByWorkspaceIdAndUserIdAndIdIn(
+            Long workspaceId,
+            Long userId,
+            Collection<Long> ids
+    );
+
 }
