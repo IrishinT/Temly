@@ -5,15 +5,14 @@ import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.models.timer.CreateTimeEntryRequest;
-import com.gitlab.tirishin.temly.models.timer.StartTimerRequest;
-import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
-import com.gitlab.tirishin.temly.models.timer.UpdateTimeEntryRequest;
+import com.gitlab.tirishin.temly.models.timer.*;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
+import com.gitlab.tirishin.temly.services.helpers.WeekSummaryCalculator;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,8 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
-import java.time.Duration;
-import java.time.Instant;
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -38,6 +37,7 @@ public class TimeEntryService {
     private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
     private final TagService tagService;
+    private final WeekSummaryCalculator weekSummaryCalculator;
 
 
     @Transactional
@@ -131,6 +131,31 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(workspaceId, userId, pageable)
                 .map(TimeEntryResponse::fromEntity);
+    }
+
+    /**
+     * Получить недельный отчет трекера с агрегацией по дням (Вс -> Пн) и группам задач
+     */
+    public WeekSummaryResponse getWeekSummary(Long userId, LocalDate date, String tzString) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
+
+        // Если дата не передана — берем текущую дату в таймзоне пользователя
+        LocalDate targetDate = (date != null) ? date : LocalDate.now(zoneId);
+
+        // Определяем границы недели (Пн 00:00:00 — Вс 23:59:59)
+        LocalDate monday = targetDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate sunday = targetDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+
+        Instant from = monday.atStartOfDay(zoneId).toInstant();
+        Instant to = sunday.plusDays(1).atStartOfDay(zoneId).toInstant();
+
+        // Загружаем записи за неделю с жадной загрузкой связей
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllForWeeklyTracker(workspaceId, userId, from, to);
+
+        return weekSummaryCalculator.calculateWeek(entries, monday, sunday, zoneId, Instant.now());
     }
 
     public TimeEntryResponse getEntryById(Long userId, Long entryId) {
