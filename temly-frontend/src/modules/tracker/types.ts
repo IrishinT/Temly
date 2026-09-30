@@ -7,6 +7,7 @@ export interface TimeEntryResponse {
   startTime: string
   endTime: string | null
   duration: number | null
+  durationSeconds?: number
   
   projectId: number | null
   projectName: string | null

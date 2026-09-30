@@ -20,6 +20,7 @@ const emit = defineEmits<{
   (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
   (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'update-group-tags', payload: { group: TimerEntryGroupDto; tagIds: number[] }): void
+  (e: 'stop', entry: TimeEntryResponse): void
 }>()
 
 const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDurationSeconds))
@@ -51,6 +52,7 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
         @update-group-description="emit('update-group-description', $event)"
         @continue="emit('continue', $event)"
         @update-group-tags="emit('update-group-tags', $event)"
+        @stop="emit('stop', $event)"
       />
     </div>
   </section>

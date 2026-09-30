@@ -25,6 +25,7 @@ const emit = defineEmits<{
   (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'change-date', date: Date): void
   (e: 'update-group-tags', payload: { group: TimerEntryGroupDto; tagIds: number[] }): void
+  (e: 'stop', entry: TimeEntryResponse): void
 }>()
 
 const isCurrentWeek = computed(() => dayjs(props.targetDate).isSame(dayjs(), 'isoWeek'))
@@ -118,6 +119,7 @@ const allEntriesFlat = computed(() => {
         @update-group-tags="emit('update-group-tags', $event)"
         @update-group-description="emit('update-group-description', $event)"
         @continue="emit('continue', $event)"
+        @stop="emit('stop', $event)"
       />
     </div>
   </section>
