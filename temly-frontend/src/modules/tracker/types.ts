@@ -53,17 +53,44 @@ export interface HistoryEntryGroup {
   items: TimeEntryResponse[]
 }
 
-export interface HistoryDayGroup {
-  dateKey: string
-  dayTitle: string
-  totalDuration: number
-  entryGroups: HistoryEntryGroup[]
+export interface TimerEntryGroupDto {
+  groupKey: string
+  description: string | null
+  projectId: number | null
+  projectName: string | null
+  clientId: number | null
+  clientName: string | null
+  clientColor: import('@/common/types/colors').PaletteColor | null
+  tags: import('@/modules/tags/types').TagResponse[]
+  totalDurationSeconds: number
+  entries: TimeEntryResponse[]
 }
 
-export interface WeekSummary {
-  startDate: string
-  endDate: string
-  weekLabel: string
-  totalDuration: number
-  days: HistoryDayGroup[]
+export interface TimerDayGroupDto {
+  date: string          // Дата ISO (например "2026-09-06")
+  dayOfWeek: number     // 1 (Пн) - 7 (Вс)
+  totalDurationSeconds: number
+  groups: TimerEntryGroupDto[]
+}
+
+export interface TimerWeekResponse {
+  startDate: string     // "2026-08-31"
+  endDate: string       // "2026-09-06"
+  weekTotalDurationSeconds: number
+  days: TimerDayGroupDto[]
+}
+
+
+// ТИПЫ ДЛЯ ПАКЕТНЫХ ОПЕРАЦИЙ (BATCH)
+
+export interface BatchDeleteRequest {
+  ids: number[]
+}
+
+export interface BatchUpdateRequest {
+  ids: number[]
+  description?: string | null
+  projectId?: number | null
+  clearProject?: boolean
+  tagIds?: number[] | null // [] - очистить, [1, 2] - заменить, null/undefined - не трогать
 }
