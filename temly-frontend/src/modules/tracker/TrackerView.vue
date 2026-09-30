@@ -1,75 +1,50 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
+import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { api } from '@/common/api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 
 import ActiveTimer from './components/ActiveTimer.vue'
 import HistorySection from './components/HistorySection.vue'
+import { flattenWeek } from './utils/history'
 
-import type { Page } from '@/common/types/api'
-import type { TimeEntryResponse, UpdateTimeEntryRequest, HistoryEntryGroup } from '@/modules/tracker/types'
+import type { TimeEntryResponse, UpdateTimeEntryRequest, TimerWeekResponse, TimerEntryGroupDto } from '@/modules/tracker/types'
 
 const timer = useTimerStore()
 const queryClient = useQueryClient()
 
-const { data: entriesData, isLoading } = useQuery({
-  queryKey: ['time-entries'],
+// Управление датой на уровне страницы
+const targetDate = ref(new Date())
+
+// Загрузка серверной недельной структуры
+const { data: weekData, isLoading } = useQuery({
+  queryKey: ['timer-week', targetDate],
   queryFn: async () => {
-    const res = await api.get<Page<TimeEntryResponse>>('/timer?size=500&sort=startTime,desc')
-    return res.data.content
+    const dateStr = dayjs(targetDate.value).format('YYYY-MM-DD')
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const res = await api.get<TimerWeekResponse>('/timer/week', { params: { date: dateStr, tz } })
+    return res.data
   }
 })
 
-const entries = computed(() => entriesData.value || [])
+// Плоский список для передачи в таймер (для валидации наложений)
+const allEntries = computed(() => flattenWeek(weekData.value))
 
-// Оптимистичное обновление записи
+// Временные мутации (перепишем на batch-запросы в шаге 3.3)
 const updateEntryMutation = useMutation({
-  mutationFn: ({ id, data }: { id: number; data: UpdateTimeEntryRequest }) => 
-    api.put(`/timer/${id}`, data),
-  
-  // onMutate срабатывает ДО отправки запроса
-  onMutate: async ({ id, data }) => {
-    // Отменяем текущие загрузки истории, чтобы они не перезаписали наш оптимистичный апдейт
-    await queryClient.cancelQueries({ queryKey: ['time-entries'] })
-    
-    // Сохраняем предыдущее состояние (для отката при ошибке)
-    const previousEntries = queryClient.getQueryData<TimeEntryResponse[]>(['time-entries'])
-    
-    // Мгновенно обновляем кэш, чтобы UI отреагировал без задержек
-    if (previousEntries) {
-      queryClient.setQueryData<TimeEntryResponse[]>(['time-entries'], (old) => {
-        if (!old) return []
-        return old.map(entry => 
-          entry.id === id ? { ...entry, ...data } : entry
-        )
-      })
-    }
-    
-    return { previousEntries }
-  },
-  // В случае ошибки возвращаем старые данные
-  onError: (err, variables, context) => {
-    if (context?.previousEntries) {
-      queryClient.setQueryData(['time-entries'], context.previousEntries)
-    }
-  },
-  // В конце (успех или ошибка) всегда синхронизируем данные с сервером
-  onSettled: () => {
-    queryClient.invalidateQueries({ queryKey: ['time-entries'] })
-  }
+  mutationFn: ({ id, data }: { id: number; data: UpdateTimeEntryRequest }) => api.put(`/timer/${id}`, data),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
-// Удаление одной записи
 const deleteEntryMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/timer/${id}`),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] })
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
-// Удаление группы
 const deleteGroupMutation = useMutation({
   mutationFn: (ids: number[]) => Promise.all(ids.map(id => api.delete(`/timer/${id}`))),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] })
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
 function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) {
@@ -80,18 +55,18 @@ function handleDeleteEntry(entry: TimeEntryResponse) {
   deleteEntryMutation.mutate(entry.id)
 }
 
-function handleDeleteGroup(group: HistoryEntryGroup) {
-  deleteGroupMutation.mutate(group.items.map(i => i.id))
+function handleDeleteGroup(group: TimerEntryGroupDto) {
+  deleteGroupMutation.mutate(group.entries.map(i => i.id))
 }
 
-function handleUpdateGroupProject({ group, projectId }: { group: HistoryEntryGroup; projectId: number | null }) {
-  group.items.forEach(item => {
+function handleUpdateGroupProject({ group, projectId }: { group: TimerEntryGroupDto; projectId: number | null }) {
+  group.entries.forEach(item => {
     updateEntryMutation.mutate({ id: item.id, data: { projectId, startTime: item.startTime, endTime: item.endTime } })
   })
 }
 
-function handleUpdateGroupDescription({ group, description }: { group: HistoryEntryGroup; description: string | null }) {
-  group.items.forEach(item => {
+function handleUpdateGroupDescription({ group, description }: { group: TimerEntryGroupDto; description: string | null }) {
+  group.entries.forEach(item => {
     updateEntryMutation.mutate({ id: item.id, data: { description, projectId: item.projectId, startTime: item.startTime, endTime: item.endTime } })
   })
 }
@@ -99,21 +74,20 @@ function handleUpdateGroupDescription({ group, description }: { group: HistoryEn
 async function handleContinue(entry: TimeEntryResponse) {
   if (timer.isRunning) {
     await timer.stop()
-    // Инвалидируем историю, чтобы завершенный таймер появился в списке
-    queryClient.invalidateQueries({ queryKey: ['time-entries'] })
+    queryClient.invalidateQueries({ queryKey: ['timer-week'] })
   }
-  
+
   try {
     await timer.start({
       description: entry.description || undefined,
-      projectId: entry.projectId || null
+      projectId: entry.projectId || null,
+      tagIds: entry.tags ? entry.tags.map(t => t.id) : []
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     console.error('Ошибка продолжения таймера:', err)
   }
 }
-
 
 onMounted(() => {
   timer.checkActiveTimer()
@@ -123,23 +97,25 @@ onMounted(() => {
 <template>
   <div class="tracker-view">
     <header class="tracker-header">
-      <ActiveTimer 
-        :all-entries="entries"
-        @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })"
-        @entry-created="() => queryClient.invalidateQueries({ queryKey: ['time-entries'] })"
+      <ActiveTimer
+        :all-entries="allEntries"
+        @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
+        @entry-created="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
       />
     </header>
 
     <main>
-      <HistorySection 
-        :entries="entries"
+      <HistorySection
+        :week-summary="weekData"
         :is-loading="isLoading"
+        :target-date="targetDate"
         @update="handleUpdateEntry"
         @delete-entry="handleDeleteEntry"
         @delete-group="handleDeleteGroup"
         @continue="handleContinue"
         @update-group-project="handleUpdateGroupProject"
         @update-group-description="handleUpdateGroupDescription"
+        @change-date="targetDate = $event"
       />
     </main>
   </div>

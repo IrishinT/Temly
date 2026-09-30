@@ -1,29 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatDurationClock } from '@/modules/tracker/utils/history.ts'
-import type { TimeEntryResponse, UpdateTimeEntryRequest, HistoryDayGroup, HistoryEntryGroup } from '@/modules/tracker/types'
+import { formatDurationClock, formatDayTitle } from '@/modules/tracker/utils/history'
+import type { TimeEntryResponse, UpdateTimeEntryRequest, TimerDayGroupDto, TimerEntryGroupDto } from '@/modules/tracker/types'
 import TimeEntryGroupRow from './TimeEntryGroupRow.vue'
 
 const props = withDefaults(
   defineProps<{
-    day: HistoryDayGroup
+    day: TimerDayGroupDto
     allEntries?: TimeEntryResponse[]
   }>(),
-  {
-    allEntries: () => []
-  }
+  { allEntries: () => [] }
 )
 
 const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
   (e: 'delete-entry', entry: TimeEntryResponse): void
-  (e: 'delete-group', group: HistoryEntryGroup): void
+  (e: 'delete-group', group: TimerEntryGroupDto): void
   (e: 'continue', entry: TimeEntryResponse): void
-  (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
-  (e: 'update-group-description', payload: { group: HistoryEntryGroup; description: string | null }): void
+  (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
+  (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
 }>()
 
-const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDuration))
+const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDurationSeconds))
+const displayDayTitle = computed(() => formatDayTitle(props.day.date))
 </script>
 
 <template>
@@ -33,14 +32,14 @@ const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDura
       variant="flat"
       class="day-header pa-2 px-3 rounded-md d-flex align-center justify-space-between"
     >
-      <span class="day-title text-capitalize font-weight-bold">{{ day.dayTitle }}</span>
+      <span class="day-title text-capitalize font-weight-bold">{{ displayDayTitle }}</span>
       <span class="day-total font-weight-bold">{{ formattedDayTotal }}</span>
     </v-card>
 
     <!-- Список задач дня -->
     <div class="d-flex flex-column ga-2">
       <TimeEntryGroupRow
-        v-for="entryGroup in day.entryGroups"
+        v-for="entryGroup in day.groups"
         :key="entryGroup.groupKey"
         :group="entryGroup"
         :allEntries="allEntries"

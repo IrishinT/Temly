@@ -1,61 +1,64 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { buildWeekStructure } from '@/modules/tracker/utils/history.ts'
 
 import WeekHeader from './WeekHeader.vue'
 import TimeEntryDay from './TimeEntryDay.vue'
 
-import type { HistoryEntryGroup, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
+import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, TimerWeekResponse } from '@/modules/tracker/types'
 
 const { t } = useI18n()
 
 const props = defineProps<{
-  entries: TimeEntryResponse[]
+  weekSummary?: TimerWeekResponse
   isLoading: boolean
+  targetDate: Date
 }>()
 
 const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
   (e: 'delete-entry', entry: TimeEntryResponse): void
-  (e: 'delete-group', group: HistoryEntryGroup): void
+  (e: 'delete-group', group: TimerEntryGroupDto): void
   (e: 'continue', entry: TimeEntryResponse): void
-  (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
-  (e: 'update-group-description', payload: { group: HistoryEntryGroup; description: string | null }): void
+  (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
+  (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
+  (e: 'change-date', date: Date): void
 }>()
 
-// Дата для навигации по неделям
-const targetDate = ref(new Date())
+const isCurrentWeek = computed(() => dayjs(props.targetDate).isSame(dayjs(), 'isoWeek'))
 
-// Вычисляем структуру недели из переданных записей
-const weekSummary = computed(() => {
-  return buildWeekStructure(props.entries, targetDate.value)
+const weekLabel = computed(() => {
+  if (!props.weekSummary) return ''
+  const s = dayjs(props.weekSummary.startDate).format('D MMM')
+  const e = dayjs(props.weekSummary.endDate).format('D MMM YYYY')
+  return `${s} — ${e}`
 })
 
-// Проверяем, текущая ли сейчас неделя (для кнопки "Эта неделя")
-const isCurrentWeek = computed(() => {
-  return dayjs(targetDate.value).isSame(dayjs(), 'isoWeek')
-})
+const totalDuration = computed(() => props.weekSummary?.weekTotalDurationSeconds || 0)
 
-// Навигация
 function prevWeek() {
-  targetDate.value = dayjs(targetDate.value).subtract(1, 'week').toDate()
+  emit('change-date', dayjs(props.targetDate).subtract(1, 'week').toDate())
 }
 function nextWeek() {
-  targetDate.value = dayjs(targetDate.value).add(1, 'week').toDate()
+  emit('change-date', dayjs(props.targetDate).add(1, 'week').toDate())
 }
 function thisWeek() {
-  targetDate.value = new Date()
+  emit('change-date', new Date())
 }
+
+// Извлекаем все плоские записи для проброса в TimeEntryDay
+const allEntriesFlat = computed(() => {
+  if (!props.weekSummary) return []
+  return props.weekSummary.days.flatMap(d => d.groups.flatMap(g => g.entries))
+})
 </script>
 
 <template>
   <section class="history-section">
-    <!-- Навигация по неделям -->
     <WeekHeader
-      :week-label="weekSummary.weekLabel"
-      :total-duration="weekSummary.totalDuration"
+      :week-label="weekLabel"
+      :total-duration="totalDuration"
       :is-current-week="isCurrentWeek"
       class="mb-6"
       @prev-week="prevWeek"
@@ -63,13 +66,12 @@ function thisWeek() {
       @this-week="thisWeek"
     />
 
-    <!-- Состояния загрузки и пустоты -->
     <div v-if="isLoading" class="loading-state text-medium-emphasis">
       <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
       <span>{{ t('tracker.loading') }}</span>
     </div>
     
-    <div v-else-if="weekSummary.days.length === 0" class="empty-state">
+    <div v-else-if="!weekSummary || weekSummary.days.length === 0" class="empty-state">
       <p>{{ t('tracker.emptyWeek') }}</p>
       <v-btn 
         v-if="!isCurrentWeek" 
@@ -82,13 +84,12 @@ function thisWeek() {
       </v-btn>
     </div>
 
-    <!-- Список дней с записями -->
     <div v-else class="days-list">
       <TimeEntryDay
         v-for="day in weekSummary.days"
-        :key="day.dateKey"
+        :key="day.date"
         :day="day"
-        :all-entries="entries"
+        :all-entries="allEntriesFlat"
         @update="emit('update', $event)"
         @delete-entry="emit('delete-entry', $event)"
         @delete-group="emit('delete-group', $event)"
@@ -121,10 +122,6 @@ function thisWeek() {
   border: 1px dashed var(--border);
   border-radius: 12px;
 }
-.mb-6 {
-  margin-bottom: 1.5rem;
-}
-.mt-4 {
-  margin-top: 1rem;
-}
+.mb-6 { margin-bottom: 1.5rem; }
+.mt-4 { margin-top: 1rem; }
 </style>

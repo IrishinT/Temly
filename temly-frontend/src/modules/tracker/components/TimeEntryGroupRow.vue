@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history.ts'
-import type { HistoryEntryGroup, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types.ts'
+import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import TimeEntryRow from './TimeEntryRow.vue'
 import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
 import DescriptionInput from './DescriptionInput.vue'
@@ -11,35 +11,33 @@ const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
-    group: HistoryEntryGroup
+    group: TimerEntryGroupDto
     allEntries?: TimeEntryResponse[]
   }>(),
-  {
-    allEntries: () => []
-  }
+  { allEntries: () => [] }
 )
 
 const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
   (e: 'delete-entry', entry: TimeEntryResponse): void
-  (e: 'delete-group', group: HistoryEntryGroup): void
-  (e: 'update-group-project', payload: { group: HistoryEntryGroup; projectId: number | null }): void
-  (e: 'update-group-description', payload: { group: HistoryEntryGroup; description: string | null }): void
+  (e: 'delete-group', group: TimerEntryGroupDto): void
+  (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
+  (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'continue', entry: TimeEntryResponse): void
 }>()
 
 const isExpanded = ref(false)
-const isMultiple = computed(() => props.group.items.length > 1)
-const count = computed(() => props.group.items.length)
-const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDuration))
+const isMultiple = computed(() => props.group.entries.length > 1)
+const count = computed(() => props.group.entries.length)
+const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDurationSeconds))
 
 function toggleExpand() {
   isExpanded.value = !isExpanded.value
 }
 
 function handleContinueGroup() {
-  if (props.group.items.length > 0) {
-    emit('continue', props.group.items[0])
+  if (props.group.entries.length > 0) {
+    emit('continue', props.group.entries[0])
   }
 }
 
@@ -76,7 +74,7 @@ function onGroupDescriptionSave(newDesc: string) {
     <!-- Одиночная запись -->
     <TimeEntryRow
       v-if="!isMultiple"
-      :entry="group.items[0]"
+      :entry="group.entries[0]"
       :allEntries="allEntries"
       @update="emit('update', $event)"
       @delete="emit('delete-entry', $event)"
@@ -160,7 +158,7 @@ function onGroupDescriptionSave(newDesc: string) {
        <v-expand-transition>
           <div v-if="isExpanded" class="d-flex flex-column ga-1">
           <TimeEntryRow
-            v-for="subEntry in group.items"
+            v-for="subEntry in group.entries"
             :key="subEntry.id"
             :entry="subEntry"
             :allEntries="allEntries"
