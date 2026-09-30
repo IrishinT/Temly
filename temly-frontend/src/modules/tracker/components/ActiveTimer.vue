@@ -17,6 +17,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'timer-stopped'): void
+  (e: 'timer-started'): void
   (e: 'entry-created'): void
 }>()
 
@@ -96,6 +97,7 @@ async function toggleTimer() {
         projectId: selectedProjectId.value,
         tagIds: selectedTagIds.value
       })
+      emit('timer-started')
     } catch (err) {
       console.error('Ошибка запуска:', err)
     }

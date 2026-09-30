@@ -30,7 +30,9 @@ const { data: weekData, isLoading } = useQuery({
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
     const res = await api.get<TimerWeekResponse>('/timer/week', { params: { date: dateStr, tz } })
     return res.data
-  }
+  },
+  staleTime: 0, // задержка кеша
+  refetchOnMount: 'always'
 })
 
 const allEntries = computed(() => flattenWeek(weekData.value))
@@ -111,6 +113,8 @@ async function handleContinue(entry: TimeEntryResponse) {
       projectId: entry.projectId || null,
       tagIds: entry.tags ? entry.tags.map(t => t.id) : []
     })
+
+    queryClient.invalidateQueries({ queryKey: ['timer-week'] })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     console.error('Ошибка запуска:', err)
@@ -127,6 +131,7 @@ onMounted(() => {
     <header class="tracker-header">
       <ActiveTimer 
         :all-entries="allEntries"
+        @timer-started="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
         @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
         @entry-created="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
       />

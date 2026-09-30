@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { formatDurationClock, isValidTimeRange } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
@@ -32,10 +31,8 @@ const emit = defineEmits<{
 
 const validationError = ref('')
 
-// Определяем, выполняется ли задача прямо сейчас
 const isRunning = computed(() => Boolean(props.entry.isRunning || !props.entry.endTime))
 
-// Время: если идет таймер, оно тикает онлайн, иначе берем durationSeconds или duration
 const durationSeconds = computed(() => {
   if (isRunning.value) {
     return timer.elapsedSeconds > 0 
@@ -87,15 +84,15 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 </script>
 
 <template>
-  <v-card
-    variant="flat"
-    class="entry-row pa-3 px-4 rounded-xl"
-    :class="{ 
-      'is-sub-row': isSubRow, 
-      'has-error': !!validationError,
-      'is-running-row': isRunning 
-    }"
-  >
+    <v-card
+      variant="flat"
+      class="entry-row pa-3 px-4 rounded-xl"
+      :class="{ 
+        'is-sub-row': isSubRow, 
+        'has-error': !!validationError,
+        'is-running-row': isRunning 
+      }"
+    >
     <!-- 1. Описание -->
     <div class="field-desc-wrapper min-w-0">
       <DescriptionInput
@@ -124,17 +121,10 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       />
     </div>
 
-    <!-- 4. Время: если активен — показываем "HH:mm – Сейчас", иначе инпут времени -->
+    <!-- 4. Время (для активной записи оставляем чистую пустоту) -->
     <div class="field-time-wrapper d-flex align-center justify-end min-w-0">
-      <div v-if="isRunning" class="running-time-display d-flex align-center ga-2">
-        <span class="pulse-dot"></span>
-        <span class="font-mono text-body-2 font-weight-medium text-active">
-          {{ dayjs(entry.startTime).format('HH:mm') }} – {{ t('tracker.now') }}
-        </span>
-      </div>
-
       <TimeRangeInput
-        v-else
+        v-if="!isRunning"
         :start-time="entry.startTime"
         :end-time="entry.endTime"
         :days-offset="entry.daysOffset"
@@ -142,16 +132,15 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       />
     </div>
 
-    <!-- 5. Длительность -->
+    <!-- 5. Длительность (подсвечивается фирменным цветом) -->
     <div class="field-duration-wrapper d-flex justify-end min-w-0">
-      <span class="duration-text" :class="{ 'text-active': isRunning }">
+      <span class="duration-text" :class="{ 'is-running': isRunning }">
         {{ formattedDuration }}
       </span>
     </div>
 
     <!-- 6. Кнопки действий -->
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <!-- Если задача запущена — показываем кнопку Стоп -->
       <v-btn
         v-if="isRunning"
         icon="mdi-stop"
@@ -161,7 +150,6 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         :title="t('tracker.stop')"
         @click="emit('stop', entry)"
       />
-      <!-- Иначе кнопку Продолжить -->
       <v-btn
         v-else
         icon="mdi-play"
@@ -199,7 +187,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   gap: 1.25rem;
   background: var(--card-bg) !important;
   border: 1px solid var(--border);
-  transition: border-color 0.2s;
+  transition: all 0.2s ease;
 }
 
 .entry-row:hover { border-color: var(--accent-border); }
@@ -211,31 +199,6 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 }
 .entry-row.has-error { border-color: #ef4444 !important; }
 
-/* Подсветка активной строки */
-.entry-row.is-running-row {
-  border-color: rgba(34, 197, 94, 0.4) !important;
-  background: rgba(34, 197, 94, 0.02) !important;
-}
-
-.text-active {
-  color: #22c55e !important;
-}
-
-.pulse-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: #22c55e;
-  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-  animation: pulse-green 1.5s infinite;
-}
-
-@keyframes pulse-green {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-}
-
 .duration-text {
   font-family: var(--mono);
   font-weight: 700;
@@ -243,6 +206,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   color: var(--text-h);
   min-width: 75px;
   text-align: right;
+  transition: color 0.2s ease;
 }
 
 .min-w-0 { min-width: 0; }
@@ -258,6 +222,17 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   color: #ef4444;
   font-size: 0.85rem;
   font-weight: 500;
+}
+
+.entry-row.is-running-row {
+  border-left: 3px solid var(--accent) !important;
+  box-shadow: -3px 0 12px rgba(170, 59, 255, 0.25);
+}
+
+.duration-text.is-running {
+  color: var(--accent) !important;
+  text-shadow: 0 0 10px rgba(170, 59, 255, 0.4);
+  letter-spacing: 0.03em;
 }
 
 @media (max-width: 1024px) {

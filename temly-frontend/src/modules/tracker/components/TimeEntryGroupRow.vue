@@ -140,7 +140,7 @@ function onGroupDescriptionSave(newDesc: string) {
 
         <!-- 5. Общее время -->
         <div class="d-flex justify-end min-w-0">
-          <span class="group-total-time" :class="{ 'text-active': hasRunningEntry }">
+          <span class="group-total-time" :class="{ 'is-running': hasRunningEntry }">
             {{ formattedTotalDuration }}
           </span>
         </div>
@@ -198,10 +198,6 @@ function onGroupDescriptionSave(newDesc: string) {
 .group-header-card:hover { border-color: var(--accent-border); }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
-.group-header-card.is-running-group {
-  border-color: rgba(34, 197, 94, 0.3) !important;
-}
-
 .text-active {
   color: #22c55e !important;
 }
@@ -253,5 +249,15 @@ function onGroupDescriptionSave(newDesc: string) {
 
 @media (max-width: 1024px) {
   .group-header-card { grid-template-columns: 1fr; gap: 0.5rem; }
+}
+
+.group-header-card.is-running-group {
+  border-left: 3px solid var(--accent) !important;
+  box-shadow: -3px 0 12px rgba(170, 59, 255, 0.25);
+}
+
+.group-total-time.is-running {
+  color: var(--accent) !important;
+  text-shadow: 0 0 10px rgba(170, 59, 255, 0.4);
 }
 </style>
