@@ -55,25 +55,15 @@ const filteredProjects = computed(() => {
 
 // Группировка проектов по Клиентам
 const groupedProjects = computed(() => {
-  const groups = new Map<number | 'internal', {
-    id: number | 'internal'
+  const groups = new Map<number, {
+    id: number
     name: string
     color: string
     projects: ProjectResponse[]
   }>()
 
-  // Инициализируем группу для внутренних проектов
-  groups.set('internal', {
-    id: 'internal',
-    name: 'Внутренние проекты', // (Или t('projects.internal') если добавите в локали)
-    color: NO_ENTITY_COLOR,
-    projects: []
-  })
-
   filteredProjects.value.forEach((p) => {
-    if (!p.clientId) {
-      groups.get('internal')!.projects.push(p)
-    } else {
+    if (p.clientId) {
       if (!groups.has(p.clientId)) {
         groups.set(p.clientId, {
           id: p.clientId,
@@ -86,15 +76,10 @@ const groupedProjects = computed(() => {
     }
   })
 
-  // Возвращаем только непустые группы
-  const res = Array.from(groups.values()).filter((g) => g.projects.length > 0)
-  
-  // Сортировка: Сначала по алфавиту клиентов, внутренние проекты - всегда в конце
-  return res.sort((a, b) => {
-    if (a.id === 'internal') return 1
-    if (b.id === 'internal') return -1
-    return a.name.localeCompare(b.name)
-  })
+  // Сортировка клиентов по алфавиту
+  return Array.from(groups.values())
+    .filter((g) => g.projects.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name))
 })
 
 function selectProject(id: number | null) {
