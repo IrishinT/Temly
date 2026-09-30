@@ -3,11 +3,11 @@ import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTimerStore } from '@/modules/tracker/stores/timer.ts'
 import { useDebounceFn } from '@vueuse/core'
-import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
+import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
+import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
-
 
 const { t } = useI18n()
 
@@ -25,8 +25,8 @@ const timer = useTimerStore()
 const mode = ref<'timer' | 'manual'>('timer')
 const description = ref('')
 const selectedProjectId = ref<number | null>(null)
+const selectedTagIds = ref<number[]>([])
 
-// Запоминаем ID последней инициализированной записи, чтобы не затирать ввод пользователя
 let initializedEntryId: number | null = null
 
 watch(
@@ -36,25 +36,23 @@ watch(
       initializedEntryId = null
       description.value = ''
       selectedProjectId.value = null
+      selectedTagIds.value = []
       return
     }
 
-    // Подтягиваем данные только при загрузке страницы или смене записи извне
     if (active.id !== 0 && active.id !== initializedEntryId) {
       initializedEntryId = active.id
       description.value = active.description || ''
       selectedProjectId.value = active.projectId
+      selectedTagIds.value = active.tags ? active.tags.map(tag => tag.id) : []
       mode.value = 'timer'
     }
   },
   { immediate: true }
 )
 
-// Автосохранение при вводе (500мс)
 const autoSaveDescription = useDebounceFn(() => {
-  if (timer.isRunning) {
-    timer.updateActive({ description: description.value })
-  }
+  if (timer.isRunning) timer.updateActive({ description: description.value })
 }, 500)
 
 function onDescriptionInput() {
@@ -67,7 +65,12 @@ function onProjectChange() {
   }
 }
 
-// Форматирование времени таймера
+function onTagsChange() {
+  if (timer.isRunning) {
+    timer.updateActive({ tagIds: selectedTagIds.value })
+  }
+}
+
 const formattedTime = computed(() => {
   const total = timer.elapsedSeconds
   const hours = Math.floor(total / 3600).toString().padStart(2, '0')
@@ -78,11 +81,10 @@ const formattedTime = computed(() => {
 
 async function toggleTimer() {
   if (timer.isRunning) {
-    // Принудительно ставим в очередь последние значения инпутов перед остановкой, 
-    // чтобы сохранить то, что юзер ввел за миллисекунды до нажатия кнопки
     timer.updateActive({
       description: description.value.trim() || null,
-      projectId: selectedProjectId.value
+      projectId: selectedProjectId.value,
+      tagIds: selectedTagIds.value
     })
     
     await timer.stop()
@@ -91,33 +93,34 @@ async function toggleTimer() {
     try {
       await timer.start({
         description: description.value.trim() || undefined,
-        projectId: selectedProjectId.value
+        projectId: selectedProjectId.value,
+        tagIds: selectedTagIds.value
       })
     } catch (err) {
       console.error('Ошибка запуска:', err)
     }
   }
 }
-
 </script>
 
 <template>
   <v-card class="pa-4 rounded-xl timer-card" elevation="4">
     <div class="d-flex align-center ga-3">
-      <!-- Основное содержимое панели (Таймер или Ручной ввод) -->
       <div class="flex-grow-1 min-w-0">
         <!-- Режим ручного ввода -->
         <ManualTimer
           v-if="mode === 'manual'"
           v-model:description="description"
           v-model:project-id="selectedProjectId"
+          v-model:tag-ids="selectedTagIds"
           :all-entries="allEntries"
           @created="emit('entry-created')"
         />
 
         <!-- Режим живого таймера -->
         <v-row v-else align="center">
-          <v-col cols="12" md="5" class="py-1">
+          <!-- Описание -->
+          <v-col cols="12" lg="4" md="4" sm="12" class="py-1">
             <DescriptionInput
               v-model="description"
               density="comfortable"
@@ -126,15 +129,26 @@ async function toggleTimer() {
             />
           </v-col>
 
-          <v-col cols="12" md="3" class="py-1">
-            <ProjectSelect
+          <!-- Клиент -> Проект -->
+          <v-col cols="12" lg="3" md="3" sm="6" class="py-1">
+            <ClientProjectSelector
               v-model="selectedProjectId"
               density="comfortable"
               @change="onProjectChange"
             />
           </v-col>
 
-          <v-col cols="12" md="4" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+          <!-- Теги -->
+          <v-col cols="12" lg="2" md="2" sm="6" class="py-1">
+            <TagSelector
+              v-model="selectedTagIds"
+              density="comfortable"
+              @update:model-value="onTagsChange"
+            />
+          </v-col>
+
+          <!-- Время и Кнопка -->
+          <v-col cols="12" lg="3" md="3" sm="12" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
             <div class="time-display" :class="{ 'time-running': timer.isRunning }">
               {{ formattedTime }}
             </div>
@@ -179,21 +193,10 @@ async function toggleTimer() {
 </template>
 
 <style scoped>
-/* Стили остаются без изменений */
 .timer-card {
   background: var(--code-bg) !important;
   border: 1px solid var(--border) !important;
   color: var(--text-h) !important;
-}
-
-.dark-field :deep(.v-field) {
-  background-color: var(--card-bg) !important;
-  border-radius: 10px;
-  color: var(--text-h);
-}
-
-.dark-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.15;
 }
 
 .actions-wrapper {
@@ -228,5 +231,4 @@ async function toggleTimer() {
   border-left: 1px solid var(--border);
   padding-left: 0.5rem;
 }
-
 </style>

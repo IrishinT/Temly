@@ -57,18 +57,21 @@ export const useTimerStore = defineStore('timer', () => {
       description: payload.description || null,
       projectId: payload.projectId || null,
       projectName: null,
+      clientId: null,
+      clientName: null,
+      clientColor: null,
+      tags: [],
       startTime: new Date().toISOString(),
       endTime: null,
-      duration: null
+      duration: null,
+      isRunning: true
     }
     
-    // Копируем стартовое состояние для фоновой синхронизации
     startInterval()
     isSyncing.value = true
 
     try {
       const res = await api.post<TimeEntryResponse>('/timer/start', payload)
-      // Обновляем ID из базы, сохраняя введенное описание (если юзер успел что-то вписать)
       if (activeEntry.value) {
         activeEntry.value = { ...activeEntry.value, id: res.data.id, startTime: res.data.startTime }
       }
@@ -84,7 +87,6 @@ export const useTimerStore = defineStore('timer', () => {
   }
 
   async function stop() {
-    // Мгновенно убираем таймер из UI
     activeEntry.value = null
     stopInterval()
     elapsedSeconds.value = 0
@@ -101,28 +103,34 @@ export const useTimerStore = defineStore('timer', () => {
     }
   }
 
-  // Фоновое обновление описания/проекта на лету
+  // Фоновое обновление на лету (debounced)
   let updateTimeout: number | null = null
+  let pendingUpdate: Partial<UpdateTimeEntryRequest> = {}
 
   async function updateActive(payload: Partial<UpdateTimeEntryRequest>) {
     if (!activeEntry.value) return
 
-    // Обновляем локально сразу
+    // Обновляем локально сразу (чтобы визуально текст не откатывался)
     if (payload.description !== undefined) activeEntry.value.description = payload.description
     if (payload.projectId !== undefined) activeEntry.value.projectId = payload.projectId
 
-    // Если ID еще 0 (создается на сервере), ждем
+    // Складываем все изменения в один объект
+    Object.assign(pendingUpdate, payload)
+
     if (activeEntry.value.id === 0) return
 
-    // Дебаунс сетевых запросов (чтобы не спамить при быстром вводе)
     if (updateTimeout) clearTimeout(updateTimeout)
     updateTimeout = window.setTimeout(async () => {
       try {
-        await api.put(`/timer/${activeEntry.value!.id}`, {
+        const dataToSend: UpdateTimeEntryRequest = {
           description: activeEntry.value!.description,
           projectId: activeEntry.value!.projectId,
-          startTime: activeEntry.value!.startTime
-        })
+          startTime: activeEntry.value!.startTime,
+          tagIds: pendingUpdate.tagIds
+        }
+        await api.put(`/timer/${activeEntry.value!.id}`, dataToSend)
+        // Очищаем отправленные поля
+        pendingUpdate = {}
       } catch (err) {
         console.error('Ошибка фонового обновления:', err)
       }
