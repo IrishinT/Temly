@@ -71,6 +71,15 @@ function handleUpdateGroupDescription({ group, description }: { group: TimerEntr
   })
 }
 
+function handleUpdateGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: number[] }) {
+  group.entries.forEach(item => {
+    updateEntryMutation.mutate({ 
+      id: item.id, 
+      data: { tagIds, description: item.description, projectId: item.projectId, startTime: item.startTime, endTime: item.endTime } 
+    })
+  })
+}
+
 async function handleContinue(entry: TimeEntryResponse) {
   if (timer.isRunning) {
     await timer.stop()
@@ -116,6 +125,7 @@ onMounted(() => {
         @update-group-project="handleUpdateGroupProject"
         @update-group-description="handleUpdateGroupDescription"
         @change-date="targetDate = $event"
+        @update-group-tags="handleUpdateGroupTags"
       />
     </main>
   </div>

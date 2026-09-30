@@ -24,9 +24,28 @@ const emit = defineEmits<{
   (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
   (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'change-date', date: Date): void
+  (e: 'update-group-tags', payload: { group: TimerEntryGroupDto; tagIds: number[] }): void
 }>()
 
 const isCurrentWeek = computed(() => dayjs(props.targetDate).isSame(dayjs(), 'isoWeek'))
+
+const visibleDays = computed(() => {
+  if (!props.weekSummary) return []
+  
+  const today = dayjs().startOf('day')
+
+  return props.weekSummary.days.filter(day => {
+    const dayDate = dayjs(day.date).startOf('day')
+
+    // Отсекаем будущее (дни после сегодня не показываем, если в них нет записей)
+    if (dayDate.isAfter(today) && day.groups.length === 0) {
+      return false
+    }
+
+    // Скрываем пустые дни (показываем только те, где реально есть задачи)
+    return day.groups.length > 0
+  })
+})
 
 const weekLabel = computed(() => {
   if (!props.weekSummary) return ''
@@ -71,7 +90,8 @@ const allEntriesFlat = computed(() => {
       <span>{{ t('tracker.loading') }}</span>
     </div>
     
-    <div v-else-if="!weekSummary || weekSummary.days.length === 0" class="empty-state">
+    <!-- Заглушка, если за неделю нет ни одной записи -->
+    <div v-else-if="visibleDays.length === 0" class="empty-state">
       <p>{{ t('tracker.emptyWeek') }}</p>
       <v-btn 
         v-if="!isCurrentWeek" 
@@ -84,9 +104,10 @@ const allEntriesFlat = computed(() => {
       </v-btn>
     </div>
 
+    <!-- Список дней с записями -->
     <div v-else class="days-list">
       <TimeEntryDay
-        v-for="day in weekSummary.days"
+        v-for="day in visibleDays"
         :key="day.date"
         :day="day"
         :all-entries="allEntriesFlat"
@@ -94,6 +115,7 @@ const allEntriesFlat = computed(() => {
         @delete-entry="emit('delete-entry', $event)"
         @delete-group="emit('delete-group', $event)"
         @update-group-project="emit('update-group-project', $event)"
+        @update-group-tags="emit('update-group-tags', $event)"
         @update-group-description="emit('update-group-description', $event)"
         @continue="emit('continue', $event)"
       />
