@@ -1,16 +1,31 @@
+import type { PaletteColor } from '@/common/types/colors'
+import type { TagResponse } from '@/modules/tags/types'
+
 export interface TimeEntryResponse {
   id: number
   description: string | null
   startTime: string
   endTime: string | null
   duration: number | null
+  
   projectId: number | null
   projectName: string | null
+  
+  clientId: number | null
+  clientName: string | null
+  clientColor: PaletteColor | null
+  
+  tags: TagResponse[]
+  
+  // Поля, которые приходят при определенных условиях (например, в сводке за неделю)
+  daysOffset?: number
+  isRunning?: boolean
 }
 
 export interface StartTimerRequest {
   projectId?: number | null
-  description?: string
+  description?: string | null
+  tagIds?: number[]
 }
 
 export interface UpdateTimeEntryRequest {
@@ -18,6 +33,7 @@ export interface UpdateTimeEntryRequest {
   projectId?: number | null
   startTime?: string
   endTime?: string | null
+  tagIds?: number[]
 }
 
 export interface CreateTimeEntryRequest {
@@ -25,6 +41,7 @@ export interface CreateTimeEntryRequest {
   description?: string | null
   startTime: string
   endTime: string
+  tagIds?: number[]
 }
 
 export interface HistoryEntryGroup {
