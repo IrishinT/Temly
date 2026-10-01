@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { getPaletteColorHex } from '@/common/utils/colors'
+import type { ClientResponse } from '@/modules/clients/types'
+import type { ProjectResponse } from '@/modules/projects/types'
+
+defineProps<{
+  archivedProjects: ProjectResponse[]
+  archivedClients: ClientResponse[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'restore-project', id: number): void
+  (e: 'delete-project', project: ProjectResponse): void
+  (e: 'restore-client', id: number): void
+}>()
+</script>
+
+<template>
+  <div class="d-flex flex-column ga-6">
+    <div v-if="archivedProjects.length === 0 && archivedClients.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface">
+      <v-icon icon="mdi-archive-outline" size="48" class="mb-2 opacity-50" />
+      <div class="text-body-1 font-weight-medium">В архиве пусто</div>
+    </div>
+
+    <!-- ПРОЕКТЫ -->
+    <div v-if="archivedProjects.length > 0">
+      <h3 class="text-subtitle-1 font-weight-bold text-medium-emphasis mb-3 d-flex align-center ga-2">
+        <v-icon icon="mdi-folder-zip-outline" size="20" />
+        <span>Заархивированные проекты</span>
+      </h3>
+      <div class="d-flex flex-column ga-2">
+        <div v-for="project in archivedProjects" :key="project.id" class="archive-item d-flex align-center justify-space-between px-4 py-3 rounded-xl border bg-surface">
+          
+          <!-- Строгая и приглушенная типографика без цветов -->
+          <div class="d-flex align-center ga-2 min-w-0 opacity-60">
+            <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
+            <span v-if="project.clientName" class="font-weight-bold text-truncate" style="max-width: 150px;">{{ project.clientName }}</span>
+            <span v-if="project.clientName" class="text-medium-emphasis mx-1">/</span>
+            <span class="text-body-2 font-weight-medium text-truncate">{{ project.name }}</span>
+          </div>
+          
+          <div class="d-flex align-center ga-2">
+            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
+              Восстановить
+            </v-btn>
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-project', project)" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КЛИЕНТЫ (остаются с цветом, т.к. это корень) -->
+    <div v-if="archivedClients.length > 0">
+      <h3 class="text-subtitle-1 font-weight-bold text-medium-emphasis mb-3 d-flex align-center ga-2 mt-4">
+        <v-icon icon="mdi-domain-off" size="20" />
+        <span>Заархивированные клиенты</span>
+      </h3>
+      <div class="d-flex flex-column ga-2">
+        <div v-for="client in archivedClients" :key="client.id" class="archive-item d-flex align-center justify-space-between px-4 py-3 rounded-xl border bg-surface">
+          <div class="d-flex align-center ga-3 min-w-0 opacity-60">
+            <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
+            <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
+          </div>
+          <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
+            Восстановить
+          </v-btn>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.bg-surface { background: var(--code-bg) !important; }
+.text-h { color: var(--text-h); }
+.min-w-0 { min-width: 0; }
+.color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.archive-item { border-color: rgba(255, 255, 255, 0.05) !important; }
+.opacity-60 { opacity: 0.6; }
+</style>

@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
-import { getPaletteColorHex, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ProjectResponse } from '@/modules/projects/types'
 
 const props = withDefaults(
@@ -26,7 +26,6 @@ const { t } = useI18n()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-// Загружаем только активные проекты неархивных клиентов
 const { data: projects, isLoading } = useQuery({
   queryKey: ['projects', 'active'],
   queryFn: async () => {
@@ -35,13 +34,11 @@ const { data: projects, isLoading } = useQuery({
   }
 })
 
-// Находим текущий выбранный проект для отображения в "шапке"
 const selectedProject = computed(() => {
   if (!projects.value || !props.modelValue) return null
   return projects.value.find((p) => p.id === props.modelValue) || null
 })
 
-// Поиск по имени проекта и имени клиента
 const filteredProjects = computed(() => {
   if (!projects.value) return []
   const q = search.value.toLowerCase().trim()
@@ -53,7 +50,6 @@ const filteredProjects = computed(() => {
   )
 })
 
-// Группировка проектов по Клиентам
 const groupedProjects = computed(() => {
   const groups = new Map<number, {
     id: number
@@ -76,7 +72,6 @@ const groupedProjects = computed(() => {
     }
   })
 
-  // Сортировка клиентов по алфавиту
   return Array.from(groups.values())
     .filter((g) => g.projects.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -108,29 +103,26 @@ function selectProject(id: number | null) {
       >
         <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis mr-2 flex-shrink-0" />
 
-        <div class="selector-content d-flex align-center min-w-0 flex-grow-1">
+        <div class="selector-content d-flex align-center min-w-0 flex-grow-1 overflow-hidden">
           <template v-if="selectedProject">
             <span
-              class="project-dot mr-2 flex-shrink-0"
-              :style="{ backgroundColor: getPaletteColorHex(selectedProject.clientColor) }"
-            ></span>
-            <span
               v-if="selectedProject.clientName"
-              class="client-name mr-1 text-truncate font-weight-medium flex-shrink-0"
-              style="max-width: 100px;"
+              class="client-name font-weight-bold text-truncate flex-shrink-1"
               :style="{ color: getPaletteColorHex(selectedProject.clientColor) }"
             >
               {{ selectedProject.clientName }}
             </span>
-            <span v-if="selectedProject.clientName" class="text-medium-emphasis mr-1 opacity-50 flex-shrink-0">/</span>
-            <span class="project-name text-truncate text-h">{{ selectedProject.name }}</span>
+            <span v-if="selectedProject.clientName" class="text-medium-emphasis mx-1 opacity-50 flex-shrink-0">/</span>
+            
+            <span class="project-name text-truncate text-h font-weight-medium flex-shrink-1">
+              {{ selectedProject.name }}
+            </span>
           </template>
           <template v-else>
             <span class="text-medium-emphasis text-truncate">{{ placeholder || t('projects.noProject') }}</span>
           </template>
         </div>
 
-        <!-- Кнопка очистки -->
         <v-btn
           v-if="selectedProject"
           icon="mdi-close"
@@ -143,19 +135,18 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <!-- Выпадающее меню с поиском -->
+    <!-- Выпадающее меню -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
-      <div class="pa-2 border-b">
-        <v-text-field
+      
+      <!-- Бесшовный поиск -->
+      <div class="custom-search-wrapper border-b">
+        <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
+        <input
           v-model="search"
-          placeholder="Поиск по клиенту или проекту..."
-          density="compact"
-          variant="outlined"
-          hide-details
-          prepend-inner-icon="mdi-magnify"
+          type="text"
+          placeholder="Поиск проекта..."
+          class="custom-search-input"
           autofocus
-          clearable
-          class="search-input"
         />
       </div>
 
@@ -173,7 +164,7 @@ function selectProject(id: number | null) {
           <div v-for="group in groupedProjects" :key="group.id" class="project-group mb-2">
             <!-- Заголовок Клиента -->
             <div 
-              class="group-header px-4 py-1 text-caption font-weight-bold text-uppercase d-flex align-center ga-2" 
+              class="group-header px-4 py-1 text-caption font-weight-bold text-uppercase" 
               :style="{ color: group.color }"
             >
               {{ group.name }}
@@ -187,11 +178,7 @@ function selectProject(id: number | null) {
               :class="{ 'is-selected': modelValue === project.id }"
               @click="selectProject(project.id)"
             >
-              <span
-                class="project-dot mr-3 flex-shrink-0"
-                :style="{ backgroundColor: group.color }"
-              ></span>
-              <span class="text-truncate text-h">{{ project.name }}</span>
+              <span class="text-truncate text-h font-weight-medium">{{ project.name }}</span>
             </div>
           </div>
         </template>
@@ -201,15 +188,12 @@ function selectProject(id: number | null) {
 </template>
 
 <style scoped>
-.bg-surface {
-  background: var(--card-bg) !important;
-}
+.bg-surface { background: var(--card-bg) !important; }
+.text-h { color: var(--text-h); }
+.min-w-0 { min-width: 0; }
+.border-b { border-bottom: 1px solid var(--border); }
 
-.text-h {
-  color: var(--text-h);
-}
-
-/* Стили кнопки-активатора, имитирующие стандартный v-text-field outlined */
+/* Кнопка активатора */
 .client-project-selector {
   display: flex;
   align-items: center;
@@ -222,63 +206,50 @@ function selectProject(id: number | null) {
   font-size: 0.9rem;
   width: 100%;
 }
-
-.client-project-selector:hover {
-  border-color: rgba(255, 255, 255, 0.5);
-}
-
-.client-project-selector.is-active {
-  border-color: var(--accent);
-}
+.client-project-selector:hover { border-color: rgba(255, 255, 255, 0.5); }
+.client-project-selector.is-active { border-color: var(--accent); }
 
 .density-compact { height: 40px; }
 .density-comfortable { height: 48px; }
 .density-default { height: 56px; }
 
-.min-w-0 { min-width: 0; }
+.clear-btn { color: var(--text); width: 24px !important; height: 24px !important; }
+.clear-btn:hover { color: var(--text-h); }
 
-.project-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
+/* Кастомный бесшовный поиск */
+.custom-search-wrapper {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
 }
 
-.clear-btn {
-  color: var(--text);
-  width: 24px !important;
-  height: 24px !important;
-}
-
-.clear-btn:hover {
+.custom-search-input {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   color: var(--text-h);
+  flex: 1;
+  min-width: 0; /* Обязательно для сжатия внутри flex */
+  font-size: 0.9rem;
+  margin-left: 8px;
+  text-overflow: ellipsis;
 }
 
-/* Стили выпадающего списка */
-.search-input :deep(.v-field) {
-  background: var(--bg) !important;
-  border-radius: 6px;
-  font-size: 0.85rem;
+.custom-search-input:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
-.project-item {
-  transition: background 0.15s;
+.custom-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+  text-overflow: ellipsis;
 }
 
-.project-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.project-item.is-selected {
-  background: rgba(var(--v-theme-primary), 0.15);
-}
-
-.project-item.is-selected .text-h {
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.border-b {
-  border-bottom: 1px solid var(--border);
-}
+/* Элементы списка */
+.project-item { transition: background 0.15s; padding-left: 20px !important; }
+.project-item:hover { background: rgba(255, 255, 255, 0.05); }
+.project-item.is-selected { background: rgba(var(--v-theme-primary), 0.15); }
+.project-item.is-selected .text-h { color: var(--accent); }
 </style>

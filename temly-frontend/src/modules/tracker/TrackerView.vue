@@ -22,25 +22,80 @@ const timer = useTimerStore()
 const queryClient = useQueryClient()
 
 const targetDate = ref(new Date())
+const formattedDate = computed(() => dayjs(targetDate.value).format('YYYY-MM-DD'))
+const queryKey = computed(() => ['timer-week', formattedDate.value])
 
 const { data: weekData, isLoading } = useQuery({
-  queryKey: ['timer-week', targetDate],
+  queryKey: queryKey,
   queryFn: async () => {
-    const dateStr = dayjs(targetDate.value).format('YYYY-MM-DD')
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const res = await api.get<TimerWeekResponse>('/timer/week', { params: { date: dateStr, tz } })
+    const res = await api.get<TimerWeekResponse>('/timer/week', { 
+      params: { date: formattedDate.value, tz } 
+    })
     return res.data
   },
-  staleTime: 0, // задержка кеша
+  // ФИЛЬТРУЕМ АКТИВНУЮ ЗАПИСЬ ИЗ ИСТОРИИ
+  select: (data) => {
+    const cloned = JSON.parse(JSON.stringify(data)) as TimerWeekResponse
+    let weekTotal = 0
+    
+    cloned.days.forEach(day => {
+      let dayTotal = 0
+      day.groups.forEach(group => {
+        // Убираем запись, если она сейчас выполняется
+        group.entries = group.entries.filter(e => e.endTime !== null && !e.isRunning)
+        
+        // Пересчитываем время
+        const gTotal = group.entries.reduce((sum, e) => sum + (e.durationSeconds || e.duration || 0), 0)
+        group.totalDurationSeconds = gTotal
+        dayTotal += gTotal
+      })
+      // Удаляем пустые группы
+      day.groups = day.groups.filter(g => g.entries.length > 0)
+      day.totalDurationSeconds = dayTotal
+      weekTotal += dayTotal
+    })
+    
+    cloned.weekTotalDurationSeconds = weekTotal
+    return cloned
+  },
+  staleTime: 0,
   refetchOnMount: 'always'
 })
 
 const allEntries = computed(() => flattenWeek(weekData.value))
 
-// Одиночные операции
+// Оптимистичное обновление одиночной записи
 const updateEntryMutation = useMutation({
   mutationFn: ({ id, data }: { id: number; data: UpdateTimeEntryRequest }) => api.put(`/timer/${id}`, data),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  onMutate: async ({ id, data }) => {
+    await queryClient.cancelQueries({ queryKey: queryKey.value })
+    const previousWeek = queryClient.getQueryData<TimerWeekResponse>(queryKey.value)
+    
+    queryClient.setQueryData<TimerWeekResponse>(queryKey.value, (old) => {
+      if (!old) return old
+      const newWeek = JSON.parse(JSON.stringify(old)) as TimerWeekResponse
+      newWeek.days.forEach(day => {
+        day.groups.forEach(group => {
+          group.entries.forEach(entry => {
+            if (entry.id === id) {
+              if (data.description !== undefined) entry.description = data.description
+              if (data.projectId !== undefined) entry.projectId = data.projectId
+              if (data.tagIds !== undefined) {
+                entry.tags = data.tagIds === null ? [] : data.tagIds.map(tagId => ({ id: tagId } as any))
+              }
+            }
+          })
+        })
+      })
+      return newWeek
+    })
+    return { previousWeek }
+  },
+  onError: (err, variables, context) => {
+    if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
+  },
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
 const deleteEntryMutation = useMutation({
@@ -48,10 +103,45 @@ const deleteEntryMutation = useMutation({
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
-// Пакетные (батч) операции
+// Пакетные операции
 const batchUpdateMutation = useMutation({
   mutationFn: (payload: BatchUpdateRequest) => api.patch('/timer/batch-update', payload),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  onMutate: async (payload) => {
+    await queryClient.cancelQueries({ queryKey: queryKey.value })
+    const previousWeek = queryClient.getQueryData<TimerWeekResponse>(queryKey.value)
+
+    queryClient.setQueryData<TimerWeekResponse>(queryKey.value, (old) => {
+      if (!old) return old
+      const newWeek = JSON.parse(JSON.stringify(old)) as TimerWeekResponse
+      
+      newWeek.days.forEach(day => {
+        day.groups.forEach(group => {
+          if (group.entries.some(e => payload.ids.includes(e.id))) {
+            if (payload.description !== undefined) group.description = payload.description
+            if (payload.projectId !== undefined) group.projectId = payload.projectId
+            if (payload.tagIds !== undefined) {
+              group.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id } as any))
+            }
+          }
+          group.entries.forEach(entry => {
+            if (payload.ids.includes(entry.id)) {
+              if (payload.description !== undefined) entry.description = payload.description
+              if (payload.projectId !== undefined) entry.projectId = payload.projectId
+              if (payload.tagIds !== undefined) {
+                entry.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id } as any))
+              }
+            }
+          })
+        })
+      })
+      return newWeek
+    })
+    return { previousWeek }
+  },
+  onError: (err, variables, context) => {
+    if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
+  },
+  onSettled: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
 const batchDeleteMutation = useMutation({
@@ -59,61 +149,21 @@ const batchDeleteMutation = useMutation({
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
 })
 
-function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) {
-  updateEntryMutation.mutate({ id, data })
-}
-
-function handleDeleteEntry(entry: TimeEntryResponse) {
-  deleteEntryMutation.mutate(entry.id)
-}
-
-// Пакетное удаление группы
-function handleDeleteGroup(group: TimerEntryGroupDto) {
-  const ids = group.entries.map(i => i.id)
-  batchDeleteMutation.mutate({ ids })
-}
-
-// Пакетное обновление проекта у группы
-function handleUpdateGroupProject({ group, projectId }: { group: TimerEntryGroupDto; projectId: number | null }) {
-  const ids = group.entries.map(i => i.id)
-  batchUpdateMutation.mutate({
-    ids,
-    projectId: projectId ?? undefined,
-    clearProject: projectId === null
-  })
-}
-
-// Пакетное обновление тегов у группы
-function handleUpdateGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: number[] }) {
-  const ids = group.entries.map(i => i.id)
-  batchUpdateMutation.mutate({ ids, tagIds })
-}
-
-// Пакетное обновление описания у группы
-function handleUpdateGroupDescription({ group, description }: { group: TimerEntryGroupDto; description: string | null }) {
-  const ids = group.entries.map(i => i.id)
-  batchUpdateMutation.mutate({ ids, description: description || '' })
-}
-
-// Остановка активной задачи прямо из строки списка
-async function handleStopEntry() {
-  await timer.stop()
-  queryClient.invalidateQueries({ queryKey: ['timer-week'] })
-}
+function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) { updateEntryMutation.mutate({ id, data }) }
+function handleDeleteEntry(entry: TimeEntryResponse) { deleteEntryMutation.mutate(entry.id) }
+function handleDeleteGroup(group: TimerEntryGroupDto) { batchDeleteMutation.mutate({ ids: group.entries.map(i => i.id) }) }
+function handleUpdateGroupProject({ group, projectId }: { group: TimerEntryGroupDto; projectId: number | null }) { batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), projectId: projectId ?? undefined, clearProject: projectId === null }) }
+function handleUpdateGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: number[] }) { batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), tagIds }) }
+function handleUpdateGroupDescription({ group, description }: { group: TimerEntryGroupDto; description: string | null }) { batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), description: description || '' }) }
 
 async function handleContinue(entry: TimeEntryResponse) {
-  if (timer.isRunning) {
-    await timer.stop()
-    queryClient.invalidateQueries({ queryKey: ['timer-week'] })
-  }
-  
+  if (timer.isRunning) await timer.stop()
   try {
     await timer.start({
       description: entry.description || undefined,
       projectId: entry.projectId || null,
       tagIds: entry.tags ? entry.tags.map(t => t.id) : []
     })
-
     queryClient.invalidateQueries({ queryKey: ['timer-week'] })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
@@ -121,9 +171,7 @@ async function handleContinue(entry: TimeEntryResponse) {
   }
 }
 
-onMounted(() => {
-  timer.checkActiveTimer()
-})
+onMounted(() => { timer.checkActiveTimer() })
 </script>
 
 <template>
@@ -138,6 +186,7 @@ onMounted(() => {
     </header>
 
     <main>
+      <!-- УБРАЛИ @stop="handleStopEntry" -->
       <HistorySection 
         :week-summary="weekData"
         :is-loading="isLoading"
@@ -146,7 +195,6 @@ onMounted(() => {
         @delete-entry="handleDeleteEntry"
         @delete-group="handleDeleteGroup"
         @continue="handleContinue"
-        @stop="handleStopEntry"
         @update-group-project="handleUpdateGroupProject"
         @update-group-tags="handleUpdateGroupTags"
         @update-group-description="handleUpdateGroupDescription"
@@ -157,15 +205,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.tracker-view {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  flex: 1;
-}
-.tracker-header {
-  position: sticky;
-  top: 1rem;
-  z-index: 10;
-}
+.tracker-view { display: flex; flex-direction: column; gap: 1.5rem; flex: 1; }
+.tracker-header { position: sticky; top: 1rem; z-index: 10; }
 </style>

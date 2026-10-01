@@ -60,7 +60,7 @@ export const useTimerStore = defineStore('timer', () => {
       clientId: null,
       clientName: null,
       clientColor: null,
-      tags: [],
+      tags: payload.tagIds ? payload.tagIds.map(id => ({ id } as any)) : [],
       startTime: new Date().toISOString(),
       endTime: null,
       duration: null,

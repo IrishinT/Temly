@@ -47,15 +47,16 @@ function handleSave() {
 </script>
 
 <template>
-  <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface border rounded-xl pa-2">
+  <!-- Увеличили max-width -->
+  <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
+    <v-card class="bg-surface border rounded-xl pa-3">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
         {{ client ? 'Редактировать клиента' : 'Новый клиент' }}
       </v-card-title>
 
-      <v-card-text class="px-5 pt-2 pb-4 d-flex flex-column ga-4">
+      <v-card-text class="px-5 pt-3 pb-5 d-flex flex-column ga-5">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">Название компании или клиента</label>
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Название компании или клиента</label>
           <input
             v-model="name"
             type="text"
@@ -67,29 +68,28 @@ function handleSave() {
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">Заметки / Описание (опционально)</label>
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Заметки / Описание (опционально)</label>
           <textarea
             v-model="notes"
-            rows="2"
             placeholder="Договор, специфика, контакты..."
             class="custom-textarea"
           ></textarea>
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Цвет клиента</label>
+          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">Цвет клиента</label>
           <ColorPickerPalette v-model="color" />
         </div>
       </v-card-text>
 
-      <v-card-actions class="px-5 pb-4 pt-1 d-flex justify-end ga-2">
-        <v-btn variant="text" class="text-none" :disabled="loading" @click="emit('update:modelValue', false)">
+      <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
+        <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
           Отмена
         </v-btn>
         <v-btn
           color="primary"
           variant="flat"
-          class="text-none font-weight-bold px-5 rounded-lg"
+          class="text-none font-weight-bold px-6 rounded-lg"
           :loading="loading"
           :disabled="!name.trim()"
           @click="handleSave"
@@ -103,9 +103,9 @@ function handleSave() {
 
 <style scoped>
 .bg-surface { background: var(--code-bg) !important; }
-.custom-input, .custom-textarea {
+.custom-input {
   width: 100%;
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 0.85rem;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--bg);
@@ -113,5 +113,21 @@ function handleSave() {
   outline: none;
   font-size: 0.95rem;
 }
-.custom-input:focus, .custom-textarea:focus { border-color: var(--accent); }
+.custom-input:focus { border-color: var(--accent); }
+
+/* Зафиксировали размер textarea и добавили скролл */
+.custom-textarea {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  outline: none;
+  font-size: 0.95rem;
+  resize: none; 
+  height: 120px;
+  overflow-y: auto;
+}
+.custom-textarea:focus { border-color: var(--accent); }
 </style>
