@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { useProjectColors } from '../composables/useProjectColors'
+import { getPaletteColorHex } from '@/common/utils/colors'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { TimelinePointDto } from '../types'
 
@@ -12,24 +12,26 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { getProjectColor } = useProjectColors()
 
 const chartOption = computed(() => {
   const xAxisData = props.timeline.map(d => dayjs(d.date).format('D MMM'))
   
   // 1. Ищем все уникальные проекты
-  const projectsMap = new Map<number | 'null', string>()
+  const projectsMap = new Map<number | 'null', { name: string, color: string }>()
   props.timeline.forEach(day => {
     day.projectBreakdown.forEach(pb => {
       const key = pb.projectId || 'null'
       if (!projectsMap.has(key)) {
-        projectsMap.set(key, pb.projectName || t('reports.summary.noProject'))
+        projectsMap.set(key, {
+          name: pb.projectName || t('reports.summary.noProject'),
+          color: getPaletteColorHex(pb.clientColor)
+        })
       }
     })
   })
 
   // 2. Строим линии с нарастающим итогом (running total)
-  const series = Array.from(projectsMap.entries()).map(([pIdStr, pName]) => {
+  const series = Array.from(projectsMap.entries()).map(([pIdStr, meta]) => {
     const numId = pIdStr === 'null' ? null : Number(pIdStr)
     let runningTotal = 0
     
@@ -40,12 +42,12 @@ const chartOption = computed(() => {
     })
 
     return {
-      name: pName,
+      name: meta.name,
       type: 'line',
       smooth: true,
       showSymbol: false,
       symbolSize: 8,
-      itemStyle: { color: getProjectColor(numId) },
+      itemStyle: { color: meta.color },
       lineStyle: { width: 3 },
       data
     }

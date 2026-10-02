@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { useProjectColors } from '../composables/useProjectColors'
+import { getPaletteColorHex } from '@/common/utils/colors'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { TimelinePointDto } from '../types'
 
@@ -11,37 +11,33 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { getProjectColor } = useProjectColors()
 
 const chartOption = computed(() => {
-  // 1. Собираем уникальные проекты за этот период
-  const projectsMap = new Map<number | 'null', string>()
+  // Собираем уникальные проекты за этот период
+  const projectsMap = new Map<string, { name: string, color: string }>()
+
   props.timeline.forEach(day => {
     day.projectBreakdown.forEach(pb => {
-      const key = pb.projectId || 'null'
+      const key = `${pb.clientId}_${pb.projectId}`
       if (!projectsMap.has(key)) {
-        projectsMap.set(key, pb.projectName || t('reports.summary.noProject'))
+        projectsMap.set(key, {
+          name: pb.projectName || t('reports.summary.noProject'),
+          color: getPaletteColorHex(pb.clientColor) // Берем реальный цвет клиента!
+        })
       }
     })
   })
 
-  // 2. Формируем серии данных для ECharts
-  const series = Array.from(projectsMap.entries()).map(([pIdStr, pName]) => {
-    const isNull = pIdStr === 'null'
-    const numId = isNull ? null : Number(pIdStr)
-    
+  // Формируем серии данных для ECharts
+  const series = Array.from(projectsMap.entries()).map(([key, meta]) => {
     return {
-      name: pName,
+      name: meta.name,
       type: 'bar',
       stack: 'Total',
       barMaxWidth: 32,
-      itemStyle: { 
-        color: getProjectColor(numId),
-        borderRadius: [0, 0, 0, 0] 
-      },
-      // Переводим секунды в часы для оси Y
+      itemStyle: { color: meta.color, borderRadius: [0, 0, 0, 0] },
       data: props.timeline.map(day => {
-        const pb = day.projectBreakdown.find(p => p.projectId === numId)
+        const pb = day.projectBreakdown.find(p => `${p.clientId}_${p.projectId}` === key)
         return pb ? pb.seconds / 3600 : 0
       })
     }
