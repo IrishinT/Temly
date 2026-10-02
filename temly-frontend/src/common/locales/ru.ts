@@ -20,7 +20,7 @@ export default {
     settings: 'Настройки',
     logout: 'Выйти',
     reports: 'Отчеты',
-    dashboard: 'Дашборд',
+    dashboard: 'Обзор',
     live: 'Лайв',
   },
   tracker: {
@@ -204,9 +204,9 @@ export default {
     addLevel: 'Добавить уровень',
   },
   dashboard: {
-      title: 'Дашборд',
-      loading: 'Собираем аналитику...',
-      loadError: 'Не удалось загрузить данные дашборда.',
+      title: 'Обзор',
+      loading: 'Строим графики...',
+      loadError: 'Не удалось загрузить данные.',
       empty: 'Нет данных за выбранный период',
       emptySub: 'Попробуйте изменить диапазон дат или сбросить фильтры',
       kpi: {

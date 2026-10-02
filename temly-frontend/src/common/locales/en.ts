@@ -19,7 +19,7 @@ export default {
     settings: 'Settings',
     logout: 'Logout',
     reports: 'Reports',
-    dashboard: 'Dashboard',
+    dashboard: 'Overview',
     live: 'Live',
   },
   tracker: {
@@ -203,7 +203,7 @@ export default {
     addLevel: 'Add level',
   },
   dashboard: {
-      title: 'Dashboard',
+      title: 'Overview',
       loading: 'Gathering analytics...',
       loadError: 'Failed to load dashboard data.',
       empty: 'No data for the selected period',
