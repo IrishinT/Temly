@@ -79,9 +79,23 @@ const formattedDateRange = computed(() => {
   return `${start} — ${end}`
 })
 
-const { data: clients } = useQuery({ queryKey: ['clients', 'all'], queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data })
-const { data: projects } = useQuery({ queryKey: ['projects', 'all'], queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data })
-const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: async () => (await api.get<TagResponse[]>('/tags')).data })
+const { data: clients } = useQuery({ 
+  queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId], 
+  queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+})
+
+const { data: projects } = useQuery({ 
+  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId], 
+  queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+})
+
+const { data: tags } = useQuery({ 
+  queryKey: ['tags', workspaceStore.activeWorkspaceId], 
+  queryFn: async () => (await api.get<TagResponse[]>('/tags')).data,
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+})
 
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
 const canFilterUsers = computed(() => !isPersonal.value && workspaceStore.canManageWorkspace)
@@ -102,6 +116,32 @@ const hasActiveFilters = computed(() =>
   props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0 || props.filters.tagIds.length > 0 || props.filters.userIds.length > 0
 )
 
+const clientOptions = computed(() => {
+  const list = clients.value || []
+  const active = list.filter(c => !c.isArchived)
+  const archived = list.filter(c => c.isArchived)
+
+  if (archived.length === 0) return active
+  return [
+    ...active,
+    { isHeader: true, id: -1, name: 'В архиве' },
+    ...archived
+  ]
+})
+
+const projectOptions = computed(() => {
+  const list = availableProjects.value || []
+  const active = list.filter(p => !p.isArchived)
+  const archived = list.filter(p => p.isArchived)
+
+  if (archived.length === 0) return active
+  return [
+    ...active,
+    { isHeader: true, id: -1, name: 'В архиве' },
+    ...archived
+  ]
+})
+
 function resetFilters() {
   props.filters.clientIds = []
   props.filters.projectIds = []
@@ -109,21 +149,19 @@ function resetFilters() {
   props.filters.userIds = []
 }
 
-// ИСПРАВЛЕНИЕ 2: Универсальная извлекалка данных, чтобы Vuetify не ломался
 function getRaw(item: any): any {
   return item?.raw || item || {}
 }
 </script>
 
 <template>
-  <v-card class="filter-panel pa-4 rounded-xl border" elevation="0">
-    <div class="d-flex flex-wrap align-center ga-3">
-      
-      <div class="filter-item preset-select">
+  <v-card class="filter-panel pa-4 rounded-xl border d-flex flex-column ga-3" elevation="0">
+    <div class="d-flex align-center flex-wrap ga-3 mb-3">
+      <div class="preset-select">
         <v-select v-model="selectedPreset" :items="presetsList" item-title="title" item-value="value" density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-format-list-bulleted" />
       </div>
 
-      <div class="filter-item date-picker-wrapper">
+      <div class="date-picker-wrapper">
         <VueDatePicker v-model="dateRange" range dark auto-apply :locale="currentDateLocale" :enable-time-picker="false" teleport="body" class="custom-dp">
           <template #trigger>
             <v-text-field :model-value="formattedDateRange" readonly density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-calendar-range" class="pointer-cursor" />
@@ -131,46 +169,64 @@ function getRaw(item: any): any {
         </VueDatePicker>
       </div>
 
-      <div class="filter-item multiselect">
-        <v-select v-model="filters.clientIds" :items="clients || []" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все клиенты" prepend-inner-icon="mdi-domain">
+      <v-spacer></v-spacer>
+
+      <v-btn v-if="hasActiveFilters" variant="text" color="medium-emphasis" size="small" prepend-icon="mdi-filter-remove-outline" class="text-none font-weight-medium" @click="resetFilters">
+        {{ t('reports.filters.reset') }}
+      </v-btn>
+    </div>
+
+    <div class="d-flex align-center flex-wrap ga-3">
+      <div class="multiselect">
+        <v-select v-model="filters.clientIds" :items="clientOptions" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все клиенты" prepend-inner-icon="mdi-domain">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
           </template>
           <template #item="{ props, item }">
-            <v-list-item v-bind="props" :title="''">
+            <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+              <v-divider class="mb-2 opacity-20" />
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+                {{ getRaw(item).name }}
+              </span>
+            </div>
+            <v-list-item v-else v-bind="props" :title="''">
               <div class="d-flex align-center ga-2">
                 <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"></span>
-                <span :class="{ 'opacity-60': getRaw(item).isArchived }">{{ getRaw(item).name }}</span>
-                <v-icon v-if="getRaw(item).isArchived" icon="mdi-archive" size="14" class="opacity-40" />
+                <span>{{ getRaw(item).name }}</span>
               </div>
             </v-list-item>
           </template>
         </v-select>
       </div>
 
-      <div class="filter-item multiselect">
-        <v-select v-model="filters.projectIds" :items="availableProjects" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все проекты" prepend-inner-icon="mdi-folder-outline">
+      <div class="multiselect">
+        <v-select v-model="filters.projectIds" :items="projectOptions" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все проекты" prepend-inner-icon="mdi-folder-outline">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ getRaw(item).name }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
           </template>
           <template #item="{ props, item }">
-            <v-list-item v-bind="props" :title="''">
-              <div class="d-flex align-center ga-2" :class="{ 'opacity-60': getRaw(item).isArchived }">
-                <span class="text-caption text-medium-emphasis">{{ getRaw(item).clientName }}/</span>
+            <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+              <v-divider class="mb-2 opacity-20" />
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+                {{ getRaw(item).name }}
+              </span>
+            </div>
+            <v-list-item v-else v-bind="props" :title="''">
+              <div class="d-flex align-center ga-2">
+                <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"></span>
                 <span>{{ getRaw(item).name }}</span>
-                <v-icon v-if="getRaw(item).isArchived" icon="mdi-archive" size="14" class="opacity-40" />
               </div>
             </v-list-item>
           </template>
         </v-select>
       </div>
 
-      <div class="filter-item multiselect">
+      <div class="multiselect">
         <v-select v-model="filters.tagIds" :items="tags || []" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все теги" prepend-inner-icon="mdi-tag-outline">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ getRaw(item).name }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.tagIds.length - 1 }})</span>
           </template>
           <template #item="{ props, item }">
@@ -183,20 +239,14 @@ function getRaw(item: any): any {
         </v-select>
       </div>
 
-      <div v-if="canFilterUsers" class="filter-item multiselect">
+      <div v-if="canFilterUsers" class="multiselect">
         <v-select v-model="filters.userIds" :items="members || []" item-title="email" item-value="userId" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все участники" prepend-inner-icon="mdi-account-group-outline">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ (getRaw(item).email || '').split('@')[0] }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ (getRaw(item).email || '').split('@')[0] }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
           </template>
         </v-select>
       </div>
-
-      <v-spacer></v-spacer>
-
-      <v-btn v-if="hasActiveFilters" variant="text" color="medium-emphasis" size="small" prepend-icon="mdi-filter-remove-outline" class="text-none font-weight-medium" @click="resetFilters">
-        {{ t('reports.filters.reset') }}
-      </v-btn>
     </div>
   </v-card>
 </template>
@@ -206,10 +256,9 @@ function getRaw(item: any): any {
 .filter-panel :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
 .filter-panel :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 
-.filter-item { flex: 1 1 auto; }
-.preset-select { width: 160px; flex-shrink: 0; }
-.date-picker-wrapper { width: 230px; flex-shrink: 0; }
-.multiselect { max-width: 200px; min-width: 150px; }
+.preset-select { width: 195px; flex-shrink: 0; }
+.date-picker-wrapper { width: 255px; flex-shrink: 0; }
+.multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
 
 .color-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .tag-badge { border-radius: 6px; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; max-width: 100%; display: inline-block; }
