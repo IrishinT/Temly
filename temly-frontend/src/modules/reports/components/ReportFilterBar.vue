@@ -124,8 +124,7 @@ function getRaw(item: any): any {
       </div>
 
       <div class="filter-item date-picker-wrapper">
-        <!-- ИСПРАВЛЕНИЕ 3: Удален опасный teleport="body" -->
-        <VueDatePicker v-model="dateRange" range dark auto-apply :locale="currentDateLocale" :enable-time-picker="false" class="custom-dp">
+        <VueDatePicker v-model="dateRange" range dark auto-apply :locale="currentDateLocale" :enable-time-picker="false" teleport="body" class="custom-dp">
           <template #trigger>
             <v-text-field :model-value="formattedDateRange" readonly density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-calendar-range" class="pointer-cursor" />
           </template>
