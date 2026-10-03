@@ -34,6 +34,7 @@ watch(() => props.expandAllTrigger, () => { isExpanded.value = true })
 watch(() => props.collapseAllTrigger, () => { isExpanded.value = false })
 
 const DIMENSION_ICONS: Record<ReportDimension, string> = {
+  CLIENT: 'mdi-domain',
   PROJECT: 'mdi-folder-outline',
   USER: 'mdi-account-outline',
   DATE: 'mdi-calendar-outline',
@@ -42,6 +43,7 @@ const DIMENSION_ICONS: Record<ReportDimension, string> = {
 
 const displayLabel = computed(() => {
   if (props.node.label) return props.node.label
+  if (props.node.dimension === 'CLIENT') return 'Без клиента'
   if (props.node.dimension === 'PROJECT') return t('reports.summary.noProject')
   if (props.node.dimension === 'DESCRIPTION') return t('reports.summary.noDescription')
   return '—'

@@ -8,19 +8,20 @@ import '@vuepic/vue-datepicker/dist/main.css'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import type { ReportFilterState } from '../types'
-import type { ProjectResponse } from '@/modules/projects/types'
-import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 import { currentDateLocale } from '@/common/locales'
+import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 
-const props = defineProps<{
-  filters: ReportFilterState
-}>()
+import type { ReportFilterState } from '../types'
+import type { ClientResponse } from '@/modules/clients/types'
+import type { ProjectResponse } from '@/modules/projects/types'
+import type { TagResponse } from '@/modules/tags/types'
+import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 
+const props = defineProps<{ filters: ReportFilterState }>()
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-// Даты и Пресеты
+// --- Даты ---
 const presetGenerators = {
   today: () => [dayjs().startOf('day'), dayjs().endOf('day')],
   yesterday: () => [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')],
@@ -74,21 +75,24 @@ const dateRange = computed({
 })
 
 const formattedDateRange = computed(() => {
-  const from = props.filters.from
-  const to = props.filters.to
-  if (!from) return ''
-  const start = dayjs(from).format('DD.MM.YYYY')
-  const end = to ? dayjs(to).format('DD.MM.YYYY') : start
+  const start = dayjs(props.filters.from).format('DD.MM.YYYY')
+  const end = props.filters.to ? dayjs(props.filters.to).format('DD.MM.YYYY') : start
   return `${start} — ${end}`
 })
 
-// Данные для Проектов и Участников
+const { data: clients } = useQuery({
+  queryKey: ['clients', 'all'],
+  queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data
+})
+
 const { data: projects } = useQuery({
-  queryKey: ['projects'],
-  queryFn: async () => {
-    const res = await api.get<ProjectResponse[]>('/projects')
-    return res.data
-  }
+  queryKey: ['projects', 'all'],
+  queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data
+})
+
+const { data: tags } = useQuery({
+  queryKey: ['tags'],
+  queryFn: async () => (await api.get<TagResponse[]>('/tags')).data
 })
 
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
@@ -96,132 +100,111 @@ const canFilterUsers = computed(() => !isPersonal.value && workspaceStore.canMan
 
 const { data: members } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
-  queryFn: async () => {
-    const res = await api.get<WorkspaceMemberResponse[]>('/members')
-    return res.data
-  },
+  queryFn: async () => (await api.get<WorkspaceMemberResponse[]>('/members')).data,
   enabled: canFilterUsers
 })
 
-// Проверка наличия активных фильтров (для кнопки сброса)
-const hasActiveFilters = computed(() => {
-  return props.filters.projectIds.length > 0 || props.filters.userIds.length > 0
+const availableProjects = computed(() => {
+  if (!projects.value) return []
+  if (props.filters.clientIds.length === 0) return projects.value
+  return projects.value.filter(p => p.clientId && props.filters.clientIds.includes(p.clientId))
 })
 
+const hasActiveFilters = computed(() => 
+  props.filters.clientIds.length > 0 || 
+  props.filters.projectIds.length > 0 || 
+  props.filters.tagIds.length > 0 || 
+  props.filters.userIds.length > 0
+)
+
 function resetFilters() {
+  props.filters.clientIds = []
   props.filters.projectIds = []
+  props.filters.tagIds = []
   props.filters.userIds = []
 }
 </script>
 
 <template>
   <v-card class="filter-panel pa-4 rounded-xl border" elevation="0">
-    <!-- РЯД 1: Основные фильтры дат, проектов и участников -->
     <div class="d-flex flex-wrap align-center ga-3">
-      <!-- Пресеты -->
+      
       <div class="filter-item preset-select">
-        <v-select
-          v-model="selectedPreset"
-          :items="presetsList"
-          item-title="title"
-          item-value="value"
-          density="compact"
-          variant="outlined"
-          hide-details
-          prepend-inner-icon="mdi-format-list-bulleted"
-        ></v-select>
+        <v-select v-model="selectedPreset" :items="presetsList" item-title="title" item-value="value" density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-format-list-bulleted" />
       </div>
 
-      <!-- Календарь -->
       <div class="filter-item date-picker-wrapper">
-          <VueDatePicker
-            v-model="dateRange"
-            range
-            dark
-            auto-apply
-            :locale="currentDateLocale"
-            :enable-time-picker="false"
-            :time-config="{ enableTimePicker: false }"
-            teleport="body"
-            class="custom-dp"
-          >
+        <VueDatePicker v-model="dateRange" range dark auto-apply :locale="currentDateLocale" :enable-time-picker="false" teleport="body" class="custom-dp">
           <template #trigger>
-            <v-text-field
-              :model-value="formattedDateRange"
-              readonly
-              density="compact"
-              variant="outlined"
-              hide-details
-              prepend-inner-icon="mdi-calendar-range"
-              class="pointer-cursor"
-            ></v-text-field>
+            <v-text-field :model-value="formattedDateRange" readonly density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-calendar-range" class="pointer-cursor" />
           </template>
         </VueDatePicker>
       </div>
 
-      <!-- Проекты -->
       <div class="filter-item multiselect">
-        <v-select
-          v-model="filters.projectIds"
-          :items="projects || []"
-          item-title="name"
-          item-value="id"
-          density="compact"
-          variant="outlined"
-          hide-details
-          multiple
-          clearable
-          :placeholder="t('reports.filters.allProjects')"
-          prepend-inner-icon="mdi-folder-outline"
-        >
+        <v-select v-model="filters.clientIds" :items="clients || []" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все клиенты" prepend-inner-icon="mdi-domain">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 110px;">
-              {{ item.name }}
-            </span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
-              (+{{ filters.projectIds.length - 1 }})
-            </span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;" :style="{ color: getPaletteColorHex((item as any).raw.color) }">{{ (item as any).raw.name }}</span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
+          </template>
+          <template #item="{ props, item }">
+            <v-list-item v-bind="props" :title="''">
+              <div class="d-flex align-center ga-2">
+                <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex((item as any).raw.color) }"></span>
+                <span :class="{ 'opacity-60': (item as any).raw.isArchived }">{{ (item as any).raw.name }}</span>
+                <v-icon v-if="(item as any).raw.isArchived" icon="mdi-archive" size="14" class="opacity-40" />
+              </div>
+            </v-list-item>
           </template>
         </v-select>
       </div>
 
-      <!-- Участники -->
+      <div class="filter-item multiselect">
+        <v-select v-model="filters.projectIds" :items="availableProjects" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все проекты" prepend-inner-icon="mdi-folder-outline">
+          <template #selection="{ item, index }">
+            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ (item as any).raw.name }}</span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
+          </template>
+          <template #item="{ props, item }">
+            <v-list-item v-bind="props" :title="''">
+              <div class="d-flex align-center ga-2" :class="{ 'opacity-60': (item as any).raw.isArchived }">
+                <span class="text-caption text-medium-emphasis">{{ (item as any).raw.clientName }}/</span>
+                <span>{{ (item as any).raw.name }}</span>
+                <v-icon v-if="(item as any).raw.isArchived" icon="mdi-archive" size="14" class="opacity-40" />
+              </div>
+            </v-list-item>
+          </template>
+        </v-select>
+      </div>
+
+      <div class="filter-item multiselect">
+        <v-select v-model="filters.tagIds" :items="tags || []" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все теги" prepend-inner-icon="mdi-tag-outline">
+          <template #selection="{ item, index }">
+            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ (item as any).raw.name }}</span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.tagIds.length - 1 }})</span>
+          </template>
+          <template #item="{ props, item }">
+            <v-list-item v-bind="props" :title="''">
+              <div class="tag-badge text-truncate" :style="{ color: getPaletteColorHex((item as any).raw.color), backgroundColor: hexToRgba(getPaletteColorHex((item as any).raw.color), 0.15) }">
+                {{ (item as any).raw.name }}
+              </div>
+            </v-list-item>
+          </template>
+        </v-select>
+      </div>
+
       <div v-if="canFilterUsers" class="filter-item multiselect">
-        <v-select
-          v-model="filters.userIds"
-          :items="members || []"
-          item-title="email"
-          item-value="userId"
-          density="compact"
-          variant="outlined"
-          hide-details
-          multiple
-          clearable
-          :placeholder="t('reports.filters.allMembers')"
-          prepend-inner-icon="mdi-account-group-outline"
-        >
+        <v-select v-model="filters.userIds" :items="members || []" item-title="email" item-value="userId" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все участники" prepend-inner-icon="mdi-account-group-outline">
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 110px;">
-              {{ (item.email || '').split('@')[0] }}
-            </span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">
-              (+{{ filters.userIds.length - 1 }})
-            </span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 90px;">{{ ((item as any).raw.email || '').split('@')[0] }}</span>
+            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
           </template>
         </v-select>
       </div>
 
-           <v-spacer></v-spacer>
+      <v-spacer></v-spacer>
 
-      <v-btn
-        v-if="hasActiveFilters"
-        variant="text"
-        color="medium-emphasis"
-        size="small"
-        prepend-icon="mdi-filter-remove-outline"
-        class="text-none font-weight-medium"
-        @click="resetFilters"
-      >
+      <v-btn v-if="hasActiveFilters" variant="text" color="medium-emphasis" size="small" prepend-icon="mdi-filter-remove-outline" class="text-none font-weight-medium" @click="resetFilters">
         {{ t('reports.filters.reset') }}
       </v-btn>
     </div>
@@ -229,44 +212,19 @@ function resetFilters() {
 </template>
 
 <style scoped>
-.filter-panel {
-  background: var(--code-bg) !important;
-  border-color: var(--border) !important;
-}
+.filter-panel { background: var(--code-bg) !important; border-color: var(--border) !important; display: block; }
+.filter-panel :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
+.filter-panel :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 
-.filter-panel :deep(.v-field) {
-  background-color: var(--card-bg) !important;
-  border-radius: 8px;
-  color: var(--text-h);
-  font-size: 0.9rem;
-}
+.filter-item { flex: 1 1 auto; }
+.preset-select { width: 160px; flex-shrink: 0; }
+.date-picker-wrapper { width: 230px; flex-shrink: 0; }
+.multiselect { max-width: 200px; min-width: 150px; }
 
-.filter-panel :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.filter-item {
-  flex: 1 1 auto;
-}
-
-.preset-select {
-  max-width: 220px;
-  min-width: 200px;
-}
-
-.date-picker-wrapper {
-  max-width: 240px;
-  min-width: 220px;
-}
-
-.multiselect {
-  max-width: 260px;
-  min-width: 190px;
-}
-
-.pointer-cursor :deep(.v-field) {
-  cursor: pointer !important;
-}
+.color-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.tag-badge { border-radius: 6px; padding: 2px 8px; font-size: 0.8rem; font-weight: 700; max-width: 100%; display: inline-block; }
+.opacity-60 { opacity: 0.6; }
+.pointer-cursor :deep(.v-field) { cursor: pointer !important; }
 
 .custom-dp {
   --dp-background-color: var(--card-bg);
