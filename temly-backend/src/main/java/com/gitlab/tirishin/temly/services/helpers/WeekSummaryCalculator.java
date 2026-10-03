@@ -85,7 +85,7 @@ public class WeekSummaryCalculator {
             int daysOffset = (int) ChronoUnit.DAYS.between(startDay, endDay);
 
             List<TagResponse> tags = mapTags(entry.getTags());
-            String groupKey = buildGroupKey(entry, tags);
+            String groupKey = buildGroupKey(entry);
 
             Long projectId = null;
             String projectName = null;
@@ -153,17 +153,10 @@ public class WeekSummaryCalculator {
         return resultGroups;
     }
 
-    private String buildGroupKey(TimeEntryEntity entry, List<TagResponse> tags) {
+    private String buildGroupKey(TimeEntryEntity entry) {
         String desc = (entry.getDescription() != null) ? entry.getDescription().trim() : "";
         String projectIdStr = (entry.getProject() != null) ? String.valueOf(entry.getProject().getId()) : "null";
-
-        // Для уникальности ключа теги сортируются по ID
-        String tagIdsStr = tags.stream()
-                .map(t -> String.valueOf(t.id()))
-                .sorted()
-                .collect(Collectors.joining(","));
-
-        return desc + ":::" + projectIdStr + ":::" + tagIdsStr;
+        return desc + ":::" + projectIdStr;
     }
 
     private List<TagResponse> mapTags(Set<TagEntity> tags) {

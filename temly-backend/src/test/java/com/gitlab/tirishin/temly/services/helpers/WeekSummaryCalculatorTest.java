@@ -4,9 +4,9 @@ import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.models.dto.timer.TimeEntryGroupDto;
 import com.gitlab.tirishin.temly.models.dto.timer.WeekDayDto;
 import com.gitlab.tirishin.temly.models.dto.timer.WeekTimeEntryItemDto;
+import com.gitlab.tirishin.temly.models.tags.TagResponse;
 import com.gitlab.tirishin.temly.models.timer.WeekSummaryResponse;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.*;
@@ -58,7 +58,7 @@ class WeekSummaryCalculatorTest {
     }
 
     @Test
-    void shouldSeparateGroupsWhenTagsDifferEvenIfProjectAndDescriptionMatch() {
+    void shouldMergeGroupsWhenTagsDifferIfProjectAndDescriptionMatch() {
         LocalDate tuesday = LocalDate.of(2026, 9, 1);
         Instant start1 = tuesday.atTime(10, 0).atZone(zoneId).toInstant();
         Instant end1 = tuesday.atTime(11, 0).atZone(zoneId).toInstant(); // 1 час
@@ -104,15 +104,26 @@ class WeekSummaryCalculatorTest {
                 .orElseThrow();
 
         assertEquals(7200L, tuesdayDto.totalDurationSeconds());
-        // Должно сформироваться ровно 2 РАЗНЫЕ группы
-        assertEquals(2, tuesdayDto.groups().size());
+        // Должна сформироваться ровно 1 объединенная группа
+        assertEquals(1, tuesdayDto.groups().size());
 
-        TimeEntryGroupDto group1 = tuesdayDto.groups().get(0);
-        TimeEntryGroupDto group2 = tuesdayDto.groups().get(1);
+        TimeEntryGroupDto group = tuesdayDto.groups().getFirst();
 
-        assertNotEquals(group1.groupKey(), group2.groupKey());
-        assertEquals(1, group1.entries().size());
-        assertEquals(1, group2.entries().size());
+        assertEquals("Feature implementation:::100", group.groupKey());
+        assertEquals(2, group.entries().size());
+        assertEquals(7200L, group.totalDurationSeconds());
+
+        // В шапке группы собраны все теги (backend, frontend) по алфавиту
+        assertEquals(2, group.tags().size());
+        assertEquals("backend", group.tags().get(0).name());
+        assertEquals("frontend", group.tags().get(1).name());
+
+        // При этом у индивидуальных записей сохранились свои теги
+        assertEquals(1, group.entries().get(0).tags().size()); // entry 2 (более свежая)
+        assertEquals("frontend", group.entries().get(0).tags().getFirst().name());
+
+        assertEquals(1, group.entries().get(1).tags().size()); // entry 1
+        assertEquals("backend", group.entries().get(1).tags().getFirst().name());
     }
 
     @Test
@@ -160,7 +171,6 @@ class WeekSummaryCalculatorTest {
         assertEquals(1, mondayDto.groups().size());
         TimeEntryGroupDto group = mondayDto.groups().getFirst();
 
-        // Проверяем агрегацию и данные клиента/проекта
         assertEquals(10800L, group.totalDurationSeconds());
         assertEquals("Refactoring", group.description());
         assertEquals(100L, group.projectId());
@@ -170,7 +180,6 @@ class WeekSummaryCalculatorTest {
         assertEquals(PaletteColor.COLOR_01, group.clientColor());
 
         assertEquals(2, group.entries().size());
-        // Проверяем сортировку записей внутри группы: сверху более свежая (start2)
         assertEquals(2L, group.entries().get(0).id());
         assertEquals(1L, group.entries().get(1).id());
     }
@@ -208,7 +217,7 @@ class WeekSummaryCalculatorTest {
         assertNull(group.projectName());
         assertNull(group.clientId());
         assertTrue(group.tags().isEmpty());
-        assertEquals("Quick sync:::null:::", group.groupKey());
+        assertEquals("Quick sync:::null", group.groupKey());
     }
 
     @Test
@@ -221,9 +230,9 @@ class WeekSummaryCalculatorTest {
         );
 
         assertEquals(7, response.days().size());
-        assertEquals(sunday, response.days().getFirst().date()); // Первый элемент — Воскресенье
+        assertEquals(sunday, response.days().getFirst().date());
         assertEquals(DayOfWeek.SUNDAY.getValue(), response.days().getFirst().dayOfWeek());
-        assertEquals(monday, response.days().getLast().date());  // Последний элемент — Понедельник
+        assertEquals(monday, response.days().getLast().date());
         assertEquals(DayOfWeek.MONDAY.getValue(), response.days().getLast().dayOfWeek());
         assertEquals(0L, response.weekTotalDurationSeconds());
     }
@@ -233,7 +242,6 @@ class WeekSummaryCalculatorTest {
         LocalDate tuesday = LocalDate.of(2026, 9, 1);
         LocalDate wednesday = LocalDate.of(2026, 9, 2);
 
-        // Задача началась во вторник 23:00 и закончилась в среду 04:00 (5 часов = 18000 сек)
         Instant start = tuesday.atTime(23, 0).atZone(zoneId).toInstant();
         Instant end = wednesday.atTime(4, 0).atZone(zoneId).toInstant();
 
@@ -264,12 +272,11 @@ class WeekSummaryCalculatorTest {
                 .findFirst()
                 .orElseThrow();
 
-        // Задача целиком во вторнике!
         assertEquals(18000L, tuesdayDto.totalDurationSeconds());
         assertEquals(0L, wednesdayDto.totalDurationSeconds());
 
         WeekTimeEntryItemDto item = tuesdayDto.groups().getFirst().entries().getFirst();
-        assertEquals(1, item.daysOffset()); // Смещение +1 день
+        assertEquals(1, item.daysOffset());
         assertFalse(item.isRunning());
     }
 
@@ -279,7 +286,7 @@ class WeekSummaryCalculatorTest {
         LocalDate sunday = LocalDate.of(2026, 9, 6);
 
         Instant start = monday.atTime(10, 0).atZone(zoneId).toInstant();
-        Instant simulatedNow = monday.atTime(10, 45).atZone(zoneId).toInstant(); // прошло 45 мин = 2700 сек
+        Instant simulatedNow = monday.atTime(10, 45).atZone(zoneId).toInstant();
 
         TimeEntryEntity runningEntry = TimeEntryEntity.builder()
                 .id(999L)
@@ -287,7 +294,7 @@ class WeekSummaryCalculatorTest {
                 .project(testProject)
                 .description("Live meeting")
                 .startTime(start)
-                .endTime(null) // таймер запущен
+                .endTime(null)
                 .duration(null)
                 .build();
 
