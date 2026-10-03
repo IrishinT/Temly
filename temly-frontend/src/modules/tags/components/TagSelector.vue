@@ -10,10 +10,14 @@ const props = withDefaults(
     modelValue: number[]
     density?: 'compact' | 'comfortable' | 'default'
     placeholder?: string
+    allowCreate?: boolean
+    hideSearch?: boolean
   }>(),
   {
     modelValue: () => [],
-    density: 'compact'
+    density: 'compact',
+    allowCreate: true,
+    hideSearch: false
   }
 )
 
@@ -82,6 +86,7 @@ function removeTag(id: number) {
 }
 
 function handleCreate() {
+  if (!props.allowCreate) return
   if (!searchQuery.value || hasExactMatch.value || createMutation.isPending.value) return
   createMutation.mutate(searchQuery.value)
 }
@@ -137,9 +142,9 @@ function handleCreate() {
 
     <!-- Выпадающее меню -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
-      <div class="custom-search-wrapper border-b">
+      <div v-if="!hideSearch" class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
-        <input v-model="search" type="text" placeholder="Найти или создать..." class="custom-search-input" autofocus @keydown.enter.prevent="handleCreate" />
+        <input v-model="search" type="text" :placeholder="allowCreate ? 'Найти или создать...' : 'Поиск тегов...'" class="custom-search-input" autofocus @keydown.enter.prevent="handleCreate" />
       </div>
 
       <div class="overflow-y-auto py-2">
@@ -149,7 +154,7 @@ function handleCreate() {
         </div>
         
         <template v-else>
-          <div v-if="searchQuery && !hasExactMatch" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
+          <div v-if="allowCreate && searchQuery && !hasExactMatch" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
             <span class="text-truncate">Создать <b>"{{ searchQuery }}"</b></span>
           </div>

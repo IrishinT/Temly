@@ -9,13 +9,14 @@ import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { currentDateLocale } from '@/common/locales'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { getPaletteColorHex } from '@/common/utils/colors'
 
 import type { ReportFilterState } from '../types'
 import type { ClientResponse } from '@/modules/clients/types'
 import type { ProjectResponse } from '@/modules/projects/types'
-import type { TagResponse } from '@/modules/tags/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
+
+import TagSelector from '@/modules/tags/components/TagSelector.vue'
 
 const props = defineProps<{ filters: ReportFilterState }>()
 const { t } = useI18n()
@@ -88,12 +89,6 @@ const { data: clients } = useQuery({
 const { data: projects } = useQuery({ 
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId], 
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
-})
-
-const { data: tags } = useQuery({ 
-  queryKey: ['tags', workspaceStore.activeWorkspaceId], 
-  queryFn: async () => (await api.get<TagResponse[]>('/tags')).data,
   enabled: computed(() => !!workspaceStore.activeWorkspaceId)
 })
 
@@ -224,19 +219,13 @@ function getRaw(item: any): any {
       </div>
 
       <div class="multiselect">
-        <v-select v-model="filters.tagIds" :items="tags || []" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все теги" prepend-inner-icon="mdi-tag-outline">
-          <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ getRaw(item).name }}</span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.tagIds.length - 1 }})</span>
-          </template>
-          <template #item="{ props, item }">
-            <v-list-item v-bind="props" :title="''">
-              <div class="tag-badge text-truncate" :style="{ color: getPaletteColorHex(getRaw(item).color), backgroundColor: hexToRgba(getPaletteColorHex(getRaw(item).color), 0.15) }">
-                {{ getRaw(item).name }}
-              </div>
-            </v-list-item>
-          </template>
-        </v-select>
+        <TagSelector
+          v-model="filters.tagIds"
+          density="compact"
+          placeholder="Все теги"
+          :allow-create="false"
+          :hide-search="true"
+        />
       </div>
 
       <div v-if="canFilterUsers" class="multiselect">
