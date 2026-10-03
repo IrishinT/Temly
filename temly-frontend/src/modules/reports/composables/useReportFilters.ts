@@ -7,7 +7,6 @@ export function useReportFilters() {
   const route = useRoute()
   const router = useRouter()
 
-  // По умолчанию берем текущую неделю
   const defaultFrom = dayjs().startOf('isoWeek').toISOString()
   const defaultTo = dayjs().endOf('isoWeek').toISOString()
 
@@ -15,14 +14,14 @@ export function useReportFilters() {
     from: (route.query.from as string) || defaultFrom,
     to: (route.query.to as string) || defaultTo,
     searchQuery: (route.query.searchQuery as string) || '',
+    clientIds: [].concat(route.query.clientIds as any || []).map(Number).filter(Boolean),
     projectIds: [].concat(route.query.projectIds as any || []).map(Number).filter(Boolean),
+    tagIds: [].concat(route.query.tagIds as any || []).map(Number).filter(Boolean),
     userIds: [].concat(route.query.userIds as any || []).map(Number).filter(Boolean),
     includeWithoutProject: route.query.includeWithoutProject === 'true',
-    // Дефолтная цепочка группировки
-    groupBy: ([].concat(route.query.groupBy as any || ['PROJECT', 'USER', 'DESCRIPTION'])) as ReportDimension[]
+    groupBy: ([].concat(route.query.groupBy as any || ['CLIENT', 'PROJECT', 'USER', 'DESCRIPTION'])) as ReportDimension[]
   })
 
-  // Синхронизация состояния с URL
   watch(
     filters,
     (newFilters) => {
@@ -31,7 +30,9 @@ export function useReportFilters() {
           from: newFilters.from,
           to: newFilters.to,
           searchQuery: newFilters.searchQuery || undefined,
+          clientIds: newFilters.clientIds.length ? newFilters.clientIds : undefined,
           projectIds: newFilters.projectIds.length ? newFilters.projectIds : undefined,
+          tagIds: newFilters.tagIds.length ? newFilters.tagIds : undefined,
           userIds: newFilters.userIds.length ? newFilters.userIds : undefined,
           includeWithoutProject: newFilters.includeWithoutProject ? 'true' : undefined,
           groupBy: newFilters.groupBy

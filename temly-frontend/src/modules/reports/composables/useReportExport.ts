@@ -17,7 +17,9 @@ export function useReportExport() {
         from: filters.from,
         to: filters.to,
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        clientIds: filters.clientIds.length ? filters.clientIds : undefined,
         projectIds: filters.projectIds.length ? filters.projectIds : undefined,
+        tagIds: filters.tagIds.length ? filters.tagIds : undefined,
         userIds: filters.userIds.length ? filters.userIds : undefined,
         searchQuery: filters.searchQuery.trim() || undefined,
         includeWithoutProject: filters.includeWithoutProject,
@@ -28,7 +30,6 @@ export function useReportExport() {
         responseType: 'blob'
       })
 
-      // Создаем виртуальную ссылку для скачивания бинарного файла Excel
       const blob = new Blob([res.data], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       })
