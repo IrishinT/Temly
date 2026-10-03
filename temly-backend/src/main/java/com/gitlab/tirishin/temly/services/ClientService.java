@@ -60,13 +60,19 @@ public class ClientService {
         return ClientResponse.of(saved, Collections.emptyList());
     }
 
-    public List<ClientResponse> getAllClients(boolean archived) {
+    public List<ClientResponse> getAllClients(boolean includeArchived) {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
 
-        List<ClientEntity> clients = clientRepository.findAllByWorkspaceIdAndIsArchivedOrderByNameAsc(workspaceId, archived);
-        List<ProjectEntity> projects = projectRepository.findAllByWorkspaceIdAndIsArchived(workspaceId, archived);
+        List<ClientEntity> clients = includeArchived
+                ? clientRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId)
+                : clientRepository.findAllActiveByWorkspaceIdOrderByNameAsc(workspaceId);
+
+        List<ProjectEntity> projects = includeArchived
+                ? projectRepository.findAllByWorkspaceId(workspaceId)
+                : projectRepository.findAllActiveByWorkspaceId(workspaceId);
 
         Map<Long, List<ProjectResponse>> projectsByClientId = projects.stream()
+                .filter(p -> p.getClient() != null)
                 .collect(Collectors.groupingBy(
                         p -> p.getClient().getId(),
                         Collectors.mapping(ProjectResponse::fromEntity, Collectors.toList())

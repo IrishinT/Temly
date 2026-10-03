@@ -3,6 +3,8 @@ package com.gitlab.tirishin.temly.repo;
 import com.gitlab.tirishin.temly.entities.ClientEntity;
 import lombok.NonNull;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -17,5 +19,11 @@ public interface ClientRepository extends JpaRepository<@NonNull ClientEntity, @
 
     List<ClientEntity> findAllByWorkspaceIdOrderByNameAsc(Long workspaceId);
 
-    List<ClientEntity> findAllByWorkspaceIdAndIsArchivedOrderByNameAsc(Long workspaceId, boolean isArchived);
+    @Query("""
+        SELECT c FROM ClientEntity c
+        WHERE c.workspace.id = :workspaceId
+          AND (c.isArchived = false OR c.isArchived IS NULL)
+        ORDER BY c.name ASC
+    """)
+    List<ClientEntity> findAllActiveByWorkspaceIdOrderByNameAsc(@Param("workspaceId") Long workspaceId);
 }
