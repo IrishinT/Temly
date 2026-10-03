@@ -166,8 +166,16 @@ function getRaw(item: any): any {
 
       <v-spacer></v-spacer>
 
-      <v-btn v-if="hasActiveFilters" variant="text" color="medium-emphasis" size="small" prepend-icon="mdi-filter-remove-outline" class="text-none font-weight-medium" @click="resetFilters">
-        {{ t('reports.filters.reset') }}
+      <v-btn
+        variant="tonal"
+        color="medium-emphasis"
+        size="small"
+        prepend-icon="mdi-filter-remove-outline"
+        class="text-none font-weight-medium px-3"
+        :disabled="!hasActiveFilters"
+        @click="resetFilters"
+      >
+        Сбросить фильтры
       </v-btn>
     </div>
 
