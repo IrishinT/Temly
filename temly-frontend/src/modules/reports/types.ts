@@ -1,5 +1,4 @@
-import type { PaletteColor } from '@/common/types/colors'
-import type { TagResponse } from '@/modules/tags/types'
+import type { TimeEntryResponse } from '@/modules/tracker/types'
 import type { 
   ClientShareDto, 
   UserShareDto, 
@@ -22,38 +21,21 @@ export interface ReportFilterState {
   groupBy: ReportDimension[]
 }
 
-export interface ReportTimeEntryDto {
-  id: number
-  description: string | null
-  startTime: string
-  endTime: string | null
-  duration: number | null
-  durationSeconds?: number
-  projectId: number | null
-  projectName: string | null
-  clientId: number | null
-  clientName: string | null
-  clientColor: PaletteColor | null
-  tags: TagResponse[]
-  userId: number
-  userEmail: string
-}
-
-export interface ReportNode {
+export interface ReportTreeNodeDto {
   dimension: ReportDimension
   id: number | null
   label: string | null
   totalDurationSeconds: number
   percentage: number
   entriesCount: number
-  children: ReportNode[]
-  entries?: ReportTimeEntryDto[]
+  children: ReportTreeNodeDto[]
+  entries: TimeEntryResponse[] | null
 }
 
 export interface ReportSummaryResponse {
   grandTotalSeconds: number
   totalEntriesCount: number
-  roots: ReportNode[]
+  tableData: ReportTreeNodeDto[]
   clientShares: ClientShareDto[]
   userShares: UserShareDto[]
   projectTimeline: TimelineDayDto[]

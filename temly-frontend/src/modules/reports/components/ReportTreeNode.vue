@@ -3,11 +3,12 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
-import type { ReportNode, ReportDimension, ReportTimeEntryDto } from '../types'
+import type { ReportTreeNodeDto, ReportDimension } from '../types'
+import type { TimeEntryResponse } from '@/modules/tracker/types' // ИСПРАВЛЕНИЕ
 
 const props = withDefaults(
   defineProps<{
-    node: ReportNode
+    node: ReportTreeNodeDto // ИСПРАВЛЕНИЕ
     level?: number
     expandAllTrigger?: boolean
     collapseAllTrigger?: boolean
@@ -21,8 +22,8 @@ const { t } = useI18n()
 const isExpanded = ref(true)
 
 const hasChildren = computed(() => Boolean(props.node.children && props.node.children.length > 0))
-const rawEntries = computed<ReportTimeEntryDto[]>(() => {
-  return props.node.entries || (props.node as any).timeEntries || []
+const rawEntries = computed<TimeEntryResponse[]>(() => {
+  return props.node.entries || []
 })
 
 const hasEntries = computed(() => rawEntries.value.length > 0)
@@ -49,7 +50,6 @@ const displayLabel = computed(() => {
   return '—'
 })
 
-// Форматирование даты, времени и расчет перехода через полночь (+1)
 function getEntryTimeInfo(startTime: string, endTime: string | null) {
   const start = dayjs(startTime)
   const startDateStr = start.format('DD.MM.YYYY')
@@ -75,14 +75,12 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 
 <template>
   <div class="tree-node-wrapper">
-    <!-- Строка узла дерева -->
     <div
       class="tree-node-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
       :class="{ 'cursor-pointer': isExpandable, 'is-root': level === 0 }"
       :style="{ paddingLeft: `${level * 22 + 12}px` }"
       @click="isExpandable && (isExpanded = !isExpanded)"
     >
-      <!-- Левая часть: Стрелка, Иконка и Лейбл -->
       <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
         <v-btn
           v-if="isExpandable"
@@ -113,33 +111,20 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
         </span>
       </div>
 
-      <!-- Правая часть: Проценты и Время -->
       <div class="d-flex align-center ga-4 flex-shrink-0">
         <div class="percentage-wrapper d-none d-sm-flex align-center ga-2">
-          <v-progress-linear
-            :model-value="node.percentage"
-            color="primary"
-            height="5"
-            rounded
-            class="percentage-bar"
-          ></v-progress-linear>
-          <span class="text-caption font-weight-medium percentage-text">
-            {{ Math.round(node.percentage) }}%
-          </span>
+          <v-progress-linear :model-value="node.percentage" color="primary" height="5" rounded class="percentage-bar" />
+          <span class="text-caption font-weight-medium percentage-text">{{ Math.round(node.percentage) }}%</span>
         </div>
-
-        <span class="node-duration font-weight-bold">
-          {{ formattedDuration }}
-        </span>
+        <span class="node-duration font-weight-bold">{{ formattedDuration }}</span>
       </div>
     </div>
 
-    <!-- 1. Вложенные дети -->
     <v-expand-transition>
       <div v-if="hasChildren && isExpanded" class="node-children">
         <ReportTreeNode
           v-for="child in node.children"
-          :key="(child.id ?? '') + child.label + child.dimension"
+          :key="String(child.id ?? '') + String(child.label ?? '') + child.dimension"
           :node="child"
           :level="level + 1"
           :expand-all-trigger="expandAllTrigger"
@@ -148,7 +133,6 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       </div>
     </v-expand-transition>
 
-    <!-- 2. Конечные карточки времени (Дата, Время, Бейдж перехода через ночь и Длительность) -->
     <v-expand-transition>
       <div v-if="hasEntries && isExpanded" class="node-entries d-flex flex-column ga-1 my-1">
         <div
@@ -157,28 +141,21 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           class="entry-leaf-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
           :style="{ paddingLeft: `${(level + 1) * 22 + 12}px` }"
         >
-          <!-- Дата и интервал времени с индикатором +1 -->
           <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
             
             <div class="d-flex align-center flex-shrink-0 font-mono text-caption text-medium-emphasis">
               <span>{{ getEntryTimeInfo(entry.startTime, entry.endTime).text }}</span>
-              
-              <!-- Бейдж перехода через полночь -->
-              <span
-                v-if="getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff > 0"
-                class="next-day-badge ml-1"
-                :title="t('tracker.nextDayBadge')"
-              >
+              <span v-if="getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff > 0" class="next-day-badge ml-1" :title="t('tracker.nextDayBadge')">
                 +{{ getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff }}
               </span>
             </div>
           </div>
 
-          <!-- Длительность записи -->
           <div class="d-flex align-center flex-shrink-0">
+            <!-- ИСПРАВЛЕНИЕ: Читаем durationSeconds либо duration -->
             <span class="entry-duration font-weight-medium font-mono">
-              {{ formatDurationClock(entry.duration) }}
+              {{ formatDurationClock(entry.durationSeconds ?? entry.duration) }}
             </span>
           </div>
         </div>

@@ -20,6 +20,8 @@ export interface TimelinePointDto {
   projectBreakdown: ProjectBreakdownDto[]
 }
 
+export type TimelineDayDto = TimelinePointDto
+
 export interface ClientShareProjectDto {
   projectId: number | null
   projectName: string | null
@@ -39,6 +41,25 @@ export interface ClientShareDto {
 export interface AveragePulseDto {
   hour: number
   averageSeconds: number
+}
+
+export interface UserShareDto {
+  userId: number
+  userEmail: string
+  totalSeconds: number
+  percentage: number
+}
+
+export interface UserDurationDto {
+  userId: number
+  userEmail: string
+  seconds: number
+}
+
+export interface UserTimelineDayDto {
+  date: string
+  totalSeconds: number
+  userBreakdown: UserDurationDto[]
 }
 
 export interface DashboardResponse {
