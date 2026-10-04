@@ -6,10 +6,14 @@ import type { ReportDimension } from '../types'
 
 const props = defineProps<{
   modelValue: ReportDimension[]
+  isExporting?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: ReportDimension[]): void
+  (e: 'expand-all'): void
+  (e: 'collapse-all'): void
+  (e: 'export'): void
 }>()
 
 const { t } = useI18n()
@@ -67,15 +71,9 @@ function getLabel(key: string) {
 </script>
 
 <template>
-  <v-card class="pipeline-panel pa-3 px-4 rounded-xl border d-flex align-center flex-wrap ga-3" elevation="0">
-    <div class="d-flex align-center ga-2 text-medium-emphasis flex-shrink-0">
-      <v-icon icon="mdi-layers-outline" size="18" />
-      <span class="text-caption font-weight-bold text-uppercase tracking-wider">
-        {{ t('reports.groupBy') }}:
-      </span>
-    </div>
-
-    <div class="d-flex align-center flex-wrap ga-2">
+  <v-card class="pipeline-panel pa-3 px-4 rounded-xl border d-flex align-center justify-space-between flex-wrap ga-3" elevation="0">
+    <!-- Левая часть: цепочка группировки -->
+    <div class="d-flex align-center flex-wrap ga-2 min-w-0">
       <template v-for="(dim, index) in modelValue" :key="dim + '-' + index">
         <v-icon v-if="index > 0" icon="mdi-arrow-right" size="16" class="text-medium-emphasis opacity-60 flex-shrink-0" />
 
@@ -114,11 +112,50 @@ function getLabel(key: string) {
         </v-list>
       </v-menu>
     </div>
+
+    <!-- Правая часть: Управление деревом и Экспорт в Excel -->
+    <div class="d-flex align-center ga-3 flex-shrink-0 ml-auto">
+      <!-- Сегментированная группа кнопок: Развернуть / Свернуть всё -->
+      <div class="expand-controls-group d-flex align-center border rounded-lg">
+        <v-btn
+          icon="mdi-unfold-more-horizontal"
+          variant="text"
+          size="small"
+          color="medium-emphasis"
+          :title="t('reports.summary.expandAll')"
+          class="compact-action-btn"
+          @click="emit('expand-all')"
+        />
+
+        <div class="group-divider"></div>
+
+        <v-btn
+          icon="mdi-unfold-less-horizontal"
+          variant="text"
+          size="small"
+          color="medium-emphasis"
+          :title="t('reports.summary.collapseAll')"
+          class="compact-action-btn"
+          @click="emit('collapse-all')"
+        />
+      </div>
+
+      <!-- Акцентная кнопка экспорта в Excel -->
+      <v-btn
+        variant="flat"
+        class="text-none font-weight-bold export-btn"
+        :loading="isExporting"
+        @click="emit('export')"
+      >
+        <v-icon icon="mdi-microsoft-excel" size="19" class="mr-2" />
+        <span>{{ t('reports.export.button') }}</span>
+      </v-btn>
+    </div>
   </v-card>
 </template>
 
 <style scoped>
-.pipeline-panel { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.pipeline-panel { background: var(--code-bg) !important; border-color: var(--border) !important; min-height: 58px; }
 .bg-surface { background: var(--card-bg) !important; }
 .text-primary { color: var(--accent) !important; }
 .text-h { color: var(--text-h); }
@@ -135,4 +172,55 @@ function getLabel(key: string) {
 
 .add-btn { width: 36px !important; height: 36px !important; }
 .cursor-pointer { cursor: pointer; }
+
+/* Кнопки сворачивания/разворачивания */
+.expand-controls-group {
+  background: var(--card-bg);
+  border-color: var(--border) !important;
+  height: 38px;
+  padding: 0 2px;
+}
+
+.compact-action-btn {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 6px !important;
+}
+
+.compact-action-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-h) !important;
+}
+
+.group-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  opacity: 0.6;
+}
+
+/* Акцентная кнопка экспорта */
+.export-btn {
+  height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 8px !important;
+  font-size: 0.88rem !important;
+  letter-spacing: 0.015em;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.export-btn:hover {
+  background: linear-gradient(135deg, #22c55e 0%, #10b981 100%) !important;
+  box-shadow: 0 4px 18px rgba(34, 197, 94, 0.45);
+  transform: translateY(-1px);
+}
+
+.export-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
 </style>

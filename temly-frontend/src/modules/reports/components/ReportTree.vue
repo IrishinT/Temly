@@ -1,43 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ReportTreeNodeDto } from '../types'
 import ReportTreeNode from './ReportTreeNode.vue'
-import ReportSummaryHeader from './ReportSummaryHeader.vue'
 
 defineProps<{
   roots: ReportTreeNodeDto[]
-  grandTotalSeconds: number
-  totalEntriesCount: number
   isLoading: boolean
-  isExporting?: boolean
-}>()
-
-const emit = defineEmits<{
-  (e: 'export'): void
+  expandAllTrigger?: boolean
+  collapseAllTrigger?: boolean
 }>()
 
 const { t } = useI18n()
-
-const expandAllTrigger = ref(false)
-const collapseAllTrigger = ref(false)
-
-function onExpandAll() { expandAllTrigger.value = !expandAllTrigger.value }
-function onCollapseAll() { collapseAllTrigger.value = !collapseAllTrigger.value }
 </script>
 
 <template>
   <div class="report-tree-container">
-    <ReportSummaryHeader
-      v-if="roots.length > 0 || !isLoading"
-      :total-seconds="grandTotalSeconds"
-      :entries-count="totalEntriesCount"
-      :is-exporting="isExporting"
-      @expand-all="onExpandAll"
-      @collapse-all="onCollapseAll"
-      @export="emit('export')"
-    />
-
     <v-card v-if="isLoading" class="pa-8 border rounded-xl bg-surface text-center" elevation="0">
       <v-progress-circular indeterminate color="primary" size="32" class="mb-3" />
       <p class="text-medium-emphasis mb-0">{{ t('reports.loading') }}</p>

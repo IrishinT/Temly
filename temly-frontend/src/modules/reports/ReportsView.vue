@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useReportFilters } from './composables/useReportFilters'
 import { useReportExport } from './composables/useReportExport'
+import { formatDurationClock } from '@/modules/tracker/utils/history'
 
 import ReportFilterBar from './components/ReportFilterBar.vue'
 import ReportPipelineBuilder from './components/ReportPipelineBuilder.vue'
@@ -44,7 +45,6 @@ const { data: summaryData, isLoading } = useQuery({
   refetchOnMount: 'always'
 })
 
-// Строгое чтение tableData без fallback-костылей
 const tableData = computed(() => summaryData.value?.tableData || [])
 const grandTotal = computed(() => summaryData.value?.grandTotalSeconds || 0)
 const totalEntries = computed(() => summaryData.value?.totalEntriesCount || 0)
@@ -66,10 +66,23 @@ const hasChartData = computed(() => grandTotal.value > 0)
     </header>
 
     <main>
+      <!-- СЕКЦИЯ АНАЛИТИКИ -->
       <section v-if="hasChartData" class="mb-8">
-        <div class="d-flex align-center ga-2 mb-3">
-          <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
-          <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
+        <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
+          <div class="d-flex align-center ga-2">
+            <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
+            <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
+          </div>
+
+          <!-- Бейдж общего времени вынесен сюда -->
+          <div class="total-time-badge d-flex align-center ga-2 px-3 py-1 rounded-lg border bg-surface">
+            <span class="text-caption text-medium-emphasis text-uppercase font-weight-bold">
+              {{ t('reports.summary.totalTime') }}:
+            </span>
+            <span class="text-h6 font-weight-bold font-mono text-accent">
+              {{ formatDurationClock(grandTotal) }}
+            </span>
+          </div>
         </div>
 
         <v-row>
@@ -95,6 +108,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
         </v-row>
       </section>
 
+      <!-- СЕКЦИЯ ДЕТАЛИЗАЦИИ -->
       <section class="mb-6">
         <div class="d-flex align-center ga-2 mb-3">
           <v-icon icon="mdi-file-tree-outline" color="#06b6d4" size="22" />
@@ -119,4 +133,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
 <style scoped>
 .reports-view { display: flex; flex-direction: column; flex: 1; }
+.bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.text-accent { color: var(--accent) !important; }
+.font-mono { font-family: var(--mono); }
 </style>

@@ -20,7 +20,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const isExpanded = ref(true)
+const isExpanded = ref(false)
 
 const hasChildren = computed(() => Boolean(props.node.children && props.node.children.length > 0))
 const rawEntries = computed<TimeEntryResponse[]>(() => {
