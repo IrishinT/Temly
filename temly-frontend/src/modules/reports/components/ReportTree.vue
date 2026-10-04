@@ -6,8 +6,8 @@ import ReportTreeNode from './ReportTreeNode.vue'
 defineProps<{
   roots: ReportTreeNodeDto[]
   isLoading: boolean
-  expandAllTrigger?: boolean
-  collapseAllTrigger?: boolean
+  expandAllTrigger?: number
+  collapseAllTrigger?: number
 }>()
 
 const { t } = useI18n()

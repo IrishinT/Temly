@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
@@ -21,6 +21,18 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
 const { exportExcel, isExporting } = useReportExport()
+
+// Инкрементные счетчики-триггеры (срабатывают всегда, сколько бы раз ни нажимали)
+const expandAllTrigger = ref(0)
+const collapseAllTrigger = ref(0)
+
+function onExpandAll() {
+  expandAllTrigger.value++
+}
+
+function onCollapseAll() {
+  collapseAllTrigger.value++
+}
 
 const { data: summaryData, isLoading } = useQuery({
   queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
@@ -47,7 +59,6 @@ const { data: summaryData, isLoading } = useQuery({
 
 const tableData = computed(() => summaryData.value?.tableData || [])
 const grandTotal = computed(() => summaryData.value?.grandTotalSeconds || 0)
-const totalEntries = computed(() => summaryData.value?.totalEntriesCount || 0)
 
 const timeline = computed(() => summaryData.value?.projectTimeline || [])
 const clientShares = computed(() => summaryData.value?.clientShares || [])
@@ -74,7 +85,6 @@ const hasChartData = computed(() => grandTotal.value > 0)
             <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
           </div>
 
-          <!-- Бейдж общего времени вынесен сюда -->
           <div class="total-time-badge d-flex align-center ga-2 px-3 py-1 rounded-lg border bg-surface">
             <span class="text-caption text-medium-emphasis text-uppercase font-weight-bold">
               {{ t('reports.summary.totalTime') }}:
@@ -115,16 +125,23 @@ const hasChartData = computed(() => grandTotal.value > 0)
           <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.details') }}</h3>
         </div>
 
-        <ReportPipelineBuilder v-model="filters.groupBy" class="mb-3" />
+        <!-- Подключаем обработчики событий -->
+        <ReportPipelineBuilder
+          v-model="filters.groupBy"
+          :is-exporting="isExporting"
+          class="mb-3"
+          @expand-all="onExpandAll"
+          @collapse-all="onCollapseAll"
+          @export="exportExcel(filters)"
+        />
+
         <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />
 
         <ReportTree
           :roots="tableData"
-          :grand-total-seconds="grandTotal"
-          :total-entries-count="totalEntries"
           :is-loading="isLoading"
-          :is-exporting="isExporting"
-          @export="exportExcel(filters)"
+          :expand-all-trigger="expandAllTrigger"
+          :collapse-all-trigger="collapseAllTrigger"
         />
       </section>
     </main>

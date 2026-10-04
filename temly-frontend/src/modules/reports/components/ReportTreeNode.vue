@@ -11,8 +11,8 @@ const props = withDefaults(
   defineProps<{
     node: ReportTreeNodeDto
     level?: number
-    expandAllTrigger?: boolean
-    collapseAllTrigger?: boolean
+    expandAllTrigger?: number
+    collapseAllTrigger?: number
   }>(),
   {
     level: 0
@@ -32,8 +32,19 @@ const isExpandable = computed(() => hasChildren.value || hasEntries.value)
 
 const formattedDuration = computed(() => formatDurationClock(props.node.totalDurationSeconds))
 
-watch(() => props.expandAllTrigger, () => { isExpanded.value = true })
-watch(() => props.collapseAllTrigger, () => { isExpanded.value = false })
+// Реагируем на каждое изменение счетчиков
+watch(
+  () => props.expandAllTrigger,
+  (val) => {
+    if (val && val > 0) isExpanded.value = true
+  }
+)
+watch(
+  () => props.collapseAllTrigger,
+  (val) => {
+    if (val && val > 0) isExpanded.value = false
+  }
+)
 
 const DIMENSION_ICONS: Record<ReportDimension, string> = {
   CLIENT: 'mdi-briefcase-outline',
@@ -121,8 +132,9 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       </div>
     </div>
 
+    <!-- v-show сохраняет дочерние узлы смонтированными, что позволяет развернуть сразу все уровни -->
     <v-expand-transition>
-      <div v-if="hasChildren && isExpanded" class="node-children">
+      <div v-show="hasChildren && isExpanded" class="node-children">
         <ReportTreeNode
           v-for="child in node.children"
           :key="String(child.id ?? '') + String(child.label ?? '') + child.dimension"
@@ -135,14 +147,14 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
     </v-expand-transition>
 
     <v-expand-transition>
-      <div v-if="hasEntries && isExpanded" class="node-entries d-flex flex-column ga-1 my-1">
+      <div v-show="hasEntries && isExpanded" class="node-entries d-flex flex-column ga-1 my-1">
         <div
           v-for="entry in rawEntries"
           :key="entry.id"
           class="entry-leaf-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
           :style="{ paddingLeft: `${(level + 1) * 22 + 12}px` }"
         >
-        <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
+          <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
             
             <div class="d-flex align-center flex-shrink-0 font-mono text-caption text-medium-emphasis">
