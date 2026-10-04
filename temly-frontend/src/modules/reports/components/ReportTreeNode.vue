@@ -3,12 +3,13 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
+import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { ReportTreeNodeDto, ReportDimension } from '../types'
-import type { TimeEntryResponse } from '@/modules/tracker/types' // ИСПРАВЛЕНИЕ
+import type { TimeEntryResponse } from '@/modules/tracker/types'
 
 const props = withDefaults(
   defineProps<{
-    node: ReportTreeNodeDto // ИСПРАВЛЕНИЕ
+    node: ReportTreeNodeDto
     level?: number
     expandAllTrigger?: boolean
     collapseAllTrigger?: boolean
@@ -35,7 +36,7 @@ watch(() => props.expandAllTrigger, () => { isExpanded.value = true })
 watch(() => props.collapseAllTrigger, () => { isExpanded.value = false })
 
 const DIMENSION_ICONS: Record<ReportDimension, string> = {
-  CLIENT: 'mdi-domain',
+  CLIENT: 'mdi-briefcase-outline',
   PROJECT: 'mdi-folder-outline',
   USER: 'mdi-account-outline',
   DATE: 'mdi-calendar-outline',
@@ -141,7 +142,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           class="entry-leaf-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
           :style="{ paddingLeft: `${(level + 1) * 22 + 12}px` }"
         >
-          <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
+        <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
             
             <div class="d-flex align-center flex-shrink-0 font-mono text-caption text-medium-emphasis">
@@ -150,10 +151,32 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
                 +{{ getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff }}
               </span>
             </div>
+
+            <div v-if="entry.tags?.length" class="d-flex align-center ga-1 ml-2 flex-nowrap min-w-0">
+              <span
+                v-for="tag in entry.tags.slice(0, 3)"
+                :key="tag.id"
+                class="entry-tag-badge text-truncate"
+                :title="tag.name"
+                :style="{
+                  color: getPaletteColorHex(tag.color),
+                  backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
+                }"
+              >
+                {{ tag.name }}
+              </span>
+
+              <span
+                v-if="entry.tags.length > 3"
+                class="entry-tag-badge entry-tag-more flex-shrink-0"
+                :title="entry.tags.slice(3).map(t => t.name).join(', ')"
+              >
+                +{{ entry.tags.length - 3 }}
+              </span>
+            </div>
           </div>
 
           <div class="d-flex align-center flex-shrink-0">
-            <!-- ИСПРАВЛЕНИЕ: Читаем durationSeconds либо duration -->
             <span class="entry-duration font-weight-medium font-mono">
               {{ formatDurationClock(entry.durationSeconds ?? entry.duration) }}
             </span>
@@ -265,4 +288,20 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 .cursor-pointer {
   cursor: pointer;
 }
+
+.entry-tag-badge {
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  max-width: 110px;
+}
+
+.entry-tag-more {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  cursor: help;
+}
+
 </style>

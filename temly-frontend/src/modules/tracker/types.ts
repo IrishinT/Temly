@@ -45,15 +45,6 @@ export interface CreateTimeEntryRequest {
   tagIds?: number[]
 }
 
-export interface HistoryEntryGroup {
-  groupKey: string
-  description: string | null
-  projectId: number | null
-  projectName: string | null
-  totalDuration: number
-  items: TimeEntryResponse[]
-}
-
 export interface TimerEntryGroupDto {
   groupKey: string
   description: string | null

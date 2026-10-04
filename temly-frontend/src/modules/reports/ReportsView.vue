@@ -54,6 +54,7 @@ const clientShares = computed(() => summaryData.value?.clientShares || [])
 const userShares = computed(() => summaryData.value?.userShares || [])
 
 const canViewTeam = computed(() => !workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace)
+const showTeamChart = computed(() => canViewTeam.value && userShares.value.length > 0)
 const hasChartData = computed(() => grandTotal.value > 0)
 </script>
 
@@ -72,14 +73,23 @@ const hasChartData = computed(() => grandTotal.value > 0)
         </div>
 
         <v-row>
-          <v-col cols="12" lg="8" md="7">
+          <v-col cols="12">
             <TimelineStackedChart :timeline="timeline" />
           </v-col>
-          <v-col cols="12" lg="4" md="5">
+        </v-row>
+
+        <v-row class="mt-2">
+          <v-col cols="12" :md="showTeamChart ? 6 : 12">
             <ReportSharesDonut
               :client-shares="clientShares"
+              mode="clients"
+            />
+          </v-col>
+
+          <v-col v-if="showTeamChart" cols="12" md="6">
+            <ReportSharesDonut
               :user-shares="userShares"
-              :can-view-team="canViewTeam"
+              mode="team"
             />
           </v-col>
         </v-row>

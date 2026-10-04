@@ -7,25 +7,23 @@ import type { ClientShareDto, UserShareDto } from '@/modules/dashboard/types'
 
 const props = withDefaults(
   defineProps<{
-    clientShares: ClientShareDto[]
-    userShares: UserShareDto[]
-    canViewTeam?: boolean
+    clientShares?: ClientShareDto[]
+    userShares?: UserShareDto[]
+    mode?: 'clients' | 'team'
   }>(),
   {
     clientShares: () => [],
     userShares: () => [],
-    canViewTeam: false
+    mode: 'clients'
   }
 )
 
 const { t } = useI18n()
-const viewMode = ref<'clients' | 'team'>('clients')
-const hasTeamData = computed(() => props.canViewTeam && props.userShares.length > 0)
 
 const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
 
 const chartOption = computed(() => {
-  if (viewMode.value === 'clients') {
+  if (props.mode === 'clients') {
     const innerClientData: any[] = []
     const outerProjectData: any[] = []
 
@@ -96,22 +94,15 @@ const chartOption = computed(() => {
 
 <template>
   <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
-      <div class="d-flex align-center ga-2">
-        <v-icon :icon="viewMode === 'clients' ? 'mdi-domain' : 'mdi-account-group'" :color="viewMode === 'clients' ? '#06b6d4' : '#aa3bff'" size="22" />
-        <span class="text-subtitle-1 font-weight-bold text-h">
-          {{ viewMode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload') }}
-        </span>
-      </div>
-
-      <div v-if="hasTeamData" class="segmented-control">
-        <button type="button" class="segmented-btn" :class="{ 'is-active': viewMode === 'clients' }" @click="viewMode = 'clients'">
-          <v-icon icon="mdi-domain" size="14" /><span>Проекты</span>
-        </button>
-        <button type="button" class="segmented-btn" :class="{ 'is-active': viewMode === 'team' }" @click="viewMode = 'team'">
-          <v-icon icon="mdi-account-outline" size="14" /><span>{{ t('reports.dimensions.user') }}</span>
-        </button>
-      </div>
+    <div class="d-flex align-center ga-2 mb-2">
+      <v-icon
+        :icon="mode === 'clients' ? 'mdi-briefcase-outline' : 'mdi-account-group'"
+        :color="mode === 'clients' ? '#06b6d4' : '#aa3bff'"
+        size="22"
+      />
+      <span class="text-subtitle-1 font-weight-bold text-h">
+        {{ mode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload') }}
+      </span>
     </div>
     <div class="chart-container flex-grow-1"><v-chart :option="chartOption" autoresize /></div>
   </v-card>
@@ -122,8 +113,4 @@ const chartOption = computed(() => {
 .text-h { color: var(--text-h); }
 .chart-container { min-height: 280px; width: 100%; }
 
-.segmented-control { display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
-.segmented-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; border: none; background: transparent; color: var(--text); font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.15s ease; user-select: none; }
-.segmented-btn:hover { color: var(--text-h); background: rgba(255, 255, 255, 0.03); }
-.segmented-btn.is-active { background: var(--accent); color: #ffffff !important; font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
 </style>
