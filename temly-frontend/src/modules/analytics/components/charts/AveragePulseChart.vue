@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import type { AveragePulseDto } from '../types'
+import type { AveragePulseDto } from '../../types'
 
 const props = defineProps<{
   pulse: AveragePulseDto[]
@@ -25,7 +25,7 @@ const chartOption = computed(() => {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
-      borderColor: 'rgba(255,255,255,0.1)',
+      borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
       formatter: (params: any[]) => {
         const p = params[0]
@@ -40,7 +40,7 @@ const chartOption = computed(() => {
                 </div>`
       }
     },
-    grid: { left: '2%', right: '2%', bottom: '5%', top: '10%', containLabel: true },
+    grid: { left: '3%', right: '3%', bottom: '5%', top: '15%', containLabel: true },
     xAxis: {
       type: 'category',
       data: HOURS,
@@ -49,8 +49,12 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'Минуты', // ИЗМЕНЕНИЕ: Подпись оси
-      nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 25, 0, 0] },
+      name: 'Минуты',
+      nameTextStyle: {
+        color: 'rgba(255,255,255,0.5)',
+        align: 'left',
+        padding: [0, 0, 8, 0]
+      },
       splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
       axisLabel: { color: 'rgba(255,255,255,0.5)' }
     },

@@ -49,15 +49,15 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
       </v-card>
 
       <template v-else-if="activityData">
-        <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ -->
+        <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ (Пульс суток, а под ним распределение по проектам) -->
         <v-row class="mb-4">
-          <v-col cols="12" lg="8">
+          <v-col cols="12">
             <LivePulseChart 
               :pulse="activityData.hourlyPulse" 
               :members="activityData.members" 
             />
           </v-col>
-          <v-col cols="12" lg="4">
+          <v-col cols="12">
             <LiveProjectDonut 
               :shares="activityData.projectShare" 
               :summary-total="activityData.summary.totalTrackedTodaySeconds" 
@@ -75,7 +75,7 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
             <div>{{ t('live.noMembersFound') }}</div>
           </div>
 
-          <!-- Автоматическая анимация добавления/удаления строк при фильтрации или переключении статуса -->
+          <!-- Автоматическая анимация строк при фильтрации -->
           <div v-else v-auto-animate class="d-flex flex-column">
             <LiveMemberRow 
               v-for="member in filteredMembers" 

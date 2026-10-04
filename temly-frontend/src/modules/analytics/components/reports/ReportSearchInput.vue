@@ -19,10 +19,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-
 const internalValue = ref(props.modelValue)
 
-// Дебаунс ввода на 400мс
 const updateModel = useDebounceFn((val: string) => {
   emit('update:modelValue', val || '')
 }, 400)
@@ -61,11 +59,9 @@ watch(
   color: var(--text-h);
   font-size: 0.9rem;
 }
-
 .report-search-field :deep(.v-field__outline) {
   --v-field-border-opacity: 0.2;
 }
-
 .report-search-field :deep(.v-field:hover .v-field__outline) {
   --v-field-border-opacity: 0.45;
 }

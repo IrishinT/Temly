@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
-import type { ReportTreeNodeDto, ReportDimension } from '../types'
+import type { ReportTreeNodeDto, ReportDimension } from '../../types'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
 
 const props = withDefaults(
@@ -32,7 +32,6 @@ const isExpandable = computed(() => hasChildren.value || hasEntries.value)
 
 const formattedDuration = computed(() => formatDurationClock(props.node.totalDurationSeconds))
 
-// Реагируем на каждое изменение счетчиков
 watch(
   () => props.expandAllTrigger,
   (val) => {
@@ -132,7 +131,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       </div>
     </div>
 
-    <!-- v-show сохраняет дочерние узлы смонтированными, что позволяет развернуть сразу все уровни -->
+    <!-- v-show для раскрытия вложенных уровней -->
     <v-expand-transition>
       <div v-show="hasChildren && isExpanded" class="node-children">
         <ReportTreeNode
@@ -200,120 +199,24 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 </template>
 
 <style scoped>
-.tree-node-wrapper {
-  position: relative;
-}
-
-.tree-node-row {
-  transition: background 0.15s ease;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-}
-
-.tree-node-row:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.tree-node-row.is-root {
-  background: rgba(255, 255, 255, 0.02);
-  margin-top: 4px;
-}
-
-.expand-icon-btn {
-  width: 20px !important;
-  height: 20px !important;
-  color: var(--text) !important;
-  transition: transform 0.2s ease;
-}
-
-.expand-icon-btn.is-open {
-  transform: rotate(90deg);
-  color: var(--accent) !important;
-}
-
-.expand-placeholder {
-  width: 20px;
-}
-
-.node-label {
-  font-size: 0.95rem;
-  color: var(--text-h);
-}
-
-.text-primary {
-  color: var(--accent) !important;
-}
-
-.percentage-wrapper {
-  width: 125px;
-  flex-shrink: 0;
-}
-
-.percentage-bar {
-  width: 70px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.percentage-text {
-  font-family: var(--mono);
-  color: var(--text);
-  min-width: 42px;
-  text-align: right;
-  white-space: nowrap !important;
-}
-
-.node-duration {
-  font-family: var(--mono);
-  font-size: 1rem;
-  color: var(--text-h);
-  min-width: 80px;
-  text-align: right;
-}
-
-.entry-leaf-row {
-  background: rgba(255, 255, 255, 0.015);
-  border-left: 2px solid rgba(var(--v-theme-primary), 0.4);
-  transition: background 0.15s ease;
-}
-
-.entry-leaf-row:hover {
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.next-day-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--accent);
-  background: rgba(var(--v-theme-primary), 0.15);
-  padding: 1px 4px;
-  border-radius: 4px;
-  line-height: 1;
-}
-
-.entry-duration {
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  color: var(--text);
-  min-width: 75px;
-  text-align: right;
-}
-
-.cursor-pointer {
-  cursor: pointer;
-}
-
-.entry-tag-badge {
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.3;
-  max-width: 110px;
-}
-
-.entry-tag-more {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  cursor: help;
-}
-
+.tree-node-wrapper { position: relative; }
+.tree-node-row { transition: background 0.15s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+.tree-node-row:hover { background: rgba(255, 255, 255, 0.04); }
+.tree-node-row.is-root { background: rgba(255, 255, 255, 0.02); margin-top: 4px; }
+.expand-icon-btn { width: 20px !important; height: 20px !important; color: var(--text) !important; transition: transform 0.2s ease; }
+.expand-icon-btn.is-open { transform: rotate(90deg); color: var(--accent) !important; }
+.expand-placeholder { width: 20px; }
+.node-label { font-size: 0.95rem; color: var(--text-h); }
+.text-primary { color: var(--accent) !important; }
+.percentage-wrapper { width: 125px; flex-shrink: 0; }
+.percentage-bar { width: 70px; background: rgba(255, 255, 255, 0.08); }
+.percentage-text { font-family: var(--mono); color: var(--text); min-width: 42px; text-align: right; white-space: nowrap !important; }
+.node-duration { font-family: var(--mono); font-size: 1rem; color: var(--text-h); min-width: 80px; text-align: right; }
+.entry-leaf-row { background: rgba(255, 255, 255, 0.015); border-left: 2px solid rgba(var(--v-theme-primary), 0.4); transition: background 0.15s ease; }
+.entry-leaf-row:hover { background: rgba(255, 255, 255, 0.035); }
+.next-day-badge { font-size: 0.75rem; font-weight: 700; color: var(--accent); background: rgba(var(--v-theme-primary), 0.15); padding: 1px 4px; border-radius: 4px; line-height: 1; }
+.entry-duration { font-family: var(--mono); font-size: 0.9rem; color: var(--text); min-width: 75px; text-align: right; }
+.cursor-pointer { cursor: pointer; }
+.entry-tag-badge { border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; max-width: 110px; }
+.entry-tag-more { background: rgba(255, 255, 255, 0.08); color: var(--text); cursor: help; }
 </style>

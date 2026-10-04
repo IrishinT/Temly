@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import type { ReportDimension } from '../types'
+import type { ReportDimension } from '../../types'
 
 const props = defineProps<{
   modelValue: ReportDimension[]
@@ -72,7 +72,7 @@ function getLabel(key: string) {
 
 <template>
   <v-card class="pipeline-panel pa-3 px-4 rounded-xl border d-flex align-center justify-space-between flex-wrap ga-3" elevation="0">
-    <!-- Левая часть: цепочка группировки -->
+    <!-- Левая часть: цепочка плашек без надписи Группировка -->
     <div class="d-flex align-center flex-wrap ga-2 min-w-0">
       <template v-for="(dim, index) in modelValue" :key="dim + '-' + index">
         <v-icon v-if="index > 0" icon="mdi-arrow-right" size="16" class="text-medium-emphasis opacity-60 flex-shrink-0" />
@@ -115,7 +115,6 @@ function getLabel(key: string) {
 
     <!-- Правая часть: Управление деревом и Экспорт в Excel -->
     <div class="d-flex align-center ga-3 flex-shrink-0 ml-auto">
-      <!-- Сегментированная группа кнопок: Развернуть / Свернуть всё -->
       <div class="expand-controls-group d-flex align-center border rounded-lg">
         <v-btn
           icon="mdi-unfold-more-horizontal"
@@ -140,7 +139,6 @@ function getLabel(key: string) {
         />
       </div>
 
-      <!-- Акцентная кнопка экспорта в Excel -->
       <v-btn
         variant="flat"
         class="text-none font-weight-bold export-btn"
@@ -159,7 +157,6 @@ function getLabel(key: string) {
 .bg-surface { background: var(--card-bg) !important; }
 .text-primary { color: var(--accent) !important; }
 .text-h { color: var(--text-h); }
-.tracking-wider { letter-spacing: 0.05em; }
 
 .dimension-chip { background: var(--card-bg); border-color: var(--border) !important; height: 36px; transition: all 0.2s ease; }
 .dimension-chip:hover { border-color: rgba(255, 255, 255, 0.35) !important; }
@@ -173,7 +170,6 @@ function getLabel(key: string) {
 .add-btn { width: 36px !important; height: 36px !important; }
 .cursor-pointer { cursor: pointer; }
 
-/* Кнопки сворачивания/разворачивания */
 .expand-controls-group {
   background: var(--card-bg);
   border-color: var(--border) !important;
@@ -199,7 +195,6 @@ function getLabel(key: string) {
   opacity: 0.6;
 }
 
-/* Акцентная кнопка экспорта */
 .export-btn {
   height: 38px !important;
   padding: 0 16px !important;

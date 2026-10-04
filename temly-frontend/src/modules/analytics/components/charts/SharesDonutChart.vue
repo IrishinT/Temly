@@ -3,15 +3,17 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import type { ClientShareDto, UserShareDto } from '@/modules/dashboard/types'
+import type { ClientShareDto, UserShareDto } from '../../types'
 
 const props = withDefaults(
   defineProps<{
+    title?: string
     clientShares?: ClientShareDto[]
     userShares?: UserShareDto[]
     mode?: 'clients' | 'team'
   }>(),
   {
+    title: '',
     clientShares: () => [],
     userShares: () => [],
     mode: 'clients'
@@ -23,8 +25,17 @@ const chartRef = ref<any>(null)
 
 const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
 
-// Унифицированный список элементов для легенды справа
+// Суммарное время графика для честного расчета процентов (чтобы не было двух по 100%)
+const totalSecondsSum = computed(() => {
+  if (props.mode === 'clients') {
+    return props.clientShares.reduce((acc, c) => acc + c.totalSeconds, 0)
+  }
+  return props.userShares.reduce((acc, u) => acc + u.totalSeconds, 0)
+})
+
 const legendList = computed(() => {
+  const total = totalSecondsSum.value
+
   if (props.mode === 'clients') {
     const list: Array<{
       key: string
@@ -32,6 +43,7 @@ const legendList = computed(() => {
       subtitle: string
       color: string
       totalSeconds: number
+      percentage: number
       chartName: string
     }> = []
 
@@ -40,12 +52,15 @@ const legendList = computed(() => {
       client.projects.forEach((proj, idx) => {
         const opacity = Math.max(0.4, 1 - idx * 0.15)
         const projName = proj.projectName || t('reports.summary.noProject')
+        const sharePct = total > 0 ? Math.round((proj.totalSeconds / total) * 100) : 0
+
         list.push({
           key: `${client.clientId || 'no-client'}-${proj.projectId || 'no-proj'}-${idx}`,
           title: projName,
           subtitle: client.clientName || 'Без клиента',
           color: hexToRgba(baseColor, opacity),
           totalSeconds: proj.totalSeconds,
+          percentage: sharePct,
           chartName: projName
         })
       })
@@ -54,21 +69,22 @@ const legendList = computed(() => {
     return list.sort((a, b) => b.totalSeconds - a.totalSeconds)
   }
 
-  // Режим 'team' (Вклад сотрудников)
   return props.userShares.map((u, index) => {
     const shortName = u.userEmail.split('@')[0]
+    const sharePct = total > 0 ? Math.round((u.totalSeconds / total) * 100) : 0
+
     return {
       key: String(u.userId),
       title: shortName,
       subtitle: u.userEmail !== shortName ? u.userEmail : '',
       color: USER_COLORS[index % USER_COLORS.length],
       totalSeconds: u.totalSeconds,
+      percentage: sharePct,
       chartName: shortName
     }
   }).sort((a, b) => b.totalSeconds - a.totalSeconds)
 })
 
-// Подсветка сектора диаграммы при наведении на строчку в списке
 function highlightSector(name: string) {
   if (!chartRef.value) return
   chartRef.value.dispatchAction({
@@ -87,30 +103,33 @@ function downplaySector(name: string) {
   })
 }
 
-// Конфигурация графика ECharts
 const chartOption = computed(() => {
+  const total = totalSecondsSum.value
+
   if (props.mode === 'clients') {
     const innerClientData: any[] = []
     const outerProjectData: any[] = []
 
     props.clientShares.forEach((client) => {
       const baseColor = getPaletteColorHex(client.color)
+      const clientPct = total > 0 ? Math.round((client.totalSeconds / total) * 100) : 0
 
       innerClientData.push({
         value: client.totalSeconds,
         name: client.clientName || 'Без клиента',
-        percentage: client.percentage,
+        percentage: clientPct,
         itemStyle: { color: baseColor }
       })
 
       client.projects.forEach((project, index) => {
         const opacity = Math.max(0.4, 1 - index * 0.15)
+        const projPct = total > 0 ? Math.round((project.totalSeconds / total) * 100) : 0
 
         outerProjectData.push({
           value: project.totalSeconds,
           name: project.projectName || t('reports.summary.noProject'),
           clientName: client.clientName || 'Без клиента',
-          percentage: project.percentage,
+          percentage: projPct,
           itemStyle: { color: hexToRgba(baseColor, opacity) }
         })
       })
@@ -145,7 +164,7 @@ const chartOption = computed(() => {
         {
           name: 'Проекты',
           type: 'pie',
-          radius: ['50%', '80%'],
+          radius: ['50%', '82%'],
           center: ['50%', '50%'],
           itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
           label: { show: false },
@@ -155,14 +174,16 @@ const chartOption = computed(() => {
     }
   }
 
-  // Режим 'team' (Вклад сотрудников)
-  const data = props.userShares.map((u, index) => ({
-    value: u.totalSeconds,
-    name: u.userEmail.split('@')[0],
-    fullName: u.userEmail,
-    itemStyle: { color: USER_COLORS[index % USER_COLORS.length] },
-    percentage: u.percentage
-  }))
+  const data = props.userShares.map((u, index) => {
+    const sharePct = total > 0 ? Math.round((u.totalSeconds / total) * 100) : 0
+    return {
+      value: u.totalSeconds,
+      name: u.userEmail.split('@')[0],
+      fullName: u.userEmail,
+      itemStyle: { color: USER_COLORS[index % USER_COLORS.length] },
+      percentage: sharePct
+    }
+  })
 
   return {
     tooltip: {
@@ -181,7 +202,7 @@ const chartOption = computed(() => {
       {
         name: 'Team',
         type: 'pie',
-        radius: ['50%', '80%'],
+        radius: ['50%', '82%'],
         center: ['50%', '50%'],
         itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
         label: { show: false },
@@ -194,7 +215,6 @@ const chartOption = computed(() => {
 
 <template>
   <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <!-- Шапка карточки -->
     <div class="d-flex align-center ga-2 mb-2">
       <v-icon
         :icon="mode === 'clients' ? 'mdi-briefcase-outline' : 'mdi-account-group'"
@@ -202,44 +222,47 @@ const chartOption = computed(() => {
         size="22"
       />
       <span class="text-subtitle-1 font-weight-bold text-h">
-        {{ mode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload') }}
+        {{ title || (mode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload')) }}
       </span>
     </div>
 
-    <!-- Общий двухколоночный layout (Бублик слева + список справа) -->
     <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">
+      <!-- Компактный бублик 190x190 для большего места легенде -->
       <div class="chart-wrapper flex-shrink-0">
         <v-chart ref="chartRef" :option="chartOption" autoresize />
       </div>
 
-      <!-- Скроллируемый список легенды -->
-      <div class="legend-list-container flex-grow-1 min-w-0 ml-sm-3 mt-3 mt-sm-0 w-100">
-        <div class="legend-scroll-area d-flex flex-column ga-1">
+      <!-- Контейнер легенды, реагирующий на ширину карточки -->
+      <div class="legend-list-container flex-grow-1 min-w-0 ml-sm-4 mt-3 mt-sm-0 w-100">
+        <div class="legend-scroll-area">
           <div
             v-for="item in legendList"
             :key="item.key"
-            class="legend-item d-flex align-center justify-space-between px-2 py-1 rounded cursor-pointer"
+            class="legend-item d-flex align-center px-3 py-1 rounded-lg cursor-pointer min-w-0"
             :title="item.subtitle ? `${item.subtitle} / ${item.title}` : item.title"
             @mouseenter="highlightSector(item.chartName)"
             @mouseleave="downplaySector(item.chartName)"
           >
-            <!-- Левая часть: точка + имя/проект и подзаголовок -->
-            <div class="d-flex align-center min-w-0 mr-3 ga-2">
-              <span class="legend-color-dot flex-shrink-0" :style="{ backgroundColor: item.color }"></span>
-              <div class="min-w-0 text-truncate">
-                <span class="text-caption font-weight-bold text-h text-truncate d-block line-height-tight">
-                  {{ item.title }}
-                </span>
-                <span v-if="item.subtitle" class="client-subtext text-truncate d-block">
-                  {{ item.subtitle }}
-                </span>
-              </div>
+            <span class="legend-color-dot flex-shrink-0 mr-2" :style="{ backgroundColor: item.color }"></span>
+
+            <div class="min-w-0 item-text-container flex-shrink-1">
+              <span class="text-caption font-weight-bold text-h text-truncate d-block line-height-tight">
+                {{ item.title }}
+              </span>
+              <span v-if="item.subtitle" class="client-subtext text-truncate d-block">
+                {{ item.subtitle }}
+              </span>
             </div>
 
-            <!-- Правая часть: затраченное время -->
-            <div class="flex-shrink-0">
+            <!-- Пунктирная линия-связка -->
+            <div class="leader-line flex-grow-1 mx-2"></div>
+
+            <div class="d-flex align-center ga-2 flex-shrink-0">
               <span class="text-caption font-mono font-weight-medium text-h duration-col">
                 {{ formatSummaryDuration(item.totalSeconds) }}
+              </span>
+              <span class="percentage-badge">
+                {{ item.percentage }}%
               </span>
             </div>
           </div>
@@ -250,29 +273,41 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.text-h { color: var(--text-h); }
-.min-w-0 { min-width: 0; }
-.cursor-pointer { cursor: pointer; }
-.font-mono { font-family: var(--mono); }
+.bg-surface {
+  background: var(--code-bg) !important;
+}
+.text-h {
+  color: var(--text-h);
+}
+.min-w-0 {
+  min-width: 0;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.font-mono {
+  font-family: var(--mono);
+}
+
+/* Включаем контейнерные запросы для карточки */
+.chart-card {
+  container-type: inline-size;
+}
 
 .donut-with-legend {
   height: 100%;
-  min-height: 260px;
+  min-height: 240px;
 }
-
 .chart-wrapper {
-  width: 210px;
-  height: 210px;
+  width: 190px;
+  height: 190px;
 }
-
 .legend-list-container {
-  max-height: 260px;
+  max-height: 240px;
   overflow-y: auto;
   padding-right: 6px;
 }
 
-/* Кастомный аккуратный скроллбар */
 .legend-list-container::-webkit-scrollbar {
   width: 4px;
 }
@@ -287,29 +322,69 @@ const chartOption = computed(() => {
   background: rgba(255, 255, 255, 0.3);
 }
 
+/* Базовое состояние для половины экрана (cols="6"): ровно 1 колонка */
+.legend-scroll-area {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+/* Когда карточка широкая (cols="12", нет команды): строго 2 колонки */
+@container (min-width: 720px) {
+  .legend-scroll-area {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+}
+
 .legend-item {
   transition: background 0.15s ease;
-  min-height: 38px;
+  min-height: 36px;
 }
 .legend-item:hover {
   background: rgba(255, 255, 255, 0.05);
 }
-
 .legend-color-dot {
   width: 10px;
   height: 10px;
   border-radius: 3px;
 }
-
 .line-height-tight {
   line-height: 1.25;
 }
-
 .client-subtext {
   font-size: 0.72rem !important;
   color: var(--text);
   opacity: 0.65;
   line-height: 1.2;
+}
+
+.item-text-container {
+  min-width: 0;
+}
+
+.leader-line {
+  height: 1px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+  min-width: 14px;
+  align-self: center;
+}
+.legend-item:hover .leader-line {
+  border-bottom-color: rgba(255, 255, 255, 0.25);
+}
+
+.percentage-badge {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  padding: 1px 5px;
+  line-height: 1.2;
+}
+.legend-item:hover .percentage-badge {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-h);
 }
 
 .duration-col {
@@ -320,7 +395,7 @@ const chartOption = computed(() => {
 @media (max-width: 600px) {
   .chart-wrapper {
     width: 100%;
-    height: 190px;
+    height: 180px;
   }
 }
 </style>

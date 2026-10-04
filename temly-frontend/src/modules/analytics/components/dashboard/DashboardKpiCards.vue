@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import type { DashboardSummaryDto } from '../types'
+import type { DashboardSummaryDto } from '../../types'
 
 defineProps<{ summary: DashboardSummaryDto }>()
 const { t } = useI18n()

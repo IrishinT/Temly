@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { ReportTreeNodeDto } from '../types'
+import type { ReportTreeNodeDto } from '../../types'
 import ReportTreeNode from './ReportTreeNode.vue'
 
 defineProps<{

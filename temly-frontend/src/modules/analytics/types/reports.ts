@@ -1,10 +1,5 @@
 import type { TimeEntryResponse } from '@/modules/tracker/types'
-import type { 
-  ClientShareDto, 
-  UserShareDto, 
-  TimelineDayDto, 
-  UserTimelineDayDto 
-} from '@/modules/dashboard/types'
+import type { ClientShareDto, UserShareDto, TimelineDayDto, UserTimelineDayDto } from './charts'
 
 export type ReportDimension = 'CLIENT' | 'PROJECT' | 'USER' | 'DATE' | 'DESCRIPTION'
 

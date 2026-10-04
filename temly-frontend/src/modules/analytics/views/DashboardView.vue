@@ -4,16 +4,16 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { useDashboardFilters } from './composables/useDashboardFilters'
+import { useDashboardFilters } from '../composables/useDashboardFilters'
 
-import DashboardFilterBar from './components/DashboardFilterBar.vue'
-import DashboardKpiCards from './components/DashboardKpiCards.vue'
-import TimelineStackedChart from './components/TimelineStackedChart.vue'
-import CumulativeAreaChart from './components/CumulativeAreaChart.vue'
-import ClientSharesDonut from './components/ClientSharesDonut.vue'
-import AveragePulseChart from './components/AveragePulseChart.vue'
+import DashboardFilterBar from '../components/filters/DashboardFilterBar.vue'
+import DashboardKpiCards from '../components/dashboard/DashboardKpiCards.vue'
+import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
+import CumulativeAreaChart from '../components/charts/CumulativeAreaChart.vue'
+import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
+import AveragePulseChart from '../components/charts/AveragePulseChart.vue'
 
-import type { DashboardResponse } from './types'
+import type { DashboardResponse } from '../types'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
@@ -22,7 +22,6 @@ const { filters } = useDashboardFilters()
 const { data: dashboardData, isLoading, isError } = useQuery({
   queryKey: ['dashboard', workspaceStore.activeWorkspaceId, filters],
   queryFn: async () => {
-    // Чистый запрос только с базовыми параметрами периода
     const params = { from: filters.from, to: filters.to, tz: filters.tz }
     const res = await api.get<DashboardResponse>('/dashboard', { params })
     return res.data
@@ -55,9 +54,7 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
       <v-card v-else-if="isEmptyPeriod" key="empty" class="pa-12 border rounded-xl bg-surface text-center" elevation="0">
         <v-icon icon="mdi-chart-box-outline" size="56" class="text-medium-emphasis mb-3 opacity-40" />
         <h3 class="text-h6 font-weight-bold mb-2">{{ t('dashboard.empty') }}</h3>
-        <p class="text-body-2 text-medium-emphasis mb-0">
-          {{ t('dashboard.emptySub') }}
-        </p>
+        <p class="text-body-2 text-medium-emphasis mb-0">{{ t('dashboard.emptySub') }}</p>
       </v-card>
       
       <div v-else-if="dashboardData" key="content" class="dashboard-grid">
@@ -69,7 +66,14 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
         </v-row>
 
         <v-row class="mb-4">
-          <v-col cols="12" lg="6"><ClientSharesDonut :shares="dashboardData.clientShares" /></v-col>
+          <v-col cols="12" lg="6">
+            <!-- Используем универсальный SharesDonutChart -->
+            <SharesDonutChart
+              title="Распределение времени"
+              :client-shares="dashboardData.clientShares"
+              mode="clients"
+            />
+          </v-col>
           <v-col cols="12" lg="6"><AveragePulseChart :pulse="dashboardData.averagePulse" /></v-col>
         </v-row>
       </div>

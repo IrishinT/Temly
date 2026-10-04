@@ -1,10 +1,5 @@
 import type { PaletteColor } from '@/common/types/colors'
 
-export interface DashboardSummaryDto {
-  totalSeconds: number
-  averageSecondsPerActiveDay: number
-}
-
 export interface ProjectBreakdownDto {
   projectId: number | null
   projectName: string | null
@@ -38,11 +33,6 @@ export interface ClientShareDto {
   projects: ClientShareProjectDto[]
 }
 
-export interface AveragePulseDto {
-  hour: number
-  averageSeconds: number
-}
-
 export interface UserShareDto {
   userId: number
   userEmail: string
@@ -62,15 +52,7 @@ export interface UserTimelineDayDto {
   userBreakdown: UserDurationDto[]
 }
 
-export interface DashboardResponse {
-  summary: DashboardSummaryDto
-  clientShares: ClientShareDto[]
-  projectTimeline: TimelinePointDto[]
-  averagePulse: AveragePulseDto[]
-}
-
-export interface DashboardFilterState {
-  from: string
-  to: string
-  tz?: string
+export interface AveragePulseDto {
+  hour: number
+  averageSeconds: number
 }

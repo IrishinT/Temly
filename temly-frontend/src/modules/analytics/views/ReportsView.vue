@@ -4,35 +4,29 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { useReportFilters } from './composables/useReportFilters'
-import { useReportExport } from './composables/useReportExport'
+import { useReportFilters } from '../composables/useReportFilters'
+import { useReportExport } from '../composables/useReportExport'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 
-import ReportFilterBar from './components/ReportFilterBar.vue'
-import ReportPipelineBuilder from './components/ReportPipelineBuilder.vue'
-import ReportTree from './components/ReportTree.vue'
-import ReportSharesDonut from './components/ReportSharesDonut.vue'
-import TimelineStackedChart from '@/modules/dashboard/components/TimelineStackedChart.vue'
-import ReportSearchInput from './components/ReportSearchInput.vue'
+import ReportFilterBar from '../components/filters/ReportFilterBar.vue'
+import ReportPipelineBuilder from '../components/reports/ReportPipelineBuilder.vue'
+import ReportSearchInput from '../components/reports/ReportSearchInput.vue'
+import ReportTree from '../components/reports/ReportTree.vue'
+import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
+import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
 
-import type { ReportSummaryResponse } from './types'
+import type { ReportSummaryResponse } from '../types'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
 const { exportExcel, isExporting } = useReportExport()
 
-// Инкрементные счетчики-триггеры (срабатывают всегда, сколько бы раз ни нажимали)
 const expandAllTrigger = ref(0)
 const collapseAllTrigger = ref(0)
 
-function onExpandAll() {
-  expandAllTrigger.value++
-}
-
-function onCollapseAll() {
-  collapseAllTrigger.value++
-}
+function onExpandAll() { expandAllTrigger.value++ }
+function onCollapseAll() { collapseAllTrigger.value++ }
 
 const { data: summaryData, isLoading } = useQuery({
   queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
@@ -77,7 +71,6 @@ const hasChartData = computed(() => grandTotal.value > 0)
     </header>
 
     <main>
-      <!-- СЕКЦИЯ АНАЛИТИКИ -->
       <section v-if="hasChartData" class="mb-8">
         <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
           <div class="d-flex align-center ga-2">
@@ -103,14 +96,14 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
         <v-row class="mt-2">
           <v-col cols="12" :md="showTeamChart ? 6 : 12">
-            <ReportSharesDonut
+            <SharesDonutChart
               :client-shares="clientShares"
               mode="clients"
             />
           </v-col>
 
           <v-col v-if="showTeamChart" cols="12" md="6">
-            <ReportSharesDonut
+            <SharesDonutChart
               :user-shares="userShares"
               mode="team"
             />
@@ -118,14 +111,12 @@ const hasChartData = computed(() => grandTotal.value > 0)
         </v-row>
       </section>
 
-      <!-- СЕКЦИЯ ДЕТАЛИЗАЦИИ -->
       <section class="mb-6">
         <div class="d-flex align-center ga-2 mb-3">
           <v-icon icon="mdi-file-tree-outline" color="#06b6d4" size="22" />
           <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.details') }}</h3>
         </div>
 
-        <!-- Подключаем обработчики событий -->
         <ReportPipelineBuilder
           v-model="filters.groupBy"
           :is-exporting="isExporting"
