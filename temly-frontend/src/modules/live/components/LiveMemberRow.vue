@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { useProjectColors } from '@/modules/dashboard/composables/useProjectColors'
+import { useProjectColors } from '@/modules/analytics/composables/useProjectColors'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveMemberDto } from '../types'
 

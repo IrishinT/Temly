@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useProjectColors } from '@/modules/dashboard/composables/useProjectColors'
+import { useProjectColors } from '@/modules/analytics/composables/useProjectColors'
 import { formatSummaryDuration, formatDurationClock } from '@/modules/tracker/utils/history'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveProjectShareDto, LiveMemberDto } from '../types'
