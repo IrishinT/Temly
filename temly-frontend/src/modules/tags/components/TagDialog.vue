@@ -9,11 +9,13 @@ const props = defineProps<{
   modelValue: boolean
   tag?: TagResponse | null
   loading?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'save', payload: CreateTagRequest): void
+  (e: 'clear-error'): void
 }>()
 
 const { t } = useI18n()
@@ -25,6 +27,7 @@ watch(
   () => props.modelValue,
   (isOpen) => {
     if (isOpen) {
+      emit('clear-error')
       if (props.tag) {
         name.value = props.tag.name
         color.value = props.tag.color
@@ -61,8 +64,10 @@ function handleSave() {
             :placeholder="t('tags.dialog.namePlaceholder')"
             class="custom-input"
             autofocus
+            @input="emit('clear-error')"
             @keydown.enter="handleSave"
           />
+          <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
         </div>
 
         <div>
@@ -103,4 +108,5 @@ function handleSave() {
   font-size: 0.95rem;
 }
 .custom-input:focus { border-color: var(--accent); }
+.text-error { color: #ef4444 !important; }
 </style>

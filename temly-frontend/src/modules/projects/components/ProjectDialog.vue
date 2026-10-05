@@ -7,11 +7,13 @@ const props = defineProps<{
   modelValue: boolean
   project: ProjectResponse | null
   loading?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'save', payload: UpdateProjectRequest): void
+  (e: 'clear-error'): void
 }>()
 
 const { t } = useI18n()
@@ -20,10 +22,9 @@ const name = ref('')
 watch(
   () => props.modelValue,
   (isOpen) => {
-    if (isOpen && props.project) {
-      name.value = props.project.name
-    } else {
-      name.value = ''
+    if (isOpen) {
+      emit('clear-error')
+      name.value = props.project ? props.project.name : ''
     }
   }
 )
@@ -51,8 +52,10 @@ function handleSave() {
           type="text"
           class="custom-input"
           autofocus
+          @input="emit('clear-error')"
           @keydown.enter="handleSave"
         />
+        <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
       </v-card-text>
 
       <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
@@ -87,4 +90,5 @@ function handleSave() {
   font-size: 0.95rem;
 }
 .custom-input:focus { border-color: var(--accent); }
+.text-error { color: #ef4444 !important; }
 </style>

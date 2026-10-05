@@ -10,11 +10,13 @@ const props = defineProps<{
   modelValue: boolean
   client?: ClientResponse | null
   loading?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'save', payload: CreateClientRequest): void
+  (e: 'clear-error'): void
 }>()
 
 const { t } = useI18n()
@@ -27,6 +29,7 @@ watch(
   () => props.modelValue,
   (isOpen) => {
     if (isOpen) {
+      emit('clear-error')
       if (props.client) {
         name.value = props.client.name
         notes.value = props.client.notes || ''
@@ -68,8 +71,10 @@ function handleSave() {
             :placeholder="t('clients.namePlaceholder')"
             class="custom-input"
             autofocus
+            @input="emit('clear-error')"
             @keydown.enter="handleSave"
           />
+          <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
         </div>
 
         <div>
@@ -134,4 +139,5 @@ function handleSave() {
   overflow-y: auto;
 }
 .custom-textarea:focus { border-color: var(--accent); }
+.text-error { color: #ef4444 !important; }
 </style>

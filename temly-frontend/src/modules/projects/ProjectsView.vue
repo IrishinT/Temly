@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { pickColorForName } from '@/common/utils/colors'
+import { useNotificationStore } from '@/common/stores/notification'
 
 import ActiveTab from './components/ActiveTab.vue'
 import TagsTab from './components/TagsTab.vue'
@@ -19,20 +20,26 @@ import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 
 const { t } = useI18n()
 const queryClient = useQueryClient()
+const notify = useNotificationStore()
 
 const currentTab = ref<'active' | 'archived' | 'tags'>('active')
 const searchQuery = ref('')
 
 const isClientDialogOpen = ref(false)
 const editingClient = ref<ClientResponse | null>(null)
+const clientError = ref('')
+
 const isProjectDialogOpen = ref(false)
 const editingProject = ref<ProjectResponse | null>(null)
+const projectError = ref('')
+
 const isDeleteDialogOpen = ref(false)
 const projectToDelete = ref<ProjectResponse | null>(null)
+
 const isTagDialogOpen = ref(false)
 const editingTag = ref<TagResponse | null>(null)
+const tagError = ref('')
 
-// ---------------- Данные ----------------
 const { data: rawClients, isLoading: isClientsLoading } = useQuery({
   queryKey: computed(() => ['clients', currentTab.value === 'archived']),
   queryFn: async () => (await api.get<ClientResponse[]>('/clients', { params: { includeArchived: currentTab.value === 'archived' } })).data,
@@ -52,7 +59,6 @@ const { data: tags, isLoading: isTagsLoading } = useQuery({
 
 const isLoading = computed(() => isClientsLoading.value || isProjectsLoading.value || isTagsLoading.value)
 
-// ---------------- Вычисляемые ----------------
 const clients = computed(() => {
   if (!rawClients.value) return []
   return rawClients.value.map(client => ({
@@ -72,53 +78,97 @@ const filteredActiveClients = computed(() => {
   return active.filter(c => c.name.toLowerCase().includes(q) || c.projects.some(p => p.name.toLowerCase().includes(q)))
 })
 
-// ---------------- Мутации ----------------
 const updateQueries = () => {
   queryClient.invalidateQueries({ queryKey: ['clients'] })
   queryClient.invalidateQueries({ queryKey: ['projects'] })
 }
 
 const saveClientMutation = useMutation({
-  mutationFn: (payload: CreateClientRequest) => editingClient.value ? api.put(`/clients/${editingClient.value.id}`, payload) : api.post('/clients', payload),
-  onSuccess: () => { updateQueries(); isClientDialogOpen.value = false }
+  mutationFn: (payload: CreateClientRequest) =>
+    editingClient.value ? api.put(`/clients/${editingClient.value.id}`, payload) : api.post('/clients', payload),
+  onSuccess: () => {
+    updateQueries()
+    isClientDialogOpen.value = false
+    clientError.value = ''
+  },
+  onError: (err: any) => {
+    clientError.value = err.response?.data?.message || t('common.errors.server')
+  }
 })
 
 const toggleArchiveClientMutation = useMutation({
   mutationFn: (id: number) => api.patch(`/clients/${id}/archive`),
-  onSuccess: updateQueries
+  onSuccess: updateQueries,
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+  }
 })
 
 const createProjectMutation = useMutation({
   mutationFn: (payload: CreateProjectRequest) => api.post('/projects', payload),
-  onSuccess: updateQueries
+  onSuccess: updateQueries,
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+  }
 })
 
 const updateProjectMutation = useMutation({
   mutationFn: (payload: UpdateProjectRequest) => api.put(`/projects/${editingProject.value!.id}`, payload),
-  onSuccess: () => { updateQueries(); isProjectDialogOpen.value = false }
+  onSuccess: () => {
+    updateQueries()
+    isProjectDialogOpen.value = false
+    projectError.value = ''
+  },
+  onError: (err: any) => {
+    projectError.value = err.response?.data?.message || t('common.errors.server')
+  }
 })
 
 const toggleArchiveProjectMutation = useMutation({
   mutationFn: (id: number) => api.patch(`/projects/${id}/archive`),
-  onSuccess: updateQueries
+  onSuccess: updateQueries,
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+  }
 })
 
 const deleteProjectMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/projects/${id}`),
-  onSuccess: () => { updateQueries(); isDeleteDialogOpen.value = false }
+  onSuccess: () => {
+    updateQueries()
+    isDeleteDialogOpen.value = false
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+  }
 })
 
 const saveTagMutation = useMutation({
-  mutationFn: (payload: CreateTagRequest) => editingTag.value ? api.put(`/tags/${editingTag.value.id}`, payload) : api.post('/tags', payload),
-  onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['tags'] }); isTagDialogOpen.value = false }
+  mutationFn: (payload: CreateTagRequest) =>
+    editingTag.value ? api.put(`/tags/${editingTag.value.id}`, payload) : api.post('/tags', payload),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['tags'] })
+    isTagDialogOpen.value = false
+    tagError.value = ''
+  },
+  onError: (err: any) => {
+    const msg = err.response?.data?.message || t('common.errors.server')
+    if (isTagDialogOpen.value) {
+      tagError.value = msg
+    } else {
+      notify.error(msg)
+    }
+  }
 })
 
 const deleteTagMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/tags/${id}`),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] })
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+  }
 })
 
-// ---------------- Хендлеры ----------------
 function handleAddProject(clientId: number, name: string) { createProjectMutation.mutate({ name, clientId }) }
 function handleAddTag(name: string) { saveTagMutation.mutate({ name, color: pickColorForName(name) }) }
 function openDeleteProjectDialog(project: ProjectResponse) { projectToDelete.value = project; isDeleteDialogOpen.value = true }
@@ -139,7 +189,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
         variant="flat"
         prepend-icon="mdi-plus"
         class="text-none font-weight-bold px-4 rounded-lg"
-        @click="editingClient = null; isClientDialogOpen = true"
+        @click="editingClient = null; clientError = ''; isClientDialogOpen = true"
       >
         {{ t('clients.newClient') }}
       </v-btn>
@@ -184,9 +234,9 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
       <ActiveTab
         v-if="currentTab === 'active'"
         :clients="filteredActiveClients"
-        @edit-client="(c) => { editingClient = c; isClientDialogOpen = true }"
+        @edit-client="(c) => { editingClient = c; clientError = ''; isClientDialogOpen = true }"
         @archive-client="toggleArchiveClientMutation.mutate"
-        @edit-project="(p) => { editingProject = p; isProjectDialogOpen = true }"
+        @edit-project="(p) => { editingProject = p; projectError = ''; isProjectDialogOpen = true }"
         @archive-project="toggleArchiveProjectMutation.mutate"
         @add-project="handleAddProject"
       />
@@ -195,7 +245,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
         v-else-if="currentTab === 'tags'"
         :tags="tags || []"
         @add-tag="handleAddTag"
-        @edit-tag="(t) => { editingTag = t; isTagDialogOpen = true }"
+        @edit-tag="(t) => { editingTag = t; tagError = ''; isTagDialogOpen = true }"
         @delete-tag="deleteTagMutation.mutate"
       />
 
@@ -209,10 +259,39 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
       />
     </template>
 
-    <ClientDialog v-model="isClientDialogOpen" :client="editingClient" :loading="saveClientMutation.isPending.value" @save="saveClientMutation.mutate" />
-    <ProjectDialog v-model="isProjectDialogOpen" :project="editingProject" :loading="updateProjectMutation.isPending.value" @save="updateProjectMutation.mutate" />
-    <TagDialog v-model="isTagDialogOpen" :tag="editingTag" :loading="saveTagMutation.isPending.value" @save="saveTagMutation.mutate" />
-    <DeleteProjectDialog v-model="isDeleteDialogOpen" :project-name="projectToDelete?.name" :loading="deleteProjectMutation.isPending.value" @confirm="handleConfirmDelete" />
+    <ClientDialog
+      v-model="isClientDialogOpen"
+      :client="editingClient"
+      :loading="saveClientMutation.isPending.value"
+      :error="clientError"
+      @save="saveClientMutation.mutate"
+      @clear-error="clientError = ''"
+    />
+
+    <ProjectDialog
+      v-model="isProjectDialogOpen"
+      :project="editingProject"
+      :loading="updateProjectMutation.isPending.value"
+      :error="projectError"
+      @save="updateProjectMutation.mutate"
+      @clear-error="projectError = ''"
+    />
+
+    <TagDialog
+      v-model="isTagDialogOpen"
+      :tag="editingTag"
+      :loading="saveTagMutation.isPending.value"
+      :error="tagError"
+      @save="saveTagMutation.mutate"
+      @clear-error="tagError = ''"
+    />
+
+    <DeleteProjectDialog
+      v-model="isDeleteDialogOpen"
+      :project-name="projectToDelete?.name"
+      :loading="deleteProjectMutation.isPending.value"
+      @confirm="handleConfirmDelete"
+    />
   </div>
 </template>
 

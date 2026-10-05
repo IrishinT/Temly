@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { getPaletteColorHex, pickColorForName, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
+import { useNotificationStore } from '@/common/stores/notification'
 
 const props = withDefaults(
   defineProps<{
@@ -26,6 +27,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: number[]): void
 }>()
 
+const notify = useNotificationStore()
 const { t } = useI18n()
 const queryClient = useQueryClient()
 const search = ref('')
@@ -71,9 +73,11 @@ const createMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['tags'] })
     emit('update:modelValue', [...props.modelValue, newTag.id])
     search.value = ''
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
   }
 })
-
 function toggleTag(id: number) {
   if (props.modelValue.includes(id)) {
     emit('update:modelValue', props.modelValue.filter(val => val !== id))
