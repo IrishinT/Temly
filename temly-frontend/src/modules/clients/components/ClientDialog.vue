@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/clients/types'
+import { PALETTE_MAP } from '@/common/utils/colors'
 
 const props = defineProps<{
   modelValue: boolean
@@ -30,7 +31,11 @@ watch(
       } else {
         name.value = ''
         notes.value = ''
-        color.value = 'COLOR_01'
+        
+        // Рандомный выбор цвета при создании нового клиента
+        const paletteKeys = Object.keys(PALETTE_MAP) as PaletteColor[]
+        const randomColor = paletteKeys[Math.floor(Math.random() * paletteKeys.length)]
+        color.value = randomColor
       }
     }
   }
@@ -47,7 +52,6 @@ function handleSave() {
 </script>
 
 <template>
-  <!-- Увеличили max-width -->
   <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
     <v-card class="bg-surface border rounded-xl pa-3">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
@@ -115,7 +119,6 @@ function handleSave() {
 }
 .custom-input:focus { border-color: var(--accent); }
 
-/* Зафиксировали размер textarea и добавили скролл */
 .custom-textarea {
   width: 100%;
   padding: 0.75rem 0.85rem;
