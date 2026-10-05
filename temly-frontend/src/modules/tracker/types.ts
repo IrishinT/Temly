@@ -21,6 +21,8 @@ export interface TimeEntryResponse {
   // Поля, которые приходят при определенных условиях (например, в сводке за неделю)
   daysOffset?: number
   isRunning?: boolean
+
+  isProjectArchived?: boolean
 }
 
 export interface StartTimerRequest {
@@ -56,6 +58,7 @@ export interface TimerEntryGroupDto {
   tags: import('@/modules/tags/types').TagResponse[]
   totalDurationSeconds: number
   entries: TimeEntryResponse[]
+  isProjectArchived?: boolean
 }
 
 export interface TimerDayGroupDto {

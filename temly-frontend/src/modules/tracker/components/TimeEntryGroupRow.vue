@@ -69,7 +69,17 @@ function onGroupDescriptionSave(newDesc: string) {
         </div>
 
         <div class="field-project-wrapper min-w-0" @click.stop>
-          <ClientProjectSelector :model-value="group.projectId" density="compact" @update:model-value="onGroupProjectChanged" />
+          <div class="field-project-wrapper min-w-0" @click.stop>
+          <ClientProjectSelector
+            :model-value="group.projectId"
+            :project-name="group.projectName"
+            :client-name="group.clientName"
+            :client-color="group.clientColor"
+            :is-archived="group.isProjectArchived"
+            density="compact"
+            @update:model-value="onGroupProjectChanged"
+          />
+        </div>
         </div>
 
         <div class="field-tags-wrapper min-w-0" @click.stop>

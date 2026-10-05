@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { getPaletteColorHex } from '@/common/utils/colors'
+import type { PaletteColor } from '@/common/types/colors'
 import type { ProjectResponse } from '@/modules/projects/types'
 
 const props = withDefaults(
@@ -11,9 +12,14 @@ const props = withDefaults(
     modelValue: number | null
     density?: 'compact' | 'comfortable' | 'default'
     placeholder?: string
+    projectName?: string | null
+    clientName?: string | null
+    clientColor?: PaletteColor | null
+    isArchived?: boolean
   }>(),
   {
-    density: 'compact'
+    density: 'compact',
+    isArchived: false
   }
 )
 
@@ -35,9 +41,25 @@ const { data: projects, isLoading } = useQuery({
 })
 
 const selectedProject = computed(() => {
-  if (!projects.value || !props.modelValue) return null
-  return projects.value.find((p) => p.id === props.modelValue) || null
+  if (!props.modelValue) return null
+  const found = projects.value?.find((p) => p.id === props.modelValue)
+  if (found) return found
+
+  if (props.projectName) {
+    return {
+      id: props.modelValue,
+      name: props.projectName,
+      isArchived: props.isArchived ?? true,
+      clientId: null,
+      clientName: props.clientName || null,
+      clientColor: props.clientColor || null
+    }
+  }
+
+  return null
 })
+
+const isArchivedProject = computed(() => props.isArchived || !!selectedProject.value?.isArchived)
 
 const filteredProjects = computed(() => {
   if (!projects.value) return []
@@ -101,9 +123,17 @@ function selectProject(id: number | null) {
         class="client-project-selector"
         :class="[`density-${density}`, { 'is-active': isMenuOpen }]"
       >
-        <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis mr-2 flex-shrink-0" />
+        <v-icon
+          icon="mdi-folder-outline"
+          size="18"
+          class="mr-2 flex-shrink-0"
+          :class="isArchivedProject ? 'opacity-40' : 'text-medium-emphasis'"
+        />
 
-        <div class="selector-content d-flex align-center min-w-0 flex-grow-1 overflow-hidden">
+        <div
+          class="selector-content d-flex align-center min-w-0 flex-grow-1 overflow-hidden"
+          :class="{ 'archived-project-content': isArchivedProject }"
+        >
           <template v-if="selectedProject">
             <span
               v-if="selectedProject.clientName"
@@ -135,10 +165,8 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <!-- Выпадающее меню -->
+    <!-- Выпадающее меню с активными проектами -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
-      
-      <!-- Бесшовный поиск -->
       <div class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input
@@ -162,7 +190,6 @@ function selectProject(id: number | null) {
         
         <template v-else>
           <div v-for="group in groupedProjects" :key="group.id" class="project-group mb-2">
-            <!-- Заголовок Клиента -->
             <div 
               class="group-header px-4 py-1 text-caption font-weight-bold text-uppercase" 
               :style="{ color: group.color }"
@@ -170,7 +197,6 @@ function selectProject(id: number | null) {
               {{ group.name }}
             </div>
             
-            <!-- Список проектов клиента -->
             <div
               v-for="project in group.projects"
               :key="project.id"
@@ -193,7 +219,6 @@ function selectProject(id: number | null) {
 .min-w-0 { min-width: 0; }
 .border-b { border-bottom: 1px solid var(--border); }
 
-/* Кнопка активатора */
 .client-project-selector {
   display: flex;
   align-items: center;
@@ -213,10 +238,13 @@ function selectProject(id: number | null) {
 .density-comfortable { height: 48px; }
 .density-default { height: 56px; }
 
+.archived-project-content {
+  opacity: 0.55;
+}
+
 .clear-btn { color: var(--text); width: 24px !important; height: 24px !important; }
 .clear-btn:hover { color: var(--text-h); }
 
-/* Кастомный бесшовный поиск */
 .custom-search-wrapper {
   display: flex;
   align-items: center;
@@ -231,23 +259,15 @@ function selectProject(id: number | null) {
   box-shadow: none !important;
   color: var(--text-h);
   flex: 1;
-  min-width: 0; /* Обязательно для сжатия внутри flex */
+  min-width: 0;
   font-size: 0.9rem;
   margin-left: 8px;
   text-overflow: ellipsis;
 }
 
-.custom-search-input:focus {
-  outline: none !important;
-  box-shadow: none !important;
-}
+.custom-search-input:focus { outline: none !important; box-shadow: none !important; }
+.custom-search-input::placeholder { color: rgba(255, 255, 255, 0.4); text-overflow: ellipsis; }
 
-.custom-search-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
-  text-overflow: ellipsis;
-}
-
-/* Элементы списка */
 .project-item { transition: background 0.15s; padding-left: 20px !important; }
 .project-item:hover { background: rgba(255, 255, 255, 0.05); }
 .project-item.is-selected { background: rgba(var(--v-theme-primary), 0.15); }
