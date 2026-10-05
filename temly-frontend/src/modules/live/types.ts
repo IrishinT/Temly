@@ -54,6 +54,7 @@ export interface TeamActivityResponse {
 }
 
 export interface LiveFilterState {
+  clientId: number | null
   projectId: number | null
   searchQuery: string
 }
