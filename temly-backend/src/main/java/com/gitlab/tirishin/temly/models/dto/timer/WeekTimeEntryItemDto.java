@@ -11,6 +11,7 @@ public record WeekTimeEntryItemDto(
         String description,
         Long projectId,
         String projectName,
+        Boolean isProjectArchived,
         Long clientId,
         String clientName,
         PaletteColor clientColor,

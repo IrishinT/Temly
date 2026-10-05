@@ -178,11 +178,14 @@ public class TimeEntryService {
         }
 
         // Обновляем проект, если передан
-        if (request.projectId() != null) {
-            entry.setProject(resolveProject(workspaceId, request.projectId()));
-        } else {
-            entry.setProject(null);
-        }
+        Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
+        Long targetProjectId = request.projectId();
+
+        if (!Objects.equals(currentProjectId, targetProjectId))
+            if (targetProjectId != null)
+                entry.setProject(resolveProject(workspaceId, targetProjectId)); // Смена на другой проект разрешена только если он активен
+            else
+                entry.setProject(null);
 
         // Обновляем теги, если передан список
         if (request.tagIds() != null) {
@@ -336,17 +339,11 @@ public class TimeEntryService {
                         String.format("Project id=%d not found in workspace id=%d", projectId, workspaceId)
                 ));
 
-        if (project.isArchived()) {
+        // Единый запрет на архивный проект или архивного клиента
+        if (project.isArchived() || (project.getClient() != null && project.getClient().isArchived())) {
             throw new BadRequestException(
                     PROJECT_ARCHIVED,
-                    "Cannot track time: project id=" + projectId + " is archived"
-            );
-        }
-
-        if (project.getClient() != null && project.getClient().isArchived()) {
-            throw new BadRequestException(
-                    CLIENT_ARCHIVED,
-                    "Cannot track time: client id=" + project.getClient().getId() + " is archived"
+                    "Cannot track time to an archived project"
             );
         }
 

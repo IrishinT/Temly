@@ -89,6 +89,7 @@ public class WeekSummaryCalculator {
 
             Long projectId = null;
             String projectName = null;
+            Boolean isProjectArchived = false;
             Long clientId = null;
             String clientName = null;
             PaletteColor clientColor = null;
@@ -96,10 +97,13 @@ public class WeekSummaryCalculator {
             if (entry.getProject() != null) {
                 projectId = entry.getProject().getId();
                 projectName = entry.getProject().getName();
+                isProjectArchived = entry.getProject().isArchived();
+
                 if (entry.getProject().getClient() != null) {
                     clientId = entry.getProject().getClient().getId();
                     clientName = entry.getProject().getClient().getName();
                     clientColor = entry.getProject().getClient().getColor();
+                    isProjectArchived = isProjectArchived ? isProjectArchived : entry.getProject().getClient().isArchived();
                 }
             }
 
@@ -108,6 +112,7 @@ public class WeekSummaryCalculator {
                     entry.getDescription(),
                     projectId,
                     projectName,
+                    isProjectArchived,
                     clientId,
                     clientName,
                     clientColor,
@@ -139,6 +144,7 @@ public class WeekSummaryCalculator {
                     sample.description(),
                     sample.projectId(),
                     sample.projectName(),
+                    sample.isProjectArchived(),
                     sample.clientId(),
                     sample.clientName(),
                     sample.clientColor(),

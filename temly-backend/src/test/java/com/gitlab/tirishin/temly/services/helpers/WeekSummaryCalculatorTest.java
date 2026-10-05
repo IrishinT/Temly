@@ -312,4 +312,45 @@ class WeekSummaryCalculatorTest {
         assertTrue(item.isRunning());
         assertEquals(2700L, item.durationSeconds());
     }
+
+    @Test
+    void shouldRetainArchivedProjectDetailsAndFlagInWeekSummary() {
+        LocalDate monday = LocalDate.of(2026, 8, 31);
+        LocalDate sunday = LocalDate.of(2026, 9, 6);
+
+        ProjectEntity archivedProject = ProjectEntity.builder()
+                .id(200L)
+                .name("Legacy Project")
+                .client(testClient)
+                .isArchived(true)
+                .build();
+
+        TimeEntryEntity entry = TimeEntryEntity.builder()
+                .id(99L)
+                .user(testUser)
+                .project(archivedProject)
+                .description("Maintenance")
+                .startTime(monday.atTime(10, 0).atZone(zoneId).toInstant())
+                .endTime(monday.atTime(11, 0).atZone(zoneId).toInstant())
+                .duration(3600L)
+                .build();
+
+        WeekSummaryResponse response = calculator.calculateWeek(
+                List.of(entry), monday, sunday, zoneId, Instant.now()
+        );
+
+        WeekDayDto mondayDto = response.days().stream()
+                .filter(d -> d.date().equals(monday))
+                .findFirst()
+                .orElseThrow();
+
+        TimeEntryGroupDto group = mondayDto.groups().getFirst();
+        assertEquals(200L, group.projectId());
+        assertEquals("Legacy Project", group.projectName());
+        assertTrue(group.isProjectArchived());
+
+        WeekTimeEntryItemDto item = group.entries().getFirst();
+        assertEquals(200L, item.projectId());
+        assertTrue(item.isProjectArchived());
+    }
 }

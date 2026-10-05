@@ -17,6 +17,7 @@ public record TimeEntryResponse(
         Long duration,
         Long projectId,
         String projectName,
+        Boolean isProjectArchived,
         Long clientId,
         String clientName,
         PaletteColor clientColor,
@@ -27,6 +28,7 @@ public record TimeEntryResponse(
     public static TimeEntryResponse fromEntity(TimeEntryEntity entity) {
         Long projectId = null;
         String projectName = null;
+        Boolean isProjectArchived = false;
         Long clientId = null;
         String clientName = null;
         PaletteColor clientColor = null;
@@ -34,10 +36,13 @@ public record TimeEntryResponse(
         if (entity.getProject() != null) {
             projectId = entity.getProject().getId();
             projectName = entity.getProject().getName();
+            isProjectArchived = entity.getProject().isArchived();
+
             if (entity.getProject().getClient() != null) {
                 clientId = entity.getProject().getClient().getId();
                 clientName = entity.getProject().getClient().getName();
                 clientColor = entity.getProject().getClient().getColor();
+                isProjectArchived = isProjectArchived ? isProjectArchived : entity.getProject().getClient().isArchived();
             }
         }
 
@@ -57,12 +62,12 @@ public record TimeEntryResponse(
                 entity.getDuration(),
                 projectId,
                 projectName,
+                isProjectArchived,
                 clientId,
                 clientName,
                 clientColor,
                 entity.getUser().getId(),
                 entity.getUser().getEmail(),
-
                 tags
         );
     }
