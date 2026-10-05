@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { getPaletteColorHex } from '@/common/utils/colors'
-import type { ClientResponse } from '@/modules/clients/types'
-import type { ProjectResponse } from '@/modules/projects/types'
+import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
 defineProps<{
   clients: ClientResponse[]

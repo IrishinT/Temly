@@ -8,13 +8,12 @@ import ActiveTab from './components/ActiveTab.vue'
 import TagsTab from './components/TagsTab.vue'
 import ArchiveTab from './components/ArchiveTab.vue'
 
-import ClientDialog from '@/modules/clients/components/ClientDialog.vue'
+import ClientDialog from '@/modules/projects/components/ClientDialog.vue'
 import ProjectDialog from './components/ProjectDialog.vue'
 import DeleteProjectDialog from './components/DeleteProjectDialog.vue'
 import TagDialog from '@/modules/tags/components/TagDialog.vue'
-
-import type { ClientResponse, CreateClientRequest } from '@/modules/clients/types'
-import type { ProjectResponse, CreateProjectRequest, UpdateProjectRequest } from '@/modules/projects/types'
+import type { ProjectResponse, CreateProjectRequest, 
+  UpdateProjectRequest, ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 
 const queryClient = useQueryClient()

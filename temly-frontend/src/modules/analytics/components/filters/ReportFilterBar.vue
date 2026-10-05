@@ -6,8 +6,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
 
 import type { ReportFilterState } from '../../types'
-import type { ClientResponse } from '@/modules/clients/types'
-import type { ProjectResponse } from '@/modules/projects/types'
+import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 
 import TagSelector from '@/modules/tags/components/TagSelector.vue'

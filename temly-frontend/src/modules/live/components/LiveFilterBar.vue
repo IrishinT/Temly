@@ -6,8 +6,7 @@ import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { LiveFilterState, LiveSummaryDto } from '../types'
-import type { ClientResponse } from '@/modules/clients/types'
-import type { ProjectResponse } from '@/modules/projects/types'
+import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
 const props = defineProps<{
   filters: LiveFilterState
