@@ -20,7 +20,6 @@ api.interceptors.request.use((config) => {
   const workspaceStore = useWorkspaceStore()
   const url = config.url || ''
   
-  // Добавляем заголовок везде, кроме роутов аутентификации и самих воркспейсов
   if (workspaceStore.activeWorkspaceId && !url.startsWith('/auth') && !url.startsWith('/workspaces')) {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
@@ -30,7 +29,7 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Если токен протух (401), сбрасываем авторизацию
+// Обработка ошибок ответов
 api.interceptors.response.use(
   (res) => res,
   (error) => {
@@ -45,12 +44,18 @@ api.interceptors.response.use(
 
     if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
       const workspaceStore = useWorkspaceStore()
-      workspaceStore.fetchWorkspaces() // Перезапрашиваем список (стор сам выберет доступный)
+      workspaceStore.fetchWorkspaces()
       notify.error('Доступ к пространству ограничен. Выполнен переход в другое пространство.')
     }
 
     if (error.response?.status === 403 && errorCode === 'ACCESS_DENIED') {
       notify.error(error.response?.data?.message || 'У вас недостаточно прав для выполнения этого действия.')
+    }
+
+    // Перехват попытки работы с архивным проектом
+    if (errorCode === 'PROJECT_ARCHIVED') {
+      notify.error(error.response?.data?.message || 'Проект или клиент находится в архиве. Выберите активный проект.')
+      return Promise.reject(error)
     }
 
     if (!error.response) {

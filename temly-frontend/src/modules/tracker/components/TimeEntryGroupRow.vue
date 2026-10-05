@@ -28,9 +28,42 @@ const isMultiple = computed(() => props.group.entries.length > 1)
 const count = computed(() => props.group.entries.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDurationSeconds))
 const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
+const isArchived = computed(() => Boolean(props.group.isProjectArchived))
+
+// Гарантированно обогащаем одиночную запись метаданными группы
+const singleEntry = computed<TimeEntryResponse>(() => {
+  const e = props.group.entries[0] || ({} as TimeEntryResponse)
+  return {
+    ...e,
+    projectId: e.projectId ?? props.group.projectId,
+    projectName: e.projectName ?? props.group.projectName,
+    clientId: e.clientId ?? props.group.clientId,
+    clientName: e.clientName ?? props.group.clientName,
+    clientColor: e.clientColor ?? props.group.clientColor,
+    isProjectArchived: e.isProjectArchived ?? props.group.isProjectArchived,
+    tags: (e.tags && e.tags.length > 0) ? e.tags : (props.group.tags || [])
+  }
+})
+
+function getEnrichedSubEntry(sub: TimeEntryResponse): TimeEntryResponse {
+  return {
+    ...sub,
+    projectId: sub.projectId ?? props.group.projectId,
+    projectName: sub.projectName ?? props.group.projectName,
+    clientId: sub.clientId ?? props.group.clientId,
+    clientName: sub.clientName ?? props.group.clientName,
+    clientColor: sub.clientColor ?? props.group.clientColor,
+    isProjectArchived: sub.isProjectArchived ?? props.group.isProjectArchived,
+    tags: (sub.tags && sub.tags.length > 0) ? sub.tags : (props.group.tags || [])
+  }
+}
 
 function toggleExpand() { isExpanded.value = !isExpanded.value }
-function handleContinueGroup() { if (props.group.entries.length > 0) emit('continue', props.group.entries[0]) }
+function handleContinueGroup() { 
+  if (props.group.entries.length > 0 && !isArchived.value) {
+    emit('continue', singleEntry.value) 
+  }
+}
 
 function handleDeleteGroup() {
   const desc = props.group.description || 'Без описания'
@@ -49,7 +82,7 @@ function onGroupDescriptionSave(newDesc: string) {
   <div class="d-flex flex-column ga-1">
     <TimeEntryRow
       v-if="!isMultiple"
-      :entry="group.entries[0]"
+      :entry="singleEntry"
       @update="emit('update', $event)"
       @delete="emit('delete-entry', $event)"
       @continue="emit('continue', $event)"
@@ -69,17 +102,15 @@ function onGroupDescriptionSave(newDesc: string) {
         </div>
 
         <div class="field-project-wrapper min-w-0" @click.stop>
-          <div class="field-project-wrapper min-w-0" @click.stop>
           <ClientProjectSelector
             :model-value="group.projectId"
             :project-name="group.projectName"
             :client-name="group.clientName"
             :client-color="group.clientColor"
-            :is-archived="group.isProjectArchived"
+            :is-archived="isArchived"
             density="compact"
             @update:model-value="onGroupProjectChanged"
           />
-        </div>
         </div>
 
         <div class="field-tags-wrapper min-w-0" @click.stop>
@@ -93,7 +124,15 @@ function onGroupDescriptionSave(newDesc: string) {
         </div>
 
         <div class="d-flex align-center justify-end ga-1 min-w-0">
-          <v-btn icon="mdi-play" size="default" variant="text" color="success" :title="t('tracker.continueTask')" @click="handleContinueGroup" />
+          <v-btn
+            icon="mdi-play"
+            size="default"
+            variant="text"
+            :color="isArchived ? 'medium-emphasis' : 'success'"
+            :disabled="isArchived"
+            :title="isArchived ? 'Нельзя продолжить: проект в архиве' : t('tracker.continueTask')"
+            @click="handleContinueGroup"
+          />
           <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" @click="handleDeleteGroup" />
         </div>
       </v-card>
@@ -103,7 +142,7 @@ function onGroupDescriptionSave(newDesc: string) {
           <TimeEntryRow
             v-for="subEntry in group.entries"
             :key="subEntry.id"
-            :entry="subEntry"
+            :entry="getEnrichedSubEntry(subEntry)"
             :isSubRow="true"
             @update="emit('update', $event)"
             @delete="emit('delete-entry', $event)"

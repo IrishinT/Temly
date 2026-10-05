@@ -34,10 +34,11 @@ const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
 
+// 1 сетевой запрос на все селекторы страницы: только активные проекты
 const { data: projects, isLoading } = useQuery({
-  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
+  queryKey: ['projects', 'active', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
-    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
+    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=false')
     return res.data
   },
   enabled: computed(() => !!workspaceStore.activeWorkspaceId)
@@ -48,11 +49,12 @@ const selectedProject = computed(() => {
   const found = projects.value?.find((p) => p.id === props.modelValue)
   if (found) return found
 
+  // Если проект архивный (не пришел в активных), используем готовые данные из записи
   if (props.projectName) {
     return {
       id: props.modelValue,
       name: props.projectName,
-      isArchived: props.isArchived ?? true,
+      isArchived: true,
       clientId: null,
       clientName: props.clientName || null,
       clientColor: props.clientColor || null
@@ -64,15 +66,12 @@ const selectedProject = computed(() => {
 
 const isArchivedProject = computed(() => props.isArchived || !!selectedProject.value?.isArchived)
 
-const activeProjects = computed(() => {
-  return (projects.value || []).filter(p => !p.isArchived)
-})
-
 const filteredProjects = computed(() => {
+  if (!projects.value) return []
   const q = search.value.toLowerCase().trim()
-  if (!q) return activeProjects.value
+  if (!q) return projects.value
   
-  return activeProjects.value.filter((p) =>
+  return projects.value.filter((p) =>
     p.name.toLowerCase().includes(q) ||
     (p.clientName && p.clientName.toLowerCase().includes(q))
   )

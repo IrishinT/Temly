@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const validationError = ref('')
 const formattedDuration = computed(() => formatDurationClock(props.entry.durationSeconds ?? props.entry.duration ?? 0))
 const tagIds = computed(() => props.entry.tags?.map(t => t.id) || [])
+const isArchived = computed(() => Boolean(props.entry.isProjectArchived))
 
 function buildUpdateData(override: Partial<UpdateTimeEntryRequest>): UpdateTimeEntryRequest {
   return {
@@ -75,7 +76,15 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-project-wrapper min-w-0">
-      <ClientProjectSelector :model-value="entry.projectId" density="compact" @update:model-value="onProjectSelected" />
+      <ClientProjectSelector
+        :model-value="entry.projectId"
+        :project-name="entry.projectName"
+        :client-name="entry.clientName"
+        :client-color="entry.clientColor"
+        :is-archived="isArchived"
+        density="compact"
+        @update:model-value="onProjectSelected"
+      />
     </div>
 
     <div class="field-tags-wrapper min-w-0">
@@ -91,7 +100,16 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <v-btn icon="mdi-play" size="default" variant="text" color="success" :title="t('tracker.continueTracking')" @click="emit('continue', entry)" />
+      <!-- Кнопка Play заблокирована для архивных задач -->
+      <v-btn
+        icon="mdi-play"
+        size="default"
+        variant="text"
+        :color="isArchived ? 'medium-emphasis' : 'success'"
+        :disabled="isArchived"
+        :title="isArchived ? 'Нельзя продолжить: проект в архиве' : t('tracker.continueTracking')"
+        @click="!isArchived && emit('continue', entry)"
+      />
       <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
     </div>
 
