@@ -2,6 +2,7 @@ import axios from 'axios'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+import { i18n } from '@/common/locales'
 
 export const api = axios.create({
   baseURL: '/api/v1',
@@ -10,7 +11,7 @@ export const api = axios.create({
   }
 })
 
-// Автоматически подставляем JWT токен в заголовок Authorization
+// Автоматически подставляем JWT токен, Workspace ID и актуальный язык приложения
 api.interceptors.request.use((config) => {
   const authStore = useAuthStore()
   if (authStore.token) {
@@ -24,47 +25,63 @@ api.interceptors.request.use((config) => {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 
-  config.headers['Accept-Language'] = navigator.language || 'ru'
+  // Передаем текущий язык интерфейса (чтобы бэкенд возвращал message на нужном языке)
+  const currentLocale = (i18n.global.locale as any).value || 'ru'
+  config.headers['Accept-Language'] = currentLocale
 
   return config
 })
 
-// Обработка ошибок ответов
+// Централизованная обработка ошибок согласно Error Contract
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    const authStore = useAuthStore()
     const notify = useNotificationStore()
+    const t = i18n.global.t
 
-    if (error.response?.status === 401) {
-      authStore.logout()
+    // 1. Ошибки сети (сервер не ответил)
+    if (!error.response) {
+      notify.error(t('common.errors.network'))
+      return Promise.reject(error)
     }
 
-    const errorCode = error.response?.data?.code
+    const status = error.response.status
+    const data = error.response.data || {}
+    const errorCode = data.code
+    const serverMessage = data.message
 
+    // 2. Обработка 401 Unauthorized
+    if (status === 401) {
+      // При неверном логине/пароле форму обрабатывает LoginView локально
+      if (errorCode !== 'BAD_CREDENTIALS') {
+        const authStore = useAuthStore()
+        authStore.logout()
+      }
+    }
+
+    // 3. Пользователь исключен из пространства
     if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
       const workspaceStore = useWorkspaceStore()
       workspaceStore.fetchWorkspaces()
-      notify.error('Доступ к пространству ограничен. Выполнен переход в другое пространство.')
-    }
-
-    if (error.response?.status === 403 && errorCode === 'ACCESS_DENIED') {
-      notify.error(error.response?.data?.message || 'У вас недостаточно прав для выполнения этого действия.')
-    }
-
-    // Перехват попытки работы с архивным проектом
-    if (errorCode === 'PROJECT_ARCHIVED') {
-      notify.error(error.response?.data?.message || 'Проект или клиент находится в архиве. Выберите активный проект.')
+      notify.error(serverMessage || t('common.errors.workspaceRestricted'))
       return Promise.reject(error)
     }
 
-    if (!error.response) {
-      notify.error('Сервер недоступен. Проверьте подключение к сети.')
+    // 4. Ограничение прав (403 ACCESS_DENIED)
+    if (status === 403 && errorCode === 'ACCESS_DENIED') {
+      notify.error(serverMessage || t('common.errors.accessDenied'))
       return Promise.reject(error)
     }
 
-    if (error.response.status >= 500) {
-      notify.error('Произошла внутренняя ошибка сервера. Попробуйте позже.')
+    // 5. Попытка трекинга в архивный проект или клиента
+    if (errorCode === 'PROJECT_ARCHIVED' || errorCode === 'CLIENT_ARCHIVED') {
+      notify.error(serverMessage || t('common.errors.projectArchived'))
+      return Promise.reject(error)
+    }
+
+    // 6. Ошибки 500 (сбой сервера)
+    if (status >= 500) {
+      notify.error(t('common.errors.server'))
       return Promise.reject(error)
     }
 

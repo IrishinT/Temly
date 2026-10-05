@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import type { AuthResponse } from '@/modules/auth/types'
 
+const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -22,27 +24,27 @@ async function handleLogin() {
     auth.saveAuth(res.data)
     router.push('/')
   } catch (err: any) {
-    error.value = err.response?.data?.message || 'Ошибка входа'
+    error.value = err.response?.data?.message || t('auth.loginError')
   }
 }
 </script>
 
 <template>
   <div class="auth-card">
-    <h2>Вход в Temly</h2>
+    <h2>{{ t('auth.loginTitle') }}</h2>
     <form @submit.prevent="handleLogin" class="form">
       <div v-if="error" class="error-msg">{{ error }}</div>
       
-      <label>Email</label>
+      <label>{{ t('auth.email') }}</label>
       <input v-model="email" type="email" required placeholder="user@example.com" />
 
-      <label>Пароль</label>
+      <label>{{ t('auth.password') }}</label>
       <input v-model="password" type="password" required />
 
-      <button type="submit" class="btn-primary">Войти</button>
+      <button type="submit" class="btn-primary">{{ t('auth.loginBtn') }}</button>
       
       <p class="switch-link">
-        Нет аккаунта? <RouterLink to="/register">Зарегистрироваться</RouterLink>
+        {{ t('auth.noAccount') }} <RouterLink to="/register">{{ t('auth.toRegister') }}</RouterLink>
       </p>
     </form>
   </div>

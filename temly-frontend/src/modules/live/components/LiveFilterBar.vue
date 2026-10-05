@@ -103,27 +103,15 @@ function getRaw(item: any): any {
         variant="outlined"
         hide-details
         clearable
-        placeholder="Все клиенты"
+        :placeholder="t('live.allClients')"
         prepend-inner-icon="mdi-domain"
         class="filter-select"
       >
-        <template #selection="{ item }">
-          <div class="d-flex align-center ga-2 min-w-0">
-            <span
-              class="color-dot flex-shrink-0"
-              :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"
-            ></span>
-            <span class="text-truncate" :style="{ color: getPaletteColorHex(getRaw(item).color) }">
-              {{ getRaw(item).name }}
-            </span>
-          </div>
-        </template>
-
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
             <v-divider class="mb-2 opacity-20" />
             <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
-              {{ getRaw(item).name }}
+              {{ t('common.inArchive') }}
             </span>
           </div>
           <v-list-item v-else v-bind="itemProps" :title="''">
@@ -148,27 +136,15 @@ function getRaw(item: any): any {
         variant="outlined"
         hide-details
         clearable
-        placeholder="Все проекты"
+        :placeholder="t('live.allProjects')"
         prepend-inner-icon="mdi-folder-outline"
         class="filter-select"
       >
-        <template #selection="{ item }">
-          <div class="d-flex align-center ga-2 min-w-0">
-            <span
-              class="color-dot flex-shrink-0"
-              :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"
-            ></span>
-            <span class="text-truncate">
-              {{ getRaw(item).name }}
-            </span>
-          </div>
-        </template>
-
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
             <v-divider class="mb-2 opacity-20" />
             <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
-              {{ getRaw(item).name }}
+              {{ t('common.inArchive') }}
             </span>
           </div>
           <v-list-item v-else v-bind="itemProps" :title="''">

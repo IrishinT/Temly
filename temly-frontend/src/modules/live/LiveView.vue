@@ -45,7 +45,7 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
       <!-- Состояние первой загрузки -->
       <v-card v-if="isLoading && !activityData" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
         <v-progress-circular indeterminate color="#22c55e" size="48" class="mb-4" />
-        <p class="text-medium-emphasis mb-0">Соединение...</p>
+        <p class="text-medium-emphasis mb-0">{{ t('live.connecting') }}</p>
       </v-card>
 
       <template v-else-if="activityData">

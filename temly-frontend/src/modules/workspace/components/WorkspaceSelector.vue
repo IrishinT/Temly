@@ -38,7 +38,6 @@ async function handleSwitchWorkspace(newId: number) {
 
 <template>
   <div class="workspace-selector px-2 py-1">
-    <!-- Кнопка-триггер меню -->
     <v-btn
       variant="flat"
       block
@@ -58,12 +57,11 @@ async function handleSwitchWorkspace(newId: number) {
 
       <v-icon icon="mdi-chevron-down" size="16" class="ml-1 opacity-70 flex-shrink-0" />
 
-      <!-- Выпадающее меню пространств -->
       <v-menu activator="parent" location="bottom start" offset="6">
         <v-card class="workspace-menu-card" elevation="4">
           <v-list density="compact" class="py-1">
             <v-list-subheader class="text-caption text-uppercase font-weight-bold">
-              Ваши пространства
+              {{ t('workspace.yourWorkspaces') }}
             </v-list-subheader>
             
             <v-list-item
@@ -93,7 +91,7 @@ async function handleSwitchWorkspace(newId: number) {
                 class="text-none font-weight-bold rounded-lg"
                 @click="isCreateDialogOpen = true"
               >
-                Новое пространство
+                {{ t('workspace.newWorkspace') }}
               </v-btn>
             </div>
           </v-list>
@@ -101,7 +99,6 @@ async function handleSwitchWorkspace(newId: number) {
       </v-menu>
     </v-btn>
 
-    <!-- Диалог создания пространства -->
     <CreateWorkspaceDialog v-model="isCreateDialogOpen" />
   </div>
 </template>
