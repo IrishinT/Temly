@@ -107,7 +107,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         variant="text"
         :color="isArchived ? 'medium-emphasis' : 'success'"
         :disabled="isArchived"
-        :title="isArchived ? 'Нельзя продолжить: проект в архиве' : t('tracker.continueTracking')"
+        :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')"
         @click="!isArchived && emit('continue', entry)"
       />
       <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { getPaletteColorHex, pickColorForName, hexToRgba } from '@/common/utils/colors'
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: number[]): void
 }>()
 
+const { t } = useI18n()
 const queryClient = useQueryClient()
 const search = ref('')
 const isMenuOpen = ref(false)
@@ -42,7 +44,6 @@ const selectedTags = computed(() => {
   return tags.value.filter(t => props.modelValue.includes(t.id))
 })
 
-// Показываем максимум 2 тега в шапке, остальные считаем
 const visibleTags = computed(() => selectedTags.value.slice(0, 2))
 const hiddenTagsCount = computed(() => Math.max(0, selectedTags.value.length - 2))
 
@@ -81,10 +82,6 @@ function toggleTag(id: number) {
   }
 }
 
-function removeTag(id: number) {
-  emit('update:modelValue', props.modelValue.filter(val => val !== id))
-}
-
 function handleCreate() {
   if (!props.allowCreate) return
   if (!searchQuery.value || hasExactMatch.value || createMutation.isPending.value) return
@@ -101,7 +98,6 @@ function handleCreate() {
     max-width="280"
     min-width="240"
   >
-    <!-- Шапка селектора -->
     <template #activator="{ props: menuProps }">
       <div
         v-bind="menuProps"
@@ -110,10 +106,8 @@ function handleCreate() {
       >
         <v-icon icon="mdi-tag-outline" size="18" class="text-medium-emphasis mr-2 flex-shrink-0" />
 
-        <!-- Контейнер скрывает всё, что выходит за пределы, запрещает перенос строк (flex-nowrap) -->
-         <div class="selector-content d-flex align-center flex-nowrap ga-1 flex-grow-1 min-w-0 overflow-hidden">
+        <div class="selector-content d-flex align-center flex-nowrap ga-1 flex-grow-1 min-w-0 overflow-hidden">
           <template v-if="selectedTags.length > 0">
-            <!-- Чистый бейдж без крестика -->
             <div
               v-for="tag in visibleTags"
               :key="tag.id"
@@ -126,13 +120,12 @@ function handleCreate() {
               <span class="text-caption font-weight-bold text-truncate">{{ tag.name }}</span>
             </div>
             
-            <!-- Бейдж +N -->
             <div v-if="hiddenTagsCount > 0" class="tag-badge text-caption font-weight-bold flex-shrink-0" style="background: rgba(255,255,255,0.1)">
               +{{ hiddenTagsCount }}
             </div>
           </template>
           <template v-else>
-            <span class="text-medium-emphasis text-truncate">{{ placeholder || 'Теги' }}</span>
+            <span class="text-medium-emphasis text-truncate">{{ placeholder || t('tags.selector.placeholder') }}</span>
           </template>
         </div>
 
@@ -140,26 +133,34 @@ function handleCreate() {
       </div>
     </template>
 
-    <!-- Выпадающее меню -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
       <div v-if="!hideSearch" class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
-        <input v-model="search" type="text" :placeholder="allowCreate ? 'Найти или создать...' : 'Поиск тегов...'" class="custom-search-input" autofocus @keydown.enter.prevent="handleCreate" />
+        <input
+          v-model="search"
+          type="text"
+          :placeholder="allowCreate ? t('tags.selector.searchOrCreate') : t('tags.selector.searchOnly')"
+          class="custom-search-input"
+          autofocus
+          @keydown.enter.prevent="handleCreate"
+        />
       </div>
 
       <div class="overflow-y-auto py-2">
         <div v-if="isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
           <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
-          <span class="text-caption">Загрузка...</span>
+          <span class="text-caption">{{ t('common.loading') }}</span>
         </div>
         
         <template v-else>
           <div v-if="allowCreate && searchQuery && !hasExactMatch" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
-            <span class="text-truncate">Создать <b>"{{ searchQuery }}"</b></span>
+            <span class="text-truncate">{{ t('tags.selector.createAction', { name: searchQuery }) }}</span>
           </div>
 
-          <div v-if="filteredTags.length === 0 && !searchQuery" class="pa-4 text-center text-medium-emphasis text-caption">Теги не найдены</div>
+          <div v-if="filteredTags.length === 0 && !searchQuery" class="pa-4 text-center text-medium-emphasis text-caption">
+            {{ t('tags.selector.notFound') }}
+          </div>
 
           <div v-for="tag in filteredTags" :key="tag.id" class="tag-item px-4 py-2 cursor-pointer d-flex align-center min-w-0" @click="toggleTag(tag.id)">
             <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" class="mr-3 flex-shrink-0 pointer-events-none" />
@@ -179,7 +180,6 @@ function handleCreate() {
 
 <style scoped>
 .bg-surface { background: var(--card-bg) !important; }
-.text-h { color: var(--text-h); }
 .min-w-0 { min-width: 0; }
 .border-b { border-bottom: 1px solid var(--border); }
 .overflow-hidden { overflow: hidden; }
@@ -197,23 +197,19 @@ function handleCreate() {
 .density-comfortable { min-height: 48px; }
 .density-default { min-height: 56px; }
 
-/* Настоящие бейджи (в шапке) с жестким ограничением ширины */
 .tag-badge {
   border-radius: 6px;
-  padding: 2px 8px; /* Увеличили отступ для читаемости */
+  padding: 2px 8px;
   height: 24px;
   max-width: 120px;
 }
-
-.tag-remove-btn { cursor: pointer; opacity: 0.6; transition: opacity 0.2s; }
-.tag-remove-btn:hover { opacity: 1; }
 
 .tag-badge-list {
   border-radius: 6px;
   padding: 2px 8px;
   font-size: 0.8rem;
   font-weight: 700;
-  max-width: 140px; /* Ограничиваем длинные теги в списке */
+  max-width: 140px;
   display: inline-block;
 }
 

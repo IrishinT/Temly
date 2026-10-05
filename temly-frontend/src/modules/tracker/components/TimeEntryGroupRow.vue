@@ -66,7 +66,7 @@ function handleContinueGroup() {
 }
 
 function handleDeleteGroup() {
-  const desc = props.group.description || 'Без описания'
+  const desc = props.group.description || t('tracker.noDescription')
   if (confirm(t('tracker.deleteGroupConfirm', { count: count.value, desc }))) emit('delete-group', props.group)
 }
 
@@ -130,7 +130,7 @@ function onGroupDescriptionSave(newDesc: string) {
             variant="text"
             :color="isArchived ? 'medium-emphasis' : 'success'"
             :disabled="isArchived"
-            :title="isArchived ? 'Нельзя продолжить: проект в архиве' : t('tracker.continueTask')"
+            :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')"
             @click="handleContinueGroup"
           />
           <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" @click="handleDeleteGroup" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   (e: 'add-project', clientId: number, name: string): void
 }>()
 
+const { t } = useI18n()
 const newProjectNames = ref<Record<string, string>>({})
 
 function handleAddProject(clientId: number) {
@@ -30,8 +32,8 @@ function handleAddProject(clientId: number) {
   <div class="d-flex flex-column ga-5">
     <div v-if="clients.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface">
       <v-icon icon="mdi-folder-outline" size="48" class="mb-2 opacity-50" />
-      <div class="text-body-1 font-weight-medium">Активных клиентов пока нет</div>
-      <div class="text-caption">Создайте клиента, чтобы начать вести учет проектов</div>
+      <div class="text-body-1 font-weight-medium">{{ t('clients.noClients') }}</div>
+      <div class="text-caption">{{ t('clients.noClientsSub') }}</div>
     </div>
 
     <v-card v-for="client in clients" :key="client.id" class="pa-4 rounded-xl border bg-surface" elevation="0">
@@ -65,14 +67,26 @@ function handleAddProject(clientId: number) {
           </div>
         </div>
         <div v-if="client.projects.length === 0" class="text-caption text-medium-emphasis py-2 px-1">
-          У клиента пока нет проектов
+          {{ t('clients.noProjects') }}
         </div>
       </div>
 
       <form class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
-        <input v-model="newProjectNames[String(client.id)]" type="text" placeholder="Название нового проекта..." class="quick-input flex-grow-1" />
-        <v-btn type="submit" color="primary" variant="flat" height="38" class="text-none font-weight-bold px-4 rounded-lg" :disabled="!newProjectNames[String(client.id)]?.trim()">
-          Добавить проект
+        <input
+          v-model="newProjectNames[String(client.id)]"
+          type="text"
+          :placeholder="t('projects.active.newProjectPlaceholder')"
+          class="quick-input flex-grow-1"
+        />
+        <v-btn
+          type="submit"
+          color="primary"
+          variant="flat"
+          height="38"
+          class="text-none font-weight-bold px-4 rounded-lg"
+          :disabled="!newProjectNames[String(client.id)]?.trim()"
+        >
+          {{ t('projects.active.addProject') }}
         </v-btn>
       </form>
     </v-card>

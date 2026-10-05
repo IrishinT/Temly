@@ -34,7 +34,6 @@ const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-// 1 сетевой запрос на все селекторы страницы: только активные проекты
 const { data: projects, isLoading } = useQuery({
   queryKey: ['projects', 'active', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
@@ -49,7 +48,6 @@ const selectedProject = computed(() => {
   const found = projects.value?.find((p) => p.id === props.modelValue)
   if (found) return found
 
-  // Если проект архивный (не пришел в активных), используем готовые данные из записи
   if (props.projectName) {
     return {
       id: props.modelValue,
@@ -90,7 +88,7 @@ const groupedProjects = computed(() => {
       if (!groups.has(p.clientId)) {
         groups.set(p.clientId, {
           id: p.clientId,
-          name: p.clientName || 'Неизвестный клиент',
+          name: p.clientName || t('clients.unknownClient'),
           color: getPaletteColorHex(p.clientColor),
           projects: []
         })
@@ -121,7 +119,6 @@ function selectProject(id: number | null) {
     max-width="320"
     min-width="260"
   >
-    <!-- Шапка (Кнопка селектора) -->
     <template #activator="{ props: menuProps }">
       <div
         v-bind="menuProps"
@@ -170,14 +167,13 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <!-- Выпадающее меню (только активные проекты) -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
       <div class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input
           v-model="search"
           type="text"
-          placeholder="Поиск проекта..."
+          :placeholder="t('projects.searchPlaceholder')"
           class="custom-search-input"
           autofocus
         />
@@ -186,11 +182,11 @@ function selectProject(id: number | null) {
       <div class="overflow-y-auto py-2">
         <div v-if="isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
           <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
-          <span class="text-caption">Загрузка...</span>
+          <span class="text-caption">{{ t('common.loading') }}</span>
         </div>
         
         <div v-else-if="groupedProjects.length === 0" class="pa-4 text-center text-medium-emphasis text-caption">
-          Проекты не найдены
+          {{ t('projects.notFound') }}
         </div>
         
         <template v-else>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import type { PaletteColor } from '@/common/types/colors'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
@@ -14,6 +15,8 @@ const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
   (e: 'save', payload: CreateTagRequest): void
 }>()
+
+const { t } = useI18n()
 
 const name = ref('')
 const color = ref<PaletteColor>('COLOR_01')
@@ -46,16 +49,16 @@ function handleSave() {
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
     <v-card class="bg-surface border rounded-xl pa-2">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
-        {{ tag ? 'Редактировать тег' : 'Новый тег' }}
+        {{ tag ? t('tags.dialog.editTitle') : t('tags.dialog.newTitle') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-3 pb-5 d-flex flex-column ga-5">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Название тега</label>
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('tags.dialog.nameLabel') }}</label>
           <input
             v-model="name"
             type="text"
-            placeholder="Например: дизайн, код, созвон"
+            :placeholder="t('tags.dialog.namePlaceholder')"
             class="custom-input"
             autofocus
             @keydown.enter="handleSave"
@@ -63,14 +66,14 @@ function handleSave() {
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">Цвет тега</label>
+          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">{{ t('tags.dialog.colorLabel') }}</label>
           <ColorPickerPalette v-model="color" />
         </div>
       </v-card-text>
 
       <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
         <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
-          Отмена
+          {{ t('common.cancel') }}
         </v-btn>
         <v-btn
           color="primary"
@@ -80,7 +83,7 @@ function handleSave() {
           :disabled="!name.trim()"
           @click="handleSave"
         >
-          Сохранить
+          {{ t('common.save') }}
         </v-btn>
       </v-card-actions>
     </v-card>

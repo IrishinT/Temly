@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
@@ -16,6 +17,8 @@ const emit = defineEmits<{
   (e: 'save', payload: CreateClientRequest): void
 }>()
 
+const { t } = useI18n()
+
 const name = ref('')
 const notes = ref('')
 const color = ref<PaletteColor>('COLOR_01')
@@ -31,8 +34,6 @@ watch(
       } else {
         name.value = ''
         notes.value = ''
-        
-        // Рандомный выбор цвета при создании нового клиента
         const paletteKeys = Object.keys(PALETTE_MAP) as PaletteColor[]
         const randomColor = paletteKeys[Math.floor(Math.random() * paletteKeys.length)]
         color.value = randomColor
@@ -55,16 +56,16 @@ function handleSave() {
   <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
     <v-card class="bg-surface border rounded-xl pa-3">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
-        {{ client ? 'Редактировать клиента' : 'Новый клиент' }}
+        {{ client ? t('clients.editClient') : t('clients.newClient') }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-3 pb-5 d-flex flex-column ga-5">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Название компании или клиента</label>
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.nameLabel') }}</label>
           <input
             v-model="name"
             type="text"
-            placeholder="Например: Сбер, Яндекс, Acme Corp"
+            :placeholder="t('clients.namePlaceholder')"
             class="custom-input"
             autofocus
             @keydown.enter="handleSave"
@@ -72,23 +73,23 @@ function handleSave() {
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">Заметки / Описание (опционально)</label>
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.notesLabel') }}</label>
           <textarea
             v-model="notes"
-            placeholder="Договор, специфика, контакты..."
+            :placeholder="t('clients.notesPlaceholder')"
             class="custom-textarea"
           ></textarea>
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">Цвет клиента</label>
+          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">{{ t('clients.colorLabel') }}</label>
           <ColorPickerPalette v-model="color" />
         </div>
       </v-card-text>
 
       <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
         <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
-          Отмена
+          {{ t('common.cancel') }}
         </v-btn>
         <v-btn
           color="primary"
@@ -98,7 +99,7 @@ function handleSave() {
           :disabled="!name.trim()"
           @click="handleSave"
         >
-          Сохранить
+          {{ t('common.save') }}
         </v-btn>
       </v-card-actions>
     </v-card>

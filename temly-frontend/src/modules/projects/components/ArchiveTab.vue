@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
@@ -12,25 +13,25 @@ const emit = defineEmits<{
   (e: 'delete-project', project: ProjectResponse): void
   (e: 'restore-client', id: number): void
 }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="d-flex flex-column ga-6">
     <div v-if="archivedProjects.length === 0 && archivedClients.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface">
       <v-icon icon="mdi-archive-outline" size="48" class="mb-2 opacity-50" />
-      <div class="text-body-1 font-weight-medium">В архиве пусто</div>
+      <div class="text-body-1 font-weight-medium">{{ t('projects.archive.empty') }}</div>
     </div>
 
     <!-- ПРОЕКТЫ -->
     <div v-if="archivedProjects.length > 0">
       <h3 class="text-subtitle-1 font-weight-bold text-medium-emphasis mb-3 d-flex align-center ga-2">
         <v-icon icon="mdi-folder-zip-outline" size="20" />
-        <span>Заархивированные проекты</span>
+        <span>{{ t('projects.archive.projectsTitle') }}</span>
       </h3>
       <div class="d-flex flex-column ga-2">
         <div v-for="project in archivedProjects" :key="project.id" class="archive-item d-flex align-center justify-space-between px-4 py-3 rounded-xl border bg-surface">
-          
-          <!-- Строгая и приглушенная типографика без цветов -->
           <div class="d-flex align-center ga-2 min-w-0 opacity-60">
             <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
             <span v-if="project.clientName" class="font-weight-bold text-truncate" style="max-width: 150px;">{{ project.clientName }}</span>
@@ -40,7 +41,7 @@ const emit = defineEmits<{
           
           <div class="d-flex align-center ga-2">
             <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
-              Восстановить
+              {{ t('projects.archive.restoreBtn') }}
             </v-btn>
             <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-project', project)" />
           </div>
@@ -48,11 +49,11 @@ const emit = defineEmits<{
       </div>
     </div>
 
-    <!-- КЛИЕНТЫ (остаются с цветом, т.к. это корень) -->
+    <!-- КЛИЕНТЫ -->
     <div v-if="archivedClients.length > 0">
       <h3 class="text-subtitle-1 font-weight-bold text-medium-emphasis mb-3 d-flex align-center ga-2 mt-4">
         <v-icon icon="mdi-domain-off" size="20" />
-        <span>Заархивированные клиенты</span>
+        <span>{{ t('projects.archive.clientsTitle') }}</span>
       </h3>
       <div class="d-flex flex-column ga-2">
         <div v-for="client in archivedClients" :key="client.id" class="archive-item d-flex align-center justify-space-between px-4 py-3 rounded-xl border bg-surface">
@@ -61,7 +62,7 @@ const emit = defineEmits<{
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
           <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
-            Восстановить
+            {{ t('projects.archive.restoreBtn') }}
           </v-btn>
         </div>
       </div>

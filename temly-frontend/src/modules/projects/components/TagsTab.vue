@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse } from '@/modules/tags/types'
 
@@ -11,6 +12,7 @@ const emit = defineEmits<{
   (e: 'add-tag', name: string): void
 }>()
 
+const { t } = useI18n()
 const newTagName = ref('')
 
 function handleAddTag() {
@@ -26,22 +28,32 @@ function handleAddTag() {
   <div class="d-flex flex-column ga-4">
     <v-card class="pa-4 rounded-xl border bg-surface" elevation="0">
       <form class="d-flex ga-2 align-center" @submit.prevent="handleAddTag">
-        <input v-model="newTagName" type="text" placeholder="Название нового тега..." class="quick-input flex-grow-1" />
-        <v-btn type="submit" color="primary" variant="flat" height="38" class="text-none font-weight-bold px-4 rounded-lg" :disabled="!newTagName.trim()">
-          Добавить тег
+        <input
+          v-model="newTagName"
+          type="text"
+          :placeholder="t('tags.newTagPlaceholder')"
+          class="quick-input flex-grow-1"
+        />
+        <v-btn
+          type="submit"
+          color="primary"
+          variant="flat"
+          height="38"
+          class="text-none font-weight-bold px-4 rounded-lg"
+          :disabled="!newTagName.trim()"
+        >
+          {{ t('tags.addBtn') }}
         </v-btn>
       </form>
     </v-card>
 
     <div v-if="tags?.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface mt-2">
       <v-icon icon="mdi-tag-outline" size="48" class="mb-2 opacity-50" />
-      <div class="text-body-1 font-weight-medium">Тегов пока нет</div>
+      <div class="text-body-1 font-weight-medium">{{ t('tags.empty') }}</div>
     </div>
 
     <div class="d-flex flex-column ga-2 mt-2">
       <div v-for="tag in tags" :key="tag.id" class="tag-item d-flex align-center justify-space-between px-4 py-3 rounded-lg border">
-        
-        <!-- Тег теперь выглядит как бейдж -->
         <div 
           class="tag-badge text-truncate"
           :style="{ 
