@@ -11,7 +11,7 @@ export const api = axios.create({
   }
 })
 
-// Автоматически подставляем JWT токен, Workspace ID и актуальный язык приложения
+// Автоматически подставляем JWT токен, Workspace ID и текущий язык интерфейса
 api.interceptors.request.use((config) => {
   const authStore = useAuthStore()
   if (authStore.token) {
@@ -25,21 +25,21 @@ api.interceptors.request.use((config) => {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 
-  // Передаем текущий язык интерфейса (чтобы бэкенд возвращал message на нужном языке)
+  // Передаем текущий язык приложения (с учетом системного автоопределения или ручного выбора)
   const currentLocale = (i18n.global.locale as any).value || 'ru'
   config.headers['Accept-Language'] = currentLocale
 
   return config
 })
 
-// Централизованная обработка ошибок согласно Error Contract
+// Обработка ошибок ответов согласно Error Contract
 api.interceptors.response.use(
   (res) => res,
   (error) => {
     const notify = useNotificationStore()
     const t = i18n.global.t
 
-    // 1. Ошибки сети (сервер не ответил)
+    // 1. Сервер недоступен или отсутствует сеть
     if (!error.response) {
       notify.error(t('common.errors.network'))
       return Promise.reject(error)
@@ -51,15 +51,13 @@ api.interceptors.response.use(
     const serverMessage = data.message
 
     // 2. Обработка 401 Unauthorized
-    if (status === 401) {
-      // При неверном логине/пароле форму обрабатывает LoginView локально
-      if (errorCode !== 'BAD_CREDENTIALS') {
-        const authStore = useAuthStore()
-        authStore.logout()
-      }
+    // При BAD_CREDENTIALS (неверный пароль) форму обрабатывает LoginView локально — разлогин не нужен
+    if (status === 401 && errorCode !== 'BAD_CREDENTIALS') {
+      const authStore = useAuthStore()
+      authStore.logout()
     }
 
-    // 3. Пользователь исключен из пространства
+    // 3. Пользователь исключен из пространства или пространство удалено
     if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
       const workspaceStore = useWorkspaceStore()
       workspaceStore.fetchWorkspaces()
@@ -79,9 +77,9 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // 6. Ошибки 500 (сбой сервера)
+    // 6. Ошибки 500 (внутренний сбой сервера)
     if (status >= 500) {
-      notify.error(t('common.errors.server'))
+      notify.error(serverMessage || t('common.errors.server'))
       return Promise.reject(error)
     }
 
