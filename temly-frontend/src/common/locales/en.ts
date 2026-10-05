@@ -4,11 +4,51 @@ export default {
   meta: {
     label: 'English',
     flag: '🇬🇧',
-    dateLocale: enUS 
+    dateLocale: enUS
+  },
+  common: {
+    save: 'Save',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    edit: 'Edit',
+    restore: 'Restore',
+    add: 'Add',
+    create: 'Create',
+    close: 'Close',
+    reset: 'Reset',
+    loading: 'Loading...',
+    searching: 'Searching...',
+    noData: 'No data',
+    inArchive: 'Archived',
+    unknown: 'Unknown',
+    errors: {
+      network: 'Server is unavailable. Please check your network connection.',
+      server: 'An internal server error occurred. Please try again later.',
+      accessDenied: 'You do not have sufficient permissions to perform this action.',
+      workspaceRestricted: 'Access to workspace is restricted. Switched to another workspace.',
+      projectArchived: 'Project or client is archived. Please select an active project.'
+    }
+  },
+  auth: {
+    loginTitle: 'Log in to Temly',
+    registerTitle: 'Create an account',
+    email: 'Email',
+    password: 'Password',
+    passwordMin: 'Password (min. 6 characters)',
+    loginBtn: 'Log in',
+    registerBtn: 'Sign up',
+    noAccount: "Don't have an account?",
+    hasAccount: 'Already have an account?',
+    toRegister: 'Sign up',
+    toLogin: 'Log in',
+    loginError: 'Login failed',
+    registerError: 'Registration failed'
   },
   workspace: {
     personal: 'Personal',
-    loading: 'Loading...'
+    loading: 'Loading...',
+    yourWorkspaces: 'Your workspaces',
+    newWorkspace: 'New workspace'
   },
   sidebar: {
     tracking: 'TRACKING',
@@ -20,7 +60,7 @@ export default {
     logout: 'Logout',
     reports: 'Reports',
     dashboard: 'Overview',
-    live: 'Live',
+    live: 'Live'
   },
   tracker: {
     today: 'Today',
@@ -52,17 +92,78 @@ export default {
     nextDayBadge: 'Ends next day',
     hourShort: 'h',
     minuteShort: 'm',
+    archivedProjectTooltip: 'Cannot continue: project is archived'
+  },
+  clients: {
+    title: 'Clients',
+    allClients: 'All clients',
+    noClients: 'No active clients yet',
+    noClientsSub: 'Create a client to start tracking projects',
+    noProjects: 'This client has no projects yet',
+    newClient: 'New client',
+    editClient: 'Edit client',
+    nameLabel: 'Company or client name',
+    namePlaceholder: 'E.g., Acme Corp, Google, Stripe',
+    notesLabel: 'Notes / Description (optional)',
+    notesPlaceholder: 'Contracts, specific notes, contacts...',
+    colorLabel: 'Client color',
+    noClient: 'No client',
+    unknownClient: 'Unknown client'
   },
   projects: {
     title: 'Project Management',
-    newProjectPlaceholder: 'New project name',
-    add: 'Add',
-    delete: 'Delete',
-    loading: 'Loading...',
-    empty: 'You have no projects yet.',
     noProject: 'No project',
-    createError: 'Failed to create project',
-    deleteError: 'Failed to delete project'
+    searchPlaceholder: 'Search project...',
+    notFound: 'No projects found',
+    allProjects: 'All projects',
+    tabs: {
+      active: 'Active',
+      archive: 'Archived',
+      tags: 'Tags'
+    },
+    active: {
+      addProject: 'Add project',
+      newProjectPlaceholder: 'New project name...'
+    },
+    dialog: {
+      editTitle: 'Edit project',
+      nameLabel: 'Project name'
+    },
+    deleteDialog: {
+      title: 'Delete project permanently?',
+      desc: 'You are about to permanently delete project "{name}".',
+      warning: 'This action cannot be undone. Time entries linked to this project will lose their connection.',
+      holdToConfirm: 'Hold to confirm',
+      holding: 'Holding...',
+      deleting: 'Deleting...'
+    },
+    archive: {
+      empty: 'Archive is empty',
+      projectsTitle: 'Archived projects',
+      clientsTitle: 'Archived clients',
+      restoreBtn: 'Restore'
+    }
+  },
+  tags: {
+    title: 'Tags',
+    allTags: 'All tags',
+    empty: 'No tags yet',
+    addBtn: 'Add tag',
+    newTagPlaceholder: 'New tag name...',
+    dialog: {
+      newTitle: 'New tag',
+      editTitle: 'Edit tag',
+      nameLabel: 'Tag name',
+      namePlaceholder: 'E.g., design, code, call',
+      colorLabel: 'Tag color'
+    },
+    selector: {
+      placeholder: 'Tags',
+      searchOrCreate: 'Find or create...',
+      searchOnly: 'Search tags...',
+      createAction: 'Create "{name}"',
+      notFound: 'No tags found'
+    }
   },
   team: {
     title: 'Workspace team:',
@@ -103,7 +204,7 @@ export default {
     addBtn: 'Add',
     removeMemberTitle: 'Remove member?',
     removeMemberDesc: 'User {email} will lose access to projects and timers in this workspace.',
-    removeBtn: 'Remove',
+    removeBtn: 'Remove'
   },
   settings: {
     title: 'Workspace settings:',
@@ -156,6 +257,7 @@ export default {
     empty: 'No data for the selected period',
     loading: 'Loading report...',
     dimensions: {
+      client: 'Client',
       project: 'Project',
       user: 'User',
       date: 'Date',
@@ -173,17 +275,23 @@ export default {
       custom: 'Custom'
     },
     filters: {
+      allClients: 'All clients',
       allProjects: 'All projects',
+      allTags: 'All tags',
       allMembers: 'All members',
-      reset: 'Reset',
+      reset: 'Reset filters'
     },
     summary: {
       totalTime: 'Total time',
       totalEntries: 'Entries',
       expandAll: 'Expand all',
       collapseAll: 'Collapse all',
+      noClient: 'No client',
       noProject: 'No project',
       noDescription: 'No description'
+    },
+    tree: {
+      emptyHint: 'Try changing the date range or resetting filters'
     },
     export: {
       button: 'Export to Excel',
@@ -193,77 +301,72 @@ export default {
     charts: {
       projectsShare: 'Project shares',
       teamWorkload: 'Team workload',
+      clients: 'Clients',
+      projects: 'Projects',
+      team: 'Team'
     },
     sections: {
       analytics: 'Period analytics',
-      details: 'Time entries details',
+      details: 'Time entries details'
     },
     searchPlaceholder: 'Search tasks...',
     groupBy: 'Group by',
-    addLevel: 'Add level',
+    addLevel: 'Add level'
   },
   dashboard: {
-      title: 'Overview',
-      loading: 'Gathering analytics...',
-      loadError: 'Failed to load dashboard data.',
-      empty: 'No data for the selected period',
-      emptySub: 'Try changing the date range or resetting filters',
-      kpi: {
-        totalTime: 'Total time',
-        totalEntries: 'Total entries',
-        avgDaily: 'Average per day',
-        teamMembers: 'Members',
-        of: 'of'
-      },
-      charts: {
-        timelineTitle: 'Time by projects',
-        cumulativeTitle: 'Running total',
-        sharesTitle: 'Distribution by projects',
-        workloadTitle: 'Team workload and contribution',
-        heatmapTitle: 'Activity heatmap',
-        scheduleTitle: 'Work schedule & bounds',
-        personalWorkloadTitle: 'Personal output',
-        hours: 'Hours',
-        time: 'Time:',
-        share: 'Share:',
-        teamShare: 'Team share:',
-        total: 'Total:',
-        tracked: 'Tracked:',
-        pureTime: 'Tracked time:',
-        scheduleBounds: 'Day bounds:',
-        noEntries: 'No entries',
-        daysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-      }
+    title: 'Overview',
+    loading: 'Gathering analytics...',
+    loadError: 'Failed to load dashboard data.',
+    empty: 'No data for the selected period',
+    emptySub: 'Try changing the date range or resetting filters',
+    kpi: {
+      totalTime: 'Total time',
+      avgDaily: 'Average per day'
     },
-    live: {
-      title: 'Live Monitoring',
-      subtitle: 'Real-time team activity',
-      pulseTitle: '24-hour pulse (00:00 — 23:00)',
-      distributionTitle: 'Project distribution',
-      todayTotal: 'today',
-      todayTracked: 'Today:',
-      activeBadge: 'Working',
-      pausedBadge: 'Paused',
-      activeCount: '{active} of {total} members working',
-      noProject: 'No project',
-      allProjects: 'All projects',
-      searchPlaceholder: 'Search by member or task...',
-      noMembersFound: 'No members found',
-      noActivityToday: 'No timer started yet',
-      pausedJustNow: 'Just now',
-      pausedMinutes: 'Active {m}m ago',
-      pausedHours: 'Active {h}h {m}m ago',
-      pausedDays: 'Active {d}d ago',
-      durationWas: 'lasted {duration}',
-      pausedAgo: 'Active {time} ago',
-      currentHour: 'now',
-      pulseTooltip: {
-        hour: 'Time:',
-        tracked: 'Tracked:',
-        activeUsers: 'Members online:'
-      },
-      accessDeniedTitle: 'Access Restricted',
-      accessDeniedDesc: 'Real-time live monitoring is only available to administrators and owners of team workspaces.',
-      emptyPulse: 'No activity tracked today yet'
+    charts: {
+      timelineTitle: 'Time by projects',
+      cumulativeTitle: 'Running total',
+      distributionTitle: 'Time distribution',
+      pulseTitle: 'Average 24h pulse',
+      pulseSeries: 'Average activity',
+      minutes: 'Minutes',
+      hours: 'Hours',
+      avgTooltip: 'Average:',
+      total: 'Total:',
+      time: 'Time:',
+      share: 'Share:'
+    }
+  },
+  live: {
+    title: 'Live Monitoring',
+    subtitle: 'Real-time team activity',
+    connecting: 'Connecting...',
+    pulseTitle: '24-hour pulse',
+    distributionTitle: 'Project distribution',
+    todayTotal: 'today',
+    todayTracked: 'Today:',
+    activeBadge: 'Working',
+    pausedBadge: 'Paused',
+    activeCount: '{active} of {total} members working',
+    noProject: 'No project',
+    allClients: 'All clients',
+    allProjects: 'All projects',
+    searchPlaceholder: 'Search by member or task...',
+    noMembersFound: 'No members found',
+    noActivityToday: 'No timer started yet',
+    pausedJustNow: 'Just now',
+    pausedMinutes: 'Active {m}m ago',
+    pausedHours: 'Active {h}h {m}m ago',
+    pausedDays: 'Active {d}d ago',
+    durationWas: 'lasted {duration}',
+    currentHour: 'now',
+    pulseTooltip: {
+      hour: 'Time:',
+      tracked: 'Tracked:',
+      activeUsers: 'Members online:'
     },
+    accessDeniedTitle: 'Access Restricted',
+    accessDeniedDesc: 'Real-time live monitoring is only available to administrators and owners of team workspaces.',
+    emptyPulse: 'No activity tracked today yet'
+  }
 }

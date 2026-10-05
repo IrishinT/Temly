@@ -7,9 +7,49 @@ export default {
     flag: '🇷🇺',
     dateLocale: ru
   },
+  common: {
+    save: 'Сохранить',
+    cancel: 'Отмена',
+    delete: 'Удалить',
+    edit: 'Редактировать',
+    restore: 'Восстановить',
+    add: 'Добавить',
+    create: 'Создать',
+    close: 'Закрыть',
+    reset: 'Сбросить',
+    loading: 'Загрузка...',
+    searching: 'Поиск...',
+    noData: 'Нет данных',
+    inArchive: 'В архиве',
+    unknown: 'Неизвестно',
+    errors: {
+      network: 'Сервер недоступен. Проверьте подключение к сети.',
+      server: 'Произошла внутренняя ошибка сервера. Попробуйте позже.',
+      accessDenied: 'У вас недостаточно прав для выполнения этого действия.',
+      workspaceRestricted: 'Доступ к пространству ограничен. Выполнен переход в другое пространство.',
+      projectArchived: 'Проект или клиент находится в архиве. Выберите активный проект.'
+    }
+  },
+  auth: {
+    loginTitle: 'Вход в Temly',
+    registerTitle: 'Регистрация',
+    email: 'Email',
+    password: 'Пароль',
+    passwordMin: 'Пароль (от 6 символов)',
+    loginBtn: 'Войти',
+    registerBtn: 'Зарегистрироваться',
+    noAccount: 'Нет аккаунта?',
+    hasAccount: 'Уже есть аккаунт?',
+    toRegister: 'Зарегистрироваться',
+    toLogin: 'Войти',
+    loginError: 'Ошибка входа',
+    registerError: 'Ошибка регистрации'
+  },
   workspace: {
     personal: 'Личное',
-    loading: 'Загрузка...'
+    loading: 'Загрузка...',
+    yourWorkspaces: 'Ваши пространства',
+    newWorkspace: 'Новое пространство'
   },
   sidebar: {
     tracking: 'ТРЕКИНГ',
@@ -21,7 +61,7 @@ export default {
     logout: 'Выйти',
     reports: 'Отчеты',
     dashboard: 'Обзор',
-    live: 'Лайв',
+    live: 'Лайв'
   },
   tracker: {
     today: 'Сегодня',
@@ -53,17 +93,78 @@ export default {
     nextDayBadge: 'Завершение на следующий день',
     hourShort: 'ч',
     minuteShort: 'м',
+    archivedProjectTooltip: 'Нельзя продолжить: проект в архиве'
+  },
+  clients: {
+    title: 'Клиенты',
+    allClients: 'Все клиенты',
+    noClients: 'Активных клиентов пока нет',
+    noClientsSub: 'Создайте клиента, чтобы начать вести учет проектов',
+    noProjects: 'У клиента пока нет проектов',
+    newClient: 'Новый клиент',
+    editClient: 'Редактировать клиента',
+    nameLabel: 'Название компании или клиента',
+    namePlaceholder: 'Например: Сбер, Яндекс, Acme Corp',
+    notesLabel: 'Заметки / Описание (опционально)',
+    notesPlaceholder: 'Договор, специфика, контакты...',
+    colorLabel: 'Цвет клиента',
+    noClient: 'Без клиента',
+    unknownClient: 'Неизвестный клиент'
   },
   projects: {
     title: 'Управление проектами',
-    newProjectPlaceholder: 'Название нового проекта',
-    add: 'Добавить',
-    delete: 'Удалить',
-    loading: 'Загрузка...',
-    empty: 'У вас пока нет проектов.',
     noProject: 'Без проекта',
-    createError: 'Не удалось создать проект',
-    deleteError: 'Не удалось удалить проект'
+    searchPlaceholder: 'Поиск проекта...',
+    notFound: 'Проекты не найдены',
+    allProjects: 'Все проекты',
+    tabs: {
+      active: 'Активные',
+      archive: 'В архиве',
+      tags: 'Теги'
+    },
+    active: {
+      addProject: 'Добавить проект',
+      newProjectPlaceholder: 'Название нового проекта...'
+    },
+    dialog: {
+      editTitle: 'Редактировать проект',
+      nameLabel: 'Название проекта'
+    },
+    deleteDialog: {
+      title: 'Удалить проект навсегда?',
+      desc: 'Вы собираетесь безвозвратно уничтожить проект "{name}".',
+      warning: 'Это действие нельзя отменить. Записи времени, привязанные к этому проекту, потеряют связь с ним.',
+      holdToConfirm: 'Удерживайте',
+      holding: 'Держите...',
+      deleting: 'Удаление...'
+    },
+    archive: {
+      empty: 'В архиве пусто',
+      projectsTitle: 'Заархивированные проекты',
+      clientsTitle: 'Заархивированные клиенты',
+      restoreBtn: 'Восстановить'
+    }
+  },
+  tags: {
+    title: 'Теги',
+    allTags: 'Все теги',
+    empty: 'Тегов пока нет',
+    addBtn: 'Добавить тег',
+    newTagPlaceholder: 'Название нового тега...',
+    dialog: {
+      newTitle: 'Новый тег',
+      editTitle: 'Редактировать тег',
+      nameLabel: 'Название тега',
+      namePlaceholder: 'Например: дизайн, код, созвон',
+      colorLabel: 'Цвет тега'
+    },
+    selector: {
+      placeholder: 'Теги',
+      searchOrCreate: 'Найти или создать...',
+      searchOnly: 'Поиск тегов...',
+      createAction: 'Создать "{name}"',
+      notFound: 'Теги не найдены'
+    }
   },
   team: {
     title: 'Команда пространства:',
@@ -104,7 +205,7 @@ export default {
     addBtn: 'Добавить',
     removeMemberTitle: 'Удалить участника?',
     removeMemberDesc: 'Пользователь {email} потеряет доступ к проектам и таймерам этой организации.',
-    removeBtn: 'Удалить',
+    removeBtn: 'Удалить'
   },
   settings: {
     title: 'Настройки пространства:',
@@ -157,6 +258,7 @@ export default {
     empty: 'Нет данных за выбранный период',
     loading: 'Загрузка отчета...',
     dimensions: {
+      client: 'Клиент',
       project: 'Проект',
       user: 'Сотрудник',
       date: 'Дата',
@@ -174,17 +276,23 @@ export default {
       custom: 'Произвольный'
     },
     filters: {
+      allClients: 'Все клиенты',
       allProjects: 'Все проекты',
+      allTags: 'Все теги',
       allMembers: 'Все участники',
-      reset: 'Сбросить',
+      reset: 'Сбросить фильтры'
     },
     summary: {
       totalTime: 'Общее время',
       totalEntries: 'Записей',
       expandAll: 'Развернуть всё',
       collapseAll: 'Свернуть всё',
+      noClient: 'Без клиента',
       noProject: 'Без проекта',
       noDescription: 'Без описания'
+    },
+    tree: {
+      emptyHint: 'Попробуйте изменить период дат или сбросить фильтры'
     },
     export: {
       button: 'Экспорт в Excel',
@@ -194,51 +302,46 @@ export default {
     charts: {
       projectsShare: 'Доли проектов',
       teamWorkload: 'Вклад сотрудников',
+      clients: 'Клиенты',
+      projects: 'Проекты',
+      team: 'Команда'
     },
     sections: {
       analytics: 'Аналитика периода',
-      details: 'Детализация записей',
+      details: 'Детализация записей'
     },
     searchPlaceholder: 'Поиск по задаче...',
     groupBy: 'Группировка',
-    addLevel: 'Добавить уровень',
+    addLevel: 'Добавить уровень'
   },
   dashboard: {
-      title: 'Обзор',
-      loading: 'Строим графики...',
-      loadError: 'Не удалось загрузить данные.',
-      empty: 'Нет данных за выбранный период',
-      emptySub: 'Попробуйте изменить диапазон дат или сбросить фильтры',
-      kpi: {
-        totalTime: 'Общее время',
-        totalEntries: 'Всего записей',
-        avgDaily: 'В среднем за день',
-        teamMembers: 'Участники',
-        of: 'из'
-      },
-      charts: {
-        timelineTitle: 'Время по проектам',
-        cumulativeTitle: 'Рост часов',
-        sharesTitle: 'Распределение по проектам',
-        workloadTitle: 'Вклад и нагрузка участников',
-        heatmapTitle: 'Тепловая карта активности',
-        scheduleTitle: 'Границы рабочего дня',
-        personalWorkloadTitle: 'Личная выработка',
-        hours: 'Часы',
-        time: 'Время:',
-        share: 'Доля:',
-        teamShare: 'Доля в команде:',
-        total: 'Всего:',
-        tracked: 'Отработано:',
-        pureTime: 'Чистое время:',
-        scheduleBounds: 'Границы дня:',
-        noEntries: 'Нет записей',
-        daysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-      }
+    title: 'Обзор',
+    loading: 'Строим графики...',
+    loadError: 'Не удалось загрузить данные.',
+    empty: 'Нет данных за выбранный период',
+    emptySub: 'Попробуйте изменить диапазон дат или сбросить фильтры',
+    kpi: {
+      totalTime: 'Общее время',
+      avgDaily: 'В среднем за день'
     },
-    live: {
+    charts: {
+      timelineTitle: 'Время по проектам',
+      cumulativeTitle: 'Рост часов',
+      distributionTitle: 'Распределение времени',
+      pulseTitle: 'Средний пульс суток',
+      pulseSeries: 'Средняя активность',
+      minutes: 'Минуты',
+      hours: 'Часы',
+      avgTooltip: 'В среднем:',
+      total: 'Всего:',
+      time: 'Время:',
+      share: 'Доля:'
+    }
+  },
+  live: {
     title: 'Лайв Мониторинг',
     subtitle: 'Активность команды в реальном времени',
+    connecting: 'Соединение...',
     pulseTitle: 'Пульс суток',
     distributionTitle: 'Распределение по проектам',
     todayTotal: 'сегодня',
@@ -247,6 +350,7 @@ export default {
     pausedBadge: 'На паузе',
     activeCount: '{active} из {total} сотрудников в работе',
     noProject: 'Без проекта',
+    allClients: 'Все клиенты',
     allProjects: 'Все проекты',
     searchPlaceholder: 'Поиск по сотруднику или задаче...',
     noMembersFound: 'Сотрудники не найдены',
@@ -265,5 +369,5 @@ export default {
     accessDeniedTitle: 'Доступ ограничен',
     accessDeniedDesc: 'Мониторинг реального времени доступен только администраторам и владельцам командных пространств.',
     emptyPulse: 'За сегодня активности еще не зафиксировано'
-  },
+  }
 }
