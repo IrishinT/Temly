@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -13,6 +14,7 @@ import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
 
 const props = defineProps<{ filters: ReportFilterState }>()
+const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 const { data: clients } = useQuery({ 
@@ -51,7 +53,7 @@ const clientOptions = computed(() => {
   const active = list.filter(c => !c.isArchived)
   const archived = list.filter(c => c.isArchived)
   if (archived.length === 0) return active
-  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+  return [...active, { isHeader: true, id: -1, name: t('common.inArchive') }, ...archived]
 })
 
 const projectOptions = computed(() => {
@@ -59,7 +61,7 @@ const projectOptions = computed(() => {
   const active = list.filter(p => !p.isArchived)
   const archived = list.filter(p => p.isArchived)
   if (archived.length === 0) return active
-  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+  return [...active, { isHeader: true, id: -1, name: t('common.inArchive') }, ...archived]
 })
 
 function resetFilters() {
@@ -93,24 +95,36 @@ function getRaw(item: any): any {
         :disabled="!hasActiveFilters"
         @click="resetFilters"
       >
-        Сбросить фильтры
+        {{ t('reports.filters.reset') }}
       </v-btn>
     </div>
 
     <!-- Селекторы Клиентов, Проектов, Тегов и Пользователей -->
     <div class="d-flex align-center flex-wrap ga-3">
       <div class="multiselect">
-        <v-select v-model="filters.clientIds" :items="clientOptions" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все клиенты" prepend-inner-icon="mdi-domain">
+        <v-select
+          v-model="filters.clientIds"
+          :items="clientOptions"
+          item-title="name"
+          item-value="id"
+          density="compact"
+          variant="outlined"
+          hide-details
+          multiple
+          clearable
+          :placeholder="t('reports.filters.allClients')"
+          prepend-inner-icon="mdi-domain"
+        >
           <template #selection="{ item, index }">
             <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
           </template>
-          <template #item="{ props, item }">
+          <template #item="{ props: itemProps, item }">
             <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
               <v-divider class="mb-2 opacity-20" />
               <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">{{ getRaw(item).name }}</span>
             </div>
-            <v-list-item v-else v-bind="props" :title="''">
+            <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
                 <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"></span>
                 <span>{{ getRaw(item).name }}</span>
@@ -121,17 +135,29 @@ function getRaw(item: any): any {
       </div>
 
       <div class="multiselect">
-        <v-select v-model="filters.projectIds" :items="projectOptions" item-title="name" item-value="id" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все проекты" prepend-inner-icon="mdi-folder-outline">
+        <v-select
+          v-model="filters.projectIds"
+          :items="projectOptions"
+          item-title="name"
+          item-value="id"
+          density="compact"
+          variant="outlined"
+          hide-details
+          multiple
+          clearable
+          :placeholder="t('reports.filters.allProjects')"
+          prepend-inner-icon="mdi-folder-outline"
+        >
           <template #selection="{ item, index }">
             <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
           </template>
-          <template #item="{ props, item }">
+          <template #item="{ props: itemProps, item }">
             <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
               <v-divider class="mb-2 opacity-20" />
               <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">{{ getRaw(item).name }}</span>
             </div>
-            <v-list-item v-else v-bind="props" :title="''">
+            <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
                 <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"></span>
                 <span>{{ getRaw(item).name }}</span>
@@ -145,14 +171,26 @@ function getRaw(item: any): any {
         <TagSelector
           v-model="filters.tagIds"
           density="compact"
-          placeholder="Все теги"
+          :placeholder="t('tags.allTags')"
           :allow-create="false"
           :hide-search="true"
         />
       </div>
 
       <div v-if="canFilterUsers" class="multiselect">
-        <v-select v-model="filters.userIds" :items="members || []" item-title="email" item-value="userId" density="compact" variant="outlined" hide-details multiple clearable placeholder="Все участники" prepend-inner-icon="mdi-account-group-outline">
+        <v-select
+          v-model="filters.userIds"
+          :items="members || []"
+          item-title="email"
+          item-value="userId"
+          density="compact"
+          variant="outlined"
+          hide-details
+          multiple
+          clearable
+          :placeholder="t('reports.filters.allMembers')"
+          prepend-inner-icon="mdi-account-group-outline"
+        >
           <template #selection="{ item, index }">
             <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ (getRaw(item).email || '').split('@')[0] }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>

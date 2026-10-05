@@ -55,7 +55,7 @@ const DIMENSION_ICONS: Record<ReportDimension, string> = {
 
 const displayLabel = computed(() => {
   if (props.node.label) return props.node.label
-  if (props.node.dimension === 'CLIENT') return 'Без клиента'
+  if (props.node.dimension === 'CLIENT') return t('reports.summary.noClient')
   if (props.node.dimension === 'PROJECT') return t('reports.summary.noProject')
   if (props.node.dimension === 'DESCRIPTION') return t('reports.summary.noDescription')
   return '—'

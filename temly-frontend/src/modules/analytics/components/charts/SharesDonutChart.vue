@@ -25,7 +25,6 @@ const chartRef = ref<any>(null)
 
 const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
 
-// Суммарное время графика для честного расчета процентов (чтобы не было двух по 100%)
 const totalSecondsSum = computed(() => {
   if (props.mode === 'clients') {
     return props.clientShares.reduce((acc, c) => acc + c.totalSeconds, 0)
@@ -57,7 +56,7 @@ const legendList = computed(() => {
         list.push({
           key: `${client.clientId || 'no-client'}-${proj.projectId || 'no-proj'}-${idx}`,
           title: projName,
-          subtitle: client.clientName || 'Без клиента',
+          subtitle: client.clientName || t('reports.summary.noClient'),
           color: hexToRgba(baseColor, opacity),
           totalSeconds: proj.totalSeconds,
           percentage: sharePct,
@@ -89,7 +88,7 @@ function highlightSector(name: string) {
   if (!chartRef.value) return
   chartRef.value.dispatchAction({
     type: 'highlight',
-    seriesName: props.mode === 'clients' ? 'Проекты' : 'Team',
+    seriesName: props.mode === 'clients' ? t('reports.charts.projects') : t('reports.charts.team'),
     name
   })
 }
@@ -98,7 +97,7 @@ function downplaySector(name: string) {
   if (!chartRef.value) return
   chartRef.value.dispatchAction({
     type: 'downplay',
-    seriesName: props.mode === 'clients' ? 'Проекты' : 'Team',
+    seriesName: props.mode === 'clients' ? t('reports.charts.projects') : t('reports.charts.team'),
     name
   })
 }
@@ -116,7 +115,7 @@ const chartOption = computed(() => {
 
       innerClientData.push({
         value: client.totalSeconds,
-        name: client.clientName || 'Без клиента',
+        name: client.clientName || t('reports.summary.noClient'),
         percentage: clientPct,
         itemStyle: { color: baseColor }
       })
@@ -128,7 +127,7 @@ const chartOption = computed(() => {
         outerProjectData.push({
           value: project.totalSeconds,
           name: project.projectName || t('reports.summary.noProject'),
-          clientName: client.clientName || 'Без клиента',
+          clientName: client.clientName || t('reports.summary.noClient'),
           percentage: projPct,
           itemStyle: { color: hexToRgba(baseColor, opacity) }
         })
@@ -153,7 +152,7 @@ const chartOption = computed(() => {
       },
       series: [
         {
-          name: 'Клиенты',
+          name: t('reports.charts.clients'),
           type: 'pie',
           radius: ['0%', '42%'],
           center: ['50%', '50%'],
@@ -162,7 +161,7 @@ const chartOption = computed(() => {
           data: innerClientData
         },
         {
-          name: 'Проекты',
+          name: t('reports.charts.projects'),
           type: 'pie',
           radius: ['50%', '82%'],
           center: ['50%', '50%'],
@@ -200,7 +199,7 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Team',
+        name: t('reports.charts.team'),
         type: 'pie',
         radius: ['50%', '82%'],
         center: ['50%', '50%'],
@@ -227,12 +226,10 @@ const chartOption = computed(() => {
     </div>
 
     <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">
-      <!-- Компактный бублик 190x190 для большего места легенде -->
       <div class="chart-wrapper flex-shrink-0">
         <v-chart ref="chartRef" :option="chartOption" autoresize />
       </div>
 
-      <!-- Контейнер легенды, реагирующий на ширину карточки -->
       <div class="legend-list-container flex-grow-1 min-w-0 ml-sm-4 mt-3 mt-sm-0 w-100">
         <div class="legend-scroll-area">
           <div
@@ -254,7 +251,6 @@ const chartOption = computed(() => {
               </span>
             </div>
 
-            <!-- Пунктирная линия-связка -->
             <div class="leader-line flex-grow-1 mx-2"></div>
 
             <div class="d-flex align-center ga-2 flex-shrink-0">
@@ -289,7 +285,6 @@ const chartOption = computed(() => {
   font-family: var(--mono);
 }
 
-/* Включаем контейнерные запросы для карточки */
 .chart-card {
   container-type: inline-size;
 }
@@ -322,14 +317,12 @@ const chartOption = computed(() => {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* Базовое состояние для половины экрана (cols="6"): ровно 1 колонка */
 .legend-scroll-area {
   display: grid;
   grid-template-columns: 1fr;
   gap: 6px;
 }
 
-/* Когда карточка широкая (cols="12", нет команды): строго 2 колонки */
 @container (min-width: 720px) {
   .legend-scroll-area {
     grid-template-columns: repeat(2, minmax(0, 1fr));

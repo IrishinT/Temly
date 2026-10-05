@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import type { AveragePulseDto } from '../../types'
 
@@ -7,6 +8,7 @@ const props = defineProps<{
   pulse: AveragePulseDto[]
 }>()
 
+const { t } = useI18n()
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
 
 const chartOption = computed(() => {
@@ -35,7 +37,7 @@ const chartOption = computed(() => {
         
         return `<div style="font-weight:bold;margin-bottom:6px;">${timeSlot}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span style="opacity:0.7;">В среднем:</span> 
+                  <span style="opacity:0.7;">${t('dashboard.charts.avgTooltip')}</span> 
                   <b>${formatSummaryDuration(p.data.rawSeconds)}</b>
                 </div>`
       }
@@ -49,7 +51,7 @@ const chartOption = computed(() => {
     },
     yAxis: {
       type: 'value',
-      name: 'Минуты',
+      name: t('dashboard.charts.minutes'),
       nameTextStyle: {
         color: 'rgba(255,255,255,0.5)',
         align: 'left',
@@ -60,7 +62,7 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Средняя активность',
+        name: t('dashboard.charts.pulseSeries'),
         type: 'bar',
         barMaxWidth: 20,
         data: seriesData
@@ -74,7 +76,7 @@ const chartOption = computed(() => {
   <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
       <v-icon icon="mdi-chart-bell-curve" color="#aa3bff" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">Средний пульс суток</h3>
+      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.pulseTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

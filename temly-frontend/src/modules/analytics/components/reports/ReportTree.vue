@@ -23,7 +23,7 @@ const { t } = useI18n()
     <v-card v-else-if="roots.length === 0" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
       <v-icon icon="mdi-file-chart-outline" size="48" class="text-medium-emphasis mb-3 opacity-50" />
       <p class="text-h6 font-weight-bold mb-1">{{ t('reports.empty') }}</p>
-      <p class="text-caption text-medium-emphasis mb-0">Попробуйте изменить период дат или сбросить фильтры</p>
+      <p class="text-caption text-medium-emphasis mb-0">{{ t('reports.tree.emptyHint') }}</p>
     </v-card>
 
     <v-card v-else class="pa-2 border rounded-xl bg-surface overflow-hidden" elevation="0">

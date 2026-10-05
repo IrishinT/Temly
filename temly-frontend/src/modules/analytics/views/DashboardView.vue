@@ -67,9 +67,9 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
 
         <v-row class="mb-4">
           <v-col cols="12" lg="6">
-            <!-- Используем универсальный SharesDonutChart -->
+            <!-- Используем универсальный SharesDonutChart с локализованным заголовком -->
             <SharesDonutChart
-              title="Распределение времени"
+              :title="t('dashboard.charts.distributionTitle')"
               :client-shares="dashboardData.clientShares"
               mode="clients"
             />

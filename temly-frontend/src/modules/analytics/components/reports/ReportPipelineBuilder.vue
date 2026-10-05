@@ -20,7 +20,7 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 const DIMENSION_META: Record<ReportDimension, { icon: string; label: string }> = {
-  CLIENT: { icon: 'mdi-domain', label: 'Клиент' },
+  CLIENT: { icon: 'mdi-domain', label: 'reports.dimensions.client' },
   PROJECT: { icon: 'mdi-folder-outline', label: 'reports.dimensions.project' },
   USER: { icon: 'mdi-account-outline', label: 'reports.dimensions.user' },
   DATE: { icon: 'mdi-calendar-outline', label: 'reports.dimensions.date' },
@@ -64,15 +64,10 @@ function removeDimension(index: number) {
   next.splice(index, 1)
   emit('update:modelValue', next)
 }
-
-function getLabel(key: string) {
-  return key === 'Клиент' ? key : t(key)
-}
 </script>
 
 <template>
   <v-card class="pipeline-panel pa-3 px-4 rounded-xl border d-flex align-center justify-space-between flex-wrap ga-3" elevation="0">
-    <!-- Левая часть: цепочка плашек без надписи Группировка -->
     <div class="d-flex align-center flex-wrap ga-2 min-w-0">
       <template v-for="(dim, index) in modelValue" :key="dim + '-' + index">
         <v-icon v-if="index > 0" icon="mdi-arrow-right" size="16" class="text-medium-emphasis opacity-60 flex-shrink-0" />
@@ -82,7 +77,7 @@ function getLabel(key: string) {
             <div class="dimension-chip d-flex align-center border rounded-lg overflow-hidden" v-bind="menuProps">
               <div class="d-flex align-center ga-2 px-3 py-1 chip-content cursor-pointer">
                 <v-icon :icon="DIMENSION_META[dim].icon" size="16" class="text-primary" />
-                <span class="text-body-2 font-weight-medium text-h">{{ getLabel(DIMENSION_META[dim].label) }}</span>
+                <span class="text-body-2 font-weight-medium text-h">{{ t(DIMENSION_META[dim].label) }}</span>
                 <v-icon icon="mdi-chevron-down" size="14" class="text-medium-emphasis ml-1 opacity-70" />
               </div>
 
@@ -94,7 +89,7 @@ function getLabel(key: string) {
 
           <v-list density="compact" class="bg-surface border rounded-lg py-1" min-width="160">
             <v-list-item v-for="available in availableDimensions" :key="available" :prepend-icon="DIMENSION_META[available].icon" :active="available === dim" color="primary" @click="selectDimensionForIndex(index, available)">
-              <v-list-item-title class="font-weight-medium">{{ getLabel(DIMENSION_META[available].label) }}</v-list-item-title>
+              <v-list-item-title class="font-weight-medium">{{ t(DIMENSION_META[available].label) }}</v-list-item-title>
             </v-list-item>
           </v-list>
         </v-menu>
@@ -107,13 +102,12 @@ function getLabel(key: string) {
 
         <v-list density="compact" class="bg-surface border rounded-lg py-1" min-width="160">
           <v-list-item v-for="unused in unusedDimensions" :key="unused" :prepend-icon="DIMENSION_META[unused].icon" @click="addDimension(unused)">
-            <v-list-item-title class="font-weight-medium">{{ getLabel(DIMENSION_META[unused].label) }}</v-list-item-title>
+            <v-list-item-title class="font-weight-medium">{{ t(DIMENSION_META[unused].label) }}</v-list-item-title>
           </v-list-item>
         </v-list>
       </v-menu>
     </div>
 
-    <!-- Правая часть: Управление деревом и Экспорт в Excel -->
     <div class="d-flex align-center ga-3 flex-shrink-0 ml-auto">
       <div class="expand-controls-group d-flex align-center border rounded-lg">
         <v-btn
