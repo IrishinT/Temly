@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { pickColorForName } from '@/common/utils/colors'
@@ -16,6 +17,7 @@ import type { ProjectResponse, CreateProjectRequest,
   UpdateProjectRequest, ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 
+const { t } = useI18n()
 const queryClient = useQueryClient()
 
 const currentTab = ref<'active' | 'archived' | 'tags'>('active')
@@ -127,8 +129,8 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
   <div class="clients-projects-view">
     <header class="d-flex align-center justify-space-between flex-wrap ga-4 mb-4">
       <div>
-        <h2 class="text-h5 font-weight-bold mb-1">Организация работы</h2>
-        <p class="text-caption text-medium-emphasis mb-0">Управляйте клиентами, проектами и глобальными тегами</p>
+        <h2 class="text-h5 font-weight-bold mb-1">{{ t('projects.title') }}</h2>
+        <p class="text-caption text-medium-emphasis mb-0">{{ t('projects.subtitle') }}</p>
       </div>
 
       <v-btn
@@ -139,28 +141,43 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
         class="text-none font-weight-bold px-4 rounded-lg"
         @click="editingClient = null; isClientDialogOpen = true"
       >
-        Новый клиент
+        {{ t('clients.newClient') }}
       </v-btn>
     </header>
 
     <div class="d-flex align-center justify-space-between flex-wrap border-b mb-5 ga-3">
       <v-tabs v-model="currentTab" color="primary" density="comfortable">
-        <v-tab value="active" class="text-none font-weight-bold"><v-icon icon="mdi-folder-outline" size="18" class="mr-2" />Активные</v-tab>
-        <v-tab value="tags" class="text-none font-weight-bold"><v-icon icon="mdi-tag-outline" size="18" class="mr-2" />Теги</v-tab>
+        <v-tab value="active" class="text-none font-weight-bold">
+          <v-icon icon="mdi-folder-outline" size="18" class="mr-2" />
+          {{ t('projects.tabs.active') }}
+        </v-tab>
+        <v-tab value="tags" class="text-none font-weight-bold">
+          <v-icon icon="mdi-tag-outline" size="18" class="mr-2" />
+          {{ t('projects.tabs.tags') }}
+        </v-tab>
         <v-tab value="archived" class="text-none font-weight-bold">
-          <v-icon icon="mdi-archive-outline" size="18" class="mr-2" />Архив
+          <v-icon icon="mdi-archive-outline" size="18" class="mr-2" />
+          {{ t('projects.tabs.archive') }}
           <span v-if="totalArchivedCount > 0" class="archive-count ml-2">{{ totalArchivedCount }}</span>
         </v-tab>
       </v-tabs>
 
       <div v-if="currentTab === 'active'" style="width: 260px;" class="pb-2">
-        <v-text-field v-model="searchQuery" placeholder="Поиск..." density="compact" variant="outlined" hide-details prepend-inner-icon="mdi-magnify" clearable />
+        <v-text-field
+          v-model="searchQuery"
+          :placeholder="t('common.searching')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-magnify"
+          clearable
+        />
       </div>
     </div>
 
     <div v-if="isLoading" class="d-flex align-center justify-center pa-12 text-medium-emphasis">
       <v-progress-circular indeterminate size="28" color="primary" class="mr-3" />
-      <span>Загрузка данных...</span>
+      <span>{{ t('common.loading') }}</span>
     </div>
 
     <template v-else>

@@ -112,7 +112,8 @@ export default {
     unknownClient: 'Неизвестный клиент'
   },
   projects: {
-    title: 'Управление проектами',
+    title: 'Организация работы',
+    subtitle: 'Управляйте клиентами, проектами и глобальными тегами',
     noProject: 'Без проекта',
     searchPlaceholder: 'Поиск проекта...',
     notFound: 'Проекты не найдены',

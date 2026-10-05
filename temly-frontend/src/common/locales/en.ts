@@ -111,7 +111,8 @@ export default {
     unknownClient: 'Unknown client'
   },
   projects: {
-    title: 'Project Management',
+    title: 'Work Organization',
+    subtitle: 'Manage clients, projects, and global tags',
     noProject: 'No project',
     searchPlaceholder: 'Search project...',
     notFound: 'No projects found',
