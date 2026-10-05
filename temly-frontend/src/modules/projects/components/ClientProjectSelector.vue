@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ProjectResponse } from '@/modules/projects/types'
@@ -29,15 +30,17 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
 
 const { data: projects, isLoading } = useQuery({
-  queryKey: ['projects', 'active'],
+  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
-    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=false')
+    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
-  }
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
 })
 
 const selectedProject = computed(() => {
@@ -61,12 +64,15 @@ const selectedProject = computed(() => {
 
 const isArchivedProject = computed(() => props.isArchived || !!selectedProject.value?.isArchived)
 
+const activeProjects = computed(() => {
+  return (projects.value || []).filter(p => !p.isArchived)
+})
+
 const filteredProjects = computed(() => {
-  if (!projects.value) return []
   const q = search.value.toLowerCase().trim()
-  if (!q) return projects.value
+  if (!q) return activeProjects.value
   
-  return projects.value.filter((p) =>
+  return activeProjects.value.filter((p) =>
     p.name.toLowerCase().includes(q) ||
     (p.clientName && p.clientName.toLowerCase().includes(q))
   )
@@ -165,7 +171,7 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <!-- Выпадающее меню с активными проектами -->
+    <!-- Выпадающее меню (только активные проекты) -->
     <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
       <div class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
