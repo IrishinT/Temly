@@ -13,9 +13,7 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 // Блокируем доступ, если юзер не админ или это личное пространство
-const canAccess = computed(() => {
-  return !workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace
-})
+const canAccess = computed(() => workspaceStore.canViewLive)
 
 // Если есть доступ, запускаем композибл (внутри него стоит enabled: canAccess)
 const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()

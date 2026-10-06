@@ -22,7 +22,7 @@ export function useLiveActivity() {
       const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
       return res.data
     },
-    enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+    enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive),
   })
 
   const { data: activityData, isLoading, isError } = useQuery({

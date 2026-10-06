@@ -96,7 +96,7 @@ function changeLanguage(code: string) {
       ></v-list-item>
 
       <v-list-item
-        v-if="!workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace"
+        v-if="workspaceStore.canViewLive"
         to="/live"
         :title="t('sidebar.live')"
         color="primary"
