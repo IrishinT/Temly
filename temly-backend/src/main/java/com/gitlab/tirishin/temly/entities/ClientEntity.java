@@ -1,0 +1,36 @@
+package com.gitlab.tirishin.temly.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Table(name = "clients")
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ClientEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
+    private WorkspaceEntity workspace;
+
+    @Column(name = "name", nullable = false, length = 100)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "color_id", nullable = false, length = 20)
+    private PaletteColor color;
+
+    @Column(name = "notes", columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "is_archived", nullable = false)
+    @Builder.Default
+    private boolean isArchived = false;
+}

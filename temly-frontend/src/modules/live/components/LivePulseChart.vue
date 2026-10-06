@@ -40,11 +40,10 @@ const chartOption = computed(() => {
     }
   })
 
-  // Жестко привязываем данные к 24 часам (даже если бэкенд прислал только 2 часа)
+  // Жестко привязываем данные ко всем 24 часам
   const seriesData = HOURS.map((_, h) => {
     const p = props.pulse.find(item => item.hour === h)
     
-    // Складываем сохраненное время из БД и тикающее на клиенте
     let rawSeconds = (p ? p.totalSeconds : 0) + liveAdditions[h]
     let activeUsers = p ? p.activeUsersCount : 0
 
@@ -102,11 +101,23 @@ const chartOption = computed(() => {
       type: 'category',
       data: HOURS,
       axisLine: { show: false },
-      axisTick: { show: false },
+      axisTick: {
+        show: true,
+        alignWithLabel: true,
+        lineStyle: { color: 'rgba(255, 255, 255, 0.1)' }
+      },
       axisLabel: { 
-        color: (val: string, index: number) => index === currentHour ? '#22c55e' : 'rgba(255,255,255,0.4)',
-        fontWeight: (val: string, index: number) => index === currentHour ? 'bold' : 'normal',
-        interval: 2 
+        color: (_val: string, index: number) => index === currentHour ? '#22c55e' : 'rgba(255,255,255,0.45)',
+        fontWeight: (_val: string, index: number) => index === currentHour ? 'bold' : 'normal',
+        fontSize: 11,
+        fontFamily: 'monospace',
+        interval: (index: number) => {
+          if (typeof window !== 'undefined') {
+            if (window.innerWidth < 640) return index % 4 === 0
+            if (window.innerWidth < 1000) return index % 2 === 0
+          }
+          return true // На стандартных мониторах отображаем все 24 часа
+        }
       }
     },
     yAxis: {
@@ -118,9 +129,9 @@ const chartOption = computed(() => {
     series: [
       {
         type: 'bar',
-        barMaxWidth: 16,
+        barMaxWidth: 22,
         data: seriesData,
-        animationDurationUpdate: 0 // Отключаем дерганую анимацию, чтобы бар рос плавно
+        animationDurationUpdate: 0
       }
     ]
   }

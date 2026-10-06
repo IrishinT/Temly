@@ -2,6 +2,7 @@ import axios from 'axios'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+import { i18n } from '@/common/locales'
 
 export const api = axios.create({
   baseURL: '/api/v1',
@@ -10,7 +11,7 @@ export const api = axios.create({
   }
 })
 
-// Автоматически подставляем JWT токен в заголовок Authorization
+// Автоматически подставляем JWT токен, Workspace ID и текущий язык интерфейса
 api.interceptors.request.use((config) => {
   const authStore = useAuthStore()
   if (authStore.token) {
@@ -20,46 +21,72 @@ api.interceptors.request.use((config) => {
   const workspaceStore = useWorkspaceStore()
   const url = config.url || ''
   
-  // Добавляем заголовок везде, кроме роутов аутентификации и самих воркспейсов
   if (workspaceStore.activeWorkspaceId && !url.startsWith('/auth') && !url.startsWith('/workspaces')) {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 
-  config.headers['Accept-Language'] = navigator.language || 'ru'
+  const currentLocale = (i18n.global.locale as any).value || 'ru'
+  config.headers['Accept-Language'] = currentLocale
 
   return config
 })
 
-// Если токен протух (401), сбрасываем авторизацию
+// Обработка ошибок ответов согласно Error Contract
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    const authStore = useAuthStore()
     const notify = useNotificationStore()
+    const t = i18n.global.t
 
-    if (error.response?.status === 401) {
-      authStore.logout()
-    }
-
-    const errorCode = error.response?.data?.code
-
-    if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
-      const workspaceStore = useWorkspaceStore()
-      workspaceStore.fetchWorkspaces() // Перезапрашиваем список (стор сам выберет доступный)
-      notify.error('Доступ к пространству ограничен. Выполнен переход в другое пространство.')
-    }
-
-    if (error.response?.status === 403 && errorCode === 'ACCESS_DENIED') {
-      notify.error(error.response?.data?.message || 'У вас недостаточно прав для выполнения этого действия.')
-    }
-
+    // 1. Сервер недоступен или отсутствует сеть
     if (!error.response) {
-      notify.error('Сервер недоступен. Проверьте подключение к сети.')
+      notify.error(t('common.errors.network'))
       return Promise.reject(error)
     }
 
-    if (error.response.status >= 500) {
-      notify.error('Произошла внутренняя ошибка сервера. Попробуйте позже.')
+    const status = error.response.status
+    const data = error.response.data || {}
+    const errorCode = data.code
+
+    // Нормализация ошибки валидации: подставляем конкретную ошибку поля
+    if (errorCode === 'VALIDATION_FAILED' && data.validationErrors && typeof data.validationErrors === 'object') {
+      const firstError = Object.values(data.validationErrors)[0]
+      if (typeof firstError === 'string' && firstError.trim()) {
+        data.message = firstError
+      }
+    }
+
+    const serverMessage = data.message
+
+    // 2. Обработка 401 Unauthorized
+    if (status === 401 && errorCode !== 'BAD_CREDENTIALS') {
+      const authStore = useAuthStore()
+      authStore.logout()
+    }
+
+    // 3. Пользователь исключен из пространства или пространство удалено
+    if (errorCode === 'NOT_A_WORKSPACE_MEMBER' || errorCode === 'WORKSPACE_NOT_FOUND') {
+      const workspaceStore = useWorkspaceStore()
+      workspaceStore.fetchWorkspaces()
+      notify.error(serverMessage || t('common.errors.workspaceRestricted'))
+      return Promise.reject(error)
+    }
+
+    // 4. Ограничение прав (403 ACCESS_DENIED)
+    if (status === 403 && errorCode === 'ACCESS_DENIED') {
+      notify.error(serverMessage || t('common.errors.accessDenied'))
+      return Promise.reject(error)
+    }
+
+    // 5. Попытка трекинга в архивный проект или клиента
+    if (errorCode === 'PROJECT_ARCHIVED' || errorCode === 'CLIENT_ARCHIVED') {
+      notify.error(serverMessage || t('common.errors.projectArchived'))
+      return Promise.reject(error)
+    }
+
+    // 6. Ошибки 500 (внутренний сбой сервера)
+    if (status >= 500) {
+      notify.error(serverMessage || t('common.errors.server'))
       return Promise.reject(error)
     }
 

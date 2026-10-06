@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed  } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 
@@ -8,25 +8,23 @@ const { t } = useI18n()
 const props = defineProps<{
   startTime: string
   endTime: string | null
+  daysOffset?: number
 }>()
 
 const emit = defineEmits<{
   (e: 'save', payload: { startTime: string; endTime: string }): void
 }>()
 
-// 4 клетки
 const startH = ref('00')
 const startM = ref('00')
 const endH = ref('00')
 const endM = ref('00')
 
-// Ссылки для переключения фокуса
 const inputStartH = ref<HTMLInputElement | null>(null)
 const inputStartM = ref<HTMLInputElement | null>(null)
 const inputEndH = ref<HTMLInputElement | null>(null)
 const inputEndM = ref<HTMLInputElement | null>(null)
 
-// Запоминаем исходные значения, чтобы не спамить сохранениями, если ничего не менялось
 let lastSavedRange = ''
 
 function syncFromProps() {
@@ -50,12 +48,9 @@ watch(() => [props.startTime, props.endTime], syncFromProps, { immediate: true }
 
 function getIsoDates() {
   const baseDate = dayjs(props.startTime).format('YYYY-MM-DD')
-  
   let start = dayjs(baseDate).hour(Number(startH.value)).minute(Number(startM.value)).second(0).millisecond(0)
   let end = dayjs(baseDate).hour(Number(endH.value)).minute(Number(endM.value)).second(0).millisecond(0)
 
-  // Если старт позже конца (например 20:22 > 00:23):
-  // Конец (00:23) — это дата этой карточки, а старт (20:22) был ВЧЕРА (-1 день)
   if (end.isBefore(start) || end.isSame(start)) {
     end = end.add(1, 'day')
   }
@@ -66,7 +61,6 @@ function getIsoDates() {
   }
 }
 
-// Триггер сохранения
 function triggerSave() {
   startH.value = (startH.value || '0').padStart(2, '0')
   startM.value = (startM.value || '0').padStart(2, '0')
@@ -80,17 +74,12 @@ function triggerSave() {
   }
 }
 
-// Автоматическое сохранение при клике вне компонента (потере фокуса)
 function handleContainerBlur(e: FocusEvent) {
   const container = e.currentTarget as HTMLElement
   const related = e.relatedTarget as Node | null
-  // Если фокус ушел за пределы наших 4 клеток — сохраняем
-  if (!container.contains(related)) {
-    triggerSave()
-  }
+  if (!container.contains(related)) triggerSave()
 }
 
-// Масочный ввод с автопереходом
 function handleInput(field: 'startH' | 'startM' | 'endH' | 'endM') {
   const isHour = field.endsWith('H')
   let val = ''
@@ -114,7 +103,6 @@ function handleInput(field: 'startH' | 'startM' | 'endH' | 'endM') {
   if (field === 'endH') endH.value = val
   if (field === 'endM') endM.value = val
 
-  // Прыжок в следующую клетку при вводе 2 цифр
   if (val.length === 2) {
     if (field === 'startH') { inputStartM.value?.focus(); inputStartM.value?.select() }
     else if (field === 'startM') { inputEndH.value?.focus(); inputEndH.value?.select() }
@@ -122,19 +110,14 @@ function handleInput(field: 'startH' | 'startM' | 'endH' | 'endM') {
   }
 }
 
-// Клавиши управления
 function handleKeydown(field: 'startH' | 'startM' | 'endH' | 'endM', e: KeyboardEvent) {
   if (e.key === 'Enter') {
-    e.preventDefault()
-    ;(e.target as HTMLInputElement).blur()
-    triggerSave()
+    e.preventDefault(); (e.target as HTMLInputElement).blur(); triggerSave()
     return
   }
-
   const isHour = field.endsWith('H')
   const max = isHour ? 23 : 59
 
-  // Стрелки Вверх/Вниз для изменения чисел
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault()
     let num = 0
@@ -153,7 +136,6 @@ function handleKeydown(field: 'startH' | 'startM' | 'endH' | 'endM', e: Keyboard
     return
   }
 
-  // Backspace переход в прошлую клетку
   if (e.key === 'Backspace') {
     const input = e.target as HTMLInputElement
     if (input.selectionStart === 0 && input.selectionEnd === 0) {
@@ -163,7 +145,6 @@ function handleKeydown(field: 'startH' | 'startM' | 'endH' | 'endM', e: Keyboard
     }
   }
 
-  // Стрелки Влево/Вправо
   if (e.key === 'ArrowLeft' && (e.target as HTMLInputElement).selectionStart === 0) {
     if (field === 'startM') { inputStartH.value?.focus(); inputStartH.value?.select() }
     else if (field === 'endH') { inputStartM.value?.focus(); inputStartM.value?.select() }
@@ -180,139 +161,51 @@ function handleFocus(e: FocusEvent) {
   (e.target as HTMLInputElement).select()
 }
 
-const isNextDay = computed(() => {
-  const sH = Number(startH.value)
-  const sM = Number(startM.value)
-  const eH = Number(endH.value)
-  const eM = Number(endM.value)
-  return eH < sH || (eH === sH && eM < sM)
+const displayDaysOffset = computed(() => {
+  if (props.daysOffset !== undefined) return props.daysOffset
+  
+  // Локальный фоллбэк, если сервер не прислал (для ручного ввода)
+  const sH = Number(startH.value); const sM = Number(startM.value)
+  const eH = Number(endH.value); const eM = Number(endM.value)
+  return (eH < sH || (eH === sH && eM < sM)) ? 1 : 0
 })
-
 </script>
 
 <template>
-  <div class="time-range-cells" @focusout="handleContainerBlur">
-    <!-- Клетка 1: Часы старта -->
-    <input
-      ref="inputStartH"
-      v-model="startH"
-      type="text"
-      inputmode="numeric"
-      maxlength="2"
-      class="time-cell"
-      @input="handleInput('startH')"
-      @keydown="handleKeydown('startH', $event)"
-      @focus="handleFocus"
-    />
-    
+  <div class="time-range-cells d-flex align-center" @focusout="handleContainerBlur">
+    <input ref="inputStartH" v-model="startH" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('startH')" @keydown="handleKeydown('startH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
-
-    <!-- Клетка 2: Минуты старта -->
-    <input
-      ref="inputStartM"
-      v-model="startM"
-      type="text"
-      inputmode="numeric"
-      maxlength="2"
-      class="time-cell"
-      @input="handleInput('startM')"
-      @keydown="handleKeydown('startM', $event)"
-      @focus="handleFocus"
-    />
-
+    <input ref="inputStartM" v-model="startM" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('startM')" @keydown="handleKeydown('startM', $event)" @focus="handleFocus" />
     <span class="dash">–</span>
-
-    <!-- Клетка 3: Часы конца -->
-    <input
-      ref="inputEndH"
-      v-model="endH"
-      type="text"
-      inputmode="numeric"
-      maxlength="2"
-      class="time-cell"
-      @input="handleInput('endH')"
-      @keydown="handleKeydown('endH', $event)"
-      @focus="handleFocus"
-    />
-
+    <input ref="inputEndH" v-model="endH" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('endH')" @keydown="handleKeydown('endH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
+    <input ref="inputEndM" v-model="endM" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('endM')" @keydown="handleKeydown('endM', $event)" @focus="handleFocus" />
 
-    <!-- Клетка 4: Минуты конца -->
-    <input
-      ref="inputEndM"
-      v-model="endM"
-      type="text"
-      inputmode="numeric"
-      maxlength="2"
-      class="time-cell"
-      @input="handleInput('endM')"
-      @keydown="handleKeydown('endM', $event)"
-      @focus="handleFocus"
-    />
-
-    <span v-if="isNextDay" class="next-day-badge" :title="t('tracker.nextDayBadge')">+1</span>
+    <span v-if="displayDaysOffset > 0" class="next-day-badge" :title="t('tracker.nextDayBadge')">
+      +{{ displayDaysOffset }}
+    </span>
   </div>
 </template>
 
 <style scoped>
-
 .next-day-badge {
   font-size: 0.75rem;
   font-family: var(--mono);
   font-weight: bold;
   color: var(--accent);
-  margin-left: 2px;
+  margin-left: 4px;
   user-select: none;
 }
-
-.time-range-cells {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-/* Сама визуальная клетка */
+.time-range-cells { display: inline-flex; align-items: center; gap: 3px; }
 .time-cell {
-  width: 42px;
-  height: 38px;
+  width: 42px; height: 38px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  color: var(--text-h);
-  font-family: var(--mono);
-  font-size: 1.15rem;
-  font-weight: 600;
-  text-align: center;
-  outline: none;
-  padding: 0;
-  margin: 0;
-  box-sizing: border-box;
-  transition: all 0.15s ease;
+  border: 1px solid var(--border); border-radius: 5px;
+  color: var(--text-h); font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
+  text-align: center; outline: none; padding: 0; margin: 0; transition: all 0.15s ease;
 }
-
-.time-cell:hover {
-  border-color: var(--text);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.time-cell:focus {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.colon {
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 1.1rem;
-  font-weight: bold;
-  user-select: none;
-}
-
-.dash {
-  color: var(--text);
-  font-size: 1.1rem;
-  margin: 0 4px;
-  user-select: none;
-}
+.time-cell:hover { border-color: var(--text); background: rgba(255, 255, 255, 0.07); }
+.time-cell:focus { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent); }
+.colon { color: var(--text); font-family: var(--mono); font-size: 1.1rem; font-weight: bold; user-select: none; }
+.dash { color: var(--text); font-size: 1.1rem; margin: 0 4px; user-select: none; }
 </style>

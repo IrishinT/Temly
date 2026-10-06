@@ -1,16 +1,34 @@
+import type { PaletteColor } from '@/common/types/colors'
+import type { TagResponse } from '@/modules/tags/types'
+
 export interface TimeEntryResponse {
   id: number
   description: string | null
   startTime: string
   endTime: string | null
   duration: number | null
+  durationSeconds?: number
+  
   projectId: number | null
   projectName: string | null
+  
+  clientId: number | null
+  clientName: string | null
+  clientColor: PaletteColor | null
+  
+  tags: TagResponse[]
+  
+  // Поля, которые приходят при определенных условиях (например, в сводке за неделю)
+  daysOffset?: number
+  isRunning?: boolean
+
+  isProjectArchived?: boolean
 }
 
 export interface StartTimerRequest {
   projectId?: number | null
-  description?: string
+  description?: string | null
+  tagIds?: number[]
 }
 
 export interface UpdateTimeEntryRequest {
@@ -18,6 +36,7 @@ export interface UpdateTimeEntryRequest {
   projectId?: number | null
   startTime?: string
   endTime?: string | null
+  tagIds?: number[]
 }
 
 export interface CreateTimeEntryRequest {
@@ -25,28 +44,48 @@ export interface CreateTimeEntryRequest {
   description?: string | null
   startTime: string
   endTime: string
+  tagIds?: number[]
 }
 
-export interface HistoryEntryGroup {
+export interface TimerEntryGroupDto {
   groupKey: string
   description: string | null
   projectId: number | null
   projectName: string | null
-  totalDuration: number
-  items: TimeEntryResponse[]
+  clientId: number | null
+  clientName: string | null
+  clientColor: import('@/common/types/colors').PaletteColor | null
+  tags: import('@/modules/tags/types').TagResponse[]
+  totalDurationSeconds: number
+  entries: TimeEntryResponse[]
+  isProjectArchived?: boolean
 }
 
-export interface HistoryDayGroup {
-  dateKey: string
-  dayTitle: string
-  totalDuration: number
-  entryGroups: HistoryEntryGroup[]
+export interface TimerDayGroupDto {
+  date: string          // Дата ISO (например "2026-09-06")
+  dayOfWeek: number     // 1 (Пн) - 7 (Вс)
+  totalDurationSeconds: number
+  groups: TimerEntryGroupDto[]
 }
 
-export interface WeekSummary {
-  startDate: string
-  endDate: string
-  weekLabel: string
-  totalDuration: number
-  days: HistoryDayGroup[]
+export interface TimerWeekResponse {
+  startDate: string     // "2026-08-31"
+  endDate: string       // "2026-09-06"
+  weekTotalDurationSeconds: number
+  days: TimerDayGroupDto[]
+}
+
+
+// ТИПЫ ДЛЯ ПАКЕТНЫХ ОПЕРАЦИЙ (BATCH)
+
+export interface BatchDeleteRequest {
+  ids: number[]
+}
+
+export interface BatchUpdateRequest {
+  ids: number[]
+  description?: string | null
+  projectId?: number | null
+  clearProject?: boolean
+  tagIds?: number[] | null // [] - очистить, [1, 2] - заменить, null/undefined - не трогать
 }

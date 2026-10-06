@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import type { TagResponse } from '@/modules/tags/types'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+
+defineProps<{ tags: TagResponse[] }>()
+
+const emit = defineEmits<{
+  (e: 'edit-tag', tag: TagResponse): void
+  (e: 'delete-tag', id: number): void
+  (e: 'add-tag', name: string): void
+}>()
+
+const workspaceStore = useWorkspaceStore()
+const { t } = useI18n()
+const newTagName = ref('')
+
+function handleAddTag() {
+  const name = newTagName.value.trim()
+  if (name) {
+    emit('add-tag', name)
+    newTagName.value = ''
+  }
+}
+</script>
+
+<template>
+  <div class="d-flex flex-column ga-4">
+    <v-card v-if="workspaceStore.canManageEntities" class="pa-4 rounded-xl border bg-surface" elevation="0">
+      <form class="d-flex ga-2 align-center" @submit.prevent="handleAddTag">
+        <input
+          v-model="newTagName"
+          type="text"
+          :placeholder="t('tags.newTagPlaceholder')"
+          class="quick-input flex-grow-1"
+        />
+        <v-btn
+          type="submit"
+          color="primary"
+          variant="flat"
+          height="38"
+          class="text-none font-weight-bold px-4 rounded-lg"
+          :disabled="!newTagName.trim()"
+        >
+          {{ t('tags.addBtn') }}
+        </v-btn>
+      </form>
+    </v-card>
+
+    <div v-if="tags?.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface mt-2">
+      <v-icon icon="mdi-tag-outline" size="48" class="mb-2 opacity-50" />
+      <div class="text-body-1 font-weight-medium">{{ t('tags.empty') }}</div>
+    </div>
+
+    <div class="d-flex flex-column ga-2 mt-2">
+      <div v-for="tag in tags" :key="tag.id" class="tag-item d-flex align-center justify-space-between px-4 py-3 rounded-lg border">
+        <div 
+          class="tag-badge text-truncate"
+          :style="{ 
+            color: getPaletteColorHex(tag.color), 
+            backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15) 
+          }"
+        >
+          {{ tag.name }}
+        </div>
+
+        <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-1">
+          <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-tag', tag)" />
+          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-tag', tag.id)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.bg-surface { background: var(--code-bg) !important; }
+.text-h { color: var(--text-h); }
+.tag-item { background: var(--card-bg); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
+.tag-item:hover { background: rgba(255, 255, 255, 0.03); }
+.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-h); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.quick-input:focus { border-color: var(--accent); }
+
+.tag-badge {
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  max-width: 100%;
+}
+</style>

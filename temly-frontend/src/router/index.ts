@@ -43,13 +43,13 @@ const router = createRouter({
     {
       path: '/reports',
       name: 'reports',
-      component: () => import('@/modules/reports/ReportsView.vue'),
+      component: () => import('@/modules/analytics/views/ReportsView.vue'),
       meta: { requiresAuth: true }
     },
     {
       path: '/dashboard',
       name: 'dashboard',
-      component: () => import('@/modules/dashboard/DashboardView.vue'),
+      component: () => import('@/modules/analytics/views/DashboardView.vue'),
       meta: { requiresAuth: true }
     },
     {

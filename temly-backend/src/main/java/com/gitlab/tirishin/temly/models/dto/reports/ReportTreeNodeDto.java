@@ -1,5 +1,7 @@
 package com.gitlab.tirishin.temly.models.dto.reports;
 
+import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
+
 import java.util.List;
 
 /**
@@ -13,5 +15,5 @@ public record ReportTreeNodeDto(
         double percentage,
         long entriesCount,
         List<ReportTreeNodeDto> children,
-        List<ReportTimeEntryDto> entries
+        List<TimeEntryResponse> entries
 ) {}

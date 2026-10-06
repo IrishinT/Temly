@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { getPaletteColorHex } from '@/common/utils/colors'
 import type { LiveFilterState, LiveSummaryDto } from '../types'
-import type { ProjectResponse } from '@/modules/projects/types'
+import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
 const props = defineProps<{
   filters: LiveFilterState
@@ -11,20 +14,73 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 
-// Загружаем список проектов для фильтра
-const { data: projects } = useQuery({
-  queryKey: ['projects'],
+// 1. Загрузка клиентов
+const { data: clients } = useQuery({
+  queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
-    const res = await api.get<ProjectResponse[]>('/projects')
+    const res = await api.get<ClientResponse[]>('/clients?includeArchived=true')
     return res.data
-  }
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
 })
+
+// 2. Загрузка проектов
+const { data: projects } = useQuery({
+  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
+  queryFn: async () => {
+    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
+    return res.data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
+})
+
+// Проекты, доступные с учетом выбранного клиента
+const availableProjects = computed(() => {
+  if (!projects.value) return []
+  if (!props.filters.clientId) return projects.value
+  return projects.value.filter((p) => p.clientId === props.filters.clientId)
+})
+
+// Опции клиентов с разделением архивных
+const clientOptions = computed(() => {
+  const list = clients.value || []
+  const active = list.filter((c) => !c.isArchived)
+  const archived = list.filter((c) => c.isArchived)
+  if (archived.length === 0) return active
+  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+})
+
+// Опции проектов с разделением архивных
+const projectOptions = computed(() => {
+  const list = availableProjects.value || []
+  const active = list.filter((p) => !p.isArchived)
+  const archived = list.filter((p) => p.isArchived)
+  if (archived.length === 0) return active
+  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+})
+
+// Если сменился клиент, а выбранный проект к нему не относится — сбрасываем проект
+watch(
+  () => props.filters.clientId,
+  (newClientId) => {
+    if (newClientId && props.filters.projectId) {
+      const proj = projects.value?.find((p) => p.id === props.filters.projectId)
+      if (proj && proj.clientId !== newClientId) {
+        props.filters.projectId = null
+      }
+    }
+  }
+)
+
+function getRaw(item: any): any {
+  return item?.raw || item || {}
+}
 </script>
 
 <template>
   <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-4">
-    
     <!-- Индикатор онлайна команды -->
     <div class="d-flex align-center ga-3">
       <div class="active-badge d-flex align-center ga-2">
@@ -35,11 +91,45 @@ const { data: projects } = useQuery({
       </div>
     </div>
 
-    <!-- Управление (Проект и Поиск) -->
+    <!-- Управление (Клиент -> Проект -> Поиск) -->
     <div class="d-flex align-center ga-3 flex-wrap">
+      <!-- 1. Фильтр по клиентам -->
+      <v-select
+        v-model="filters.clientId"
+        :items="clientOptions"
+        item-title="name"
+        item-value="id"
+        density="compact"
+        variant="outlined"
+        hide-details
+        clearable
+        :placeholder="t('live.allClients')"
+        prepend-inner-icon="mdi-domain"
+        class="filter-select"
+      >
+        <template #item="{ props: itemProps, item }">
+          <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+            <v-divider class="mb-2 opacity-20" />
+            <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+              {{ t('common.inArchive') }}
+            </span>
+          </div>
+          <v-list-item v-else v-bind="itemProps" :title="''">
+            <div class="d-flex align-center ga-2">
+              <span
+                class="color-dot"
+                :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"
+              ></span>
+              <span>{{ getRaw(item).name }}</span>
+            </div>
+          </v-list-item>
+        </template>
+      </v-select>
+
+      <!-- 2. Фильтр по проектам -->
       <v-select
         v-model="filters.projectId"
-        :items="projects || []"
+        :items="projectOptions"
         item-title="name"
         item-value="id"
         density="compact"
@@ -49,8 +139,27 @@ const { data: projects } = useQuery({
         :placeholder="t('live.allProjects')"
         prepend-inner-icon="mdi-folder-outline"
         class="filter-select"
-      />
+      >
+        <template #item="{ props: itemProps, item }">
+          <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+            <v-divider class="mb-2 opacity-20" />
+            <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+              {{ t('common.inArchive') }}
+            </span>
+          </div>
+          <v-list-item v-else v-bind="itemProps" :title="''">
+            <div class="d-flex align-center ga-2">
+              <span
+                class="color-dot"
+                :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"
+              ></span>
+              <span>{{ getRaw(item).name }}</span>
+            </div>
+          </v-list-item>
+        </template>
+      </v-select>
 
+      <!-- 3. Поиск по сотрудникам и задачам -->
       <v-text-field
         v-model="filters.searchQuery"
         :placeholder="t('live.searchPlaceholder')"
@@ -62,7 +171,6 @@ const { data: projects } = useQuery({
         class="filter-search"
       />
     </div>
-
   </div>
 </template>
 
@@ -74,7 +182,9 @@ const { data: projects } = useQuery({
   border-radius: 8px;
 }
 
-.text-active { color: #22c55e; }
+.text-active {
+  color: #22c55e;
+}
 
 .live-pulse-dot {
   width: 8px;
@@ -91,10 +201,21 @@ const { data: projects } = useQuery({
 }
 
 .filter-select {
-  width: 200px;
+  width: 210px;
 }
 .filter-search {
-  width: 340px;
+  width: 280px;
+}
+
+.color-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.min-w-0 {
+  min-width: 0;
 }
 
 :deep(.v-field) {

@@ -29,6 +29,8 @@ watch(
 )
 
 function prefetchProjects() {
+  if (!workspaceStore.canManageEntities) return
+
   queryClient.prefetchQuery({
     queryKey: ['projects'],
     queryFn: async () => {
@@ -96,7 +98,7 @@ function changeLanguage(code: string) {
       ></v-list-item>
 
       <v-list-item
-        v-if="!workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace"
+        v-if="workspaceStore.canViewLive"
         to="/live"
         :title="t('sidebar.live')"
         color="primary"
@@ -116,6 +118,7 @@ function changeLanguage(code: string) {
       ></v-list-item>
 
       <v-list-item
+        v-if="workspaceStore.canViewReports"
         to="/reports"
         prepend-icon="mdi-file-tree-outline"
         :title="t('sidebar.reports')"
@@ -127,6 +130,7 @@ function changeLanguage(code: string) {
         {{ t('sidebar.space') }}
       </v-list-subheader>
       <v-list-item
+        v-if="workspaceStore.canManageEntities"
         to="/projects"
         prepend-icon="mdi-folder-outline"
         :title="t('sidebar.projects')"

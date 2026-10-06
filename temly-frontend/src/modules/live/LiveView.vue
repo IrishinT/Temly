@@ -13,9 +13,7 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 // Блокируем доступ, если юзер не админ или это личное пространство
-const canAccess = computed(() => {
-  return !workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace
-})
+const canAccess = computed(() => workspaceStore.canViewLive)
 
 // Если есть доступ, запускаем композибл (внутри него стоит enabled: canAccess)
 const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
@@ -45,19 +43,19 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
       <!-- Состояние первой загрузки -->
       <v-card v-if="isLoading && !activityData" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
         <v-progress-circular indeterminate color="#22c55e" size="48" class="mb-4" />
-        <p class="text-medium-emphasis mb-0">Соединение...</p>
+        <p class="text-medium-emphasis mb-0">{{ t('live.connecting') }}</p>
       </v-card>
 
       <template v-else-if="activityData">
-        <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ -->
+        <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ (Пульс суток, а под ним распределение по проектам) -->
         <v-row class="mb-4">
-          <v-col cols="12" lg="8">
+          <v-col cols="12">
             <LivePulseChart 
               :pulse="activityData.hourlyPulse" 
               :members="activityData.members" 
             />
           </v-col>
-          <v-col cols="12" lg="4">
+          <v-col cols="12">
             <LiveProjectDonut 
               :shares="activityData.projectShare" 
               :summary-total="activityData.summary.totalTrackedTodaySeconds" 
@@ -75,7 +73,7 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
             <div>{{ t('live.noMembersFound') }}</div>
           </div>
 
-          <!-- Автоматическая анимация добавления/удаления строк при фильтрации или переключении статуса -->
+          <!-- Автоматическая анимация строк при фильтрации -->
           <div v-else v-auto-animate class="d-flex flex-column">
             <LiveMemberRow 
               v-for="member in filteredMembers" 

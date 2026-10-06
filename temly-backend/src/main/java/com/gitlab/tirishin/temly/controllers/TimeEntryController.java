@@ -1,9 +1,8 @@
 package com.gitlab.tirishin.temly.controllers;
 
-import com.gitlab.tirishin.temly.models.timer.CreateTimeEntryRequest;
-import com.gitlab.tirishin.temly.models.timer.StartTimerRequest;
-import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
-import com.gitlab.tirishin.temly.models.timer.UpdateTimeEntryRequest;
+import com.gitlab.tirishin.temly.models.timer.*;
+import com.gitlab.tirishin.temly.models.timer.batch.BatchDeleteEntriesRequest;
+import com.gitlab.tirishin.temly.models.timer.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.services.TimeEntryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +22,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -236,6 +236,87 @@ public class TimeEntryController {
     ) {
         timeEntryService.deleteEntry(currentUser.getId(), id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Получить сводку трекера за неделю со сгруппированными задачами
+     */
+    @Operation(
+            summary = "Получить сводку трекера за неделю",
+            description = "Возвращает дни недели от воскресенья к понедельнику со сгруппированными задачами (по описанию, проекту и тегам).",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @GetMapping("/week")
+    public ResponseEntity<@NonNull WeekSummaryResponse> getWeekSummary(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Parameter(description = "Любая дата недели (ISO-8601: YYYY-MM-DD). Если не указана — берется сегодня", example = "2026-09-01")
+            @RequestParam(required = false) LocalDate date,
+            @Parameter(description = "Часовой пояс клиента (по умолчанию UTC)", example = "Europe/Moscow")
+            @RequestParam(required = false, defaultValue = "UTC") String tz
+    ) {
+        WeekSummaryResponse response = timeEntryService.getWeekSummary(currentUser.getId(), date, tz);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Пакетное удаление записей времени
+     */
+    @Operation(
+            summary = "Пакетное удаление записей времени",
+            description = "Удаляет все переданные записи, принадлежащие текущему пользователю в рабочем пространстве.",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @PostMapping("/batch-delete")
+    public ResponseEntity<@NonNull Void> batchDelete(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody BatchDeleteEntriesRequest request
+    ) {
+        timeEntryService.batchDelete(currentUser.getId(), request.ids());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Пакетное обновление записей времени
+     */
+    @Operation(
+            summary = "Пакетное обновление записей времени",
+            description = "Массово обновляет описание, проект или теги у выбранных записей. Поля, не переданные в запросе, остаются без изменений.",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @PatchMapping("/batch-update")
+    public ResponseEntity<@NonNull List<TimeEntryResponse>> batchUpdate(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody BatchUpdateEntriesRequest request
+    ) {
+        List<TimeEntryResponse> response = timeEntryService.batchUpdate(currentUser.getId(), request);
+        return ResponseEntity.ok(response);
     }
 
 

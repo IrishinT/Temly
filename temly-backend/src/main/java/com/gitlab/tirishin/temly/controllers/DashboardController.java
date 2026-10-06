@@ -64,18 +64,14 @@ public class DashboardController {
             @RequestParam(required = false, defaultValue = "UTC") String tz,
 
             @Parameter(description = "Фильтр по конкретному пользователю (игнорируется для MEMBER)")
-            @RequestParam(required = false) Long userId,
-
-            @Parameter(description = "Фильтр по конкретному проекту")
-            @RequestParam(required = false) Long projectId
+            @RequestParam(required = false) Long userId
     ) {
         DashboardOverviewResponse response = dashboardService.getDashboard(
                 currentUser.getId(),
                 from,
                 to,
                 tz,
-                userId,
-                projectId
+                userId
         );
         return ResponseEntity.ok(response);
     }

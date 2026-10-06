@@ -16,7 +16,9 @@ const notify = useNotificationStore()
 
 const currentWorkspace = computed(() => workspaceStore.currentWorkspace)
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
-const canEdit = computed(() => workspaceStore.canManageWorkspace && !isPersonal.value)
+
+// Используем новые RBAC геттеры
+const canEditSettings = computed(() => workspaceStore.canManageWorkspaceSettings)
 
 // Локальное имя для редактирования
 const workspaceName = ref(currentWorkspace.value?.name || '')
@@ -58,10 +60,9 @@ const renameMutation = useMutation({
 })
 
 function handleSave() {
-  if (!workspaceName.value.trim() || !canEdit.value || !isNameChanged.value) return
+  if (!workspaceName.value.trim() || !canEditSettings.value || !isNameChanged.value) return
   renameMutation.mutate({ name: workspaceName.value.trim() })
 }
-
 </script>
 
 <template>
@@ -102,12 +103,12 @@ function handleSave() {
               type="text"
               class="custom-input"
               :placeholder="t('settings.workspaceNamePlaceholder')"
-              :disabled="!canEdit"
+              :disabled="!canEditSettings"
               required
             />
 
             <v-btn
-              v-if="canEdit"
+              v-if="canEditSettings"
               type="submit"
               color="primary"
               variant="flat"
@@ -125,12 +126,13 @@ function handleSave() {
           <v-icon icon="mdi-information-outline" size="14" class="mr-1" />
           {{ t('settings.personalNotice') }}
         </p>
-        <p v-else-if="!workspaceStore.canManageWorkspace" class="text-caption text-medium-emphasis mt-2 mb-0">
+        <p v-else-if="!canEditSettings" class="text-caption text-medium-emphasis mt-2 mb-0">
           <v-icon icon="mdi-lock-outline" size="14" class="mr-1" />
           {{ t('settings.permissionNotice') }}
         </p>
       </form>
     </v-card>
+
     <!-- Карточка 2: Опасная зона (скрыта для Personal-пространства) -->
     <v-card v-if="!isPersonal" class="bg-surface rounded-xl border danger-zone-card pa-6" elevation="0">
       <h3 class="text-h6 font-weight-bold text-error mb-2 d-flex align-center ga-2">
@@ -143,10 +145,9 @@ function handleSave() {
 
       <v-divider class="mb-5"></v-divider>
 
-      <!-- Блоки для владельца -->
-      <div v-if="workspaceStore.isOwner" class="d-flex flex-column ga-5">
-        <!-- 1. Передача владения -->
-        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+      <div class="d-flex flex-column ga-5">
+        <!-- 1. Передача владения (Только для Owner) -->
+        <div v-if="workspaceStore.canTransferOwnership" class="d-flex align-center justify-space-between flex-wrap ga-4">
           <div>
             <div class="font-weight-bold text-body-1">{{ t('settings.transferOwnership') }}</div>
             <div class="text-caption text-medium-emphasis">
@@ -164,10 +165,10 @@ function handleSave() {
           </v-btn>
         </div>
 
-        <v-divider></v-divider>
+        <v-divider v-if="workspaceStore.canTransferOwnership"></v-divider>
 
-        <!-- 2. Удаление пространства -->
-        <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+        <!-- 2. Удаление пространства (Только для Owner) -->
+        <div v-if="workspaceStore.canDeleteWorkspace" class="d-flex align-center justify-space-between flex-wrap ga-4">
           <div>
             <div class="font-weight-bold text-body-1">{{ t('settings.deleteWorkspace') }}</div>
             <div class="text-caption text-medium-emphasis">
@@ -184,33 +185,32 @@ function handleSave() {
             {{ t('settings.deleteBtn') }}
           </v-btn>
         </div>
-      </div>
 
-      <!-- Блок для участника / админа (Выход из пространства) -->
-      <div v-else class="d-flex align-center justify-space-between flex-wrap ga-4">
-        <div>
-          <div class="font-weight-bold text-body-1">{{ t('settings.leaveWorkspace') }}</div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t('settings.leaveWorkspaceDesc') }}
+        <!-- 3. Выход из пространства (Для всех кроме Owner) -->
+        <div v-if="workspaceStore.canLeaveWorkspace" class="d-flex align-center justify-space-between flex-wrap ga-4">
+          <div>
+            <div class="font-weight-bold text-body-1">{{ t('settings.leaveWorkspace') }}</div>
+            <div class="text-caption text-medium-emphasis">
+              {{ t('settings.leaveWorkspaceDesc') }}
+            </div>
           </div>
+
+          <v-btn
+            color="error"
+            variant="tonal"
+            class="text-none font-weight-bold px-4 rounded-lg"
+            @click="isLeaveDialogOpen = true"
+          >
+            {{ t('settings.leaveBtn') }}
+          </v-btn>
         </div>
-
-        <v-btn
-          color="error"
-          variant="tonal"
-          class="text-none font-weight-bold px-4 rounded-lg"
-          @click="isLeaveDialogOpen = true"
-        >
-          {{ t('settings.leaveBtn') }}
-        </v-btn>
       </div>
-
     </v-card>
 
     <!-- Диалог подтверждения выхода из пространства -->
     <LeaveWorkspaceDialog v-model="isLeaveDialogOpen" :workspace-name="currentWorkspace?.name" />
 
-    <!-- Диалог подтверждения удаления пространства -->
+    <!-- Диалог подтверждения передачи прав -->
     <TransferOwnershipDialog v-model="isTransferDialogOpen" />
 
     <!-- Диалог подтверждения удаления пространства -->

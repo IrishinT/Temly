@@ -43,6 +43,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     /**
      * История записей пользователя с пагинацией в пространстве
      * */
+    @EntityGraph(attributePaths = {"project", "project.client", "user", "tags"})
     Page<@NonNull TimeEntryEntity> findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(
             Long workspaceId,
             Long userId,
@@ -111,22 +112,22 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
      */
     @Query("""
         SELECT t FROM TimeEntryEntity t
-        LEFT JOIN FETCH t.project
+        LEFT JOIN FETCH t.project p
+        LEFT JOIN FETCH p.client c
+        LEFT JOIN FETCH t.tags
         JOIN FETCH t.user
         WHERE t.workspace.id = :workspaceId
           AND t.endTime IS NOT NULL
           AND t.startTime >= :from
           AND t.startTime < :to
-          AND (:userId IS NULL OR t.user.id = :userId)
-          AND (:projectId IS NULL OR t.project.id = :projectId)
+          AND t.user.id = :userId
         ORDER BY t.startTime ASC
     """)
-    List<TimeEntryEntity> findAllCompletedInPeriodForAnalytics(
+    List<TimeEntryEntity> findAllCompletedInPeriodForDashboard(
             @Param("workspaceId") Long workspaceId,
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("userId") Long userId,
-            @Param("projectId") Long projectId
+            @Param("userId") Long userId
     );
 
     /**
@@ -134,8 +135,10 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
      * Поддерживает множественные фильтры по пользователям, проектам, учет записей без проектов и поиск по описанию.
      */
     @Query("""
-        SELECT t FROM TimeEntryEntity t
-        LEFT JOIN FETCH t.project
+        SELECT DISTINCT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project p
+        LEFT JOIN FETCH p.client c
+        LEFT JOIN FETCH t.tags
         JOIN FETCH t.user
         WHERE t.workspace.id = :workspaceId
           AND t.endTime IS NOT NULL
@@ -143,11 +146,22 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
           AND t.startTime < :to
           AND (:hasUserFilter = false OR t.user.id IN :userIds)
           AND (
-              (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
-              OR (:hasProjectFilter = true AND (
-                  t.project.id IN :projectIds OR (:includeWithoutProject = true AND t.project IS NULL)
+              (:hasClientFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
+              OR (:hasClientFilter = true AND (
+                  (t.project IS NOT NULL AND t.project.client.id IN :clientIds) 
+                  OR (:includeWithoutProject = true AND t.project IS NULL)
               ))
           )
+          AND (
+              (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
+              OR (:hasProjectFilter = true AND (
+                  (t.project IS NOT NULL AND t.project.id IN :projectIds) 
+                  OR (:includeWithoutProject = true AND t.project IS NULL)
+              ))
+          )
+          AND (:hasTagFilter = false OR EXISTS (
+              SELECT 1 FROM t.tags tg WHERE tg.id IN :tagIds
+          ))
           AND (:hasSearchQuery = false OR LOWER(t.description) LIKE LOWER(CONCAT('%', :searchQuery, '%')))
         ORDER BY t.startTime ASC
     """)
@@ -157,11 +171,47 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("to") Instant to,
             @Param("hasUserFilter") boolean hasUserFilter,
             @Param("userIds") Collection<Long> userIds,
+            @Param("hasClientFilter") boolean hasClientFilter,
+            @Param("clientIds") Collection<Long> clientIds,
             @Param("hasProjectFilter") boolean hasProjectFilter,
             @Param("projectIds") Collection<Long> projectIds,
             @Param("includeWithoutProject") boolean includeWithoutProject,
+            @Param("hasTagFilter") boolean hasTagFilter,
+            @Param("tagIds") Collection<Long> tagIds,
             @Param("hasSearchQuery") boolean hasSearchQuery,
             @Param("searchQuery") String searchQuery
+    );
+
+    /**
+     * Выборка всех записей пользователя за неделю с жадной загрузкой проектов, клиентов и тегов.
+     * DISTINCT защищает от декартова произведения при FETCH JOIN коллекции тегов.
+     */
+    @Query("""
+        SELECT DISTINCT t FROM TimeEntryEntity t
+        LEFT JOIN FETCH t.project p
+        LEFT JOIN FETCH p.client c
+        LEFT JOIN FETCH t.tags
+        WHERE t.workspace.id = :workspaceId
+          AND t.user.id = :userId
+          AND t.startTime >= :from
+          AND t.startTime < :to
+        ORDER BY t.startTime DESC
+    """)
+    List<TimeEntryEntity> findAllForWeeklyTracker(
+            @Param("workspaceId") Long workspaceId,
+            @Param("userId") Long userId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
+
+    /**
+     * Безопасная выборка записей по списку ID для пакетных операций
+     */
+    @EntityGraph(attributePaths = {"tags", "project"})
+    List<TimeEntryEntity> findAllByWorkspaceIdAndUserIdAndIdIn(
+            Long workspaceId,
+            Long userId,
+            Collection<Long> ids
     );
 
 }

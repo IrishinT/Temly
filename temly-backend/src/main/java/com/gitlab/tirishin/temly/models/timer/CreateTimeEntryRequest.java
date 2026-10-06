@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 
 public record CreateTimeEntryRequest (
         Long projectId,
@@ -15,7 +16,9 @@ public record CreateTimeEntryRequest (
         Instant startTime,
 
         @NotNull(message = "End time field is required")
-        Instant endTime
+        Instant endTime,
+
+        List<Long> tagIds
 ) {
 
 }

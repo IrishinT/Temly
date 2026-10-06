@@ -1,22 +1,19 @@
 package com.gitlab.tirishin.temly.services;
 
-import com.gitlab.tirishin.temly.entities.ProjectEntity;
-import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.models.timer.CreateTimeEntryRequest;
-import com.gitlab.tirishin.temly.models.timer.StartTimerRequest;
-import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
-import com.gitlab.tirishin.temly.models.timer.UpdateTimeEntryRequest;
+import com.gitlab.tirishin.temly.models.timer.*;
+import com.gitlab.tirishin.temly.models.timer.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
+import com.gitlab.tirishin.temly.services.helpers.WeekSummaryCalculator;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,10 +22,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -39,10 +35,14 @@ public class TimeEntryService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final TagService tagService;
+    private final WeekSummaryCalculator weekSummaryCalculator;
 
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         // Проверяем, нет ли уже запущенного таймера глобально
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
             throw new DuplicateResourceException(
@@ -55,11 +55,13 @@ public class TimeEntryService {
         UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = resolveProject(workspaceId, request.projectId());
+        Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
+                .tags(tags)
                 .description(request.description())
                 .startTime(Instant.now())
                 .endTime(null)
@@ -72,6 +74,8 @@ public class TimeEntryService {
 
     @Transactional
     public TimeEntryResponse stopTimer(Long userId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         TimeEntryEntity activeEntry = timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
                 .orElseThrow(() -> new BadRequestException(
                         TIMER_NO_ACTIVE,
@@ -87,23 +91,29 @@ public class TimeEntryService {
     }
 
     public Optional<TimeEntryResponse> getCurrentTimer(Long userId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         return timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
                 .map(TimeEntryResponse::fromEntity);
     }
 
     @Transactional
     public TimeEntryResponse createManualEntry(Long userId, CreateTimeEntryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         validateTimeInterval(request.startTime(), request.endTime());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = resolveProject(workspaceId, request.projectId());
+        Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
                 .user(userProxy)
                 .project(project)
+                .tags(tags)
                 .description(request.description())
                 .startTime(request.startTime())
                 .endTime(request.endTime())
@@ -115,12 +125,41 @@ public class TimeEntryService {
     }
 
     public Page<@NonNull TimeEntryResponse> getAllEntries(Long userId, Pageable pageable) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(workspaceId, userId, pageable)
                 .map(TimeEntryResponse::fromEntity);
     }
 
+    /**
+     * Получить недельный отчет трекера с агрегацией по дням (Вс -> Пн) и группам задач
+     */
+    public WeekSummaryResponse getWeekSummary(Long userId, LocalDate date, String tzString) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
+
+        // Если дата не передана — берем текущую дату в таймзоне пользователя
+        LocalDate targetDate = (date != null) ? date : LocalDate.now(zoneId);
+
+        // Определяем границы недели (Пн 00:00:00 — Вс 23:59:59)
+        LocalDate monday = targetDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate sunday = targetDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+
+        Instant from = monday.atStartOfDay(zoneId).toInstant();
+        Instant to = sunday.plusDays(1).atStartOfDay(zoneId).toInstant();
+
+        // Загружаем записи за неделю с жадной загрузкой связей
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllForWeeklyTracker(workspaceId, userId, from, to);
+
+        return weekSummaryCalculator.calculateWeek(entries, monday, sunday, zoneId, Instant.now());
+    }
+
     public TimeEntryResponse getEntryById(Long userId, Long entryId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         return TimeEntryResponse.fromEntity(entry);
@@ -128,6 +167,8 @@ public class TimeEntryService {
 
     @Transactional
     public TimeEntryResponse updateEntry(Long userId, Long entryId, UpdateTimeEntryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
 
@@ -137,10 +178,19 @@ public class TimeEntryService {
         }
 
         // Обновляем проект, если передан
-        if (request.projectId() != null) {
-            entry.setProject(resolveProject(userId, request.projectId()));
-        } else {
-            entry.setProject(null);
+        Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
+        Long targetProjectId = request.projectId();
+
+        if (!Objects.equals(currentProjectId, targetProjectId))
+            if (targetProjectId != null)
+                entry.setProject(resolveProject(workspaceId, targetProjectId)); // Смена на другой проект разрешена только если он активен
+            else
+                entry.setProject(null);
+
+        // Обновляем теги, если передан список
+        if (request.tagIds() != null) {
+            Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
+            entry.setTags(tags);
         }
 
         // Обновляем временные границы
@@ -161,12 +211,100 @@ public class TimeEntryService {
 
     @Transactional
     public void deleteEntry(Long userId, Long entryId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
         timeEntryRepository.delete(entry);
     }
 
+    /**
+     * Пакетное удаление записей времени
+     */
+    @Transactional
+    public void batchDelete(Long userId, List<Long> ids) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        Set<Long> uniqueIds = new HashSet<>(ids);
+
+        // Безопасная выборка: ищем только те записи, которые принадлежат текущему пользователю и воркспейсу
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
+                workspaceId, userId, uniqueIds
+        );
+
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        // Удаление сущностей (JPA корректно удалит связи в join-таблице time_entry_tags)
+        timeEntryRepository.deleteAll(entries);
+    }
+
+    /**
+     * Пакетное обновление описания, проекта и тегов
+     */
+    @Transactional
+    public List<TimeEntryResponse> batchUpdate(Long userId, BatchUpdateEntriesRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        Set<Long> uniqueIds = new HashSet<>(request.ids());
+
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
+                workspaceId, userId, uniqueIds
+        );
+
+        if (entries.size() != uniqueIds.size()) {
+            throw new ResourceNotFoundException(
+                    TIME_ENTRY_NOT_FOUND,
+                    "One or more time entry IDs not found or access denied in workspace id=" + workspaceId
+            );
+        }
+
+        // Обработка проекта (назначаем, отвязываем или не трогаем)
+        boolean shouldUpdateProject = false;
+        ProjectEntity targetProject = null;
+
+        if (Boolean.TRUE.equals(request.clearProject())) {
+            shouldUpdateProject = true;
+        } else if (request.projectId() != null) {
+            shouldUpdateProject = true;
+            targetProject = resolveProject(workspaceId, request.projectId());
+        }
+
+        // Обработка описания (меняем только если передано не-null)
+        boolean shouldUpdateDescription = (request.description() != null);
+
+        // Обработка тегов (null = не трогать, [] = очистить, [id, ...] = заменить)
+        boolean shouldUpdateTags = (request.tagIds() != null);
+        Set<TagEntity> targetTags = Collections.emptySet();
+        if (shouldUpdateTags && !request.tagIds().isEmpty()) {
+            targetTags = tagService.resolveTags(workspaceId, request.tagIds());
+        }
+
+        // Применяем изменения ко всем записям пакета
+        for (TimeEntryEntity entry : entries) {
+            if (shouldUpdateDescription) {
+                entry.setDescription(request.description());
+            }
+            if (shouldUpdateProject) {
+                entry.setProject(targetProject);
+            }
+            if (shouldUpdateTags) {
+                entry.setTags(new HashSet<>(targetTags));
+            }
+        }
+
+        List<TimeEntryEntity> updatedEntries = timeEntryRepository.saveAll(entries);
+        return updatedEntries.stream()
+                .map(TimeEntryResponse::fromEntity)
+                .toList();
+    }
+
     public List<TimeEntryResponse> getEntriesForPeriod(Long userId, Instant from, Instant to) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
         validateTimeInterval(from, to);
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(workspaceId, userId, from, to)
@@ -194,11 +332,22 @@ public class TimeEntryService {
         if (projectId == null) {
             return null;
         }
-        return projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
+
+        ProjectEntity project = projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         PROJECT_NOT_FOUND,
                         String.format("Project id=%d not found in workspace id=%d", projectId, workspaceId)
                 ));
+
+        // Единый запрет на архивный проект или архивного клиента
+        if (project.isArchived() || (project.getClient() != null && project.getClient().isArchived())) {
+            throw new BadRequestException(
+                    PROJECT_ARCHIVED,
+                    "Cannot track time to an archived project"
+            );
+        }
+
+        return project;
     }
 
     private void validateTimeInterval(Instant start, Instant end) {

@@ -24,15 +24,67 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   
   const isCurrentPersonal = computed(() => currentWorkspace.value?.isPersonal ?? false)
   const currentRole = computed(() => currentWorkspace.value?.role ?? 'MEMBER')
+
+  // Базовые проверки ролей
   const isOwner = computed(() => currentRole.value === 'OWNER')
-  const canManageWorkspace = computed(() => currentRole.value === 'OWNER' || currentRole.value === 'ADMIN')
+  const isAdmin = computed(() => currentRole.value === 'ADMIN')
+  const isManager = computed(() => currentRole.value === 'MANAGER')
+  
+  // Легаси-флаг (оставлен для совместимости там, где еще не успели заменить)
+  const canManageWorkspace = computed(() => isOwner.value || isAdmin.value)
+
+  // --- НОВАЯ ГРАНУЛЯРНАЯ МАТРИЦА ПРАВ (RBAC) ---
+
+  // 1. Настройки: Переименование
+  const canManageWorkspaceSettings = computed(() => 
+    !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
+  )
+
+  // 2. Команда: Приглашение участников, управление ролями и кик
+  const canManageMembers = computed(() => 
+    !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
+  )
+
+  // 3. Справочники: Управление проектами, клиентами и глобальными тегами
+  const canManageEntities = computed(() => 
+    isOwner.value || isAdmin.value || isManager.value
+  )
+
+  // 4. Лайв-мониторинг: Доступ к /live
+  const canViewLive = computed(() => 
+    !isCurrentPersonal.value && (isOwner.value || isAdmin.value || isManager.value)
+  )
+
+  // 5. Аналитика: Просмотр чужих дашбордов и командных отчетов
+  const canViewTeamAnalytics = computed(() => 
+    !isCurrentPersonal.value && (isOwner.value || isAdmin.value || isManager.value)
+  )
+
+  const canViewReports = computed(() => 
+    isCurrentPersonal.value || isOwner.value || isAdmin.value || isManager.value
+  )
+
+  // 6. Опасная зона: Удаление пространства
+  const canDeleteWorkspace = computed(() => 
+    !isCurrentPersonal.value && isOwner.value
+  )
+
+  // 7. Опасная зона: Передача владения
+  const canTransferOwnership = computed(() => 
+    !isCurrentPersonal.value && isOwner.value
+  )
+
+  // 8. Опасная зона: Выход из пространства
+  const canLeaveWorkspace = computed(() => 
+    !isCurrentPersonal.value && !isOwner.value
+  )
+
+  // --------------------------------------------------
 
   async function fetchWorkspaces() {
     const res = await api.get<WorkspaceResponse[]>('/workspaces')
     workspaces.value = res.data
 
-    // Если текущего спейса нет в списке (например, нас удалили или мы вышли),
-    // переключаемся на персональный или первый доступный
     if (activeWorkspaceId.value && !workspaces.value.some(w => w.id === activeWorkspaceId.value)) {
       const fallback = workspaces.value.find(w => w.isPersonal) || workspaces.value[0]
       if (fallback) setActiveWorkspace(fallback.id)
@@ -48,8 +100,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const payload: CreateWorkspaceRequest = { name }
     const res = await api.post<WorkspaceResponse>('/workspaces', payload)
     
-    await fetchWorkspaces() // Обновляем список
-    setActiveWorkspace(res.data.id) // Сразу переключаемся на новый
+    await fetchWorkspaces()
+    setActiveWorkspace(res.data.id)
     return res.data
   }
 
@@ -67,7 +119,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     isCurrentPersonal,
     currentRole,
     isOwner,
+    isAdmin,
+    isManager,
     canManageWorkspace,
+    // RBAC
+    canManageWorkspaceSettings,
+    canManageMembers,
+    canManageEntities,
+    canViewLive,
+    canViewTeamAnalytics,
+    canDeleteWorkspace,
+    canTransferOwnership,
+    canLeaveWorkspace,
+    canViewReports,
+    // Actions
     fetchWorkspaces, 
     setActiveWorkspace,
     createWorkspace,

@@ -2,13 +2,13 @@ package com.gitlab.tirishin.temly.services.helpers;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
+import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
 import com.gitlab.tirishin.temly.models.dto.teamactivity.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 

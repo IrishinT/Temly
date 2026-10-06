@@ -1,8 +1,9 @@
 package com.gitlab.tirishin.temly.services.helpers;
 
+import com.gitlab.tirishin.temly.entities.PaletteColor;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.models.dto.dashboard.*;
-import com.gitlab.tirishin.temly.models.dto.teamactivity.ProjectShareDto;
+import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -17,13 +18,193 @@ import static com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils.getEffec
 @Component
 public class DashboardCalculator {
 
+    private record ClientKey(Long id, String name, PaletteColor color) {}
+    private record ProjectKey(Long id, String name) {}
+
+
+    public DashboardSummaryDto calculateSummary(List<TimeEntryEntity> entries, ZoneId zoneId) {
+        long totalSeconds = 0;
+        Set<LocalDate> activeDates = new HashSet<>();
+
+        for (TimeEntryEntity entry : entries) {
+            List<AnalyticsUtils.EntryDaySegment> segments = AnalyticsUtils.splitByDay(entry, zoneId);
+            for (AnalyticsUtils.EntryDaySegment segment : segments) {
+                totalSeconds += segment.seconds();
+                activeDates.add(segment.date());
+            }
+        }
+
+        long avgPerActiveDay = activeDates.isEmpty() ? 0 : totalSeconds / activeDates.size();
+        return new DashboardSummaryDto(totalSeconds, avgPerActiveDay);
+    }
+
     /**
-     * Генерация полного непрерывного списка дат между from и to в часовом поясе клиента
+     * Построение Вложенного бублика (Клиенты -> Проекты)
      */
-    public List<LocalDate> getDatesBetween(Instant from, Instant to, ZoneId zoneId) {
+    public List<ClientShareDto> calculateNestedClientShares(List<TimeEntryEntity> entries) {
+        Map<ClientKey, Long> clientTotals = new HashMap<>();
+        Map<ClientKey, Map<ProjectKey, Long>> clientProjectTotals = new HashMap<>();
+        long grandTotalSeconds = 0;
+
+        for (TimeEntryEntity entry : entries) {
+            long duration = getEffectiveDuration(entry);
+            if (duration <= 0) continue;
+
+            grandTotalSeconds += duration;
+
+            ClientKey cKey = getClientKey(entry);
+            ProjectKey pKey = getProjectKey(entry);
+
+            clientTotals.merge(cKey, duration, Long::sum);
+            clientProjectTotals.computeIfAbsent(cKey, k -> new HashMap<>())
+                    .merge(pKey, duration, Long::sum);
+        }
+
+        List<ClientShareDto> result = new ArrayList<>();
+        for (Map.Entry<ClientKey, Long> cEntry : clientTotals.entrySet()) {
+            ClientKey cKey = cEntry.getKey();
+            long clientSeconds = cEntry.getValue();
+
+            Map<ProjectKey, Long> pMap = clientProjectTotals.get(cKey);
+            List<ProjectShareDto> projectShares = getProjectShareDtos(pMap, clientSeconds);
+
+            // Сортируем проекты внутри клиента по убыванию времени
+            projectShares.sort((a, b) -> Long.compare(b.totalSeconds(), a.totalSeconds()));
+            double cPercent = AnalyticsUtils.calculatePercentage(clientSeconds, grandTotalSeconds);
+
+            result.add(new ClientShareDto(
+                    cKey.id(), cKey.name(), cKey.color(),
+                    clientSeconds, cPercent, projectShares
+            ));
+        }
+
+        // Сортируем клиентов по убыванию времени
+        result.sort((a, b) -> Long.compare(b.totalSeconds(), a.totalSeconds()));
+        return result;
+    }
+
+    private static List<ProjectShareDto> getProjectShareDtos(Map<ProjectKey, Long> pMap, long clientSeconds) {
+        List<ProjectShareDto> projectShares = new ArrayList<>();
+
+        for (Map.Entry<ProjectKey, Long> pEntry : pMap.entrySet()) {
+            long projectSeconds = pEntry.getValue();
+            double pPercent = AnalyticsUtils.calculatePercentage(projectSeconds, clientSeconds);
+            projectShares.add(new ProjectShareDto(
+                    pEntry.getKey().id(),
+                    pEntry.getKey().name(),
+                    projectSeconds,
+                    pPercent
+            ));
+        }
+        return projectShares;
+    }
+
+    /**
+     * Расчет таймлайна (столбики по дням) с привязкой цветов клиентов
+     */
+    public List<TimelineDayDto> calculateTimeline(List<TimeEntryEntity> entries, Instant from, Instant to, ZoneId zoneId) {
+        List<LocalDate> dates = getDatesBetween(from, to, zoneId);
+
+        Map<LocalDate, List<AnalyticsUtils.EntryDaySegment>> segmentsByDate = entries.stream()
+                .flatMap(e -> AnalyticsUtils.splitByDay(e, zoneId).stream())
+                .collect(Collectors.groupingBy(AnalyticsUtils.EntryDaySegment::date));
+
+        List<TimelineDayDto> timeline = new ArrayList<>(dates.size());
+        for (LocalDate date : dates) {
+            List<AnalyticsUtils.EntryDaySegment> daySegments = segmentsByDate.getOrDefault(date, Collections.emptyList());
+            long dayTotalSeconds = 0;
+
+            Map<ProjectKey, Long> projectSeconds = new HashMap<>();
+            Map<ProjectKey, ClientKey> projectToClient = new HashMap<>();
+
+            for (AnalyticsUtils.EntryDaySegment segment : daySegments) {
+                long duration = segment.seconds();
+                dayTotalSeconds += duration;
+
+                TimeEntryEntity entry = segment.entry();
+                ProjectKey pKey = getProjectKey(entry);
+                ClientKey cKey = getClientKey(entry);
+                projectToClient.putIfAbsent(pKey, cKey);
+                projectSeconds.merge(pKey, duration, Long::sum);
+            }
+
+            List<ProjectDurationDto> breakdown = projectSeconds.entrySet().stream()
+                    .map(e -> {
+                        ProjectKey pKey = e.getKey();
+                        ClientKey cKey = projectToClient.get(pKey);
+                        return new ProjectDurationDto(pKey.id(), pKey.name(), cKey.id(), cKey.name(), cKey.color(), e.getValue());
+                    })
+                    .sorted((a, b) -> Long.compare(b.seconds(), a.seconds()))
+                    .toList();
+
+            timeline.add(new TimelineDayDto(date, dayTotalSeconds, breakdown));
+        }
+        return timeline;
+    }
+
+    /**
+     * Пульс продуктивности по среднему значению за час
+     */
+    public List<HourlyAveragePulseDto> calculateAveragePulse(List<TimeEntryEntity> entries, Instant from, Instant to, ZoneId zoneId) {
+        long[] hourBuckets = new long[24];
+
+        // Считаем количество дней в периоде (минимум 1, чтобы избежать деления на 0)
         LocalDate startDate = from.atZone(zoneId).toLocalDate();
         LocalDate endDate = to.atZone(zoneId).toLocalDate();
+        long totalDays = ChronoUnit.DAYS.between(startDate, endDate);
+        if (totalDays < 1) totalDays = 1;
 
+        for (TimeEntryEntity entry : entries) {
+            Instant start = entry.getStartTime();
+            Instant end = entry.getEndTime();
+            if (start == null || end == null) continue;
+
+            // Распределяем секунды по часовым корзинам (если задача идет с 14:45 до 16:15)
+            ZonedDateTime current = start.atZone(zoneId);
+            ZonedDateTime endZoned = end.atZone(zoneId);
+
+            while (current.isBefore(endZoned)) {
+                int hour = current.getHour();
+                ZonedDateTime nextHour = current.truncatedTo(ChronoUnit.HOURS).plusHours(1);
+
+                ZonedDateTime segmentEnd = nextHour.isBefore(endZoned) ? nextHour : endZoned;
+                long secondsInSegment = Duration.between(current, segmentEnd).toSeconds();
+
+                if (secondsInSegment > 0) {
+                    hourBuckets[hour] += secondsInSegment;
+                }
+                current = segmentEnd;
+            }
+        }
+
+        List<HourlyAveragePulseDto> pulse = new ArrayList<>(24);
+        for (int i = 0; i < 24; i++) {
+            pulse.add(new HourlyAveragePulseDto(i, hourBuckets[i] / totalDays));
+        }
+        return pulse;
+    }
+
+    private ClientKey getClientKey(TimeEntryEntity entry) {
+        if (entry.getProject() != null && entry.getProject().getClient() != null) {
+            return new ClientKey(
+                    entry.getProject().getClient().getId(),
+                    entry.getProject().getClient().getName(),
+                    entry.getProject().getClient().getColor()
+            );
+        }
+        return new ClientKey(null, null, null);
+    }
+
+    private ProjectKey getProjectKey(TimeEntryEntity entry) {
+        if (entry.getProject() != null) {
+            return new ProjectKey(entry.getProject().getId(), entry.getProject().getName());
+        }
+        return new ProjectKey(null, null);
+    }
+
+    private List<LocalDate> getDatesBetween(Instant from, Instant to, ZoneId zoneId) {
+        LocalDate startDate = from.atZone(zoneId).toLocalDate();
+        LocalDate endDate = to.atZone(zoneId).toLocalDate();
         List<LocalDate> dates = new ArrayList<>();
         LocalDate current = startDate;
         while (!current.isAfter(endDate)) {
@@ -34,128 +215,29 @@ public class DashboardCalculator {
     }
 
     /**
-     * Расчет таймлайна по дням с сегментами проектов (Stacked Bar)
+     * Расчет долей сотрудников за период (User Share Donut)
      */
-    public List<TimelineDayDto> calculateTimeline(
-            List<TimeEntryEntity> entries,
-            List<LocalDate> dates,
-            ZoneId zoneId
-    ) {
-        Map<LocalDate, List<TimeEntryEntity>> entriesByDate = entries.stream()
-                .collect(Collectors.groupingBy(e -> e.getStartTime().atZone(zoneId).toLocalDate()));
-
-        List<TimelineDayDto> timeline = new ArrayList<>(dates.size());
-        for (LocalDate date : dates) {
-            List<TimeEntryEntity> dayEntries = entriesByDate.getOrDefault(date, Collections.emptyList());
-            long dayTotalSeconds = 0;
-
-            Map<Long, String> projectNames = new HashMap<>();
-            Map<Long, Long> projectSeconds = new HashMap<>();
-
-            for (TimeEntryEntity entry : dayEntries) {
-                long duration = getEffectiveDuration(entry);
-                dayTotalSeconds += duration;
-
-                Long projectId = entry.getProject() != null ? entry.getProject().getId() : null;
-                String projectName = entry.getProject() != null ? entry.getProject().getName() : null;
-
-                projectNames.putIfAbsent(projectId, projectName);
-                projectSeconds.merge(projectId, duration, Long::sum);
-            }
-
-            List<ProjectDurationDto> breakdown = projectSeconds.entrySet().stream()
-                    .map(e -> new ProjectDurationDto(e.getKey(), projectNames.get(e.getKey()), e.getValue()))
-                    .sorted((a, b) -> Long.compare(b.seconds(), a.seconds()))
-                    .toList();
-
-            timeline.add(new TimelineDayDto(date, dayTotalSeconds, breakdown));
-        }
-        return timeline;
-    }
-
-    /**
-     * Расчет точек для накопительной S-кривой (Cumulative Time Curve)
-     */
-    public List<CumulativePointDto> calculateCumulativeCurve(List<TimelineDayDto> timeline) {
-        List<CumulativePointDto> result = new ArrayList<>(timeline.size());
-        long runningSum = 0;
-        for (TimelineDayDto day : timeline) {
-            runningSum += day.totalSeconds();
-            result.add(new CumulativePointDto(day.date(), runningSum));
-        }
-        return result;
-    }
-
-    /**
-     * Расчет линий динамики для каждого проекта по дням (Project Trends Multi-line)
-     */
-    public List<ProjectTrendDto> calculateProjectTrends(
-            List<TimeEntryEntity> entries,
-            List<LocalDate> dates,
-            ZoneId zoneId
-    ) {
-        Map<Long, String> projectMap = new HashMap<>();
-        Map<Long, Map<LocalDate, Long>> durationByProjectAndDate = new HashMap<>();
-
-        for (TimeEntryEntity entry : entries) {
-            Long pId = entry.getProject() != null ? entry.getProject().getId() : null;
-            String pName = entry.getProject() != null ? entry.getProject().getName() : null;
-            LocalDate date = entry.getStartTime().atZone(zoneId).toLocalDate();
-            long duration = getEffectiveDuration(entry);
-
-            projectMap.putIfAbsent(pId, pName);
-            durationByProjectAndDate
-                    .computeIfAbsent(pId, k -> new HashMap<>())
-                    .merge(date, duration, Long::sum);
-        }
-
-        List<ProjectTrendDto> trends = new ArrayList<>(projectMap.size());
-        for (Map.Entry<Long, String> pEntry : projectMap.entrySet()) {
-            Long pId = pEntry.getKey();
-            String pName = pEntry.getValue();
-            Map<LocalDate, Long> dayMap = durationByProjectAndDate.getOrDefault(pId, Collections.emptyMap());
-
-            List<DailyProjectDurationDto> points = new ArrayList<>(dates.size());
-            for (LocalDate date : dates) {
-                points.add(new DailyProjectDurationDto(date, dayMap.getOrDefault(date, 0L)));
-            }
-            trends.add(new ProjectTrendDto(pId, pName, points));
-        }
-
-        return trends;
-    }
-
-    /**
-     * Расчет долей проектов за период в процентах (Project Share Donut)
-     */
-    public List<ProjectShareDto> calculateProjectShares(List<TimeEntryEntity> entries) {
-        Map<Long, String> projectNames = new HashMap<>();
-        Map<Long, Long> projectSeconds = new HashMap<>();
-        long grandTotalSeconds = 0;
+    public List<UserShareDto> calculateUserShares(List<TimeEntryEntity> entries) {
+        Map<Long, String> userEmails = new HashMap<>();
+        Map<Long, Long> userSeconds = new HashMap<>();
+        long grandTotal = 0;
 
         for (TimeEntryEntity entry : entries) {
             long duration = getEffectiveDuration(entry);
-            Long projectId = entry.getProject() != null ? entry.getProject().getId() : null;
-            String projectName = entry.getProject() != null ? entry.getProject().getName() : null;
+            Long uId = entry.getUser().getId();
+            String email = entry.getUser().getEmail();
 
-            projectNames.putIfAbsent(projectId, projectName);
-            projectSeconds.merge(projectId, duration, Long::sum);
-            grandTotalSeconds += duration;
+            userEmails.putIfAbsent(uId, email);
+            userSeconds.merge(uId, duration, Long::sum);
+            grandTotal += duration;
         }
 
-        List<ProjectShareDto> shares = new ArrayList<>(projectSeconds.size());
-        for (Map.Entry<Long, Long> entry : projectSeconds.entrySet()) {
-            Long projectId = entry.getKey();
+        List<UserShareDto> shares = new ArrayList<>(userSeconds.size());
+        for (Map.Entry<Long, Long> entry : userSeconds.entrySet()) {
+            Long uId = entry.getKey();
             long seconds = entry.getValue();
-
-            double percentage = AnalyticsUtils.calculatePercentage(seconds, grandTotalSeconds);
-
-            shares.add(new ProjectShareDto(
-                    projectId,
-                    projectNames.get(projectId),
-                    seconds,
-                    percentage
-            ));
+            double percentage = AnalyticsUtils.calculatePercentage(seconds, grandTotal);
+            shares.add(new UserShareDto(uId, userEmails.get(uId), seconds, percentage));
         }
 
         shares.sort((a, b) -> Long.compare(b.totalSeconds(), a.totalSeconds()));
@@ -163,160 +245,40 @@ public class DashboardCalculator {
     }
 
     /**
-     * Построение тепловой карты 7x24 (Heatmap)
+     * Расчет таймлайна по дням с разбивкой по сотрудникам (User Timeline)
      */
-    public List<HeatmapCellDto> calculateHeatmap(List<TimeEntryEntity> entries, ZoneId zoneId) {
-        long[][] grid = new long[8][24]; // 1-indexed for DayOfWeek (1=Пн .. 7=Вс)
+    public List<UserTimelineDayDto> calculateUserTimeline(List<TimeEntryEntity> entries, Instant from, Instant to, ZoneId zoneId) {
+        List<LocalDate> dates = getDatesBetween(from, to, zoneId);
+        Map<LocalDate, List<AnalyticsUtils.EntryDaySegment>> segmentsByDate = entries.stream()
+                .flatMap(e -> AnalyticsUtils.splitByDay(e, zoneId).stream())
+                .collect(Collectors.groupingBy(AnalyticsUtils.EntryDaySegment::date));
 
-        for (TimeEntryEntity entry : entries) {
-            Instant current = entry.getStartTime();
-            Instant end = entry.getEndTime();
-            if (current == null || end == null || !end.isAfter(current)) {
-                continue;
-            }
-
-            while (current.isBefore(end)) {
-                ZonedDateTime zdt = current.atZone(zoneId);
-                int dayOfWeek = zdt.getDayOfWeek().getValue();
-                int hour = zdt.getHour();
-
-                ZonedDateTime nextHourZdt = zdt.truncatedTo(ChronoUnit.HOURS).plusHours(1);
-                Instant nextHour = nextHourZdt.toInstant();
-                Instant sliceEnd = end.isBefore(nextHour) ? end : nextHour;
-
-                long sliceSeconds = Duration.between(current, sliceEnd).toSeconds();
-                if (sliceSeconds > 0) {
-                    grid[dayOfWeek][hour] += sliceSeconds;
-                }
-
-                current = sliceEnd;
-            }
-        }
-
-        List<HeatmapCellDto> cells = new ArrayList<>(7 * 24);
-        for (int d = 1; d <= 7; d++) {
-            for (int h = 0; h < 24; h++) {
-                cells.add(new HeatmapCellDto(d, h, grid[d][h]));
-            }
-        }
-        return cells;
-    }
-
-    /**
-     * Расчет коридора рабочего дня (Start & End Time Corridor)
-     */
-    public List<WorkScheduleDayDto> calculateWorkSchedule(
-            List<TimeEntryEntity> entries,
-            List<LocalDate> dates,
-            ZoneId zoneId
-    ) {
-        Map<LocalDate, List<TimeEntryEntity>> entriesByDate = entries.stream()
-                .collect(Collectors.groupingBy(e -> e.getStartTime().atZone(zoneId).toLocalDate()));
-
-        List<WorkScheduleDayDto> schedule = new ArrayList<>(dates.size());
+        List<UserTimelineDayDto> timeline = new ArrayList<>(dates.size());
         for (LocalDate date : dates) {
-            List<TimeEntryEntity> dayEntries = entriesByDate.getOrDefault(date, Collections.emptyList());
-            if (dayEntries.isEmpty()) {
-                schedule.add(new WorkScheduleDayDto(date, null, null, 0));
-                continue;
+            List<AnalyticsUtils.EntryDaySegment> daySegments =
+                    segmentsByDate.getOrDefault(date, Collections.emptyList());
+            long dayTotal = 0;
+
+            Map<Long, String> userEmails = new HashMap<>();
+            Map<Long, Long> userSeconds = new HashMap<>();
+
+            for (AnalyticsUtils.EntryDaySegment segment : daySegments) {
+                long duration = segment.seconds();
+                dayTotal += duration;
+
+                Long uId = segment.entry().getUser().getId();
+                userEmails.putIfAbsent(uId, segment.entry().getUser().getEmail());
+                userSeconds.merge(uId, duration, Long::sum);
             }
 
-            Instant earliestStart = dayEntries.stream()
-                    .map(TimeEntryEntity::getStartTime)
-                    .min(Instant::compareTo)
-                    .orElse(null);
+            List<UserTimelineDayDto.UserDurationDto> breakdown = userSeconds.entrySet().stream()
+                    .map(e -> new UserTimelineDayDto.UserDurationDto(e.getKey(), userEmails.get(e.getKey()), e.getValue()))
+                    .sorted((a, b) -> Long.compare(b.seconds(), a.seconds()))
+                    .toList();
 
-            Instant latestEnd = dayEntries.stream()
-                    .map(TimeEntryEntity::getEndTime)
-                    .filter(Objects::nonNull)
-                    .max(Instant::compareTo)
-                    .orElse(null);
-
-            long dayTotal = dayEntries.stream()
-                    .mapToLong(AnalyticsUtils::getEffectiveDuration)
-                    .sum();
-
-            schedule.add(new WorkScheduleDayDto(date, earliestStart, latestEnd, dayTotal));
+            timeline.add(new UserTimelineDayDto(date, dayTotal, breakdown));
         }
-        return schedule;
+        return timeline;
     }
 
-    /**
-     * Выборка топ-5 самых крупных задач (Top Time Eaters)
-     */
-    public List<TopTimeEaterDto> calculateTopTimeEaters(List<TimeEntryEntity> entries, int limit) {
-        return entries.stream()
-                .sorted((a, b) -> Long.compare(getEffectiveDuration(b), getEffectiveDuration(a)))
-                .limit(limit)
-                .map(e -> new TopTimeEaterDto(
-                        e.getId(),
-                        e.getDescription(),
-                        e.getProject() != null ? e.getProject().getId() : null,
-                        e.getProject() != null ? e.getProject().getName() : null,
-                        e.getUser().getId(),
-                        e.getUser().getEmail(),
-                        getEffectiveDuration(e)
-                ))
-                .toList();
-    }
-
-    /**
-     * Расчет фактической загрузки сотрудников (Team Workload)
-     */
-    public List<MemberWorkloadDto> calculateTeamWorkload(List<TimeEntryEntity> entries) {
-        Map<Long, String> userEmails = new HashMap<>();
-        Map<Long, Long> userSeconds = new HashMap<>();
-        long grandTotal = 0;
-
-        for (TimeEntryEntity entry : entries) {
-            Long uId = entry.getUser().getId();
-            String email = entry.getUser().getEmail();
-            long duration = getEffectiveDuration(entry);
-
-            userEmails.putIfAbsent(uId, email);
-            userSeconds.merge(uId, duration, Long::sum);
-            grandTotal += duration;
-        }
-
-        List<MemberWorkloadDto> workload = new ArrayList<>(userSeconds.size());
-        for (Map.Entry<Long, Long> entry : userSeconds.entrySet()) {
-            Long uId = entry.getKey();
-            long seconds = entry.getValue();
-            double percentage = AnalyticsUtils.calculatePercentage(seconds, grandTotal);
-
-            workload.add(new MemberWorkloadDto(uId, userEmails.get(uId), seconds, percentage));
-        }
-
-        workload.sort((a, b) -> Long.compare(b.totalSeconds(), a.totalSeconds()));
-        return workload;
-    }
-
-    /**
-     * Расчет сводных KPI-карточек
-     */
-    public DashboardSummaryDto calculateSummary(
-            List<TimeEntryEntity> entries,
-            int totalMembersCount,
-            ZoneId zoneId
-    ) {
-        long totalSeconds = 0;
-        Set<Long> uniqueUsers = new HashSet<>();
-        Set<LocalDate> activeDates = new HashSet<>();
-
-        for (TimeEntryEntity entry : entries) {
-            totalSeconds += getEffectiveDuration(entry);
-            uniqueUsers.add(entry.getUser().getId());
-            activeDates.add(entry.getStartTime().atZone(zoneId).toLocalDate());
-        }
-
-        long avgPerActiveDay = activeDates.isEmpty() ? 0 : totalSeconds / activeDates.size();
-
-        return new DashboardSummaryDto(
-                totalSeconds,
-                entries.size(),
-                avgPerActiveDay,
-                uniqueUsers.size(),
-                totalMembersCount
-        );
-    }
 }

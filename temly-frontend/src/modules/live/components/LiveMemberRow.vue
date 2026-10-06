@@ -1,18 +1,46 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
-import { useProjectColors } from '@/modules/dashboard/composables/useProjectColors'
+import isToday from 'dayjs/plugin/isToday'
+import isYesterday from 'dayjs/plugin/isYesterday'
+import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { getPaletteColorHex, hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveMemberDto } from '../types'
+import type { ProjectResponse } from '@/modules/projects/types'
+
+dayjs.extend(isToday)
+dayjs.extend(isYesterday)
 
 const props = defineProps<{
   member: LiveMemberDto
 }>()
 
 const { t } = useI18n()
-const { getProjectColor } = useProjectColors()
 const ticker = useLiveTicker()
+const workspaceStore = useWorkspaceStore()
+
+// Получаем кэшированный список проектов для извлечения цвета клиента
+const { data: projects } = useQuery({
+  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
+  queryFn: async () => {
+    const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
+    return res.data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+})
+
+function getProjectClientColor(projectId: number | null | undefined): string {
+  if (!projectId) return NO_ENTITY_COLOR
+  const p = projects.value?.find((item) => item.id === projectId)
+  if (p && p.clientColor) {
+    return getPaletteColorHex(p.clientColor)
+  }
+  return NO_ENTITY_COLOR
+}
 
 // Вычисляем, сколько секунд натикало с момента старта активного таймера
 const currentSessionSeconds = computed(() => {
@@ -28,11 +56,61 @@ const totalToday = computed(() => {
 const getInitials = (email: string) => email.substring(0, 2).toUpperCase()
 const roleLabel = computed(() => props.member.role)
 
-// Форматирование диапазона 12:00 - 13:45
+// Корректное форматирование диапазона с учетом даты
 function formatTimeRange(endIso: string, durationSeconds: number) {
   const end = dayjs(endIso)
   const start = end.subtract(durationSeconds, 'second')
-  return `${start.format('HH:mm')} – ${end.format('HH:mm')}`
+  const timeStr = `${start.format('HH:mm')} – ${end.format('HH:mm')}`
+
+  if (end.isToday()) {
+    return timeStr
+  }
+  if (end.isYesterday()) {
+    return `${t('tracker.yesterday')}, ${timeStr}`
+  }
+  if (end.isSame(dayjs(), 'year')) {
+    return `${end.format('D MMM')}, ${timeStr}`
+  }
+  return `${end.format('D MMM YYYY')}, ${timeStr}`
+}
+
+// Корректное форматирование статуса паузы
+function formatAgo(endTimeIso: string) {
+  const end = dayjs(endTimeIso)
+  const now = dayjs()
+  const diffSec = Math.max(0, now.diff(end, 'second'))
+
+  if (diffSec < 60) {
+    return t('live.pausedJustNow')
+  }
+
+  const mins = Math.floor(diffSec / 60)
+  if (mins < 60) {
+    return t('live.pausedMinutes', { m: mins })
+  }
+
+  const hours = Math.floor(mins / 60)
+  // Если таймер останавливался сегодня
+  if (end.isToday()) {
+    return t('live.pausedHours', { h: hours, m: mins % 60 })
+  }
+
+  // Если вчера
+  if (end.isYesterday()) {
+    return `${t('tracker.yesterday')}, ${end.format('HH:mm')}`
+  }
+
+  // Если в пределах последних 6 дней
+  const days = Math.floor(hours / 24)
+  if (days < 7) {
+    return t('live.pausedDays', { d: days })
+  }
+
+  // Если трекал давно
+  if (end.isSame(now, 'year')) {
+    return `${end.format('D MMMM, HH:mm')}`
+  }
+  return `${end.format('D MMMM YYYY, HH:mm')}`
 }
 
 // Извлекаем общие данные для унификации колонок
@@ -61,20 +139,11 @@ const currentDescription = computed(() => {
   }
   return null
 })
-
-function formatAgo(endTimeIso: string) {
-  const ago = ticker.getAgoData(endTimeIso)
-  if (ago.type === 'justNow') return t('live.pausedJustNow')
-  if (ago.type === 'minutes') return t('live.pausedMinutes', { m: ago.m })
-  if (ago.type === 'hours') return t('live.pausedHours', { h: ago.h, m: ago.m })
-  return t('live.pausedDays', { d: ago.d })
-}
-
 </script>
 
 <template>
   <v-card variant="flat" class="live-member-row pa-3 px-4 rounded-xl mb-2">
-    <!-- 1. Статус -->
+    <!-- 1. Статус активности (индикатор) -->
     <div class="status-indicator" :class="{ 'is-active': member.isActive }">
       <span class="dot"></span>
     </div>
@@ -96,11 +165,26 @@ function formatAgo(endTimeIso: string) {
       </div>
     </div>
 
-    <!-- 3. Проект -->
+    <!-- 3. Проект (с цветом клиента, но без названия клиента) -->
     <div class="project-info min-w-0 d-flex align-center">
-      <div v-if="currentProject" class="project-badge" :style="{ borderColor: getProjectColor(currentProject.id) }">
-        <div class="project-dot" :style="{ backgroundColor: getProjectColor(currentProject.id) }"></div>
-        <span class="text-caption text-truncate" style="max-width: 130px;" :class="{'opacity-70': !member.isActive}">
+      <div
+        v-if="currentProject"
+        class="project-badge"
+        :style="{
+          borderColor: hexToRgba(getProjectClientColor(currentProject.id), 0.35),
+          backgroundColor: hexToRgba(getProjectClientColor(currentProject.id), 0.08)
+        }"
+      >
+        <div
+          class="project-dot"
+          :style="{ backgroundColor: getProjectClientColor(currentProject.id) }"
+        ></div>
+        <span
+          class="text-caption text-truncate font-weight-medium"
+          style="max-width: 140px;"
+          :style="{ color: getProjectClientColor(currentProject.id) }"
+          :class="{'opacity-70': !member.isActive}"
+        >
           {{ currentProject.name || t('live.noProject') }}
         </span>
       </div>
@@ -122,7 +206,7 @@ function formatAgo(endTimeIso: string) {
       </template>
     </div>
 
-    <!-- 5. Таймер или Диапазон времени (когда закончил) -->
+    <!-- 5. Таймер или точный диапазон последней активности -->
     <div class="time-info min-w-0 d-flex flex-column align-end justify-center">
       <!-- Активный таймер -->
       <template v-if="member.isActive">
@@ -136,12 +220,12 @@ function formatAgo(endTimeIso: string) {
 
       <!-- На паузе (завершенная задача) -->
       <template v-else-if="member.lastCompletedEntry">
-        <div class="text-body-2 font-mono text-medium-emphasis">
+        <div class="text-body-2 font-mono text-medium-emphasis text-truncate" style="max-width: 100%;">
           {{ formatTimeRange(member.lastCompletedEntry.endTime, member.lastCompletedEntry.durationSeconds) }}
         </div>
-        <div class="text-caption text-medium-emphasis opacity-70 d-flex align-center ga-1 mt-1 text-truncate">
-          <v-icon icon="mdi-pause-circle-outline" size="14" />
-          {{ formatAgo(member.lastCompletedEntry.endTime) }}
+        <div class="text-caption text-medium-emphasis opacity-70 d-flex align-center ga-1 mt-1 text-truncate" style="max-width: 100%;">
+          <v-icon icon="mdi-pause-circle-outline" size="14" class="flex-shrink-0" />
+          <span class="text-truncate">{{ formatAgo(member.lastCompletedEntry.endTime) }}</span>
         </div>
       </template>
       
@@ -161,10 +245,10 @@ function formatAgo(endTimeIso: string) {
 </template>
 
 <style scoped>
-/* Строгая сетка на 6 колонок */
+/* Сетка на 6 колонок: расширена колонка времени с 160px до 190px под дату */
 .live-member-row {
   display: grid;
-  grid-template-columns: 32px 240px 180px 1fr 160px 90px;
+  grid-template-columns: 32px 240px 180px 1fr 190px 90px;
   align-items: center;
   gap: 1.25rem;
   background: var(--card-bg) !important;
@@ -184,7 +268,7 @@ function formatAgo(endTimeIso: string) {
 .opacity-70 { opacity: 0.7; }
 .opacity-50 { opacity: 0.5; }
 
-/* Анимация индикатора */
+/* Анимация индикатора онлайна */
 .status-indicator {
   display: flex;
   align-items: center;
@@ -208,23 +292,22 @@ function formatAgo(endTimeIso: string) {
   100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
 }
 
-/* Бейдж проекта */
+/* Бейдж проекта с системным цветом клиента */
 .project-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border: 1px solid;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
 }
 .project-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
-/* Адаптивность для небольших экранов */
 @media (max-width: 1024px) {
   .live-member-row {
     grid-template-columns: 1fr;

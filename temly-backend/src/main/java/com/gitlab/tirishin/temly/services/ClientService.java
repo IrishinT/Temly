@@ -1,0 +1,139 @@
+package com.gitlab.tirishin.temly.services;
+
+import com.gitlab.tirishin.temly.entities.ClientEntity;
+import com.gitlab.tirishin.temly.entities.ProjectEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
+import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
+import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.models.clients.ClientRequest;
+import com.gitlab.tirishin.temly.models.clients.ClientResponse;
+import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
+import com.gitlab.tirishin.temly.repo.ClientRepository;
+import com.gitlab.tirishin.temly.repo.ProjectRepository;
+import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import static com.gitlab.tirishin.temly.exceptions.ErrorCode.CLIENT_NAME_TAKEN;
+import static com.gitlab.tirishin.temly.exceptions.ErrorCode.CLIENT_NOT_FOUND;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ClientService {
+
+    private final ClientRepository clientRepository;
+    private final WorkspaceRepository workspaceRepository;
+    private final ProjectRepository projectRepository;
+
+    @Transactional
+    public ClientResponse createClient(ClientRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        String normalizedName = request.name().trim();
+
+        if (clientRepository.existsByWorkspaceIdAndName(workspaceId, normalizedName)) {
+            throw new DuplicateResourceException(CLIENT_NAME_TAKEN, "Client name already exists: " + normalizedName);
+        }
+
+        WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
+
+        ClientEntity client = ClientEntity.builder()
+                .workspace(workspaceProxy)
+                .name(normalizedName)
+                .color(request.color())
+                .notes(request.notes())
+                .isArchived(false)
+                .build();
+
+        ClientEntity saved = clientRepository.save(client);
+
+        return ClientResponse.of(saved, Collections.emptyList());
+    }
+
+    public List<ClientResponse> getAllClients(boolean includeArchived) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
+        List<ClientEntity> clients = includeArchived
+                ? clientRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId)
+                : clientRepository.findAllActiveByWorkspaceIdOrderByNameAsc(workspaceId);
+
+        List<ProjectEntity> projects = includeArchived
+                ? projectRepository.findAllByWorkspaceId(workspaceId)
+                : projectRepository.findAllActiveByWorkspaceId(workspaceId);
+
+        Map<Long, List<ProjectResponse>> projectsByClientId = projects.stream()
+                .filter(p -> p.getClient() != null)
+                .collect(Collectors.groupingBy(
+                        p -> p.getClient().getId(),
+                        Collectors.mapping(ProjectResponse::fromEntity, Collectors.toList())
+                ));
+
+        return clients.stream()
+                .map(client -> ClientResponse.of(
+                        client,
+                        projectsByClientId.getOrDefault(client.getId(), Collections.emptyList())
+                ))
+                .toList();
+    }
+
+    public ClientResponse getClientById(Long id) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ClientEntity client = findClientOrThrow(workspaceId, id);
+
+        List<ProjectResponse> projects = projectRepository.findAllByWorkspaceId(workspaceId).stream()
+                .filter(p -> p.getClient().getId().equals(id))
+                .map(ProjectResponse::fromEntity)
+                .toList();
+
+        return ClientResponse.of(client, projects);
+    }
+
+    @Transactional
+    public ClientResponse updateClient(Long id, ClientRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ClientEntity client = findClientOrThrow(workspaceId, id);
+        String newName = request.name().trim();
+
+        if (!client.getName().equalsIgnoreCase(newName) &&
+                clientRepository.existsByWorkspaceIdAndName(workspaceId, newName)) {
+            throw new DuplicateResourceException(CLIENT_NAME_TAKEN, "Client name already exists: " + newName);
+        }
+
+        client.setName(newName);
+        client.setColor(request.color());
+        client.setNotes(request.notes());
+
+        ClientEntity updated = clientRepository.save(client);
+        return getClientById(updated.getId());
+    }
+
+    @Transactional
+    public ClientResponse toggleArchive(Long id) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ClientEntity client = findClientOrThrow(workspaceId, id);
+
+        client.setArchived(!client.isArchived());
+        ClientEntity updated = clientRepository.save(client);
+        return getClientById(updated.getId());
+    }
+
+    public ClientEntity findClientOrThrow(Long workspaceId, Long id) {
+        return clientRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException(CLIENT_NOT_FOUND,
+                        String.format("Client id=%d not found in workspace id=%d", id, workspaceId)));
+    }
+}

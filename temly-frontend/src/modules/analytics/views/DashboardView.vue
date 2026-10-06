@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useQuery } from '@tanstack/vue-query'
+import { api } from '@/common/api/client'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useDashboardFilters } from '../composables/useDashboardFilters'
+
+import DashboardFilterBar from '../components/filters/DashboardFilterBar.vue'
+import DashboardKpiCards from '../components/dashboard/DashboardKpiCards.vue'
+import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
+import CumulativeAreaChart from '../components/charts/CumulativeAreaChart.vue'
+import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
+import AveragePulseChart from '../components/charts/AveragePulseChart.vue'
+
+import type { DashboardResponse } from '../types'
+
+const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
+const { filters } = useDashboardFilters()
+
+const { data: dashboardData, isLoading, isError } = useQuery({
+  queryKey: ['dashboard', workspaceStore.activeWorkspaceId, filters],
+  queryFn: async () => {
+    const params = { from: filters.from, to: filters.to, tz: filters.tz }
+    const res = await api.get<DashboardResponse>('/dashboard', { params })
+    return res.data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId),
+  staleTime: 0,
+  refetchOnMount: 'always'
+})
+
+const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value.summary.totalSeconds === 0)
+</script>
+
+<template>
+  <div class="dashboard-view">
+    <header class="mb-6">
+      <h2 class="mb-4">{{ t('dashboard.title') }}</h2>
+      <DashboardFilterBar :filters="filters" />
+    </header>
+
+    <main>
+      <v-card v-if="isLoading" key="loading" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
+        <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
+        <p class="text-medium-emphasis mb-0">{{ t('dashboard.loading') }}</p>
+      </v-card>
+
+      <v-alert v-else-if="isError" key="error" type="error" variant="tonal" class="rounded-xl border">
+        {{ t('dashboard.loadError') }}
+      </v-alert>
+
+      <v-card v-else-if="isEmptyPeriod" key="empty" class="pa-12 border rounded-xl bg-surface text-center" elevation="0">
+        <v-icon icon="mdi-chart-box-outline" size="56" class="text-medium-emphasis mb-3 opacity-40" />
+        <h3 class="text-h6 font-weight-bold mb-2">{{ t('dashboard.empty') }}</h3>
+        <p class="text-body-2 text-medium-emphasis mb-0">{{ t('dashboard.emptySub') }}</p>
+      </v-card>
+      
+      <div v-else-if="dashboardData" key="content" class="dashboard-grid">
+        <DashboardKpiCards :summary="dashboardData.summary" />
+        
+        <v-row>
+          <v-col cols="12" lg="6"><TimelineStackedChart :timeline="dashboardData.projectTimeline" /></v-col>
+          <v-col cols="12" lg="6"><CumulativeAreaChart :timeline="dashboardData.projectTimeline" /></v-col>
+        </v-row>
+
+        <v-row class="mb-4">
+          <v-col cols="12" lg="6">
+            <!-- Используем универсальный SharesDonutChart с локализованным заголовком -->
+            <SharesDonutChart
+              :title="t('dashboard.charts.distributionTitle')"
+              :client-shares="dashboardData.clientShares"
+              mode="clients"
+            />
+          </v-col>
+          <v-col cols="12" lg="6"><AveragePulseChart :pulse="dashboardData.averagePulse" /></v-col>
+        </v-row>
+      </div>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.dashboard-view { display: flex; flex-direction: column; flex: 1; }
+.bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
+</style>

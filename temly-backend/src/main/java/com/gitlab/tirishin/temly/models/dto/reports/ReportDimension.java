@@ -2,6 +2,11 @@ package com.gitlab.tirishin.temly.models.dto.reports;
 
 public enum ReportDimension {
     /**
+     * Группировка по клиенту
+     */
+    CLIENT,
+
+    /**
      * Группировка по проекту
      */
     PROJECT,

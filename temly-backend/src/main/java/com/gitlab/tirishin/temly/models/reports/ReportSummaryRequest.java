@@ -16,9 +16,13 @@ public record ReportSummaryRequest(
 
         String tz,
 
+        List<Long> clientIds,
+
         List<Long> projectIds,
 
         List<Long> userIds,
+
+        List<Long> tagIds,
 
         Boolean includeWithoutProject,
 

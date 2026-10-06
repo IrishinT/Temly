@@ -6,10 +6,13 @@ import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types'
-import ProjectSelect from '@/modules/projects/components/ProjectSelect.vue'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
+import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import TimeRangeInput from './TimeRangeInput.vue'
 
+const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 
 const props = withDefaults(
@@ -17,17 +20,20 @@ const props = withDefaults(
     allEntries?: TimeEntryResponse[]
     description?: string
     projectId?: number | null
+    tagIds?: number[]
   }>(),
   {
     allEntries: () => [],
     description: '',
-    projectId: null
+    projectId: null,
+    tagIds: () => []
   }
 )
 
 const emit = defineEmits<{
   (e: 'update:description', value: string): void
   (e: 'update:projectId', value: number | null): void
+  (e: 'update:tagIds', value: number[]): void
   (e: 'created'): void
 }>()
 
@@ -36,7 +42,6 @@ const notify = useNotificationStore()
 const isSubmitting = ref(false)
 const validationError = ref('')
 
-// Дефолтный интервал: последний час
 const startTime = ref(dayjs().subtract(1, 'hour').minute(0).second(0).millisecond(0).toISOString())
 const endTime = ref(dayjs().minute(0).second(0).millisecond(0).toISOString())
 
@@ -63,13 +68,13 @@ async function handleSubmit() {
     const payload: CreateTimeEntryRequest = {
       description: props.description.trim() || null,
       projectId: props.projectId,
+      tagIds: props.tagIds,
       startTime: startTime.value,
       endTime: endTime.value
     }
 
     await api.post<TimeEntryResponse>('/timer/create', payload)
     
-    // Очищаем общее описание после успешного создания
     emit('update:description', '')
     notify.success(t('tracker.entryAdded'))
     emit('created')
@@ -84,8 +89,8 @@ async function handleSubmit() {
 <template>
   <div class="manual-timer-wrapper">
     <v-row align="center">
-      <!-- 1. Описание задачи (напрямую читает props.description и эмитит update:description) -->
-      <v-col cols="12" md="5" class="py-1">
+      <!-- Описание -->
+      <v-col cols="12" lg="3" md="3" sm="12" class="py-1">
         <DescriptionInput
           :model-value="props.description"
           density="comfortable"
@@ -94,17 +99,27 @@ async function handleSubmit() {
         />
       </v-col>
 
-      <!-- 2. Проект (напрямую читает props.projectId и эмитит update:projectId) -->
-      <v-col cols="12" md="3" class="py-1">
-        <ProjectSelect
+      <!-- Проект -->
+      <v-col cols="12" lg="3" md="3" sm="6" class="py-1">
+        <ClientProjectSelector
           :model-value="props.projectId"
           density="comfortable"
           @update:model-value="emit('update:projectId', $event)"
         />
       </v-col>
 
-      <!-- 3. Интервал времени и кнопка добавления -->
-      <v-col cols="12" md="4" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+      <!-- Теги -->
+      <v-col cols="12" lg="2" md="2" sm="6" class="py-1">
+        <TagSelector
+          :model-value="props.tagIds"
+          density="comfortable"
+          :allow-create="workspaceStore.canManageEntities"
+          @update:model-value="emit('update:tagIds', $event)"
+        />
+      </v-col>
+
+      <!-- Время и кнопка -->
+      <v-col cols="12" lg="4" md="4" sm="12" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
         <TimeRangeInput
           :start-time="startTime"
           :end-time="endTime"
@@ -125,7 +140,7 @@ async function handleSubmit() {
       </v-col>
     </v-row>
 
-    <!-- Баннер ошибки валидации -->
+    <!-- Баннер ошибки -->
     <v-slide-y-transition>
       <div v-if="validationError" class="manual-error-banner">
         <v-icon icon="mdi-alert-circle-outline" size="18" color="error" />

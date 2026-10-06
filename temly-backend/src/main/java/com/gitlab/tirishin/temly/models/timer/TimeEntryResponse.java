@@ -1,8 +1,13 @@
 package com.gitlab.tirishin.temly.models.timer;
 
+import com.gitlab.tirishin.temly.entities.PaletteColor;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import com.gitlab.tirishin.temly.models.tags.TagResponse;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 
 public record TimeEntryResponse(
         Long id,
@@ -11,16 +16,42 @@ public record TimeEntryResponse(
         Instant endTime,
         Long duration,
         Long projectId,
-        String projectName
+        String projectName,
+        Boolean isProjectArchived,
+        Long clientId,
+        String clientName,
+        PaletteColor clientColor,
+        Long userId,
+        String userEmail,
+        List<TagResponse> tags
 ) {
-
     public static TimeEntryResponse fromEntity(TimeEntryEntity entity) {
         Long projectId = null;
         String projectName = null;
+        Boolean isProjectArchived = false;
+        Long clientId = null;
+        String clientName = null;
+        PaletteColor clientColor = null;
 
         if (entity.getProject() != null) {
             projectId = entity.getProject().getId();
             projectName = entity.getProject().getName();
+            isProjectArchived = entity.getProject().isArchived();
+
+            if (entity.getProject().getClient() != null) {
+                clientId = entity.getProject().getClient().getId();
+                clientName = entity.getProject().getClient().getName();
+                clientColor = entity.getProject().getClient().getColor();
+                isProjectArchived = isProjectArchived ? isProjectArchived : entity.getProject().getClient().isArchived();
+            }
+        }
+
+        List<TagResponse> tags = Collections.emptyList();
+        if (entity.getTags() != null && !entity.getTags().isEmpty()) {
+            tags = entity.getTags().stream()
+                    .map(TagResponse::fromEntity)
+                    .sorted(Comparator.comparing(TagResponse::name))
+                    .toList();
         }
 
         return new TimeEntryResponse(
@@ -30,7 +61,14 @@ public record TimeEntryResponse(
                 entity.getEndTime(),
                 entity.getDuration(),
                 projectId,
-                projectName
+                projectName,
+                isProjectArchived,
+                clientId,
+                clientName,
+                clientColor,
+                entity.getUser().getId(),
+                entity.getUser().getEmail(),
+                tags
         );
     }
 }

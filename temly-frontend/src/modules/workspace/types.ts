@@ -1,4 +1,11 @@
-export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER'
+export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER'
+
+export const ROLE_WEIGHT: Record<WorkspaceRole, number> = {
+  OWNER: 1000,
+  ADMIN: 10,
+  MANAGER: 5,
+  MEMBER: 1
+}
 
 export interface WorkspaceResponse {
   id: number

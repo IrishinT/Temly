@@ -21,16 +21,32 @@ const workspaceStore = useWorkspaceStore()
 
 const isCurrentUser = computed(() => props.member.userId === authStore.user?.id)
 
-// Управлять участником можно, если это не мы сами, не владелец и у нас есть права
+// Строгая логика доступа к управлению участником
 const canManage = computed(() => {
+  // Нельзя управлять собой и Владельцем
   if (isCurrentUser.value || props.member.role === 'OWNER') return false
-  return workspaceStore.canManageWorkspace
+  // Нет базовых прав на управление командой?
+  if (!workspaceStore.canManageMembers) return false
+  // Админ не может управлять другими Админами
+  if (workspaceStore.currentRole === 'ADMIN' && props.member.role === 'ADMIN') return false
+  
+  return true
 })
 
-const roleOptions = computed(() => [
-  { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
-  { title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole }
-])
+// Динамический список доступных ролей для назначения
+const roleOptions = computed(() => {
+  const options = [
+    { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
+    { title: t('team.roleManager'), value: 'MANAGER' as WorkspaceRole }
+  ]
+  
+  // Только Владелец может назначать новых Админов
+  if (workspaceStore.isOwner) {
+    options.push({ title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole })
+  }
+  
+  return options
+})
 
 function getInitials(email: string) {
   return email.substring(0, 2).toUpperCase()
@@ -43,7 +59,15 @@ function formatDate(iso: string) {
 function getRoleLabel(role: WorkspaceRole) {
   if (role === 'OWNER') return t('team.roleOwner')
   if (role === 'ADMIN') return t('team.roleAdmin')
+  if (role === 'MANAGER') return t('team.roleManager')
   return t('team.roleMember')
+}
+
+function getRoleColor(role: WorkspaceRole) {
+  if (role === 'OWNER') return 'primary'
+  if (role === 'ADMIN') return 'info'
+  if (role === 'MANAGER') return 'success'
+  return 'default'
 }
 
 function onRoleSelect(newRole: WorkspaceRole) {
@@ -97,7 +121,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
       <v-chip
         v-else
-        :color="member.role === 'OWNER' ? 'primary' : member.role === 'ADMIN' ? 'info' : 'default'"
+        :color="getRoleColor(member.role)"
         size="small"
         variant="tonal"
         class="font-weight-bold text-uppercase"
@@ -111,7 +135,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
       {{ formatDate(member.joinedAt) }}
     </td>
 
-    <!-- Кнопка исключения из команды (Кик) -->
+    <!-- Кнопка исключения из команды -->
     <td class="text-right">
       <v-btn
         v-if="canManage"
@@ -127,6 +151,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 </template>
 
 <style scoped>
+/* Стили остаются без изменений */
 .member-row td {
   border-bottom: 1px solid var(--border) !important;
   color: var(--text-h);

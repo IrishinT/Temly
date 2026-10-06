@@ -40,4 +40,13 @@ public class ErrorCode {
     public static final String INVALID_TIME_RANGE = "INVALID_TIME_RANGE";
     public static final String TIME_ENTRY_NOT_FOUND = "TIME_ENTRY_NOT_FOUND";
 
+    public static final String CLIENT_NOT_FOUND = "CLIENT_NOT_FOUND";
+    public static final String CLIENT_NAME_TAKEN = "CLIENT_NAME_TAKEN";
+
+    public static final String TAG_NOT_FOUND = "TAG_NOT_FOUND";
+    public static final String TAG_NAME_TAKEN = "TAG_NAME_TAKEN";
+
+    public static final String PROJECT_ARCHIVED = "PROJECT_ARCHIVED";
+    public static final String CLIENT_ARCHIVED = "CLIENT_ARCHIVED";
+
 }

@@ -107,7 +107,7 @@ const { data: members, isLoading, isError } = useQuery({
       </h2>
 
       <v-btn
-        v-if="!isPersonal && workspaceStore.canManageWorkspace"
+        v-if="!isPersonal && workspaceStore.canManageMembers"
         color="primary"
         prepend-icon="mdi-account-plus-outline"
         variant="flat"
