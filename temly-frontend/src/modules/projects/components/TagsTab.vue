@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse } from '@/modules/tags/types'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 defineProps<{ tags: TagResponse[] }>()
 
@@ -12,6 +13,7 @@ const emit = defineEmits<{
   (e: 'add-tag', name: string): void
 }>()
 
+const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 const newTagName = ref('')
 
@@ -26,7 +28,7 @@ function handleAddTag() {
 
 <template>
   <div class="d-flex flex-column ga-4">
-    <v-card class="pa-4 rounded-xl border bg-surface" elevation="0">
+    <v-card v-if="workspaceStore.canManageEntities" class="pa-4 rounded-xl border bg-surface" elevation="0">
       <form class="d-flex ga-2 align-center" @submit.prevent="handleAddTag">
         <input
           v-model="newTagName"
@@ -64,7 +66,7 @@ function handleAddTag() {
           {{ tag.name }}
         </div>
 
-        <div class="d-flex align-center ga-1">
+        <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-1">
           <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-tag', tag)" />
           <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-tag', tag.id)" />
         </div>

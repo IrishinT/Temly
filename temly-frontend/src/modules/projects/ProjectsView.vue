@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { pickColorForName } from '@/common/utils/colors'
 import { useNotificationStore } from '@/common/stores/notification'
-
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ActiveTab from './components/ActiveTab.vue'
 import TagsTab from './components/TagsTab.vue'
 import ArchiveTab from './components/ArchiveTab.vue'
@@ -18,6 +18,7 @@ import type { ProjectResponse, CreateProjectRequest,
   UpdateProjectRequest, ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 
+const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 const queryClient = useQueryClient()
 const notify = useNotificationStore()
@@ -184,7 +185,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
       </div>
 
       <v-btn
-        v-if="currentTab === 'active'"
+        v-if="currentTab === 'active' && workspaceStore.canManageEntities"
         color="primary"
         variant="flat"
         prepend-icon="mdi-plus"
@@ -197,9 +198,10 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
 
     <div class="d-flex align-center justify-space-between flex-wrap border-b mb-5 ga-3">
       <v-tabs v-model="currentTab" color="primary" density="comfortable">
-        <v-tab value="active" class="text-none font-weight-bold">
-          <v-icon icon="mdi-folder-outline" size="18" class="mr-2" />
-          {{ t('projects.tabs.active') }}
+        <v-tab v-if="workspaceStore.canManageEntities" value="archived" class="text-none font-weight-bold">
+          <v-icon icon="mdi-archive-outline" size="18" class="mr-2" />
+          {{ t('projects.tabs.archive') }}
+          <span v-if="totalArchivedCount > 0" class="archive-count ml-2">{{ totalArchivedCount }}</span>
         </v-tab>
         <v-tab value="tags" class="text-none font-weight-bold">
           <v-icon icon="mdi-tag-outline" size="18" class="mr-2" />
