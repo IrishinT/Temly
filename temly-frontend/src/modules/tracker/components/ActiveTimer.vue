@@ -9,8 +9,10 @@ import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 
 defineProps<{
   allEntries?: TimeEntryResponse[]
@@ -147,6 +149,7 @@ async function toggleTimer() {
             <TagSelector
               v-model="selectedTagIds"
               density="comfortable"
+              :allow-create="workspaceStore.canManageEntities"
               @update:model-value="onTagsChange"
             />
           </v-col>

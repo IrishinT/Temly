@@ -3,12 +3,13 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
-
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryRow from './TimeEntryRow.vue'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 
+const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 
 const props = defineProps<{ group: TimerEntryGroupDto }>()
@@ -114,7 +115,12 @@ function onGroupDescriptionSave(newDesc: string) {
         </div>
 
         <div class="field-tags-wrapper min-w-0" @click.stop>
-          <TagSelector :model-value="tagIds" density="compact" @update:model-value="onGroupTagsChanged" />
+          <TagSelector 
+            :model-value="tagIds" 
+            density="compact" 
+            :allow-create="workspaceStore.canManageEntities"
+            @update:model-value="onGroupTagsChanged" 
+          />
         </div>
 
         <div class="min-w-0"></div>

@@ -6,12 +6,13 @@ import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types'
-
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import TimeRangeInput from './TimeRangeInput.vue'
 
+const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 
 const props = withDefaults(
@@ -112,6 +113,7 @@ async function handleSubmit() {
         <TagSelector
           :model-value="props.tagIds"
           density="comfortable"
+          :allow-create="workspaceStore.canManageEntities"
           @update:model-value="emit('update:tagIds', $event)"
         />
       </v-col>
