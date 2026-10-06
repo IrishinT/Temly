@@ -199,6 +199,7 @@ export default {
     removeMemberError: 'Не удалось удалить участника',
     roleOwner: 'Владелец',
     roleAdmin: 'Администратор',
+    roleManager: 'Менеджер',
     roleMember: 'Участник',
     inviteTitle: 'Пригласить участника',
     userEmailLabel: 'Email пользователя',

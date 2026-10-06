@@ -198,6 +198,7 @@ export default {
     removeMemberError: 'Failed to remove member',
     roleOwner: 'Owner',
     roleAdmin: 'Admin',
+    roleManager: 'Manager',
     roleMember: 'Member',
     inviteTitle: 'Invite member',
     userEmailLabel: 'User email',
