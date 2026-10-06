@@ -25,7 +25,7 @@ export function useReportFilters() {
     projectIds: [].concat(route.query.projectIds as any || []).map(Number).filter(Boolean),
     tagIds: [].concat(route.query.tagIds as any || []).map(Number).filter(Boolean),
     userIds: [].concat(route.query.userIds as any || []).map(Number).filter(Boolean),
-    includeWithoutProject: route.query.includeWithoutProject === 'true',
+    includeWithoutProject: route.query.includeWithoutProject !== 'false',
     groupBy: ([].concat(route.query.groupBy as any || defaultGroupBy)) as ReportDimension[]
   })
 
