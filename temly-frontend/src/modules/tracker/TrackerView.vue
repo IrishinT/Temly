@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { api } from '@/common/api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
-
+import { useNotificationStore } from '@/common/stores/notification'
 import ActiveTimer from './components/ActiveTimer.vue'
 import HistorySection from './components/HistorySection.vue'
 import { flattenWeek } from './utils/history'
@@ -18,8 +18,10 @@ import type {
   BatchDeleteRequest
 } from '@/modules/tracker/types'
 
+const { t } = useI18n()
 const timer = useTimerStore()
 const queryClient = useQueryClient()
+const notify = useNotificationStore()
 
 const targetDate = ref(new Date())
 const formattedDate = computed(() => dayjs(targetDate.value).format('YYYY-MM-DD'))
@@ -110,7 +112,11 @@ const updateEntryMutation = useMutation({
 
 const deleteEntryMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/timer/${id}`),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  }
 })
 
 const batchUpdateMutation = useMutation({
@@ -155,7 +161,11 @@ const batchUpdateMutation = useMutation({
 
 const batchDeleteMutation = useMutation({
   mutationFn: (payload: BatchDeleteRequest) => api.post('/timer/batch-delete', payload),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    queryClient.invalidateQueries({ queryKey: ['timer-week'] })
+  }
 })
 
 function handleUpdateEntry({ id, data }: { id: number; data: UpdateTimeEntryRequest }) { updateEntryMutation.mutate({ id, data }) }

@@ -25,7 +25,6 @@ api.interceptors.request.use((config) => {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 
-  // Передаем текущий язык приложения (с учетом системного автоопределения или ручного выбора)
   const currentLocale = (i18n.global.locale as any).value || 'ru'
   config.headers['Accept-Language'] = currentLocale
 
@@ -48,10 +47,18 @@ api.interceptors.response.use(
     const status = error.response.status
     const data = error.response.data || {}
     const errorCode = data.code
+
+    // Нормализация ошибки валидации: подставляем конкретную ошибку поля
+    if (errorCode === 'VALIDATION_FAILED' && data.validationErrors && typeof data.validationErrors === 'object') {
+      const firstError = Object.values(data.validationErrors)[0]
+      if (typeof firstError === 'string' && firstError.trim()) {
+        data.message = firstError
+      }
+    }
+
     const serverMessage = data.message
 
     // 2. Обработка 401 Unauthorized
-    // При BAD_CREDENTIALS (неверный пароль) форму обрабатывает LoginView локально — разлогин не нужен
     if (status === 401 && errorCode !== 'BAD_CREDENTIALS') {
       const authStore = useAuthStore()
       authStore.logout()

@@ -76,10 +76,15 @@ export const useTimerStore = defineStore('timer', () => {
         activeEntry.value = { ...activeEntry.value, id: res.data.id, startTime: res.data.startTime }
       }
       return res.data
-    } catch (err) {
+    } catch (err: any) {
       activeEntry.value = null
       stopInterval()
       elapsedSeconds.value = 0
+
+      if (err.response?.data?.code === 'TIMER_ALREADY_RUNNING') {
+        await checkActiveTimer()
+      }
+
       throw err
     } finally {
       isSyncing.value = false

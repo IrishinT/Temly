@@ -2,6 +2,7 @@
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTimerStore } from '@/modules/tracker/stores/timer.ts'
+import { useNotificationStore } from '@/common/stores/notification'
 import { useDebounceFn } from '@vueuse/core'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const timer = useTimerStore()
+const notify = useNotificationStore()
 
 const mode = ref<'timer' | 'manual'>('timer')
 const description = ref('')
@@ -98,8 +100,8 @@ async function toggleTimer() {
         tagIds: selectedTagIds.value
       })
       emit('timer-started')
-    } catch (err) {
-      console.error('Ошибка запуска:', err)
+    } catch (err: any) {
+      notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
     }
   }
 }
