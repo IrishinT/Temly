@@ -22,6 +22,9 @@ const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
 const { exportExcel, isExporting } = useReportExport()
 
+// Защита доступа к отчетам
+const canAccess = computed(() => workspaceStore.canViewReports)
+
 const expandAllTrigger = ref(0)
 const collapseAllTrigger = ref(0)
 
@@ -46,7 +49,7 @@ const { data: summaryData, isLoading } = useQuery({
     const res = await api.post<ReportSummaryResponse>('/reports/summary', payload)
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0),
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0 && canAccess.value),
   staleTime: 0,
   refetchOnMount: 'always'
 })
@@ -58,84 +61,95 @@ const timeline = computed(() => summaryData.value?.projectTimeline || [])
 const clientShares = computed(() => summaryData.value?.clientShares || [])
 const userShares = computed(() => summaryData.value?.userShares || [])
 
-const canViewTeam = computed(() => !workspaceStore.isCurrentPersonal && workspaceStore.canManageWorkspace)
+const canViewTeam = computed(() => workspaceStore.canViewTeamAnalytics)
 const showTeamChart = computed(() => canViewTeam.value && userShares.value.length > 0)
 const hasChartData = computed(() => grandTotal.value > 0)
 </script>
 
 <template>
   <div class="reports-view">
-    <header class="mb-5">
-      <h2 class="mb-4">{{ t('reports.title') }}</h2>
-      <ReportFilterBar :filters="filters" />
-    </header>
+    <!-- Защитная заглушка при отсутствии прав -->
+    <v-card v-if="!canAccess" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
+      <v-icon icon="mdi-shield-lock-outline" size="56" color="error" class="mb-3 opacity-60" />
+      <h3 class="text-h6 font-weight-bold mb-2">{{ t('live.accessDeniedTitle') }}</h3>
+      <p class="text-body-2 text-medium-emphasis mb-0" style="max-width: 480px; margin: 0 auto;">
+        {{ t('common.errors.accessDenied') }}
+      </p>
+    </v-card>
 
-    <main>
-      <section v-if="hasChartData" class="mb-8">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
-          <div class="d-flex align-center ga-2">
-            <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
-            <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
+    <template v-else>
+      <header class="mb-5">
+        <h2 class="mb-4">{{ t('reports.title') }}</h2>
+        <ReportFilterBar :filters="filters" />
+      </header>
+
+      <main>
+        <section v-if="hasChartData" class="mb-8">
+          <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
+            <div class="d-flex align-center ga-2">
+              <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
+              <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
+            </div>
+
+            <div class="total-time-badge d-flex align-center ga-2 px-3 py-1 rounded-lg border bg-surface">
+              <span class="text-caption text-medium-emphasis text-uppercase font-weight-bold">
+                {{ t('reports.summary.totalTime') }}:
+              </span>
+              <span class="text-h6 font-weight-bold font-mono text-accent">
+                {{ formatDurationClock(grandTotal) }}
+              </span>
+            </div>
           </div>
 
-          <div class="total-time-badge d-flex align-center ga-2 px-3 py-1 rounded-lg border bg-surface">
-            <span class="text-caption text-medium-emphasis text-uppercase font-weight-bold">
-              {{ t('reports.summary.totalTime') }}:
-            </span>
-            <span class="text-h6 font-weight-bold font-mono text-accent">
-              {{ formatDurationClock(grandTotal) }}
-            </span>
+          <v-row>
+            <v-col cols="12">
+              <TimelineStackedChart :timeline="timeline" />
+            </v-col>
+          </v-row>
+
+          <v-row class="mt-2">
+            <v-col cols="12" :md="showTeamChart ? 6 : 12">
+              <SharesDonutChart
+                :client-shares="clientShares"
+                mode="clients"
+              />
+            </v-col>
+
+            <v-col v-if="showTeamChart" cols="12" md="6">
+              <SharesDonutChart
+                :user-shares="userShares"
+                mode="team"
+              />
+            </v-col>
+          </v-row>
+        </section>
+
+        <section class="mb-6">
+          <div class="d-flex align-center ga-2 mb-3">
+            <v-icon icon="mdi-file-tree-outline" color="#06b6d4" size="22" />
+            <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.details') }}</h3>
           </div>
-        </div>
 
-        <v-row>
-          <v-col cols="12">
-            <TimelineStackedChart :timeline="timeline" />
-          </v-col>
-        </v-row>
+          <ReportPipelineBuilder
+            v-model="filters.groupBy"
+            :is-exporting="isExporting"
+            class="mb-3"
+            @expand-all="onExpandAll"
+            @collapse-all="onCollapseAll"
+            @export="exportExcel(filters)"
+          />
 
-        <v-row class="mt-2">
-          <v-col cols="12" :md="showTeamChart ? 6 : 12">
-            <SharesDonutChart
-              :client-shares="clientShares"
-              mode="clients"
-            />
-          </v-col>
+          <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />
 
-          <v-col v-if="showTeamChart" cols="12" md="6">
-            <SharesDonutChart
-              :user-shares="userShares"
-              mode="team"
-            />
-          </v-col>
-        </v-row>
-      </section>
-
-      <section class="mb-6">
-        <div class="d-flex align-center ga-2 mb-3">
-          <v-icon icon="mdi-file-tree-outline" color="#06b6d4" size="22" />
-          <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.details') }}</h3>
-        </div>
-
-        <ReportPipelineBuilder
-          v-model="filters.groupBy"
-          :is-exporting="isExporting"
-          class="mb-3"
-          @expand-all="onExpandAll"
-          @collapse-all="onCollapseAll"
-          @export="exportExcel(filters)"
-        />
-
-        <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />
-
-        <ReportTree
-          :roots="tableData"
-          :is-loading="isLoading"
-          :expand-all-trigger="expandAllTrigger"
-          :collapse-all-trigger="collapseAllTrigger"
-        />
-      </section>
-    </main>
+          <ReportTree
+            :roots="tableData"
+            :is-loading="isLoading"
+            :expand-all-trigger="expandAllTrigger"
+            :collapse-all-trigger="collapseAllTrigger"
+          />
+        </section>
+      </main>
+    </template>
   </div>
 </template>
 

@@ -23,7 +23,7 @@ const { data: clients } = useQuery({
     const res = await api.get<ClientResponse[]>('/clients?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
 })
 
 // 2. Загрузка проектов
@@ -33,7 +33,7 @@ const { data: projects } = useQuery({
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
 })
 
 // Проекты, доступные с учетом выбранного клиента

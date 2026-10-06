@@ -1,14 +1,21 @@
 import { reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import type { ReportDimension, ReportFilterState } from '../types'
 
 export function useReportFilters() {
   const route = useRoute()
   const router = useRouter()
+  const workspaceStore = useWorkspaceStore()
 
   const defaultFrom = dayjs().startOf('isoWeek').toISOString()
   const defaultTo = dayjs().endOf('isoWeek').toISOString()
+
+  // Если нет прав на просмотр команды, по умолчанию не включаем USER в группировку
+  const defaultGroupBy: ReportDimension[] = workspaceStore.canViewTeamAnalytics
+    ? ['CLIENT', 'PROJECT', 'USER', 'DESCRIPTION']
+    : ['CLIENT', 'PROJECT', 'DESCRIPTION']
 
   const filters = reactive<ReportFilterState>({
     from: (route.query.from as string) || defaultFrom,
@@ -19,7 +26,7 @@ export function useReportFilters() {
     tagIds: [].concat(route.query.tagIds as any || []).map(Number).filter(Boolean),
     userIds: [].concat(route.query.userIds as any || []).map(Number).filter(Boolean),
     includeWithoutProject: route.query.includeWithoutProject === 'true',
-    groupBy: ([].concat(route.query.groupBy as any || ['CLIENT', 'PROJECT', 'USER', 'DESCRIPTION'])) as ReportDimension[]
+    groupBy: ([].concat(route.query.groupBy as any || defaultGroupBy)) as ReportDimension[]
   })
 
   watch(

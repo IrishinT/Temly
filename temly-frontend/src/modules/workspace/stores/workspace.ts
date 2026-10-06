@@ -60,6 +60,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value || isManager.value)
   )
 
+  const canViewReports = computed(() => 
+    isCurrentPersonal.value || isOwner.value || isAdmin.value || isManager.value
+  )
+
   // 6. Опасная зона: Удаление пространства
   const canDeleteWorkspace = computed(() => 
     !isCurrentPersonal.value && isOwner.value
@@ -127,6 +131,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     canDeleteWorkspace,
     canTransferOwnership,
     canLeaveWorkspace,
+    canViewReports,
     // Actions
     fetchWorkspaces, 
     setActiveWorkspace,

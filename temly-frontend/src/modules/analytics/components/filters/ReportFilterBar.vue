@@ -17,25 +17,26 @@ const props = defineProps<{ filters: ReportFilterState }>()
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
+const canAccess = computed(() => workspaceStore.canViewReports)
+
 const { data: clients } = useQuery({ 
   queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId], 
   queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
 
 const { data: projects } = useQuery({ 
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId], 
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
 
-const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
-const canFilterUsers = computed(() => !isPersonal.value && workspaceStore.canManageWorkspace)
+const canFilterUsers = computed(() => workspaceStore.canViewTeamAnalytics)
 
 const { data: members } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<WorkspaceMemberResponse[]>('/members')).data,
-  enabled: canFilterUsers
+  enabled: computed(() => canFilterUsers.value && canAccess.value)
 })
 
 const availableProjects = computed(() => {

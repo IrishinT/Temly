@@ -29,7 +29,7 @@ const DIMENSION_META: Record<ReportDimension, { icon: string; label: string }> =
 
 const availableDimensions = computed<ReportDimension[]>(() => {
   const all: ReportDimension[] = ['CLIENT', 'PROJECT', 'USER', 'DATE', 'DESCRIPTION']
-  const canSeeOthers = workspaceStore.isCurrentPersonal || workspaceStore.canManageWorkspace
+  const canSeeOthers = workspaceStore.canViewTeamAnalytics
   return canSeeOthers ? all : all.filter(d => d !== 'USER')
 })
 

@@ -48,7 +48,7 @@ export function useLiveActivity() {
       const res = await api.get<TeamActivityResponse>('/team-activity', { params })
       return res.data
     },
-    enabled: computed(() => !!workspaceStore.activeWorkspaceId && !workspaceStore.isCurrentPersonal),
+    enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive),
     
     // Автоматическое обновление каждые 15 секунд
     refetchInterval: 15_000,
