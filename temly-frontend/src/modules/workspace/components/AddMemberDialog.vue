@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import type { AddMemberRequest, WorkspaceRole } from '@/modules/workspace/types'
 
 const props = defineProps<{
@@ -16,14 +17,25 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 
 const email = ref('')
 const role = ref<WorkspaceRole>('MEMBER')
 
-const roleOptions = computed(() => [
-  { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
-  { title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole }
-])
+// Динамический список доступных ролей для приглашения
+const roleOptions = computed(() => {
+  const options = [
+    { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
+    { title: t('team.roleManager'), value: 'MANAGER' as WorkspaceRole }
+  ]
+  
+  // Только Владелец может приглашать новых Админов
+  if (workspaceStore.isOwner) {
+    options.push({ title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole })
+  }
+  
+  return options
+})
 
 watch(
   () => props.modelValue,
