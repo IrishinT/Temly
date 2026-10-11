@@ -29,6 +29,12 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @PostMapping("/resend-verification")
+    public ResponseEntity<@NonNull Void> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        authService.resendVerification(request);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/verify-email")
     public ResponseEntity<@NonNull AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         AuthService.AuthSessionResult result = authService.verifyEmail(request);

@@ -119,6 +119,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Попытка входа в неподтвержденный аккаунт (403 Forbidden)
+     */
+    @ExceptionHandler(org.springframework.security.authentication.DisabledException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleDisabledAccount(
+            org.springframework.security.authentication.DisabledException ex,
+            HttpServletRequest request
+    ) {
+        log.info("Auth failed: account is disabled or not verified | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.FORBIDDEN, ErrorCode.USER_NOT_VERIFIED, request);
+    }
+
+    /**
      * 403 Forbidden
      */
     @ExceptionHandler(AccessDeniedException.class)

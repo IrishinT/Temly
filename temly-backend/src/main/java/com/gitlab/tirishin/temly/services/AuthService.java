@@ -143,6 +143,37 @@ public class AuthService {
     }
 
     /**
+     * Повторная отправка письма с подтверждением.
+     * Защита от перечисления: метод всегда завершается успешно (200 OK).
+     */
+    @Transactional
+    public void resendVerification(ResendVerificationRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
+            // Если аккаунт уже подтвержден
+            if (user.isVerified()) {
+                return;
+            }
+
+            // Удаляем старый токен верификации
+            userTokenRepository.deleteAllByUserIdAndType(user.getId(), TokenType.EMAIL_VERIFICATION);
+
+            // Генерируем новый токен
+            TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
+            UserTokenEntity verificationToken = UserTokenEntity.builder()
+                    .user(user)
+                    .tokenHash(tokenPair.tokenHash())
+                    .type(TokenType.EMAIL_VERIFICATION)
+                    .expiresAt(Instant.now().plus(emailVerificationTtlHours, java.time.temporal.ChronoUnit.HOURS))
+                    .build();
+            userTokenRepository.save(verificationToken);
+
+            emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+        });
+    }
+
+    /**
      * Аутентификация в системе
      */
     public AuthResponse login(AuthenticateUserRequest request) {
