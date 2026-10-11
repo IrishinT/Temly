@@ -91,26 +91,4 @@ public class AuthController {
         authService.resetPassword(request);
         return ResponseEntity.ok().build();
     }
-
-    @PostMapping("/change-password")
-    public ResponseEntity<@NonNull Void> changePassword(
-            @AuthenticationPrincipal SecurityUser currentUser,
-            @Valid @RequestBody ChangePasswordRequest request
-    ) {
-        if (currentUser == null) {
-            throw new AccessDeniedException("error.access_denied");
-        }
-        authService.changePassword(currentUser.getId(), request);
-        return ResponseEntity.ok().build();
-    }
-
-    @GetMapping("/me")
-    public ResponseEntity<@NonNull UserProfileResponse> getCurrentUser(@AuthenticationPrincipal SecurityUser currentUser) {
-        if (currentUser == null) {
-            throw new AccessDeniedException("error.access_denied");
-        }
-
-        UserProfileResponse response = authService.getCurrentUserProfile(currentUser.getId());
-        return ResponseEntity.ok(response);
-    }
 }
