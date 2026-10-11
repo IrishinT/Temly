@@ -33,13 +33,14 @@ export default {
   auth: {
     loginTitle: 'Вход в Temly',
     loginSubtitle: 'Войдите для продолжения работы',
-    registerTitle: 'Создание аккаунта',
-    registerSubtitle: 'Заполните данные для регистрации',
+    registerTitle: 'Добро пожаловать в Temly',
+    registerSubtitle: 'Создайте аккаунт — это займет всего пару минут',
+    namePrompt: 'Как вас зовут?',
     firstName: 'Имя',
     lastName: 'Фамилия',
     email: 'Email',
     password: 'Пароль',
-    passwordMin: 'Пароль (от 6 символов)',
+    confirmPassword: 'Повторите пароль',
     loginBtn: 'Войти',
     registerBtn: 'Зарегистрироваться',
     noAccount: 'Нет аккаунта?',
@@ -48,6 +49,31 @@ export default {
     toLogin: 'Войти',
     loginError: 'Ошибка входа',
     registerError: 'Ошибка регистрации',
+    
+    // Блок онбординга и подсказок
+    progressTitle: 'Заполнение профиля',
+    stepNameTitle: 'Знакомство',
+    stepNameDesc: 'Это имя будут видеть участники команды',
+    stepEmailTitle: 'Электронная почта',
+    stepEmailDesc: 'Для входа и подтверждения аккаунта',
+    stepSecurityTitle: 'Пароль',
+    
+    // Анализатор пароля
+    strengthLabel: 'Надежность:',
+    strengthEmpty: 'Ожидание ввода',
+    strengthWeak: 'Слабый',
+    strengthMedium: 'Средний',
+    strengthStrong: 'Надежный',
+    reqMinLength: 'от 8 символов',
+    reqMixedCase: 'буквы разного регистра',
+    reqDigitOrSpecial: 'цифра или спецсимвол',
+    reqMatch: 'пароли совпадают',
+
+    nameTooShort: 'Минимум 2 символа',
+    invalidEmail: 'Неверный формат почты',
+    passwordTooWeak: 'Пароль слишком простой',
+
+    // Восстановление и подтверждение (сохраняем прежние ключи)
     forgotPassword: 'Забыли пароль?',
     forgotPasswordTitle: 'Восстановление пароля',
     forgotPasswordDesc: 'Введите email вашего аккаунта для получения ссылки сброса пароля.',
@@ -57,7 +83,6 @@ export default {
     resetPasswordTitle: 'Новый пароль',
     resetPasswordDesc: 'Придумайте надежный новый пароль',
     newPassword: 'Новый пароль',
-    confirmPassword: 'Подтвердите пароль',
     passwordsMismatch: 'Пароли не совпадают',
     passwordChangedSuccess: 'Пароль успешно изменен! Войдите с новым паролем.',
     invalidResetToken: 'Ссылка для сброса пароля недействительна.',

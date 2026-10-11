@@ -32,13 +32,14 @@ export default {
   auth: {
     loginTitle: 'Log in to Temly',
     loginSubtitle: 'Sign in to continue tracking',
-    registerTitle: 'Create an account',
-    registerSubtitle: 'Fill in your details to get started',
+    registerTitle: 'Welcome to Temly',
+    registerSubtitle: 'Create an account — it only takes a couple of minutes',
+    namePrompt: 'What is your name?',
     firstName: 'First name',
     lastName: 'Last name',
     email: 'Email',
     password: 'Password',
-    passwordMin: 'Password (min. 6 characters)',
+    confirmPassword: 'Confirm password',
     loginBtn: 'Log in',
     registerBtn: 'Sign up',
     noAccount: "Don't have an account?",
@@ -47,6 +48,31 @@ export default {
     toLogin: 'Log in',
     loginError: 'Login failed',
     registerError: 'Registration failed',
+
+    // Onboarding progress
+    progressTitle: 'Profile setup',
+    stepNameTitle: 'Personal details',
+    stepNameDesc: 'Team members will see this name',
+    stepEmailTitle: 'Email address',
+    stepEmailDesc: 'Used for sign in and confirmation',
+    stepSecurityTitle: 'Password',
+
+    nameTooShort: 'Min 2 characters',
+    invalidEmail: 'Invalid email format',
+    passwordTooWeak: 'Password is too weak',
+
+    // Password strength
+    strengthLabel: 'Strength:',
+    strengthEmpty: 'Waiting for input',
+    strengthWeak: 'Weak',
+    strengthMedium: 'Medium',
+    strengthStrong: 'Strong',
+    reqMinLength: 'at least 8 characters',
+    reqMixedCase: 'mixed case letters',
+    reqDigitOrSpecial: 'number or special character',
+    reqMatch: 'passwords match',
+
+    // Password reset & verification
     forgotPassword: 'Forgot password?',
     forgotPasswordTitle: 'Reset password',
     forgotPasswordDesc: 'Enter your account email to receive a password reset link.',
@@ -56,7 +82,6 @@ export default {
     resetPasswordTitle: 'Set new password',
     resetPasswordDesc: 'Create a strong new password',
     newPassword: 'New password',
-    confirmPassword: 'Confirm password',
     passwordsMismatch: 'Passwords do not match',
     passwordChangedSuccess: 'Password changed successfully! You can now log in.',
     invalidResetToken: 'Password reset link is invalid or expired.',
