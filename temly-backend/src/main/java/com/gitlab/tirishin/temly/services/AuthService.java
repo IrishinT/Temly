@@ -47,6 +47,9 @@ public class AuthService {
     @Value("${application.security.refresh-token.expiration-days:30}")
     private long refreshTokenExpirationDays;
 
+    @Value("${application.security.tokens.password-reset-ttl-minutes:30}")
+    private long passwordResetTtlMinutes;
+
     public record AuthSessionResult(AuthResponse authResponse, String rawRefreshToken) {}
 
     /**
@@ -264,6 +267,75 @@ public class AuthService {
             refreshTokenRepository.deleteByTokenHash(tokenHash);
         }
     }
+
+    /**
+     * Запрос ссылки на сброс пароля.
+     * Защита от брутфорса пользователей: всегда 200.
+     */
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
+            // Удаляем старые токены сброса пароля (если были)
+            userTokenRepository.deleteAllByUserIdAndType(user.getId(), TokenType.PASSWORD_RESET);
+
+            TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
+            UserTokenEntity resetToken = UserTokenEntity.builder()
+                    .user(user)
+                    .tokenHash(tokenPair.tokenHash())
+                    .type(TokenType.PASSWORD_RESET)
+                    .expiresAt(Instant.now().plus(passwordResetTtlMinutes, ChronoUnit.MINUTES))
+                    .build();
+            userTokenRepository.save(resetToken);
+
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+        });
+    }
+
+    /**
+     * Установка нового пароля по токену из письма.
+     * Отзывает ВСЕ активные сессии пользователя на всех устройствах.
+     */
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String tokenHash = tokenService.hashToken(request.token());
+
+        UserTokenEntity userToken = userTokenRepository.findByTokenHashAndType(tokenHash, TokenType.PASSWORD_RESET)
+                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid or expired password reset token"));
+
+        if (userToken.getExpiresAt().isBefore(Instant.now())) {
+            userTokenRepository.delete(userToken);
+            throw new BadRequestException(TOKEN_EXPIRED, "Password reset token has expired");
+        }
+
+        UserEntity user = userToken.getUser();
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+
+        // Удаляем использованный токен
+        userTokenRepository.delete(userToken);
+
+        // Отзываем все активные refresh-токены (сессии) пользователя
+        refreshTokenRepository.deleteAllByUserId(user.getId());
+    }
+
+    /**
+     * Смена пароля авторизованным пользователем (из ЛК).
+     */
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+    }
+
 
     /**
      * Получить данные профиля текущего пользователя
