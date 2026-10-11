@@ -212,14 +212,6 @@ function changeLanguage(code: string) {
             {{ auth.fullName }}
           </v-list-item-title>
         </v-list-item>
-
-        <!-- Кнопка логаута -->
-        <v-list-item
-          prepend-icon="mdi-logout"
-          :title="t('sidebar.logout')"
-          @click="auth.logout()"
-          class="text-error"
-        ></v-list-item>
       </v-list>
     </template>
   </v-navigation-drawer>
