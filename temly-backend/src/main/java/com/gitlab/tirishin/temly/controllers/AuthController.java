@@ -48,8 +48,36 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<@NonNull AuthResponse> login(@Valid @RequestBody AuthenticateUserRequest request) {
-        AuthResponse response = authService.login(request);
-        return ResponseEntity.ok(response);
+        AuthService.AuthSessionResult result = authService.login(request);
+        ResponseCookie cookie = cookieService.createRefreshTokenCookie(result.rawRefreshToken());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(result.authResponse());
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<@NonNull AuthResponse> refresh(
+            @CookieValue(name = CookieService.REFRESH_TOKEN_COOKIE_NAME, required = false) String rawRefreshToken
+    ) {
+        AuthService.AuthSessionResult result = authService.refresh(rawRefreshToken);
+        ResponseCookie cookie = cookieService.createRefreshTokenCookie(result.rawRefreshToken());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(result.authResponse());
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<@NonNull Void> logout(
+            @CookieValue(name = CookieService.REFRESH_TOKEN_COOKIE_NAME, required = false) String rawRefreshToken
+    ) {
+        authService.logout(rawRefreshToken);
+        ResponseCookie deleteCookie = cookieService.deleteRefreshTokenCookie();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
+                .build();
     }
 
     @GetMapping("/me")

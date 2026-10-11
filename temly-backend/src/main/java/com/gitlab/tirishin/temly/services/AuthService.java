@@ -176,9 +176,11 @@ public class AuthService {
     /**
      * Аутентификация в системе
      */
-    public AuthResponse login(AuthenticateUserRequest request) {
+    @Transactional
+    public AuthSessionResult login(AuthenticateUserRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
+        // Проверка пароля и флага isEnabled() через Spring Security
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
         );
@@ -186,14 +188,81 @@ public class AuthService {
         UserEntity user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "Email tried: " + normalizedEmail));
 
+        // Создание сессии пользователя
+        TokenService.TokenPair refreshPair = tokenService.generateTokenPair();
+        RefreshTokenEntity refreshTokenEntity = RefreshTokenEntity.builder()
+                .user(user)
+                .tokenHash(refreshPair.tokenHash())
+                .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
+                .build();
+        refreshTokenRepository.save(refreshTokenEntity);
+
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
                 .findFirst()
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String token = jwtService.generateToken(user.getId(), user.getEmail());
-        return new AuthResponse(token, user.getId(), user.getEmail(), defaultWorkspaceId);
+        String accessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        AuthResponse authResponse = new AuthResponse(accessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
+
+        return new AuthSessionResult(authResponse, refreshPair.rawToken());
+    }
+
+    /**
+     * Обновление пары токенов.
+     * Старый refresh токен удаляется, взамен создается абсолютно новый.
+     */
+    @Transactional
+    public AuthSessionResult refresh(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new BadRequestException(TOKEN_INVALID, "Refresh token is missing");
+        }
+
+        String tokenHash = tokenService.hashToken(rawRefreshToken);
+        RefreshTokenEntity session = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid refresh token"));
+
+        if (session.getExpiresAt().isBefore(Instant.now())) {
+            refreshTokenRepository.delete(session);
+            throw new BadRequestException(TOKEN_EXPIRED, "Session has expired. Please log in again.");
+        }
+
+        UserEntity user = session.getUser();
+
+        // Удаляем использованный Refresh Token
+        refreshTokenRepository.delete(session);
+
+        // Создаем новый Refresh Token
+        TokenService.TokenPair newRefreshPair = tokenService.generateTokenPair();
+        RefreshTokenEntity newSession = RefreshTokenEntity.builder()
+                .user(user)
+                .tokenHash(newRefreshPair.tokenHash())
+                .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
+                .build();
+        refreshTokenRepository.save(newSession);
+
+        Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
+                .stream()
+                .findFirst()
+                .map(member -> member.getWorkspace().getId())
+                .orElse(null);
+
+        String newAccessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        AuthResponse authResponse = new AuthResponse(newAccessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
+
+        return new AuthSessionResult(authResponse, newRefreshPair.rawToken());
+    }
+
+    /**
+     * Завершение сессии: удаление Refresh токена из БД.
+     */
+    @Transactional
+    public void logout(String rawRefreshToken) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            String tokenHash = tokenService.hashToken(rawRefreshToken);
+            refreshTokenRepository.deleteByTokenHash(tokenHash);
+        }
     }
 
     /**
