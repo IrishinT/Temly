@@ -26,4 +26,24 @@ public interface UserTokenRepository extends JpaRepository<@NonNull UserTokenEnt
     @Modifying
     @Query("DELETE FROM UserTokenEntity t WHERE t.expiresAt < :now")
     void deleteAllExpiredSince(@Param("now") Instant now);
+
+    /**
+     * Выборка даты создания последнего токена.
+     */
+    @Query("""
+        SELECT t.createdAt
+        FROM UserTokenEntity t
+        WHERE t.user.id = :userId AND t.type = :type
+        ORDER BY t.createdAt DESC
+        LIMIT 1
+    """)
+    Optional<Instant> findLatestCreatedAtByUserIdAndType(
+            @Param("userId") Long userId,
+            @Param("type") TokenType type
+    );
+
+    /**
+     * Подсчет количества токенов, созданных за указанный период (для вычисления прогрессии)
+     */
+    long countByUserIdAndTypeAndCreatedAtAfter(Long userId, TokenType type, Instant after);
 }

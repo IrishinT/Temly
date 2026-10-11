@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -158,6 +159,30 @@ public class GlobalExceptionHandler {
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
 
         return buildResponse(HttpStatus.FORBIDDEN, ErrorCode.ACCESS_DENIED, request);
+    }
+
+    /**
+     * Превышение частоты запросов (429 Too Many Requests)
+     */
+    @ExceptionHandler(RateLimitException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleRateLimit(
+            RateLimitException ex,
+            HttpServletRequest request
+    ) {
+        String localizedMessage = resolveMessage(ex.getErrorCode());
+
+        ErrorResponse errorResponse = ErrorResponse.ofRateLimit(
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                ex.getErrorCode(),
+                HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase(),
+                localizedMessage,
+                request.getRequestURI(),
+                ex.getRetryAfterSeconds()
+        );
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(errorResponse);
     }
 
     /**

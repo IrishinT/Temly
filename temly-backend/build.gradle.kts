@@ -25,7 +25,6 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1")
     implementation("org.springframework.boot:spring-boot-starter-mail")
-    implementation("com.bucket4j:bucket4j-core:8.10.1")
     implementation("commons-codec:commons-codec:1.22.1")
 
 	implementation("org.thymeleaf.extras:thymeleaf-extras-springsecurity6")

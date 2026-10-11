@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.services;
 import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
+import com.gitlab.tirishin.temly.exceptions.RateLimitException;
 import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.user.*;
 import com.gitlab.tirishin.temly.repo.RefreshTokenRepository;
@@ -49,6 +50,15 @@ public class AuthService {
 
     @Value("${application.security.tokens.password-reset-ttl-minutes:30}")
     private long passwordResetTtlMinutes;
+
+    @Value("${application.security.cooldown.base-seconds:30}")
+    private long cooldownBaseSeconds;
+
+    @Value("${application.security.cooldown.max-seconds:300}")
+    private long cooldownMaxSeconds;
+
+    @Value("${application.security.cooldown.window-minutes:60}")
+    private long cooldownWindowMinutes;
 
     public record AuthSessionResult(AuthResponse authResponse, String rawRefreshToken) {}
 
@@ -153,27 +163,57 @@ public class AuthService {
     public void resendVerification(ResendVerificationRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
-            // Если аккаунт уже подтвержден
-            if (user.isVerified()) {
-                return;
-            }
+        UserEntity user = userRepository.findByEmail(normalizedEmail)
+                .orElse(null);
 
-            // Удаляем старый токен верификации
-            userTokenRepository.deleteAllByUserIdAndType(user.getId(), TokenType.EMAIL_VERIFICATION);
+        // Если пользователя нет или он подтвержден - ничего не происходит
+        if (user == null || user.isVerified()) {
+            return;
+        }
 
-            // Генерируем новый токен
-            TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
-            UserTokenEntity verificationToken = UserTokenEntity.builder()
-                    .user(user)
-                    .tokenHash(tokenPair.tokenHash())
-                    .type(TokenType.EMAIL_VERIFICATION)
-                    .expiresAt(Instant.now().plus(emailVerificationTtlHours, java.time.temporal.ChronoUnit.HOURS))
-                    .build();
-            userTokenRepository.save(verificationToken);
+        // Проверяем кулдаун по последнему токену
+        userTokenRepository.findLatestCreatedAtByUserIdAndType(user.getId(), TokenType.EMAIL_VERIFICATION)
+                .ifPresent(lastCreatedAt ->
+                        checkRateLimitCooldown(user.getId(), TokenType.EMAIL_VERIFICATION, lastCreatedAt));
 
-            emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
-        });
+        // Генерируем новый токен
+        TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
+        UserTokenEntity verificationToken = UserTokenEntity.builder()
+                .user(user)
+                .tokenHash(tokenPair.tokenHash())
+                .type(TokenType.EMAIL_VERIFICATION)
+                .expiresAt(Instant.now().plus(emailVerificationTtlHours, ChronoUnit.HOURS))
+                .build();
+        userTokenRepository.save(verificationToken);
+
+        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+    }
+
+    /**
+     * Расчет экспоненциального кулдауна на основе параметров из конфигурации:
+     * cooldown = min(maxSeconds, baseSeconds * 2^(attempts - 1))
+     */
+    private void checkRateLimitCooldown(Long userId, TokenType type, Instant lastCreatedAt) {
+        Instant windowStart = Instant.now().minus(cooldownWindowMinutes, ChronoUnit.MINUTES);
+        long recentAttempts = userTokenRepository.countByUserIdAndTypeAndCreatedAtAfter(userId, type, windowStart);
+
+        // 0 или 1 попытка - базовое значение.
+        // Иначе удваивание, пока <= maxSeconds.
+        long calculatedCooldown = (recentAttempts <= 1)
+                ? cooldownBaseSeconds
+                : cooldownBaseSeconds * (1L << Math.min(recentAttempts - 1, 30));
+
+        long effectiveCooldown = Math.min(calculatedCooldown, cooldownMaxSeconds);
+        long secondsSinceLast = java.time.Duration.between(lastCreatedAt, Instant.now()).toSeconds();
+
+        if (secondsSinceLast < effectiveCooldown) {
+            long remainingSeconds = effectiveCooldown - secondsSinceLast;
+            throw new RateLimitException(
+                    TOO_MANY_REQUESTS,
+                    remainingSeconds,
+                    "Cooldown active. Retry after " + remainingSeconds + " seconds"
+            );
+        }
     }
 
     /**
