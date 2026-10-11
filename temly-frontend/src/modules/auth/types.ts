@@ -8,4 +8,42 @@ export interface AuthResponse {
 export interface UserProfileResponse {
   id: number
   email: string
+  firstName: string
+  lastName: string
+  isVerified: boolean
+}
+
+export interface RegisterRequest {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+export interface RegisterResponse {
+  userId: number
+  email: string
+  message: string
+}
+
+export interface VerifyEmailRequest {
+  token: string
+}
+
+export interface ResendVerificationRequest {
+  email: string
+}
+
+export interface ForgotPasswordRequest {
+  email: string
+}
+
+export interface ResetPasswordRequest {
+  token: string
+  newPassword: string
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
 }

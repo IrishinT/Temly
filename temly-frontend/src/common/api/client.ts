@@ -1,11 +1,13 @@
-import axios from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import { i18n } from '@/common/locales'
+import router from '@/router'
 
 export const api = axios.create({
   baseURL: '/api/v1',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -31,14 +33,34 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+interface PendingRequest {
+  resolve: (token: string) => void
+  reject: (error: any) => void
+}
+
+let isRefreshing = false
+let failedQueue: PendingRequest[] = []
+
+function processQueue(error: any, token: string | null = null) {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error)
+    } else if (token) {
+      prom.resolve(token)
+    }
+  })
+  failedQueue = []
+}
+
 // Обработка ошибок ответов согласно Error Contract
 api.interceptors.response.use(
   (res) => res,
-  (error) => {
+  async (error) => {
     const notify = useNotificationStore()
     const t = i18n.global.t
+    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean }
 
-    // 1. Сервер недоступен или отсутствует сеть
+    // 1. Нет связи с сервером
     if (!error.response) {
       notify.error(t('common.errors.network'))
       return Promise.reject(error)
@@ -47,8 +69,9 @@ api.interceptors.response.use(
     const status = error.response.status
     const data = error.response.data || {}
     const errorCode = data.code
+    const url = originalRequest.url || ''
 
-    // Нормализация ошибки валидации: подставляем конкретную ошибку поля
+    // Нормализация ошибки валидации полей
     if (errorCode === 'VALIDATION_FAILED' && data.validationErrors && typeof data.validationErrors === 'object') {
       const firstError = Object.values(data.validationErrors)[0]
       if (typeof firstError === 'string' && firstError.trim()) {
@@ -58,10 +81,51 @@ api.interceptors.response.use(
 
     const serverMessage = data.message
 
-    // 2. Обработка 401 Unauthorized
-    if (status === 401 && errorCode !== 'BAD_CREDENTIALS') {
-      const authStore = useAuthStore()
-      authStore.logout()
+    // 2. Механизм Silent Refresh при 401 Unauthorized
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/logout') ||
+      url.includes('/auth/verify-email')
+
+    if (status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+      if (isRefreshing) {
+        return new Promise<string>((resolve, reject) => {
+          failedQueue.push({ resolve, reject })
+        })
+          .then((newToken) => {
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`
+            }
+            return api(originalRequest)
+          })
+          .catch((err) => Promise.reject(err))
+      }
+
+      originalRequest._retry = true
+      isRefreshing = true
+
+      try {
+        const { data: refreshData } = await api.post<{ token: string }>('/auth/refresh')
+        const authStore = useAuthStore()
+        authStore.setAccessToken(refreshData.token)
+
+        processQueue(null, refreshData.token)
+
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${refreshData.token}`
+        }
+        return api(originalRequest)
+      } catch (refreshErr) {
+        processQueue(refreshErr, null)
+        const authStore = useAuthStore()
+        authStore.clearSession()
+        router.push('/login')
+        return Promise.reject(refreshErr)
+      } finally {
+        isRefreshing = false
+      }
     }
 
     // 3. Пользователь исключен из пространства или пространство удалено
@@ -72,19 +136,19 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // 4. Ограничение прав (403 ACCESS_DENIED)
+    // 4. Ограничение прав (403 ACCESS_DENIED) — USER_NOT_VERIFIED пропускаем, он обрабатывается в LoginView
     if (status === 403 && errorCode === 'ACCESS_DENIED') {
       notify.error(serverMessage || t('common.errors.accessDenied'))
       return Promise.reject(error)
     }
 
-    // 5. Попытка трекинга в архивный проект или клиента
+    // 5. Архивные сущности
     if (errorCode === 'PROJECT_ARCHIVED' || errorCode === 'CLIENT_ARCHIVED') {
       notify.error(serverMessage || t('common.errors.projectArchived'))
       return Promise.reject(error)
     }
 
-    // 6. Ошибки 500 (внутренний сбой сервера)
+    // 6. Ошибки 500
     if (status >= 500) {
       notify.error(serverMessage || t('common.errors.server'))
       return Promise.reject(error)

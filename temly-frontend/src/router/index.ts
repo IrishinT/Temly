@@ -17,6 +17,29 @@ const router = createRouter({
       meta: { guestOnly: true }
     },
     {
+      path: '/verify-email',
+      name: 'verify-email',
+      component: () => import('@/modules/auth/VerifyEmailView.vue')
+    },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/modules/auth/ForgotPasswordView.vue'),
+      meta: { guestOnly: true }
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/modules/auth/ResetPasswordView.vue'),
+      meta: { guestOnly: true }
+    },
+    {
+      path: '/profile',
+      name: 'profile',
+      component: () => import('@/modules/profile/ProfileView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/',
       name: 'tracker',
       component: () => import('@/modules/tracker/TrackerView.vue'),
@@ -68,12 +91,13 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore()
 
-  if (auth.token && !auth.user) {
-    await auth.fetchUser()
+  // Если приложение открылось впервые (F5), проверяем сессию
+  if (!auth.isAppInitialized) {
+    await auth.initSession()
   }
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    next('/login')
+    next({ path: '/login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined })
   } else if (to.meta.guestOnly && auth.isAuthenticated) {
     next('/')
   } else {
