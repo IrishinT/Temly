@@ -47,3 +47,8 @@ export interface ChangePasswordRequest {
   currentPassword: string
   newPassword: string
 }
+
+export interface UpdateProfileRequest {
+  firstName: string
+  lastName: string
+}

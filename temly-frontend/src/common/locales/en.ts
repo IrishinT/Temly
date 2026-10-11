@@ -93,6 +93,8 @@ export default {
     logoutTitle: 'Log out',
     logoutDesc: 'End your current session on this device.',
     logoutBtn: 'Log out',
+    savedSuccess: 'Profile updated successfully',
+    saveError: 'Failed to update profile',
   },
   workspace: {
     personal: 'Personal',

@@ -61,7 +61,7 @@ async function handleSubmit() {
       newPassword: newPassword.value
     }
 
-    await api.post('/auth/change-password', payload)
+    await api.post('/users/me/password', payload)
     notify.success(t('profile.passwordUpdated'))
     close()
   } catch (err: any) {

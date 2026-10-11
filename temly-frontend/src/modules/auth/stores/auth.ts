@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/common/api/client'
-import type { AuthResponse, UserProfileResponse } from '@/modules/auth/types'
+import type { AuthResponse, UserProfileResponse, UpdateProfileRequest } from '@/modules/auth/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -35,8 +35,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   function saveAuth(data: AuthResponse) {
     token.value = data.token
-    
     const workspaceStore = useWorkspaceStore()
+    // Устанавливаем defaultWorkspaceId только если еще нет выбранного
     if (data.defaultWorkspaceId && !workspaceStore.activeWorkspaceId) {
       workspaceStore.setActiveWorkspace(data.defaultWorkspaceId)
     }
@@ -45,11 +45,17 @@ export const useAuthStore = defineStore('auth', () => {
   async function fetchUser() {
     if (!token.value) return
     try {
-      const res = await api.get<UserProfileResponse>('/auth/me')
+      const res = await api.get<UserProfileResponse>('/users/me')
       user.value = res.data
     } catch {
       clearSession()
     }
+  }
+
+  async function updateProfile(payload: UpdateProfileRequest) {
+    const res = await api.put<UserProfileResponse>('/users/me', payload)
+    user.value = res.data
+    return res.data
   }
 
   async function initSession(): Promise<boolean> {
@@ -70,7 +76,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await api.post('/auth/logout')
     } catch {
-      // Игнорируем сетевые ошибки при логауте
+      // Игнорируем ошибки сети при выходе
     } finally {
       clearSession()
       useWorkspaceStore().clear()
@@ -93,6 +99,7 @@ export const useAuthStore = defineStore('auth', () => {
     setAccessToken,
     saveAuth,
     fetchUser,
+    updateProfile,
     initSession,
     logout,
     clearSession

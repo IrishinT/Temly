@@ -1,13 +1,63 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/modules/auth/stores/auth'
+import { useNotificationStore } from '@/common/stores/notification'
 import ChangePasswordDialog from './components/ChangePasswordDialog.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const notify = useNotificationStore()
+
+const firstName = ref('')
+const lastName = ref('')
+const isSaving = ref(false)
 
 const isChangePasswordDialogOpen = ref(false)
+
+// Синхронизируем инпуты при загрузке или обновлении пользователя
+watch(
+  () => auth.user,
+  (user) => {
+    if (user) {
+      firstName.value = user.firstName || ''
+      lastName.value = user.lastName || ''
+    }
+  },
+  { immediate: true }
+)
+
+const isChanged = computed(() => {
+  const currentFirst = auth.user?.firstName || ''
+  const currentLast = auth.user?.lastName || ''
+  return (
+    firstName.value.trim() !== currentFirst ||
+    lastName.value.trim() !== currentLast
+  )
+})
+
+const isValid = computed(() => {
+  const f = firstName.value.trim()
+  const l = lastName.value.trim()
+  return f.length > 0 && f.length <= 100 && l.length > 0 && l.length <= 100
+})
+
+async function handleSave() {
+  if (!isChanged.value || !isValid.value || isSaving.value) return
+
+  isSaving.value = true
+  try {
+    await auth.updateProfile({
+      firstName: firstName.value.trim(),
+      lastName: lastName.value.trim()
+    })
+    notify.success(t('profile.savedSuccess'))
+  } catch (err: any) {
+    notify.error(err.response?.data?.message || t('profile.saveError'))
+  } finally {
+    isSaving.value = false
+  }
+}
 </script>
 
 <template>
@@ -19,23 +69,24 @@ const isChangePasswordDialogOpen = ref(false)
       </h2>
     </header>
 
-    <!-- Карточка 1: Личная информация -->
+    <!-- Карточка 1: Личная информация (Редактируемая) -->
     <v-card class="bg-surface rounded-xl border pa-6 mb-6" elevation="0">
       <h3 class="text-h6 font-weight-bold mb-4">{{ t('profile.personalInfo') }}</h3>
       <v-divider class="mb-5"></v-divider>
 
-      <form @submit.prevent class="profile-form">
-        <!-- Сетка: Имя и Фамилия в один ряд -->
+      <form @submit.prevent="handleSave" class="profile-form">
+        <!-- Сетка: Имя и Фамилия -->
         <div class="d-flex ga-4 flex-wrap flex-sm-nowrap">
           <div class="flex-1-1">
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('auth.firstName') }}
             </label>
             <input
-              :value="auth.user?.firstName || ''"
+              v-model="firstName"
               type="text"
+              maxlength="100"
+              required
               class="custom-input"
-              disabled
             />
           </div>
 
@@ -44,15 +95,16 @@ const isChangePasswordDialogOpen = ref(false)
               {{ t('auth.lastName') }}
             </label>
             <input
-              :value="auth.user?.lastName || ''"
+              v-model="lastName"
               type="text"
+              maxlength="100"
+              required
               class="custom-input"
-              disabled
             />
           </div>
         </div>
 
-        <!-- Email -->
+        <!-- Email (только для чтения) -->
         <div>
           <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
             {{ t('auth.email') }}
@@ -65,26 +117,23 @@ const isChangePasswordDialogOpen = ref(false)
           />
         </div>
 
-        <!-- Кнопка действия с пояснением -->
-        <div class="pt-2 d-flex align-center ga-3 flex-wrap">
+        <!-- Кнопка сохранения -->
+        <div class="pt-2">
           <v-btn
+            type="submit"
             color="primary"
             variant="flat"
             class="text-none font-weight-bold px-5 rounded-lg action-btn"
-            disabled
+            :loading="isSaving"
+            :disabled="!isChanged || !isValid || isSaving"
           >
             {{ t('common.save') }}
           </v-btn>
-
-          <span class="text-caption text-medium-emphasis d-flex align-center">
-            <v-icon icon="mdi-lock-outline" size="14" class="mr-1" />
-            {{ t('profile.editDisabledHint') }}
-          </span>
         </div>
       </form>
     </v-card>
 
-    <!-- Карточка 2: Опасная зона (Безопасность) -->
+    <!-- Карточка 2: Опасная зона -->
     <v-card class="bg-surface rounded-xl border danger-zone-card pa-6" elevation="0">
       <h3 class="text-h6 font-weight-bold text-error mb-2 d-flex align-center ga-2">
         <v-icon icon="mdi-alert-octagon-outline" size="22" color="error" />
@@ -97,7 +146,7 @@ const isChangePasswordDialogOpen = ref(false)
       <v-divider class="mb-5"></v-divider>
 
       <!-- Пункт 1: Смена пароля -->
-     <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+      <div class="d-flex align-center justify-space-between flex-wrap ga-4">
         <div>
           <div class="font-weight-bold text-body-1">{{ t('profile.changePassword') }}</div>
           <div class="text-caption text-medium-emphasis">
@@ -118,7 +167,7 @@ const isChangePasswordDialogOpen = ref(false)
 
       <v-divider class="my-4"></v-divider>
 
-      <!-- Пункт 2: Выход из аккаунта (Приглушенная кнопка) -->
+      <!-- Пункт 2: Выход из аккаунта -->
       <div class="d-flex align-center justify-space-between flex-wrap ga-4">
         <div>
           <div class="font-weight-bold text-body-1">{{ t('profile.logoutTitle') }}</div>
@@ -155,10 +204,6 @@ const isChangePasswordDialogOpen = ref(false)
   background: var(--code-bg) !important;
 }
 
-.text-primary {
-  color: var(--accent);
-}
-
 .profile-form {
   display: flex;
   flex-direction: column;
@@ -175,6 +220,11 @@ const isChangePasswordDialogOpen = ref(false)
   color: var(--text-h);
   outline: none;
   font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+.custom-input:focus {
+  border-color: var(--accent);
 }
 
 .custom-input:disabled {

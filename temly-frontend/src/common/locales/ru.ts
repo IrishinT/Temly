@@ -94,6 +94,8 @@ export default {
     logoutTitle: 'Выход из системы',
     logoutDesc: 'Завершить текущий сеанс на этом устройстве.',
     logoutBtn: 'Выйти',
+    savedSuccess: 'Данные профиля успешно обновлены',
+    saveError: 'Не удалось обновить данные профиля',
   },
   workspace: {
     personal: 'Личное',
