@@ -21,4 +21,14 @@ public class UserEntity {
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+
+    @Column(name = "first_name", nullable = false, length = 100)
+    private String firstName = "";
+
+    @Column(name = "last_name", nullable = false, length = 100)
+    private String lastName = "";
+
+    @Column(name = "is_verified", nullable = false)
+    @Builder.Default
+    private boolean isVerified = false;
 }
