@@ -4,14 +4,13 @@ import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
-import { useNotificationStore } from '@/common/stores/notification'
+import { useResendVerification } from '@/modules/auth/composables/useResendVerification'
 import type { AuthResponse } from '@/modules/auth/types'
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-const notify = useNotificationStore()
 
 const email = ref('')
 const password = ref('')
@@ -19,20 +18,7 @@ const isLoading = ref(false)
 const error = ref('')
 
 const isNotVerified = ref(false)
-const isResending = ref(false)
-const resendCooldown = ref(0)
-let timerInterval: any = null
-
-function startCooldown(seconds: number) {
-  resendCooldown.value = seconds
-  clearInterval(timerInterval)
-  timerInterval = setInterval(() => {
-    resendCooldown.value -= 1
-    if (resendCooldown.value <= 0) {
-      clearInterval(timerInterval)
-    }
-  }, 1000)
-}
+const { isResending, cooldown: resendCooldown, resend } = useResendVerification()
 
 async function handleLogin() {
   error.value = ''
@@ -62,22 +48,8 @@ async function handleLogin() {
   }
 }
 
-async function handleResendVerification() {
-  if (resendCooldown.value > 0 || isResending.value) return
-  isResending.value = true
-  try {
-    await api.post('/auth/resend-verification', { email: email.value.trim() })
-    notify.success(t('auth.resendSuccess'))
-    startCooldown(60)
-  } catch (err: any) {
-    if (err.response?.status === 429) {
-      startCooldown(err.response.data?.retryAfterSeconds || 60)
-    } else {
-      notify.error(err.response?.data?.message || t('auth.resendError'))
-    }
-  } finally {
-    isResending.value = false
-  }
+function handleResendVerification() {
+  resend(email.value.trim())
 }
 </script>
 

@@ -34,6 +34,10 @@ export interface ResendVerificationRequest {
   email: string
 }
 
+export interface ResendVerificationResponse {
+  retryAfterSeconds: number
+}
+
 export interface ForgotPasswordRequest {
   email: string
 }
