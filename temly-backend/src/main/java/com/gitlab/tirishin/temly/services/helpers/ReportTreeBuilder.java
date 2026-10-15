@@ -137,7 +137,7 @@ public class ReportTreeBuilder {
                     yield new GroupKey(null, null);
                 }
             }
-            case USER -> new GroupKey(entry.getUser().getId(), entry.getUser().getEmail());
+            case USER -> new GroupKey(entry.getUser().getId(), entry.getUser().getFullName());
             case DATE -> new GroupKey(null, item.date().toString());
             case DESCRIPTION -> {
                 String desc = entry.getDescription();
