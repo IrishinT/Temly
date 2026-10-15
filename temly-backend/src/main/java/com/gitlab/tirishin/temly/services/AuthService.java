@@ -76,8 +76,8 @@ public class AuthService {
         UserEntity user = UserEntity.builder()
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.password()))
-                .firstName(request.firstName().trim())
-                .lastName(request.lastName().trim())
+                .firstName(request.firstName().trim().replaceAll("\\s+", " "))
+                .lastName(request.lastName().trim().replaceAll("\\s+", " "))
                 .isVerified(false)
                 .build();
         UserEntity savedUser = userRepository.save(user);

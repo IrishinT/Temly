@@ -40,8 +40,8 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
 
-        user.setFirstName(request.firstName().trim());
-        user.setLastName(request.lastName().trim());
+        user.setFirstName(request.firstName().trim().replaceAll("\\s+", " "));
+        user.setLastName(request.lastName().trim().replaceAll("\\s+", " "));
 
         UserEntity updated = userRepository.save(user);
         return UserProfileResponse.fromEntity(updated);

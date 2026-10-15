@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.models.user;
 
+import com.gitlab.tirishin.temly.models.user.validation.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -8,6 +9,7 @@ public record ChangePasswordRequest(
         String currentPassword,
 
         @NotBlank(message = "New password cannot be blank")
-        @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+        @Size(min = 8, message = "Password must be at least 8 characters")
+        @ValidPassword
         String newPassword
 ) {}
