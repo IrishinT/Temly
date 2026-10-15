@@ -11,6 +11,7 @@ public record UserTimelineDayDto(
     public record UserDurationDto(
             Long userId,
             String userEmail,
+            String userName,
             long seconds
     ) {}
 }

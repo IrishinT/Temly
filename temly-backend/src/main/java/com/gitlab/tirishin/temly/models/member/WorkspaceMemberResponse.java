@@ -8,6 +8,7 @@ import java.time.Instant;
 public record WorkspaceMemberResponse(
         Long userId,
         String email,
+        String userName,
         WorkspaceRole role,
         Instant joinedAt
 ) {
@@ -15,6 +16,7 @@ public record WorkspaceMemberResponse(
         return new WorkspaceMemberResponse(
                 entity.getUser().getId(),
                 entity.getUser().getEmail(),
+                entity.getUser().getFullName(),
                 entity.getRole(),
                 entity.getJoinedAt()
         );

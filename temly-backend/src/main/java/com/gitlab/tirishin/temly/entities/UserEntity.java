@@ -33,4 +33,11 @@ public class UserEntity {
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
     private boolean isVerified = false;
+
+    /**
+     * Имя и фамилия для отображения в отчётах, дашборде и лайве
+     */
+    public String getFullName() {
+        return (firstName + " " + lastName).trim();
+    }
 }

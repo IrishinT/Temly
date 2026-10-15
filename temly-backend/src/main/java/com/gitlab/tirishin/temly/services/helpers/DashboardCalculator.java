@@ -219,15 +219,16 @@ public class DashboardCalculator {
      */
     public List<UserShareDto> calculateUserShares(List<TimeEntryEntity> entries) {
         Map<Long, String> userEmails = new HashMap<>();
+        Map<Long, String> userNames = new HashMap<>();
         Map<Long, Long> userSeconds = new HashMap<>();
         long grandTotal = 0;
 
         for (TimeEntryEntity entry : entries) {
             long duration = getEffectiveDuration(entry);
             Long uId = entry.getUser().getId();
-            String email = entry.getUser().getEmail();
 
-            userEmails.putIfAbsent(uId, email);
+            userEmails.putIfAbsent(uId, entry.getUser().getEmail());
+            userNames.putIfAbsent(uId, entry.getUser().getFullName());
             userSeconds.merge(uId, duration, Long::sum);
             grandTotal += duration;
         }
@@ -237,7 +238,7 @@ public class DashboardCalculator {
             Long uId = entry.getKey();
             long seconds = entry.getValue();
             double percentage = AnalyticsUtils.calculatePercentage(seconds, grandTotal);
-            shares.add(new UserShareDto(uId, userEmails.get(uId), seconds, percentage));
+            shares.add(new UserShareDto(uId, userEmails.get(uId), userNames.get(uId), seconds, percentage));
         }
 
         shares.sort((a, b) -> Long.compare(b.totalSeconds(), a.totalSeconds()));
@@ -260,6 +261,7 @@ public class DashboardCalculator {
             long dayTotal = 0;
 
             Map<Long, String> userEmails = new HashMap<>();
+            Map<Long, String> userNames = new HashMap<>();
             Map<Long, Long> userSeconds = new HashMap<>();
 
             for (AnalyticsUtils.EntryDaySegment segment : daySegments) {
@@ -268,11 +270,13 @@ public class DashboardCalculator {
 
                 Long uId = segment.entry().getUser().getId();
                 userEmails.putIfAbsent(uId, segment.entry().getUser().getEmail());
+                userNames.putIfAbsent(uId, segment.entry().getUser().getFullName());
                 userSeconds.merge(uId, duration, Long::sum);
             }
 
             List<UserTimelineDayDto.UserDurationDto> breakdown = userSeconds.entrySet().stream()
-                    .map(e -> new UserTimelineDayDto.UserDurationDto(e.getKey(), userEmails.get(e.getKey()), e.getValue()))
+                    .map(e -> new UserTimelineDayDto.UserDurationDto(
+                            e.getKey(), userEmails.get(e.getKey()), userNames.get(e.getKey()), e.getValue()))
                     .sorted((a, b) -> Long.compare(b.seconds(), a.seconds()))
                     .toList();
 
