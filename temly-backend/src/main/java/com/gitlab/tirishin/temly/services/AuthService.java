@@ -157,24 +157,31 @@ public class AuthService {
 
     /**
      * Повторная отправка письма с подтверждением.
-     * Защита от перечисления: метод всегда завершается успешно (200 OK).
+     * Защита от перечисления: ответ одной формы для любого email (аккаунт есть или нет, подтвержден или нет).
+     * Возвращает, через сколько секунд можно отправить письмо снова.
      */
     @Transactional
-    public void resendVerification(ResendVerificationRequest request) {
+    public ResendVerificationResponse resendVerification(ResendVerificationRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        UserEntity user = userRepository.findByEmail(normalizedEmail)
+        // Блокировка строки пользователя: параллельные запросы выполняются по очереди
+        UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail)
                 .orElse(null);
 
-        // Если пользователя нет или он подтвержден - ничего не происходит
+        // Если пользователя нет или он подтвержден - письмо не отправляем, ответ такой же
         if (user == null || user.isVerified()) {
-            return;
+            return new ResendVerificationResponse(cooldownBaseSeconds);
         }
+
+        long recentAttempts = userTokenRepository.countByUserIdAndTypeAndCreatedAtAfter(
+                user.getId(),
+                TokenType.EMAIL_VERIFICATION,
+                Instant.now().minus(cooldownWindowMinutes, ChronoUnit.MINUTES)
+        );
 
         // Проверяем кулдаун по последнему токену
         userTokenRepository.findLatestCreatedAtByUserIdAndType(user.getId(), TokenType.EMAIL_VERIFICATION)
-                .ifPresent(lastCreatedAt ->
-                        checkRateLimitCooldown(user.getId(), TokenType.EMAIL_VERIFICATION, lastCreatedAt));
+                .ifPresent(lastCreatedAt -> checkCooldown(recentAttempts, lastCreatedAt));
 
         // Генерируем новый токен
         TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
@@ -187,33 +194,40 @@ public class AuthService {
         userTokenRepository.save(verificationToken);
 
         emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+
+        // Следующая отправка - после кулдауна с учетом только что созданной попытки
+        return new ResendVerificationResponse(calculateCooldown(recentAttempts + 1));
     }
 
     /**
-     * Расчет экспоненциального кулдауна на основе параметров из конфигурации:
-     * cooldown = min(maxSeconds, baseSeconds * 2^(attempts - 1))
+     * Проверка кулдауна: при попытке раньше срока бросает RateLimitException с остатком времени
      */
-    private void checkRateLimitCooldown(Long userId, TokenType type, Instant lastCreatedAt) {
-        Instant windowStart = Instant.now().minus(cooldownWindowMinutes, ChronoUnit.MINUTES);
-        long recentAttempts = userTokenRepository.countByUserIdAndTypeAndCreatedAtAfter(userId, type, windowStart);
-
-        // 0 или 1 попытка - базовое значение.
-        // Иначе удваивание, пока <= maxSeconds.
-        long calculatedCooldown = (recentAttempts <= 1)
-                ? cooldownBaseSeconds
-                : cooldownBaseSeconds * (1L << Math.min(recentAttempts - 1, 30));
-
-        long effectiveCooldown = Math.min(calculatedCooldown, cooldownMaxSeconds);
+    private void checkCooldown(long recentAttempts, Instant lastCreatedAt) {
+        long cooldown = calculateCooldown(recentAttempts);
         long secondsSinceLast = java.time.Duration.between(lastCreatedAt, Instant.now()).toSeconds();
 
-        if (secondsSinceLast < effectiveCooldown) {
-            long remainingSeconds = effectiveCooldown - secondsSinceLast;
+        if (secondsSinceLast < cooldown) {
+            long remainingSeconds = cooldown - secondsSinceLast;
             throw new RateLimitException(
                     TOO_MANY_REQUESTS,
                     remainingSeconds,
                     "Cooldown active. Retry after " + remainingSeconds + " seconds"
             );
         }
+    }
+
+    /**
+     * Расчет экспоненциального кулдауна на основе параметров из конфигурации:
+     * cooldown = min(maxSeconds, baseSeconds * 2^(attempts - 1))
+     */
+    private long calculateCooldown(long recentAttempts) {
+        // 0 или 1 попытка - базовое значение.
+        // Иначе удваивание, пока <= maxSeconds.
+        long calculatedCooldown = (recentAttempts <= 1)
+                ? cooldownBaseSeconds
+                : cooldownBaseSeconds * (1L << Math.min(recentAttempts - 1, 30));
+
+        return Math.min(calculatedCooldown, cooldownMaxSeconds);
     }
 
     /**
