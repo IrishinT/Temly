@@ -126,13 +126,13 @@ async function handleResendVerification() {
         </div>
 
         <div>
-          <div class="d-flex justify-space-between align-center">
-            <label class="text-caption text-medium-emphasis">{{ t('auth.password') }}</label>
+          <label class="text-caption text-medium-emphasis">{{ t('auth.password') }}</label>
+          <input v-model="password" type="password" required />
+          <div class="forgot-row">
             <RouterLink to="/forgot-password" class="forgot-link text-caption text-primary">
               {{ t('auth.forgotPassword') }}
             </RouterLink>
           </div>
-          <input v-model="password" type="password" required />
         </div>
 
         <v-btn
@@ -210,6 +210,12 @@ input:focus {
 .switch-link {
   text-align: center;
   font-size: 0.9rem;
+}
+
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.4rem;
 }
 
 .forgot-link {
