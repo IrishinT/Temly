@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
+import { buildDisplayNames } from '@/common/utils/displayNames'
 import type { ClientShareDto, UserShareDto } from '../../types'
 
 const props = withDefaults(
@@ -31,6 +32,13 @@ const totalSecondsSum = computed(() => {
   }
   return props.userShares.reduce((acc, u) => acc + u.totalSeconds, 0)
 })
+
+// Подписи сотрудников (с почтой, если имена совпадают). Ключ в диаграмме — userId
+const userDisplayNames = computed(() =>
+  buildDisplayNames(
+    props.userShares.map((u) => ({ userId: u.userId, userName: u.userName, email: u.userEmail }))
+  )
+)
 
 const legendList = computed(() => {
   const total = totalSecondsSum.value
@@ -69,17 +77,17 @@ const legendList = computed(() => {
   }
 
   return props.userShares.map((u, index) => {
-    const shortName = u.userEmail.split('@')[0]
     const sharePct = total > 0 ? Math.round((u.totalSeconds / total) * 100) : 0
+    const label = userDisplayNames.value.get(u.userId) ?? u.userName
 
     return {
       key: String(u.userId),
-      title: shortName,
-      subtitle: u.userEmail !== shortName ? u.userEmail : '',
+      title: label,
+      subtitle: '',
       color: USER_COLORS[index % USER_COLORS.length],
       totalSeconds: u.totalSeconds,
       percentage: sharePct,
-      chartName: shortName
+      chartName: String(u.userId)
     }
   }).sort((a, b) => b.totalSeconds - a.totalSeconds)
 })
@@ -177,8 +185,8 @@ const chartOption = computed(() => {
     const sharePct = total > 0 ? Math.round((u.totalSeconds / total) * 100) : 0
     return {
       value: u.totalSeconds,
-      name: u.userEmail.split('@')[0],
-      fullName: u.userEmail,
+      name: String(u.userId),
+      fullName: userDisplayNames.value.get(u.userId) ?? u.userName,
       itemStyle: { color: USER_COLORS[index % USER_COLORS.length] },
       percentage: sharePct
     }

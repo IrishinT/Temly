@@ -17,6 +17,7 @@ dayjs.extend(isYesterday)
 
 const props = defineProps<{
   member: LiveMemberDto
+  displayName: string
 }>()
 
 const { t } = useI18n()
@@ -157,7 +158,7 @@ const currentDescription = computed(() => {
       </v-avatar>
       <div class="min-w-0">
         <div class="text-body-2 font-weight-medium text-truncate" :class="{ 'text-medium-emphasis': !member.isActive && !member.lastCompletedEntry }">
-          {{ member.email }}
+          {{ displayName }}
         </div>
         <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold" style="font-size: 0.65rem !important;">
           {{ roleLabel }}

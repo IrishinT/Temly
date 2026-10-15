@@ -25,6 +25,7 @@ export interface UpdateWorkspaceRequest {
 export interface WorkspaceMemberResponse {
   userId: number
   email: string
+  userName: string
   role: WorkspaceRole
   joinedAt: string
 }

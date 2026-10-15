@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
+import { buildDisplayNames } from '@/common/utils/displayNames'
 
 import type { ReportFilterState } from '../../types'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
@@ -37,6 +38,13 @@ const { data: members } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<WorkspaceMemberResponse[]>('/members')).data,
   enabled: computed(() => canFilterUsers.value && canAccess.value)
+})
+
+// Пункты фильтра участников: значение — userId, подпись — имя (с почтой при совпадении имён)
+const memberItems = computed(() => {
+  const list = members.value || []
+  const names = buildDisplayNames(list.map((m) => ({ userId: m.userId, userName: m.userName, email: m.email })))
+  return list.map((m) => ({ userId: m.userId, title: names.get(m.userId) ?? m.userName }))
 })
 
 const availableProjects = computed(() => {
@@ -181,8 +189,8 @@ function getRaw(item: any): any {
       <div v-if="canFilterUsers" class="multiselect">
         <v-select
           v-model="filters.userIds"
-          :items="members || []"
-          item-title="email"
+          :items="memberItems"
+          item-title="title"
           item-value="userId"
           density="compact"
           variant="outlined"
@@ -193,7 +201,7 @@ function getRaw(item: any): any {
           prepend-inner-icon="mdi-account-group-outline"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ (getRaw(item).email || '').split('@')[0] }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ item.title }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
           </template>
         </v-select>
