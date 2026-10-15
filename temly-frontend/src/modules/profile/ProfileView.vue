@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useNotificationStore } from '@/common/stores/notification'
+import { isValidPersonName, normalizePersonName } from '@/common/utils/validation'
 import ChangePasswordDialog from './components/ChangePasswordDialog.vue'
 
 const { t } = useI18n()
@@ -36,11 +37,9 @@ const isChanged = computed(() => {
   )
 })
 
-const isValid = computed(() => {
-  const f = firstName.value.trim()
-  const l = lastName.value.trim()
-  return f.length > 0 && f.length <= 100 && l.length > 0 && l.length <= 100
-})
+const isFirstNameValid = computed(() => isValidPersonName(firstName.value))
+const isLastNameValid = computed(() => isValidPersonName(lastName.value))
+const isValid = computed(() => isFirstNameValid.value && isLastNameValid.value)
 
 async function handleSave() {
   if (!isChanged.value || !isValid.value || isSaving.value) return
@@ -48,8 +47,8 @@ async function handleSave() {
   isSaving.value = true
   try {
     await auth.updateProfile({
-      firstName: firstName.value.trim(),
-      lastName: lastName.value.trim()
+      firstName: normalizePersonName(firstName.value),
+      lastName: normalizePersonName(lastName.value)
     })
     notify.success(t('profile.savedSuccess'))
   } catch (err: any) {
@@ -87,7 +86,11 @@ async function handleSave() {
               maxlength="100"
               required
               class="custom-input"
+              :class="{ 'is-invalid': firstName && !isFirstNameValid }"
             />
+            <div v-if="firstName && !isFirstNameValid" class="field-error">
+              {{ t('auth.nameInvalid') }}
+            </div>
           </div>
 
           <div class="flex-1-1">
@@ -100,7 +103,11 @@ async function handleSave() {
               maxlength="100"
               required
               class="custom-input"
+              :class="{ 'is-invalid': lastName && !isLastNameValid }"
             />
+            <div v-if="lastName && !isLastNameValid" class="field-error">
+              {{ t('auth.nameInvalid') }}
+            </div>
           </div>
         </div>
 
@@ -238,5 +245,15 @@ async function handleSave() {
 
 .danger-zone-card {
   border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+.custom-input.is-invalid {
+  border-color: #ef4444;
+}
+
+.field-error {
+  margin-top: 0.35rem;
+  color: #ef4444;
+  font-size: 0.75rem;
 }
 </style>

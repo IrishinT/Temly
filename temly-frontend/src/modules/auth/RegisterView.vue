@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
+import { normalizePersonName } from '@/common/utils/validation'
 import type { RegisterRequest } from '@/modules/auth/types'
 import { useRegistrationProgress } from './composables/useRegistrationProgress'
 import { useResendVerification } from './composables/useResendVerification'
@@ -58,8 +59,8 @@ async function handleRegister() {
 
   try {
     const payload: RegisterRequest = {
-      firstName: firstName.value.trim(),
-      lastName: lastName.value.trim(),
+      firstName: normalizePersonName(firstName.value),
+      lastName: normalizePersonName(lastName.value),
       email: email.value.trim(),
       password: password.value
     }
@@ -118,14 +119,14 @@ function handleResendEmail() {
                   v-model="firstName" 
                   type="text" 
                   class="custom-input" 
-                  :class="{ 'is-invalid': firstNameTouched && firstName.trim().length < 2 }"
-                  placeholder="Иван" 
-                  autofocus 
+                  :class="{ 'is-invalid': firstNameTouched && !progress.isFirstNameValid.value }"
+                  placeholder="Иван"
+                  autofocus
                   @blur="firstNameTouched = true"
-                  @keydown.enter.prevent="lastNameRef?.focus()" 
+                  @keydown.enter.prevent="lastNameRef?.focus()"
                 />
-                <div v-if="firstNameTouched && firstName.trim().length < 2" class="field-error">
-                  {{ t('auth.nameTooShort') }}
+                <div v-if="firstNameTouched && !progress.isFirstNameValid.value" class="field-error">
+                  {{ t('auth.nameInvalid') }}
                 </div>
               </div>
 
@@ -135,13 +136,13 @@ function handleResendEmail() {
                   v-model="lastName" 
                   type="text" 
                   class="custom-input" 
-                  :class="{ 'is-invalid': lastNameTouched && lastName.trim().length < 2 }"
-                  placeholder="Иванов" 
+                  :class="{ 'is-invalid': lastNameTouched && !progress.isLastNameValid.value }"
+                  placeholder="Иванов"
                   @blur="lastNameTouched = true"
-                  @keydown.enter.prevent="emailRef?.focus()" 
+                  @keydown.enter.prevent="emailRef?.focus()"
                 />
-                <div v-if="lastNameTouched && lastName.trim().length < 2" class="field-error">
-                  {{ t('auth.nameTooShort') }}
+                <div v-if="lastNameTouched && !progress.isLastNameValid.value" class="field-error">
+                  {{ t('auth.nameInvalid') }}
                 </div>
               </div>
             </div>
@@ -174,7 +175,7 @@ function handleResendEmail() {
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
                 class="custom-input pr-10"
-                :class="{ 'is-invalid': passwordTouched && progress.passwordStrength.value === 'weak' }"
+                :class="{ 'is-invalid': passwordTouched && (progress.passwordStrength.value === 'weak' || progress.passwordLengthError.value) }"
                 @blur="passwordTouched = true"
                 @keydown.enter.prevent="confirmPasswordRef?.focus()"
               />
@@ -186,7 +187,10 @@ function handleResendEmail() {
                 @click="showPassword = !showPassword"
               />
             </div>
-            <div v-if="passwordTouched && progress.passwordStrength.value === 'weak'" class="field-error">
+            <div v-if="passwordTouched && progress.passwordLengthError.value === 'long'" class="field-error">
+              {{ t('auth.passwordTooLong') }}
+            </div>
+            <div v-else-if="passwordTouched && progress.passwordStrength.value === 'weak'" class="field-error">
               {{ t('auth.passwordTooWeak') }}
             </div>
           </div>

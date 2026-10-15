@@ -57,9 +57,11 @@ export default {
     stepEmailDesc: 'Used for sign in and confirmation',
     stepSecurityTitle: 'Password',
 
-    nameTooShort: 'Min 2 characters',
+    nameInvalid: '2 to 100 characters: letters, space, hyphen, apostrophe or dot',
     invalidEmail: 'Invalid email format',
     passwordTooWeak: 'Password is too weak',
+    passwordTooShort: 'Password must be at least 8 characters',
+    passwordTooLong: 'Password is too long',
 
     // Password strength
     strengthLabel: 'Strength:',
@@ -111,7 +113,7 @@ export default {
     changePasswordBtn: 'Change password',
     changePasswordDesc: 'We recommend using a strong password with letters, numbers, and symbols.',
     currentPassword: 'Current password',
-    newPasswordMin: 'New password (min. 6 characters)',
+    newPasswordMin: 'New password (min. 8 characters)',
     savePassword: 'Update password',
     passwordMismatch: 'Incorrect current password',
     passwordUpdated: 'Password updated successfully',

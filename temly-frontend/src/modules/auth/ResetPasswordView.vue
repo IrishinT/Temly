@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
+import { passwordLengthIssue } from '@/common/utils/validation'
 import type { ResetPasswordRequest } from '@/modules/auth/types'
 
 const { t } = useI18n()
@@ -20,6 +21,12 @@ async function handleReset() {
   const token = route.query.token as string
   if (!token) {
     error.value = t('auth.invalidResetToken')
+    return
+  }
+
+  const lengthIssue = passwordLengthIssue(newPassword.value)
+  if (lengthIssue) {
+    error.value = lengthIssue === 'short' ? t('auth.passwordTooShort') : t('auth.passwordTooLong')
     return
   }
 
@@ -58,12 +65,12 @@ async function handleReset() {
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.newPassword') }}</label>
-          <input v-model="newPassword" type="password" required minlength="6" />
+          <input v-model="newPassword" type="password" required minlength="8" />
         </div>
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.confirmPassword') }}</label>
-          <input v-model="confirmPassword" type="password" required minlength="6" />
+          <input v-model="confirmPassword" type="password" required minlength="8" />
         </div>
 
         <v-btn

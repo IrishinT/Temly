@@ -69,9 +69,11 @@ export default {
     reqDigitOrSpecial: 'цифра или спецсимвол',
     reqMatch: 'пароли совпадают',
 
-    nameTooShort: 'Минимум 2 символа',
+    nameInvalid: 'От 2 до 100 символов: буквы, пробел, дефис, апостроф или точка',
     invalidEmail: 'Неверный формат почты',
     passwordTooWeak: 'Пароль слишком простой',
+    passwordTooShort: 'Пароль должен быть не короче 8 символов',
+    passwordTooLong: 'Пароль слишком длинный',
 
     // Восстановление и подтверждение (сохраняем прежние ключи)
     forgotPassword: 'Забыли пароль?',
@@ -112,7 +114,7 @@ export default {
     changePasswordBtn: 'Сменить пароль',
     changePasswordDesc: 'Рекомендуется использовать сложный пароль из букв, цифр и символов.',
     currentPassword: 'Текущий пароль',
-    newPasswordMin: 'Новый пароль (от 6 символов)',
+    newPasswordMin: 'Новый пароль (от 8 символов)',
     savePassword: 'Обновить пароль',
     passwordMismatch: 'Неверный текущий пароль',
     passwordUpdated: 'Пароль успешно обновлен',

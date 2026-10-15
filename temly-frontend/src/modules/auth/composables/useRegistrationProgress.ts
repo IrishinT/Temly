@@ -1,4 +1,5 @@
 import { computed, type Ref } from 'vue'
+import { isValidPersonName, isValidStrictEmail, passwordLengthIssue } from '@/common/utils/validation'
 
 export interface RegistrationFormState {
   firstName: Ref<string>
@@ -12,19 +13,18 @@ export type PasswordStrength = 'empty' | 'weak' | 'medium' | 'strong'
 
 export function useRegistrationProgress(form: RegistrationFormState) {
   // 1. Проверка имени и фамилии
-  const isNameValid = computed(() => {
-    return form.firstName.value.trim().length >= 2 && form.lastName.value.trim().length >= 2
-  })
+  const isFirstNameValid = computed(() => isValidPersonName(form.firstName.value))
+  const isLastNameValid = computed(() => isValidPersonName(form.lastName.value))
+  const isNameValid = computed(() => isFirstNameValid.value && isLastNameValid.value)
 
   // 2. Проверка email
-  const isEmailValid = computed(() => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    return emailRegex.test(form.email.value.trim())
-  })
+  const isEmailValid = computed(() => isValidStrictEmail(form.email.value))
 
   // 3. Детальные критерии пароля
   const hasMinLength = computed(() => form.password.value.length >= 8)
-  
+  // Слишком короткий или длинный (40 символов / 72 байта) пароль
+  const passwordLengthError = computed(() => passwordLengthIssue(form.password.value))
+
   // Поддерживаем латиницу и кириллицу для проверки регистра
   const hasMixedCase = computed(() => {
     const val = form.password.value
@@ -69,6 +69,7 @@ export function useRegistrationProgress(form: RegistrationFormState) {
     return (
       strengthScore.value >= 2 &&
       hasMinLength.value &&
+      passwordLengthError.value === null &&
       isPasswordMatch.value
     )
   })
@@ -88,9 +89,12 @@ export function useRegistrationProgress(form: RegistrationFormState) {
   })
 
   return {
+    isFirstNameValid,
+    isLastNameValid,
     isNameValid,
     isEmailValid,
     hasMinLength,
+    passwordLengthError,
     hasMixedCase,
     hasDigitOrSpecial,
     isPasswordMatch,

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
+import { passwordLengthIssue } from '@/common/utils/validation'
 import type { ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
@@ -43,8 +44,10 @@ function close() {
 async function handleSubmit() {
   errorMessage.value = ''
 
-  if (newPassword.value.length < 6) {
-    errorMessage.value = t('profile.newPasswordMin')
+  // Проверяем только новый пароль: текущий мог быть задан по старым правилам
+  const lengthIssue = passwordLengthIssue(newPassword.value)
+  if (lengthIssue) {
+    errorMessage.value = lengthIssue === 'short' ? t('auth.passwordTooShort') : t('auth.passwordTooLong')
     return
   }
 
@@ -130,7 +133,7 @@ async function handleSubmit() {
               v-model="newPassword"
               type="password"
               required
-              minlength="6"
+              minlength="8"
               class="custom-input"
             />
           </div>
@@ -143,7 +146,7 @@ async function handleSubmit() {
               v-model="confirmPassword"
               type="password"
               required
-              minlength="6"
+              minlength="8"
               class="custom-input"
             />
           </div>
