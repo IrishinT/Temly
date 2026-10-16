@@ -4,14 +4,17 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import type { WorkspaceMemberResponse, WorkspaceRole } from '@/modules/workspace/types'
+import { getPaletteColorHex } from '@/common/utils/colors'
+import type { RoleChange, WorkspaceMemberResponse, WorkspaceRole } from '@/modules/workspace/types'
 
 const props = defineProps<{
   member: WorkspaceMemberResponse
+  // Идет ли сейчас смена роли именно этого участника
+  updating?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'change-role', payload: { userId: number; role: WorkspaceRole }): void
+  (e: 'change-role', change: RoleChange): void
   (e: 'remove', member: WorkspaceMemberResponse): void
 }>()
 
@@ -29,7 +32,7 @@ const canManage = computed(() => {
   if (!workspaceStore.canManageMembers) return false
   // Админ не может управлять другими Админами
   if (workspaceStore.currentRole === 'ADMIN' && props.member.role === 'ADMIN') return false
-  
+
   return true
 })
 
@@ -39,95 +42,138 @@ const roleOptions = computed(() => {
     { title: t('team.roleMember'), value: 'MEMBER' as WorkspaceRole },
     { title: t('team.roleManager'), value: 'MANAGER' as WorkspaceRole }
   ]
-  
+
   // Только Владелец может назначать новых Админов
   if (workspaceStore.isOwner) {
     options.push({ title: t('team.roleAdmin'), value: 'ADMIN' as WorkspaceRole })
   }
-  
+
   return options
 })
 
-function getInitials(email: string) {
-  return email.substring(0, 2).toUpperCase()
+// Подпись текущей роли участника для нередактируемого поля
+const memberRoleTitle = computed(() => {
+  const roles: { title: string; value: WorkspaceRole }[] = [
+    { title: t('team.roleOwner'), value: 'OWNER' },
+    { title: t('team.roleAdmin'), value: 'ADMIN' },
+    { title: t('team.roleManager'), value: 'MANAGER' },
+    { title: t('team.roleMember'), value: 'MEMBER' }
+  ]
+  return roles.find((role) => role.value === props.member.role)?.title ?? ''
+})
+
+// Единственный пункт для нередактируемого поля: текущая роль участника
+const lockedRoleItems = computed(() => [{ title: memberRoleTitle.value, value: props.member.role }])
+
+// Иконка роли: одна и та же в селекте и в тексте
+const ROLE_ICONS: Record<WorkspaceRole, string> = {
+  OWNER: 'mdi-crown-outline',
+  ADMIN: 'mdi-shield-account-outline',
+  MANAGER: 'mdi-account-supervisor-outline',
+  MEMBER: 'mdi-account-outline'
+}
+
+// Цвета ролей: одна гамма вокруг фирменного фиолетового, по убыванию важности роли.
+// Участник остается обычным цветом текста, без выделения.
+const ROLE_COLORS: Record<WorkspaceRole, string> = {
+  OWNER: getPaletteColorHex('COLOR_14'),
+  ADMIN: getPaletteColorHex('COLOR_13'),
+  MANAGER: getPaletteColorHex('COLOR_12'),
+  MEMBER: 'var(--text-h)'
+}
+
+function roleIcon(value: unknown) {
+  return ROLE_ICONS[value as WorkspaceRole]
+}
+
+function roleColor(value: unknown) {
+  return ROLE_COLORS[value as WorkspaceRole]
+}
+
+// Инициалы из имени и фамилии, если имени нет - из почты
+function getInitials(name: string, email: string) {
+  const source = name.trim() || email
+  const parts = source.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase()
+  }
+  return source.substring(0, 2).toUpperCase()
 }
 
 function formatDate(iso: string) {
   return dayjs(iso).format('D MMMM YYYY')
 }
 
-function getRoleLabel(role: WorkspaceRole) {
-  if (role === 'OWNER') return t('team.roleOwner')
-  if (role === 'ADMIN') return t('team.roleAdmin')
-  if (role === 'MANAGER') return t('team.roleManager')
-  return t('team.roleMember')
-}
-
-function getRoleColor(role: WorkspaceRole) {
-  if (role === 'OWNER') return 'primary'
-  if (role === 'ADMIN') return 'info'
-  if (role === 'MANAGER') return 'success'
-  return 'default'
-}
-
 function onRoleSelect(newRole: WorkspaceRole) {
   if (newRole !== props.member.role) {
-    emit('change-role', { userId: props.member.userId, role: newRole })
+    emit('change-role', { member: props.member, role: newRole })
   }
 }
 </script>
 
 <template>
   <tr class="member-row">
-    <!-- Аватар и Email -->
+    <!-- Аватар и имя -->
     <td class="py-3">
       <div class="d-flex align-center ga-3 text-truncate">
         <v-avatar color="var(--accent-bg)" size="36" class="flex-shrink-0">
           <span class="text-primary font-weight-bold text-caption">
-            {{ getInitials(member.email) }}
+            {{ getInitials(member.userName, member.email) }}
           </span>
         </v-avatar>
-        <span class="font-weight-medium text-truncate">{{ member.email }}</span>
-        <v-chip
-          v-if="isCurrentUser"
-          size="x-small"
-          color="primary"
-          variant="tonal"
-          class="ml-2 font-weight-bold flex-shrink-0"
+        <span
+          class="member-name font-weight-medium text-truncate"
+          :title="member.userName || member.email"
         >
-          {{ t('team.youBadge') }}
-        </v-chip>
+          {{ member.userName || member.email }}
+        </span>
+        <!-- Приглушённая пометка после имени, без бейджа -->
+        <span v-if="isCurrentUser" class="text-medium-emphasis ml-1 flex-shrink-0">
+          ({{ t('team.youBadge') }})
+        </span>
       </div>
     </td>
 
-    <!-- Роль -->
+    <!-- Email -->
+    <td class="text-medium-emphasis text-truncate">
+      {{ member.email }}
+    </td>
+
+    <!-- Роль: редактируемая - селект, нередактируемая - то же поле без стрелки -->
     <td class="py-2">
       <v-select
-        v-if="canManage"
         :model-value="member.role"
-        :items="roleOptions"
+        :items="canManage ? roleOptions : lockedRoleItems"
         item-title="title"
         item-value="value"
         density="compact"
         variant="outlined"
         hide-details
+        :readonly="!canManage"
+        :menu-icon="canManage ? '$dropdown' : ''"
+        :loading="updating"
+        :disabled="updating"
         class="role-select-field"
+        :class="{ 'role-select-locked': !canManage }"
         @update:model-value="onRoleSelect"
       >
-        <template #prepend-inner>
-          <v-icon icon="mdi-shield-account-outline" size="18" class="text-medium-emphasis" />
+        <template #selection="{ item }">
+          <span class="d-inline-flex align-center ga-2" :style="{ color: roleColor(item.value) }">
+            <v-icon :icon="roleIcon(item.value)" size="16" />
+            {{ item.title }}
+          </span>
+        </template>
+        <template #item="{ props: itemProps, item }">
+          <v-list-item
+            v-bind="itemProps"
+            :prepend-icon="roleIcon(item.value)"
+            :base-color="roleColor(item.value)"
+          />
+        </template>
+        <template v-if="!canManage" #append-inner>
+          <v-icon icon="mdi-lock-outline" size="16" class="text-medium-emphasis" :title="t('team.roleLocked')" />
         </template>
       </v-select>
-
-      <v-chip
-        v-else
-        :color="getRoleColor(member.role)"
-        size="small"
-        variant="tonal"
-        class="font-weight-bold text-uppercase"
-      >
-        {{ getRoleLabel(member.role) }}
-      </v-chip>
     </td>
 
     <!-- Дата добавления -->
@@ -151,12 +197,16 @@ function onRoleSelect(newRole: WorkspaceRole) {
 </template>
 
 <style scoped>
-/* Стили остаются без изменений */
 .member-row td {
   border-bottom: 1px solid var(--border) !important;
   color: var(--text-h);
 }
 
+/* min-width: 0 нужен, чтобы имя в flex-контейнере могло сжиматься и обрезаться */
+.member-name {
+  min-width: 0;
+  flex: 0 1 auto;
+}
 .member-row:last-child td {
   border-bottom: none !important;
 }
@@ -170,12 +220,14 @@ function onRoleSelect(newRole: WorkspaceRole) {
   max-width: 190px;
 }
 
+/* Поле селекта и поле только для чтения выглядят одинаково */
 .role-select-field :deep(.v-field) {
   background-color: var(--card-bg) !important;
   border-radius: 8px;
   font-size: 0.85rem;
   color: var(--text-h);
 }
+
 
 .role-select-field :deep(.v-field__outline) {
   --v-field-border-opacity: 0.2;
@@ -191,5 +243,18 @@ function onRoleSelect(newRole: WorkspaceRole) {
   text-overflow: ellipsis;
   font-size: 0.85rem;
   font-weight: 500;
+}
+
+/* Нередактируемая роль: без стрелки, без реакции на наведение */
+.role-select-locked :deep(.v-select__menu-icon) {
+  display: none;
+}
+
+.role-select-locked :deep(.v-field) {
+  cursor: default;
+}
+
+.role-select-locked :deep(.v-field:hover .v-field__outline) {
+  --v-field-border-opacity: 0.2;
 }
 </style>

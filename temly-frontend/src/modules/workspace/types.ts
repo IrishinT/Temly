@@ -38,3 +38,9 @@ export interface AddMemberRequest {
 export interface UpdateMemberRoleRequest {
   role: WorkspaceRole
 }
+
+// Запрошенная смена роли участника, до подтверждения
+export interface RoleChange {
+  member: WorkspaceMemberResponse
+  role: WorkspaceRole
+}
