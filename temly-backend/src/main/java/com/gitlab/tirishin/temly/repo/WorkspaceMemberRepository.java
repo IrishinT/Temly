@@ -19,8 +19,9 @@ public interface WorkspaceMemberRepository extends JpaRepository<@NonNull Worksp
     List<WorkspaceMemberEntity> findAllByUserId(Long userId);
 
     /**
-     * Поиск конкретной записи об участии
+     * Поиск конкретной записи об участии (пространство подгружается сразу: нужен признак personal)
      */
+    @EntityGraph(attributePaths = {"workspace"})
     Optional<WorkspaceMemberEntity> findByWorkspaceIdAndUserId(Long workspaceId, Long userId);
 
     /**

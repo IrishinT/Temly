@@ -1,7 +1,6 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
 import com.gitlab.tirishin.temly.models.reports.ReportSummaryRequest;
@@ -94,7 +93,7 @@ public class ReportService {
 
         // Безопасность: рядовой участник видит только свои записи
         List<Long> effectiveUserIds = request.userIds();
-        if (!WorkspaceContextHolder.hasPermission(WorkspacePermission.ALL_REPORTS_VIEW)) {
+        if (!WorkspaceContextHolder.canViewTeamReports()) {
             effectiveUserIds = List.of(currentUserId);
         }
 

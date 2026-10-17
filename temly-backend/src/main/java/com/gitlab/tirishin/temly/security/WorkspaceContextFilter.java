@@ -106,7 +106,7 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
 
                 // Сохраняем в ThreadLocal
                 WorkspaceMemberEntity member = memberOpt.get();
-                WorkspaceContextHolder.setContext(new WorkspaceContext(workspaceId, member.getRole()));
+                WorkspaceContextHolder.setContext(new WorkspaceContext(workspaceId, member.getRole(), member.getWorkspace().isPersonal()));
             }
 
             filterChain.doFilter(request, response);

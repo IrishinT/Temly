@@ -50,6 +50,15 @@ public class WorkspaceContextHolder {
     }
 
     /**
+     * Доступ к данным других участников в отчётах и дашборде.
+     * В личном пространстве участник один, командных данных там нет.
+     */
+    public static boolean canViewTeamReports() {
+        WorkspaceContext context = CONTEXT.get();
+        return context != null && !context.personal() && hasPermission(WorkspacePermission.ALL_REPORTS_VIEW);
+    }
+
+    /**
      * Строгая проверка права: бросает AccessDeniedException, если права нет
      */
     public static void requirePermission(WorkspacePermission permission) {

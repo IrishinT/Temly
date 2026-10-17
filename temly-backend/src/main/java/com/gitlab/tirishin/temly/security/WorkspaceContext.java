@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.entities.WorkspaceRole;
 
 public record WorkspaceContext(
         Long workspaceId,
-        WorkspaceRole role
+        WorkspaceRole role,
+        boolean personal
 ) {
 }
