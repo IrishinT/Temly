@@ -3,6 +3,19 @@ services:
     image: postgres:16-alpine
     container_name: temly-postgres
     restart: unless-stopped
+    mem_limit: 256m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - max_connections=50
+      - -c
+      - wal_compression=on
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-temly}
       POSTGRES_USER: ${POSTGRES_USER:-temly}
@@ -24,10 +37,17 @@ services:
       dockerfile: Dockerfile
     container_name: temly-backend
     restart: unless-stopped
+    mem_limit: 768m
     depends_on:
       db:
         condition: service_healthy
     environment:
+      JAVA_TOOL_OPTIONS: >-
+        -XX:MaxRAMPercentage=65
+        -XX:+UseCompactObjectHeaders
+        -XX:+ExitOnOutOfMemoryError
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-temly}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-temly}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -52,6 +72,7 @@ services:
       dockerfile: Dockerfile
     container_name: temly-frontend
     restart: unless-stopped
+    mem_limit: 64m
     depends_on:
       - backend
     ports:
