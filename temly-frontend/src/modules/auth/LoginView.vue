@@ -40,9 +40,6 @@ async function handleLogin() {
     if (err.response?.status === 403 && data?.code === 'USER_NOT_VERIFIED') {
       isNotVerified.value = true
       error.value = data.message || t('auth.notVerifiedDesc')
-    } else if (err.response?.status === 429) {
-      // Ответ backend содержит сообщение, а ответ nginx с лимитом по IP приходит без JSON
-      error.value = data?.message || t('auth.tooManyAttempts')
     } else {
       error.value = data?.message || t('auth.loginError')
     }

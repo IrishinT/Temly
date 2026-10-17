@@ -26,7 +26,8 @@ export default {
       server: 'An internal server error occurred. Please try again later.',
       accessDenied: 'You do not have sufficient permissions to perform this action.',
       workspaceRestricted: 'Access to workspace is restricted. Switched to another workspace.',
-      projectArchived: 'Project or client is archived. Please select an active project.'
+      projectArchived: 'Project or client is archived. Please select an active project.',
+      tooManyRequests: 'Too many requests. Please try again later.'
     }
   },
   auth: {
@@ -47,7 +48,6 @@ export default {
     toRegister: 'Sign up',
     toLogin: 'Log in',
     loginError: 'Login failed',
-    tooManyAttempts: 'Too many login attempts. Please try again later',
     registerError: 'Registration failed',
 
     // Onboarding progress
