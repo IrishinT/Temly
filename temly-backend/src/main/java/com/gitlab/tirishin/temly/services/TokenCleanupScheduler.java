@@ -19,9 +19,10 @@ public class TokenCleanupScheduler {
 
     private final UserTokenRepository userTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final LoginAttemptService loginAttemptService;
 
     /**
-     * Очистка устаревших токенов в 03:00
+     * Очистка устаревших токенов и записей о неудачных входах в 03:00
      */
     @Scheduled(cron = "0 0 3 * * ?")
     @Transactional
@@ -31,6 +32,7 @@ public class TokenCleanupScheduler {
 
         userTokenRepository.deleteAllExpiredSince(now);
         refreshTokenRepository.deleteAllExpiredSince(now);
+        loginAttemptService.cleanupStale();
 
         log.info("Expired tokens cleanup completed.");
     }

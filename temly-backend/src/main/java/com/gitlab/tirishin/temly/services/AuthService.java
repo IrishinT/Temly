@@ -16,10 +16,13 @@ import com.gitlab.tirishin.temly.security.TokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -41,6 +44,8 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
     private final SMTPService emailService;
+    private final LoginAttemptService loginAttemptService;
+    private final TransactionTemplate transactionTemplate;
 
     @Value("${application.security.tokens.email-verification-ttl-hours:24}")
     private long emailVerificationTtlHours;
@@ -231,17 +236,37 @@ public class AuthService {
     }
 
     /**
-     * Аутентификация в системе
+     * Аутентификация в системе.
+     * Метод выполняется без общей транзакции: счетчик неудачных попыток пишется в собственных
+     * транзакциях и не теряется при ошибке входа, а соединение с БД не удерживается на время проверки пароля.
+     * Сессия создается отдельно, в транзакции {@link #startSession(String)}.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthSessionResult login(AuthenticateUserRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        // Проверка пароля и флага isEnabled() через Spring Security
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
-        );
+        // Пока email заблокирован, вход отклоняется даже с верным паролем
+        loginAttemptService.checkNotLocked(normalizedEmail);
 
+        try {
+            // Проверка пароля и флага isEnabled() через Spring Security
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
+            );
+        } catch (BadCredentialsException e) {
+            loginAttemptService.recordFailure(normalizedEmail);
+            throw e;
+        }
+
+        loginAttemptService.reset(normalizedEmail);
+
+        return transactionTemplate.execute(status -> startSession(normalizedEmail));
+    }
+
+    /**
+     * Создание сессии после успешной проверки пароля (Refresh Token и Access Token)
+     */
+    private AuthSessionResult startSession(String normalizedEmail) {
         UserEntity user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "Email tried: " + normalizedEmail));
 

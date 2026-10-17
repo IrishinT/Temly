@@ -3,12 +3,25 @@ services:
     image: postgres:16-alpine
     container_name: temly-postgres
     restart: unless-stopped
+    mem_limit: 256m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - max_connections=50
+      - -c
+      - wal_compression=on
     environment:
-      POSTGRES_DB: temly
-      POSTGRES_USER: temly
-      POSTGRES_PASSWORD: temly_secret
+      POSTGRES_DB: ${POSTGRES_DB:-temly}
+      POSTGRES_USER: ${POSTGRES_USER:-temly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Укажите POSTGRES_PASSWORD в .env}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,25 +37,33 @@ services:
       dockerfile: Dockerfile
     container_name: temly-backend
     restart: unless-stopped
+    mem_limit: 768m
     depends_on:
       db:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/temly
-      SPRING_DATASOURCE_USERNAME: temly
-      SPRING_DATASOURCE_PASSWORD: temly_secret
+      JAVA_TOOL_OPTIONS: >-
+        -XX:MaxRAMPercentage=65
+        -XX:+UseCompactObjectHeaders
+        -XX:+ExitOnOutOfMemoryError
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-temly}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-temly}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_FLYWAY_ENABLED: "true"
-      SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/temly
-      SPRING_FLYWAY_USER: temly
-      SPRING_FLYWAY_PASSWORD: temly_secret
-      MAIL_HOST: localhost
-      MAIL_PORT: 1025
-      MAIL_SMTP_AUTH: "false"
-      MAIL_STARTTLS: "false"
-      MAIL_USERNAME: ""
-      MAIL_PASSWORD: ""
-      MAIL_FROM: no-reply@temly.local
-      FRONTEND_URL: http://localhost
+      SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-temly}
+      SPRING_FLYWAY_USER: ${POSTGRES_USER:-temly}
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      APPLICATION_SECURITY_JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Укажите JWT_SECRET_KEY в .env}
+      MAIL_HOST: ${MAIL_HOST:-localhost}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@temly.local}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
 
   frontend:
     image: registry.gitlab.com/tirishin/temly/frontend:latest
@@ -51,6 +72,7 @@ services:
       dockerfile: Dockerfile
     container_name: temly-frontend
     restart: unless-stopped
+    mem_limit: 64m
     depends_on:
       - backend
     ports:

@@ -79,6 +79,12 @@ api.interceptors.response.use(
       }
     }
 
+    // Лимит nginx по IP приходит без JSON: подставляем локализованное сообщение,
+    // чтобы формы показали его так же, как сообщение backend
+    if (status === 429 && !data.message) {
+      error.response.data = { message: t('common.errors.tooManyRequests') }
+    }
+
     const serverMessage = data.message
 
     // 2. Механизм Silent Refresh при 401 Unauthorized
