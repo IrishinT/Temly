@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dashboard.DashboardOverviewResponse;
 import com.gitlab.tirishin.temly.models.dto.dashboard.*;
@@ -57,7 +57,9 @@ public class DashboardService {
         // Рядовой сотрудник может смотреть только свой дашборд.
         Long targetUserId = currentUserId;
         if (requestedUserId != null && !requestedUserId.equals(currentUserId)) {
-            WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+            if (!WorkspaceContextHolder.canViewTeamReports()) {
+                throw new AccessDeniedException(ACCESS_DENIED, "No permission to view other members' dashboard");
+            }
             targetUserId = requestedUserId;
         }
 

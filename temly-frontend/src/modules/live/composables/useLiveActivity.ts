@@ -2,6 +2,7 @@ import { computed, reactive } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { buildDisplayNames } from '@/common/utils/displayNames'
 import type { TeamActivityResponse, LiveFilterState } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
 
@@ -90,11 +91,12 @@ export function useLiveActivity() {
     // 3. Поиск по имени/почте или названию задачи
     if (query) {
       members = members.filter((m) => {
+        const nameMatch = m.userName.toLowerCase().includes(query)
         const emailMatch = m.email.toLowerCase().includes(query)
         const activeTaskMatch = m.currentTimer?.description?.toLowerCase().includes(query)
         const lastTaskMatch = m.lastCompletedEntry?.description?.toLowerCase().includes(query)
         
-        return emailMatch || activeTaskMatch || lastTaskMatch
+        return nameMatch || emailMatch || activeTaskMatch || lastTaskMatch
       })
     }
     
@@ -112,16 +114,24 @@ export function useLiveActivity() {
         return b.todayTrackedSeconds - a.todayTrackedSeconds
       }
 
-      return a.email.localeCompare(b.email)
+      return a.userName.localeCompare(b.userName)
     })
     
     return members
   })
 
+  // Подписи сотрудников: имя, с почтой при совпадении имён
+  const displayNames = computed(() =>
+    buildDisplayNames(
+      (activityData.value?.members || []).map((m) => ({ userId: m.userId, userName: m.userName, email: m.email }))
+    )
+  )
+
   return {
     filters,
     activityData,
     filteredMembers,
+    displayNames,
     isLoading,
     isError
   }

@@ -17,6 +17,7 @@ dayjs.extend(isYesterday)
 
 const props = defineProps<{
   member: LiveMemberDto
+  displayName: string
 }>()
 
 const { t } = useI18n()
@@ -53,8 +54,7 @@ const totalToday = computed(() => {
   return props.member.todayTrackedSeconds + currentSessionSeconds.value
 })
 
-const getInitials = (email: string) => email.substring(0, 2).toUpperCase()
-const roleLabel = computed(() => props.member.role)
+// const getInitials = (email: string) => email.substring(0, 2).toUpperCase()
 
 // Корректное форматирование диапазона с учетом даты
 function formatTimeRange(endIso: string, durationSeconds: number) {
@@ -150,17 +150,16 @@ const currentDescription = computed(() => {
 
     <!-- 2. Пользователь -->
     <div class="user-info d-flex align-center ga-3 min-w-0">
+      <!--
       <v-avatar :color="member.isActive || member.lastCompletedEntry ? 'var(--accent-bg)' : 'rgba(255,255,255,0.05)'" size="36" class="flex-shrink-0">
         <span class="text-caption font-weight-bold" :class="member.isActive || member.lastCompletedEntry ? 'text-primary' : 'text-medium-emphasis'">
           {{ getInitials(member.email) }}
         </span>
       </v-avatar>
+      -->
       <div class="min-w-0">
         <div class="text-body-2 font-weight-medium text-truncate" :class="{ 'text-medium-emphasis': !member.isActive && !member.lastCompletedEntry }">
-          {{ member.email }}
-        </div>
-        <div class="text-caption text-medium-emphasis text-uppercase font-weight-bold" style="font-size: 0.65rem !important;">
-          {{ roleLabel }}
+          {{ displayName }}
         </div>
       </div>
     </div>
@@ -181,7 +180,7 @@ const currentDescription = computed(() => {
         ></div>
         <span
           class="text-caption text-truncate font-weight-medium"
-          style="max-width: 140px;"
+          style="max-width: 200px;"
           :style="{ color: getProjectClientColor(currentProject.id) }"
           :class="{'opacity-70': !member.isActive}"
         >
@@ -245,12 +244,12 @@ const currentDescription = computed(() => {
 </template>
 
 <style scoped>
-/* Сетка на 6 колонок: расширена колонка времени с 160px до 190px под дату */
+/* Сетка на 6 колонок: узкая колонка статуса и имени, больше места проекту, 190px под дату */
 .live-member-row {
   display: grid;
-  grid-template-columns: 32px 240px 180px 1fr 190px 90px;
+  grid-template-columns: 14px 180px 240px 1fr 190px 90px;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
   background: var(--card-bg) !important;
   border: 1px solid var(--border);
   transition: border-color 0.2s ease;

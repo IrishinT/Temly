@@ -21,4 +21,23 @@ public class UserEntity {
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+
+    @Column(name = "first_name", nullable = false, length = 100)
+    @Builder.Default
+    private String firstName = "";
+
+    @Column(name = "last_name", nullable = false, length = 100)
+    @Builder.Default
+    private String lastName = "";
+
+    @Column(name = "is_verified", nullable = false)
+    @Builder.Default
+    private boolean isVerified = false;
+
+    /**
+     * Имя и фамилия для отображения в отчётах, дашборде и лайве
+     */
+    public String getFullName() {
+        return (firstName + " " + lastName).trim();
+    }
 }

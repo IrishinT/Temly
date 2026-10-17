@@ -5,10 +5,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
-import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole } from '@/modules/workspace/types'
+import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole, RoleChange } from '@/modules/workspace/types'
 import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
 import AddMemberDialog from './components/AddMemberDialog.vue'
 import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
+import ChangeRoleDialog from './components/ChangeRoleDialog.vue'
 import TeamMemberRow from './components/TeamMemberRow.vue'
 
 const { t } = useI18n()
@@ -29,6 +30,7 @@ const isCreateDialogOpen = ref(false)
 
 const transferTarget = ref<WorkspaceMemberResponse | null>(null)
 const deleteTarget = ref<WorkspaceMemberResponse | null>(null)
+const roleTarget = ref<RoleChange | null>(null)
 
 const addMemberMutation = useMutation({
   mutationFn: (payload: AddMemberRequest) => api.post('/members', payload),
@@ -56,16 +58,23 @@ function closeAddDialog() {
 }
 
 const updateRoleMutation = useMutation({
-  mutationFn: ({ userId, role }: { userId: number; role: WorkspaceRole }) =>
-    api.patch(`/members/${userId}/role`, { role }),
+  mutationFn: ({ member, role }: RoleChange) =>
+    api.patch(`/members/${member.userId}/role`, { role }),
   onSuccess: () => {
+    roleTarget.value = null
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
     notify.success(t('team.roleUpdated'))
   },
   onError: (err: any) => {
+    roleTarget.value = null
     notify.error(err.response?.data?.message || t('team.updateRoleError'))
   }
 })
+
+// Строка участника показывает загрузку только у того, чью роль меняем
+function isRoleUpdating(userId: number) {
+  return updateRoleMutation.isPending.value && updateRoleMutation.variables.value?.member.userId === userId
+}
 
 const removeMemberMutation = useMutation({
   mutationFn: (userId: number) => api.delete(`/members/${userId}`),
@@ -161,11 +170,13 @@ const { data: members, isLoading, isError } = useQuery({
           <v-table class="bg-transparent members-table">
             <thead>
               <tr>
-                <!-- Колонка пользователя забирает все оставшееся свободное место -->
-                <th class="text-left font-weight-bold">{{ t('team.tableUser') }}</th>
+                <!-- Имя фиксированной ширины, длинное обрезается с многоточием -->
+                <th class="text-left font-weight-bold" style="width: 220px;">{{ t('team.tableUser') }}</th>
+                <!-- Почта фиксированной ширины, длинная обрезается с многоточием -->
+                <th class="text-left font-weight-bold" style="width: 280px;">{{ t('team.tableEmail') }}</th>
                 <!-- Фиксированные ширины для остальных колонок -->
-                <th class="text-left font-weight-bold" style="width: 220px;">{{ t('team.tableRole') }}</th>
-                <th class="text-left font-weight-bold" style="width: 180px;">{{ t('team.tableJoinedAt') }}</th>
+                <th class="text-left font-weight-bold" style="width: 200px;">{{ t('team.tableRole') }}</th>
+                <th class="text-left font-weight-bold" style="width: 160px;">{{ t('team.tableJoinedAt') }}</th>
                 <th class="text-right font-weight-bold" style="width: 60px;"></th>
               </tr>
             </thead>
@@ -174,7 +185,8 @@ const { data: members, isLoading, isError } = useQuery({
                 v-for="member in members"
                 :key="member.userId"
                 :member="member"
-                @change-role="updateRoleMutation.mutate($event)"
+                :updating="isRoleUpdating(member.userId)"
+                @change-role="roleTarget = $event"
                 @transfer-ownership="transferTarget = $event"
                 @remove="deleteTarget = $event"
               />
@@ -199,6 +211,13 @@ const { data: members, isLoading, isError } = useQuery({
       :loading="removeMemberMutation.isPending.value"
       @close="deleteTarget = null"
       @confirm="removeMemberMutation.mutate($event)"
+    />
+
+    <ChangeRoleDialog
+      :target="roleTarget"
+      :loading="updateRoleMutation.isPending.value"
+      @close="roleTarget = null"
+      @confirm="updateRoleMutation.mutate($event)"
     />
 
   </div>

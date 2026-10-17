@@ -29,6 +29,10 @@ public class ErrorCode {
     // --- Пользователи и Авторизация ---
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";
     public static final String USER_ALREADY_EXISTS = "USER_ALREADY_EXISTS";
+    public static final String TOKEN_INVALID = "TOKEN_INVALID";
+    public static final String TOKEN_EXPIRED = "TOKEN_EXPIRED";
+    public static final String USER_NOT_VERIFIED = "USER_NOT_VERIFIED";
+    public static final String PASSWORD_MISMATCH = "PASSWORD_MISMATCH";
 
     // --- Проекты ---
     public static final String PROJECT_NOT_FOUND = "PROJECT_NOT_FOUND";
@@ -48,5 +52,7 @@ public class ErrorCode {
 
     public static final String PROJECT_ARCHIVED = "PROJECT_ARCHIVED";
     public static final String CLIENT_ARCHIVED = "CLIENT_ARCHIVED";
+
+    public static final String TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS";
 
 }

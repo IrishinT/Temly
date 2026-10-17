@@ -1,16 +1,26 @@
 package com.gitlab.tirishin.temly.models.user;
 
-import jakarta.validation.constraints.Email;
+import com.gitlab.tirishin.temly.models.user.validation.PersonName;
+import com.gitlab.tirishin.temly.models.user.validation.StrictEmail;
+import com.gitlab.tirishin.temly.models.user.validation.ValidPassword;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record CreateUserRequest(
+        @NotBlank(message = "First name cannot be blank")
+        @PersonName
+        String firstName,
+
+        @NotBlank(message = "Last name cannot be blank")
+        @PersonName
+        String lastName,
+
         @NotBlank(message = "Email cannot be blank")
-        @Email(message = "Email must be a valid email address")
+        @StrictEmail
         String email,
 
         @NotBlank(message = "Password cannot be blank")
-        @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+        @Size(min = 8, message = "Password must be at least 8 characters")
+        @ValidPassword
         String password
-) {
-}
+) {}

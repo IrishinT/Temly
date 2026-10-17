@@ -4,13 +4,11 @@ import com.gitlab.tirishin.temly.entities.UserEntity;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 
 @Getter
 @RequiredArgsConstructor
@@ -19,12 +17,14 @@ public class SecurityUser implements UserDetails {
     private final Long id;
     private final String email;
     private final String password;
+    private final boolean isVerified;
 
     public static SecurityUser fromEntity(UserEntity user) {
         return new SecurityUser(
                 user.getId(),
                 user.getEmail(),
-                user.getPasswordHash()
+                user.getPasswordHash(),
+                user.isVerified()
         );
     }
 
@@ -45,4 +45,8 @@ public class SecurityUser implements UserDetails {
         return email;
     }
 
+    @Override
+    public boolean isEnabled() {
+        return isVerified;
+    }
 }

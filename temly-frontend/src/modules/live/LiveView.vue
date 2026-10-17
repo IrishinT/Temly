@@ -16,7 +16,7 @@ const workspaceStore = useWorkspaceStore()
 const canAccess = computed(() => workspaceStore.canViewLive)
 
 // Если есть доступ, запускаем композибл (внутри него стоит enabled: canAccess)
-const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
+const { activityData, filteredMembers, filters, isLoading, displayNames } = useLiveActivity()
 
 </script>
 
@@ -78,7 +78,8 @@ const { activityData, filteredMembers, filters, isLoading } = useLiveActivity()
             <LiveMemberRow 
               v-for="member in filteredMembers" 
               :key="member.userId" 
-              :member="member" 
+              :member="member"
+              :display-name="displayNames.get(member.userId) ?? member.userName"
             />
           </div>
         </div>

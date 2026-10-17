@@ -116,6 +116,11 @@ public class WorkspaceMemberService {
             throw new AccessDeniedException(ACCESS_DENIED, "Admin cannot modify role of another Admin");
         }
 
+        // Нельзя назначить роль, равную своей или выше
+        if (!caller.getRole().canAssign(request.role())) {
+            throw new AccessDeniedException(ACCESS_DENIED, "Cannot assign a role equal to or higher than your own");
+        }
+
         targetMember.setRole(request.role());
         WorkspaceMemberEntity updated = workspaceMemberRepository.save(targetMember);
         return WorkspaceMemberResponse.fromEntity(updated);

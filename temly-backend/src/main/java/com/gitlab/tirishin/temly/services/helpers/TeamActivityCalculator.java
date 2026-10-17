@@ -76,6 +76,7 @@ public class TeamActivityCalculator {
             result.add(new TeamMemberStatusDto(
                     userId,
                     member.getUser().getEmail(),
+                    member.getUser().getFullName(),
                     member.getRole(),
                     isActive,
                     todayTrackedSeconds,

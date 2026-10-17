@@ -36,6 +36,7 @@ export interface ClientShareDto {
 export interface UserShareDto {
   userId: number
   userEmail: string
+  userName: string
   totalSeconds: number
   percentage: number
 }
@@ -43,6 +44,7 @@ export interface UserShareDto {
 export interface UserDurationDto {
   userId: number
   userEmail: string
+  userName: string
   seconds: number
 }
 

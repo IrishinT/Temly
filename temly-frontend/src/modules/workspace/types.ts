@@ -25,6 +25,7 @@ export interface UpdateWorkspaceRequest {
 export interface WorkspaceMemberResponse {
   userId: number
   email: string
+  userName: string
   role: WorkspaceRole
   joinedAt: string
 }
@@ -35,5 +36,11 @@ export interface AddMemberRequest {
 }
 
 export interface UpdateMemberRoleRequest {
+  role: WorkspaceRole
+}
+
+// Запрошенная смена роли участника, до подтверждения
+export interface RoleChange {
+  member: WorkspaceMemberResponse
   role: WorkspaceRole
 }

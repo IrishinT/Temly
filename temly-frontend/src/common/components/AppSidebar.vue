@@ -196,16 +196,22 @@ function changeLanguage(code: string) {
         </v-menu>
 
         <v-list-item
-          prepend-icon="mdi-account-outline"
-          :title="auth.user?.email"
+          to="/profile"
+          color="primary"
           class="text-medium-emphasis"
-        ></v-list-item>
-        <v-list-item
-          prepend-icon="mdi-logout"
-          :title="t('sidebar.logout')"
-          @click="auth.logout()"
-          class="text-error"
-        ></v-list-item>
+          link
+        >
+          <template #prepend>
+            <v-avatar color="var(--accent-bg)" size="26" class="mr-3">
+              <span class="text-primary font-weight-bold" style="font-size: 0.75rem;">
+                {{ auth.initials }}
+              </span>
+            </v-avatar>
+          </template>
+          <v-list-item-title class="font-weight-medium">
+            {{ auth.fullName }}
+          </v-list-item-title>
+        </v-list-item>
       </v-list>
     </template>
   </v-navigation-drawer>

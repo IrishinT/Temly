@@ -49,7 +49,7 @@ public class ReportExcelExporter {
                 long duration = AnalyticsUtils.getEffectiveDuration(entry);
 
                 String dateStr = entry.getStartTime().atZone(zoneId).toLocalDate().toString();
-                String userEmail = entry.getUser().getEmail();
+                String userName = entry.getUser().getFullName();
 
                 String clientName = (entry.getProject() != null && entry.getProject().getClient() != null)
                         ? entry.getProject().getClient().getName()
@@ -69,7 +69,7 @@ public class ReportExcelExporter {
                         : "";
 
                 row.createCell(0).setCellValue(dateStr);
-                row.createCell(1).setCellValue(userEmail);
+                row.createCell(1).setCellValue(userName);
                 row.createCell(2).setCellValue(clientName);
                 row.createCell(3).setCellValue(projectName);
                 row.createCell(4).setCellValue(tags);

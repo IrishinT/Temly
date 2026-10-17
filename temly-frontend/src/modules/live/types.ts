@@ -20,6 +20,7 @@ export interface LiveLastCompletedEntryDto {
 export interface LiveMemberDto {
   userId: number
   email: string
+  userName: string
   role: WorkspaceRole
   isActive: boolean
   todayTrackedSeconds: number

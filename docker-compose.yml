@@ -35,6 +35,14 @@ services:
       SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/temly
       SPRING_FLYWAY_USER: temly
       SPRING_FLYWAY_PASSWORD: temly_secret
+      MAIL_HOST: localhost
+      MAIL_PORT: 1025
+      MAIL_SMTP_AUTH: "false"
+      MAIL_STARTTLS: "false"
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_FROM: no-reply@temly.local
+      FRONTEND_URL: http://localhost
 
   frontend:
     image: registry.gitlab.com/tirishin/temly/frontend:latest

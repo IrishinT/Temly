@@ -1,44 +1,107 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/common/api/client'
-import type { AuthResponse, UserProfileResponse } from '@/modules/auth/types'
-import router from '@/router/index'
+import type { AuthResponse, UserProfileResponse, UpdateProfileRequest } from '@/modules/auth/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string | null>(localStorage.getItem('temly_jwt'))
+  const token = ref<string | null>(null)
   const user = ref<UserProfileResponse | null>(null)
+  const isAppInitialized = ref(false)
 
   const isAuthenticated = computed(() => !!token.value)
 
+  const fullName = computed(() => {
+    if (!user.value) return ''
+    const parts = [user.value.firstName, user.value.lastName].filter(Boolean)
+    return parts.length > 0 ? parts.join(' ') : user.value.email
+  })
+
+  const initials = computed(() => {
+    if (!user.value) return '?'
+    const { firstName, lastName, email } = user.value
+    if (firstName && lastName) {
+      return `${firstName[0]}${lastName[0]}`.toUpperCase()
+    }
+    if (firstName) {
+      return firstName.slice(0, 2).toUpperCase()
+    }
+    return email ? email.slice(0, 2).toUpperCase() : '?'
+  })
+
+  function setAccessToken(newToken: string) {
+    token.value = newToken
+  }
+
   function saveAuth(data: AuthResponse) {
     token.value = data.token
-    localStorage.setItem('temly_jwt', data.token)
-    user.value = { id: data.userId, email: data.email }
-
-        if (data.defaultWorkspaceId) {
-      useWorkspaceStore().setActiveWorkspace(data.defaultWorkspaceId)
+    const workspaceStore = useWorkspaceStore()
+    // Устанавливаем defaultWorkspaceId только если еще нет выбранного
+    if (data.defaultWorkspaceId && !workspaceStore.activeWorkspaceId) {
+      workspaceStore.setActiveWorkspace(data.defaultWorkspaceId)
     }
   }
 
   async function fetchUser() {
     if (!token.value) return
     try {
-      const res = await api.get<UserProfileResponse>('/auth/me')
+      const res = await api.get<UserProfileResponse>('/users/me')
       user.value = res.data
     } catch {
-      logout()
+      clearSession()
     }
   }
 
-  function logout() {
-    token.value = null
-    user.value = null
-    localStorage.removeItem('temly_jwt')
-    useWorkspaceStore().clear()
-    
-    router.push('/login')
+  async function updateProfile(payload: UpdateProfileRequest) {
+    const res = await api.put<UserProfileResponse>('/users/me', payload)
+    user.value = res.data
+    return res.data
   }
 
-  return { token, user, isAuthenticated, saveAuth, fetchUser, logout }
+  async function initSession(): Promise<boolean> {
+    try {
+      const res = await api.post<AuthResponse>('/auth/refresh')
+      saveAuth(res.data)
+      await fetchUser()
+      return true
+    } catch {
+      clearSession()
+      return false
+    } finally {
+      isAppInitialized.value = true
+    }
+  }
+
+  async function logout() {
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      // Игнорируем ошибки сети при выходе
+    } finally {
+      clearSession()
+      useWorkspaceStore().clear()
+      window.location.href = '/login'
+    }
+  }
+
+  function clearSession() {
+    token.value = null
+    user.value = null
+  }
+
+  return {
+    token,
+    user,
+    isAppInitialized,
+    isAuthenticated,
+    fullName,
+    initials,
+    setAccessToken,
+    saveAuth,
+    fetchUser,
+    updateProfile,
+    initSession,
+    logout,
+    clearSession
+  }
 })
