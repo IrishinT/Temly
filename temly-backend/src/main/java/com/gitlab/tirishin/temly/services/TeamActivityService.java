@@ -52,7 +52,7 @@ public class TeamActivityService {
         if (role == null || role == WorkspaceRole.MEMBER) {
             throw new AccessDeniedException(
                     ErrorCode.ACCESS_DENIED,
-                    "Only workspace OWNER or ADMIN can view team activity"
+                    "Only workspace MANAGER or higher can view team activity"
             );
         }
 
