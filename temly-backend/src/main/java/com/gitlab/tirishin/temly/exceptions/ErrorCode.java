@@ -54,5 +54,6 @@ public class ErrorCode {
     public static final String CLIENT_ARCHIVED = "CLIENT_ARCHIVED";
 
     public static final String TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS";
+    public static final String TOO_MANY_LOGIN_ATTEMPTS = "TOO_MANY_LOGIN_ATTEMPTS";
 
 }
