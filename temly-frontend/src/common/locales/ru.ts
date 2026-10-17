@@ -48,6 +48,7 @@ export default {
     toRegister: 'Зарегистрироваться',
     toLogin: 'Войти',
     loginError: 'Ошибка входа',
+    tooManyAttempts: 'Слишком много попыток входа. Попробуйте позже',
     registerError: 'Ошибка регистрации',
     
     // Блок онбординга и подсказок

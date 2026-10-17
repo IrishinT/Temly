@@ -47,6 +47,7 @@ export default {
     toRegister: 'Sign up',
     toLogin: 'Log in',
     loginError: 'Login failed',
+    tooManyAttempts: 'Too many login attempts. Please try again later',
     registerError: 'Registration failed',
 
     // Onboarding progress
