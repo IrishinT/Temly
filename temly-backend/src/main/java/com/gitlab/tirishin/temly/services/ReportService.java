@@ -1,6 +1,7 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
 import com.gitlab.tirishin.temly.models.reports.ReportSummaryRequest;
@@ -35,6 +36,8 @@ public class ReportService {
     private final DashboardCalculator calculator;
 
     public ReportSummaryResponse generateSummaryReport(Long currentUserId, ReportSummaryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+
         if (request.groupBy() == null || request.groupBy().isEmpty()) {
             throw new BadRequestException(VALIDATION_FAILED, "Grouping chain 'groupBy' cannot be empty");
         }
@@ -71,6 +74,8 @@ public class ReportService {
     }
 
     public byte[] exportSummaryReportToExcel(Long currentUserId, ReportSummaryRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+
         List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request);
         ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
 
@@ -91,7 +96,7 @@ public class ReportService {
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
 
-        // Безопасность: рядовой участник видит только свои записи
+        // В личном пространстве отчёт строится только по своим записям
         List<Long> effectiveUserIds = request.userIds();
         if (!WorkspaceContextHolder.canViewTeamReports()) {
             effectiveUserIds = List.of(currentUserId);
