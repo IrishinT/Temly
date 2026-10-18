@@ -14,7 +14,6 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<@NonNull UserEntity, @NonNull Long> {
 
-
     /**
     * Поиск пользователя по его email
     * */

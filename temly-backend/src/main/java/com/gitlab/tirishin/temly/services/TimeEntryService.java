@@ -1,11 +1,10 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.*;
-import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.models.timer.*;
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.timer.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
@@ -14,13 +13,16 @@ import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
 import com.gitlab.tirishin.temly.services.helpers.WeekSummaryCalculator;
+import com.gitlab.tirishin.temly.tag.TagEntity;
+import com.gitlab.tirishin.temly.tag.TagService;
+import com.gitlab.tirishin.temly.models.timer.*;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
@@ -37,7 +39,6 @@ public class TimeEntryService {
     private final WorkspaceRepository workspaceRepository;
     private final TagService tagService;
     private final WeekSummaryCalculator weekSummaryCalculator;
-
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -327,7 +328,6 @@ public class TimeEntryService {
         return entry;
     }
 
-
     private ProjectEntity resolveProject(Long workspaceId, Long projectId) {
         if (projectId == null) {
             return null;
@@ -362,6 +362,5 @@ public class TimeEntryService {
     private long calculateDurationInSeconds(Instant start, Instant end) {
         return Duration.between(start, end).toSeconds();
     }
-
 
 }

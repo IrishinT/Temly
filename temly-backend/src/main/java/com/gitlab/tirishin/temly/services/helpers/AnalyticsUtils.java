@@ -57,7 +57,6 @@ public class AnalyticsUtils {
         return segments;
     }
 
-
     /**
      * Парсинг часового пояса с fallback на UTC
      */

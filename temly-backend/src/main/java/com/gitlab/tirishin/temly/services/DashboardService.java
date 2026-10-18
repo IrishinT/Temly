@@ -1,11 +1,10 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
-import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dashboard.DashboardOverviewResponse;
-import com.gitlab.tirishin.temly.models.dto.dashboard.*;
 import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
 import com.gitlab.tirishin.temly.models.timer.TimeEntryResponse;
 import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
@@ -13,6 +12,7 @@ import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
 import com.gitlab.tirishin.temly.services.helpers.DashboardCalculator;
+import com.gitlab.tirishin.temly.models.dto.dashboard.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +23,7 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor

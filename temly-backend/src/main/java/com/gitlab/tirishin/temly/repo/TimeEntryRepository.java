@@ -31,14 +31,11 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     * */
     boolean existsByUserIdAndEndTimeIsNull(Long userId);
 
-
-
     /**
      * Поиск записи по её ID в пространстве
      * */
     @EntityGraph(attributePaths = {"project"})
     Optional<TimeEntryEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
-
 
     /**
      * История записей пользователя с пагинацией в пространстве
@@ -49,7 +46,6 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             Long userId,
             Pageable pageable
     );
-
 
     /**
      * Выборка всех записей по интервалу дат

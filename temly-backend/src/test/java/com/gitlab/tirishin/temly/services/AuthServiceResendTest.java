@@ -1,7 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.RateLimitException;
 import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.exceptions.RateLimitException;
+import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.models.user.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.models.user.ResendVerificationResponse;
 import com.gitlab.tirishin.temly.repo.UserRepository;

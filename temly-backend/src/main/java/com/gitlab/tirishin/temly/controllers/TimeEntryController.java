@@ -319,6 +319,4 @@ public class TimeEntryController {
         return ResponseEntity.ok(response);
     }
 
-
-
 }

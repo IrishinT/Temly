@@ -1,11 +1,11 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.entities.ClientEntity;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
-import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
 import com.gitlab.tirishin.temly.models.projects.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.repo.ProjectRepository;
@@ -14,7 +14,7 @@ import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 import java.util.List;
 
@@ -47,7 +47,6 @@ public class ProjectService {
         // getReferenceById создает JPA-прокси без лишнего SELECT в таблицу users
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ClientEntity client = clientService.findClientOrThrow(workspaceId, request.clientId());
-
 
         ProjectEntity project = ProjectEntity.builder()
                 .workspace(workspaceProxy)
@@ -141,7 +140,6 @@ public class ProjectService {
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         projectRepository.delete(project);
     }
-
 
     /**
      * Вспомогательный приватный метод для безопасного поиска

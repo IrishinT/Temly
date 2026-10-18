@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
 import com.gitlab.tirishin.temly.models.dto.reports.ReportTreeNodeDto;
 import com.gitlab.tirishin.temly.models.reports.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.models.reports.ReportSummaryResponse;
@@ -22,7 +22,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.*;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor

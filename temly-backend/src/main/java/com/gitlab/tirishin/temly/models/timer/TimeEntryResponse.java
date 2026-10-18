@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.models.timer;
 
-import com.gitlab.tirishin.temly.entities.PaletteColor;
+import com.gitlab.tirishin.temly.common.PaletteColor;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.models.tags.TagResponse;
+import com.gitlab.tirishin.temly.tag.dto.TagResponse;
 
 import java.time.Instant;
 import java.util.Collections;

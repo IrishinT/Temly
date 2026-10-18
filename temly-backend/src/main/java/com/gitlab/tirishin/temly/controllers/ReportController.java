@@ -67,7 +67,6 @@ public class ReportController {
         return ResponseEntity.ok(response);
     }
 
-
     @Operation(
             summary = "Экспортировать отчет в файл Excel (.xlsx)",
             description = "Генерирует плоскую таблицу Excel со всеми отфильтрованными записями времени для удобной аналитики и сводных таблиц.",

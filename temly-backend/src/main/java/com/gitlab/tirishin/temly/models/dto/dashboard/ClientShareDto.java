@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.models.dto.dashboard;
 
-import com.gitlab.tirishin.temly.entities.PaletteColor;
+import com.gitlab.tirishin.temly.common.PaletteColor;
 
 import java.util.List;
 

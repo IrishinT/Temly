@@ -1,11 +1,13 @@
 package com.gitlab.tirishin.temly.services.helpers;
 
 import com.gitlab.tirishin.temly.entities.*;
+import com.gitlab.tirishin.temly.common.PaletteColor;
 import com.gitlab.tirishin.temly.models.dto.timer.TimeEntryGroupDto;
 import com.gitlab.tirishin.temly.models.dto.timer.WeekDayDto;
 import com.gitlab.tirishin.temly.models.dto.timer.WeekTimeEntryItemDto;
-import com.gitlab.tirishin.temly.models.tags.TagResponse;
 import com.gitlab.tirishin.temly.models.timer.WeekSummaryResponse;
+import com.gitlab.tirishin.temly.tag.TagEntity;
+import com.gitlab.tirishin.temly.tag.dto.TagResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

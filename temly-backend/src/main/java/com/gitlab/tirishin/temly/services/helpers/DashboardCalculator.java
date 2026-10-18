@@ -1,9 +1,9 @@
 package com.gitlab.tirishin.temly.services.helpers;
 
-import com.gitlab.tirishin.temly.entities.PaletteColor;
+import com.gitlab.tirishin.temly.common.PaletteColor;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
-import com.gitlab.tirishin.temly.models.dto.dashboard.*;
 import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
+import com.gitlab.tirishin.temly.models.dto.dashboard.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +20,6 @@ public class DashboardCalculator {
 
     private record ClientKey(Long id, String name, PaletteColor color) {}
     private record ProjectKey(Long id, String name) {}
-
 
     public DashboardSummaryDto calculateSummary(List<TimeEntryEntity> entries, ZoneId zoneId) {
         long totalSeconds = 0;

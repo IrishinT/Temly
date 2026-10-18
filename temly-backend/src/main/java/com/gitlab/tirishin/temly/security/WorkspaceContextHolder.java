@@ -1,10 +1,10 @@
 package com.gitlab.tirishin.temly.security;
 
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
-import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.ErrorCode;
 
 public class WorkspaceContextHolder {
 

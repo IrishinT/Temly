@@ -1,11 +1,11 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.*;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
-import com.gitlab.tirishin.temly.exceptions.RateLimitException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.models.user.*;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.RateLimitException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.repo.RefreshTokenRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;
 import com.gitlab.tirishin.temly.repo.UserTokenRepository;
@@ -13,6 +13,7 @@ import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.security.TokenService;
+import com.gitlab.tirishin.temly.models.user.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -27,7 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor
@@ -414,7 +415,6 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
     }
-
 
     /**
      * Получить данные профиля текущего пользователя

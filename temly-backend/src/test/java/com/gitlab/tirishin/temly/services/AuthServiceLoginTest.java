@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
+import com.gitlab.tirishin.temly.common.exception.RateLimitException;
 import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.exceptions.ErrorCode;
-import com.gitlab.tirishin.temly.exceptions.RateLimitException;
 import com.gitlab.tirishin.temly.models.user.AuthenticateUserRequest;
 import com.gitlab.tirishin.temly.repo.RefreshTokenRepository;
 import com.gitlab.tirishin.temly.repo.UserRepository;

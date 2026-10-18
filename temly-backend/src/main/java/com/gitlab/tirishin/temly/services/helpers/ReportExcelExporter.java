@@ -1,7 +1,7 @@
 package com.gitlab.tirishin.temly.services.helpers;
 
-import com.gitlab.tirishin.temly.entities.TagEntity;
 import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
+import com.gitlab.tirishin.temly.tag.TagEntity;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;

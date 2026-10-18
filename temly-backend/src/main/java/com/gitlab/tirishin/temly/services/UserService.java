@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.user.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.models.user.UpdateProfileRequest;
 import com.gitlab.tirishin.temly.models.user.UserProfileResponse;
@@ -12,8 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.PASSWORD_MISMATCH;
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.USER_NOT_FOUND;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.PASSWORD_MISMATCH;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor

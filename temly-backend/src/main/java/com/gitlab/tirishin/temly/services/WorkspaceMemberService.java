@@ -1,10 +1,10 @@
 package com.gitlab.tirishin.temly.services;
 
 import com.gitlab.tirishin.temly.entities.*;
-import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.member.AddMemberRequest;
 import com.gitlab.tirishin.temly.models.member.UpdateMemberRoleRequest;
 import com.gitlab.tirishin.temly.models.member.WorkspaceMemberResponse;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.*;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor
@@ -156,7 +156,6 @@ public class WorkspaceMemberService {
 
         return WorkspaceMemberResponse.fromEntity(updatedNewOwner);
     }
-
 
     /**
      * Удалить участника или выйти из воркспейса

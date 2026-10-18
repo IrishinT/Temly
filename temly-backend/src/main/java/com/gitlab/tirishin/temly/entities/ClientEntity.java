@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.entities;
 
+import com.gitlab.tirishin.temly.common.PaletteColor;
 import jakarta.persistence.*;
 import lombok.*;
 

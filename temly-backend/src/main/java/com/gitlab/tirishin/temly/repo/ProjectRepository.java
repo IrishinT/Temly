@@ -23,7 +23,6 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
     @EntityGraph(attributePaths = {"client"})
     List<ProjectEntity> findAllByWorkspaceIdAndIsArchived(Long workspaceId, boolean isArchived);
 
-
     @EntityGraph(attributePaths = {"client"})
     List<ProjectEntity> findAllByWorkspaceIdOrderByNameAsc(Long workspaceId);
 
@@ -40,7 +39,6 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
         ORDER BY c.name ASC, p.name ASC
     """)
     List<ProjectEntity> findAllActiveByWorkspaceId(@Param("workspaceId") Long workspaceId);
-
 
     /**
      * Безопасный поиск проекта по его идентификатору и идентификатору проекта

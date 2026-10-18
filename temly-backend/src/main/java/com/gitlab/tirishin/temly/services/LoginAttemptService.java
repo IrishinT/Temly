@@ -1,7 +1,7 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.RateLimitException;
 import com.gitlab.tirishin.temly.entities.LoginAttemptEntity;
-import com.gitlab.tirishin.temly.exceptions.RateLimitException;
 import com.gitlab.tirishin.temly.repo.LoginAttemptRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.TOO_MANY_LOGIN_ATTEMPTS;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_LOGIN_ATTEMPTS;
 
 /**
  * Блокировка входа по email после серии неудачных попыток.

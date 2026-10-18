@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.entities;
 
+import com.gitlab.tirishin.temly.tag.TagEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;

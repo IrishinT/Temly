@@ -1,8 +1,8 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
+import com.gitlab.tirishin.temly.common.exception.RateLimitException;
 import com.gitlab.tirishin.temly.entities.LoginAttemptEntity;
-import com.gitlab.tirishin.temly.exceptions.ErrorCode;
-import com.gitlab.tirishin.temly.exceptions.RateLimitException;
 import com.gitlab.tirishin.temly.repo.LoginAttemptRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

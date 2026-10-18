@@ -1,11 +1,11 @@
 package com.gitlab.tirishin.temly.services;
 
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.entities.ClientEntity;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
-import com.gitlab.tirishin.temly.exceptions.DuplicateResourceException;
-import com.gitlab.tirishin.temly.exceptions.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.models.clients.ClientRequest;
 import com.gitlab.tirishin.temly.models.clients.ClientResponse;
 import com.gitlab.tirishin.temly.models.projects.ProjectResponse;
@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.CLIENT_NAME_TAKEN;
-import static com.gitlab.tirishin.temly.exceptions.ErrorCode.CLIENT_NOT_FOUND;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NAME_TAKEN;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor

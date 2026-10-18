@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.models.projects;
 
-import com.gitlab.tirishin.temly.entities.PaletteColor;
+import com.gitlab.tirishin.temly.common.PaletteColor;
 import com.gitlab.tirishin.temly.entities.ProjectEntity;
 
 public record ProjectResponse (
