@@ -1,0 +1,155 @@
+package com.gitlab.tirishin.temly.projects.service;
+
+import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.entities.WorkspacePermission;
+import com.gitlab.tirishin.temly.projects.dto.ProjectResponse;
+import com.gitlab.tirishin.temly.projects.dto.UpdateProjectRequest;
+import com.gitlab.tirishin.temly.projects.entity.ClientEntity;
+import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
+import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
+import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProjectService {
+
+    private final ProjectRepository projectRepository;
+    private final WorkspaceRepository workspaceRepository;
+    private final ClientService clientService;
+
+    /**
+     * Создать новый проект в текущем пространстве
+     */
+    @Transactional
+    public ProjectResponse createProject(UpdateProjectRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        String projectName = request.name().trim();
+
+        if (projectRepository.existsByWorkspaceIdAndName(workspaceId, projectName)) {
+            throw new DuplicateResourceException(
+                    PROJECT_NAME_TAKEN,
+                    "Project with name '" + projectName + "' already exists in workspace id=" + workspaceId
+            );
+        }
+
+        // getReferenceById создает JPA-прокси без лишнего SELECT в таблицу users
+        WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
+        ClientEntity client = clientService.findClientOrThrow(workspaceId, request.clientId());
+
+        ProjectEntity project = ProjectEntity.builder()
+                .workspace(workspaceProxy)
+                .name(projectName)
+                .client(client)
+                .isArchived(false)
+                .build();
+
+        ProjectEntity saved = projectRepository.save(project);
+        return ProjectResponse.fromEntity(saved);
+    }
+
+    /**
+     * Получить список проектов текущего пространства.
+     * @param includeArchived если false — возвращает только активные проекты неархивных клиентов
+     */
+    public List<ProjectResponse> getAllProjects(boolean includeArchived) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
+        List<ProjectEntity> projects;
+        if (includeArchived) {
+            projects = projectRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId);
+        } else {
+            projects = projectRepository.findAllActiveByWorkspaceId(workspaceId);
+        }
+
+        return projects.stream()
+                .map(ProjectResponse::fromEntity)
+                .toList();
+    }
+
+    /**
+     * Получить проект по ID с проверкой прав владения
+     */
+    public ProjectResponse getProjectById(Long projectId) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+        return ProjectResponse.fromEntity(project);
+    }
+
+    /**
+     * Переименовать проект в текущем пространстве
+     */
+    @Transactional
+    public ProjectResponse updateProject(Long projectId, UpdateProjectRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+        String newName = request.name().trim();
+
+        if (!project.getName().equalsIgnoreCase(newName) && projectRepository.existsByWorkspaceIdAndName(workspaceId, newName)) {
+            throw new DuplicateResourceException(
+                    PROJECT_NAME_TAKEN,
+                    "Project with name '" + newName + "' already exists in workspace id=" + workspaceId
+            );
+        }
+
+        ClientEntity client = clientService.findClientOrThrow(workspaceId, request.clientId());
+
+        project.setName(newName);
+        project.setClient(client);
+
+        ProjectEntity updated = projectRepository.save(project);
+        return ProjectResponse.fromEntity(updated);
+    }
+
+    /**
+     * Закинуть в архив / разархивировать
+     * */
+    @Transactional
+    public ProjectResponse toggleArchive(Long projectId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+
+        project.setArchived(!project.isArchived());
+        ProjectEntity updated = projectRepository.save(project);
+        return ProjectResponse.fromEntity(updated);
+    }
+
+    /**
+     * Удалить проект в текущем пространстве
+     */
+    @Transactional
+    public void deleteProject(Long projectId) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+        projectRepository.delete(project);
+    }
+
+    /**
+     * Вспомогательный приватный метод для безопасного поиска
+     */
+    private ProjectEntity findProjectOrThrow(Long workspaceId, Long projectId) {
+        return projectRepository.findByIdAndWorkspaceId(projectId, workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        PROJECT_NOT_FOUND,
+                        String.format("Project not found with id=%d in workspace id=%d", projectId, workspaceId)
+                ));
+    }
+
+}

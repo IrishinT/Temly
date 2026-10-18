@@ -1,0 +1,61 @@
+package com.gitlab.tirishin.temly.timer.entity;
+
+import com.gitlab.tirishin.temly.entities.UserEntity;
+import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
+import com.gitlab.tirishin.temly.tag.TagEntity;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.BatchSize;
+
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
+
+@Table(name = "time_entries")
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class TimeEntryEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "workspace_id", nullable = false)
+    private WorkspaceEntity workspace;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private UserEntity user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private ProjectEntity project;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "time_entry_tags",
+            joinColumns = @JoinColumn(name = "time_entry_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    @Builder.Default
+    private Set<TagEntity> tags = new HashSet<>();
+
+    @Column(name = "description")
+    private String description;
+
+    @Column(name = "start_time", nullable = false)
+    private Instant startTime;
+
+    @Column(name = "end_time")
+    private Instant endTime;
+
+    @Column(name = "duration")
+    private Long duration;
+
+}

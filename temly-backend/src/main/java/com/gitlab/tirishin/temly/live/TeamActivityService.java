@@ -1,8 +1,9 @@
 package com.gitlab.tirishin.temly.live;
 
+import com.gitlab.tirishin.temly.analytics.dto.dashboard.ProjectShareDto;
+import com.gitlab.tirishin.temly.analytics.helper.AnalyticsUtils;
 import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.ErrorCode;
-import com.gitlab.tirishin.temly.entities.TimeEntryEntity;
 import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
 import com.gitlab.tirishin.temly.entities.WorkspacePermission;
 import com.gitlab.tirishin.temly.entities.WorkspaceRole;
@@ -10,11 +11,10 @@ import com.gitlab.tirishin.temly.live.dto.HourlyPulseDto;
 import com.gitlab.tirishin.temly.live.dto.TeamActivityResponse;
 import com.gitlab.tirishin.temly.live.dto.TeamActivitySummaryDto;
 import com.gitlab.tirishin.temly.live.dto.TeamMemberStatusDto;
-import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
-import com.gitlab.tirishin.temly.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
-import com.gitlab.tirishin.temly.services.helpers.AnalyticsUtils;
+import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
+import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

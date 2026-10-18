@@ -1,0 +1,20 @@
+package com.gitlab.tirishin.temly.timer.dto;
+
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.List;
+
+public record UpdateTimeEntryRequest (
+        Long projectId,
+
+        @Size(max = 255, message = "Description cannot exceeds length of 255 characters")
+        String description,
+
+        Instant startTime,
+
+        Instant endTime,
+
+        List<Long> tagIds
+) {
+}

@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.live.dto;
 
-import com.gitlab.tirishin.temly.models.dto.dashboard.ProjectShareDto;
+import com.gitlab.tirishin.temly.analytics.dto.dashboard.ProjectShareDto;
 
 import java.util.List;
 
