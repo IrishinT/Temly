@@ -1,6 +1,5 @@
 package com.gitlab.tirishin.temly.timer.helper;
 
-import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.common.PaletteColor;
 import com.gitlab.tirishin.temly.projects.entity.ClientEntity;
 import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
@@ -11,6 +10,7 @@ import com.gitlab.tirishin.temly.timer.dto.WeekDayDto;
 import com.gitlab.tirishin.temly.timer.dto.WeekSummaryResponse;
 import com.gitlab.tirishin.temly.timer.dto.WeekTimeEntryItemDto;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

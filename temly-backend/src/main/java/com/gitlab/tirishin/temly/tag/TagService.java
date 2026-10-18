@@ -2,13 +2,13 @@ package com.gitlab.tirishin.temly.tag;
 
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
-import com.gitlab.tirishin.temly.entities.WorkspacePermission;
-import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.dto.TagRequest;
 import com.gitlab.tirishin.temly.tag.dto.TagResponse;
 import com.gitlab.tirishin.temly.timer.service.TimeEntryService;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,9 +1,9 @@
 package com.gitlab.tirishin.temly.live;
 
 import com.gitlab.tirishin.temly.analytics.dto.dashboard.ProjectShareDto;
-import com.gitlab.tirishin.temly.entities.UserEntity;
 import com.gitlab.tirishin.temly.live.dto.HourlyPulseDto;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

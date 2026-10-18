@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.security;
 
-import com.gitlab.tirishin.temly.entities.UserEntity;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;

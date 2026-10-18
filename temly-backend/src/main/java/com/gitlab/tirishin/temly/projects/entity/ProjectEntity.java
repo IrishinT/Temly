@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.projects.entity;
 
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import jakarta.persistence.*;
 import lombok.*;
 

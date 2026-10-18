@@ -1,9 +1,9 @@
 package com.gitlab.tirishin.temly.timer.entity;
 
-import com.gitlab.tirishin.temly.entities.UserEntity;
-import com.gitlab.tirishin.temly.entities.WorkspaceEntity;
 import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
 import com.gitlab.tirishin.temly.tag.TagEntity;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;

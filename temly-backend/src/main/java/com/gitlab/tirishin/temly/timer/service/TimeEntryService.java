@@ -1,6 +1,5 @@
 package com.gitlab.tirishin.temly.timer.service;
 
-import com.gitlab.tirishin.temly.entities.*;
 import com.gitlab.tirishin.temly.analytics.helper.AnalyticsUtils;
 import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
@@ -8,8 +7,6 @@ import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
 import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
-import com.gitlab.tirishin.temly.repo.UserRepository;
-import com.gitlab.tirishin.temly.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.TagEntity;
 import com.gitlab.tirishin.temly.tag.TagService;
@@ -22,6 +19,11 @@ import com.gitlab.tirishin.temly.timer.dto.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.helper.WeekSummaryCalculator;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
+import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
