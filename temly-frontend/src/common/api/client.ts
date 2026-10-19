@@ -8,6 +8,8 @@ import router from '@/router'
 export const api = axios.create({
   baseURL: '/api/v1',
   withCredentials: true,
+  // Без таймаута зависший запрос висит бесконечно, а при refresh блокирует очередь запросов
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -113,7 +115,7 @@ api.interceptors.response.use(
       isRefreshing = true
 
       try {
-        const { data: refreshData } = await api.post<{ token: string }>('/auth/refresh')
+        const { data: refreshData } = await api.post<{ token: string }>('/auth/refresh', undefined, { timeout: 15000 })
         const authStore = useAuthStore()
         authStore.setAccessToken(refreshData.token)
 
@@ -123,11 +125,14 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${refreshData.token}`
         }
         return api(originalRequest)
-      } catch (refreshErr) {
+      } catch (refreshErr: any) {
         processQueue(refreshErr, null)
-        const authStore = useAuthStore()
-        authStore.clearSession()
-        router.push('/login')
+        // Сессию сбрасываем, только если сервер отказал; обрыв связи или таймаут не должны разлогинивать
+        if ([400, 401, 403].includes(refreshErr?.response?.status)) {
+          const authStore = useAuthStore()
+          authStore.clearSession()
+          router.push('/login')
+        }
         return Promise.reject(refreshErr)
       } finally {
         isRefreshing = false
