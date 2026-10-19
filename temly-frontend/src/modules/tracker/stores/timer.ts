@@ -35,6 +35,9 @@ export const useTimerStore = defineStore('timer', () => {
   }
 
   async function checkActiveTimer() {
+    // Пока идёт запуск или остановка, локальное состояние новее серверного
+    if (isSyncing.value) return
+
     try {
       const res = await api.get<TimeEntryResponse>('/timer/get')
       if (res.status === 200 && res.data) {
@@ -45,8 +48,7 @@ export const useTimerStore = defineStore('timer', () => {
         stopInterval()
       }
     } catch {
-      activeEntry.value = null
-      stopInterval()
+      // Ошибка сети или сервера: состояние не знаем, оставляем как есть, чтобы идущий таймер не пропал из интерфейса
     }
   }
 
@@ -92,6 +94,7 @@ export const useTimerStore = defineStore('timer', () => {
   }
 
   async function stop() {
+    const previous = activeEntry.value
     activeEntry.value = null
     stopInterval()
     elapsedSeconds.value = 0
@@ -100,8 +103,14 @@ export const useTimerStore = defineStore('timer', () => {
     try {
       const res = await api.post<TimeEntryResponse>('/timer/stop')
       return res.data
-    } catch (err) {
+    } catch (err: any) {
       console.error('Ошибка остановки:', err)
+      // Таймер не остановился на сервере: возвращаем его в интерфейс, чтобы он не выглядел остановленным.
+      // Если сервер ответил, что активного таймера нет, он уже остановлен (например, в другой вкладке)
+      if (previous && err.response?.data?.code !== 'TIMER_NO_ACTIVE') {
+        activeEntry.value = previous
+        startInterval()
+      }
       throw err
     } finally {
       isSyncing.value = false
@@ -118,6 +127,10 @@ export const useTimerStore = defineStore('timer', () => {
     // Обновляем локально сразу (чтобы визуально текст не откатывался)
     if (payload.description !== undefined) activeEntry.value.description = payload.description
     if (payload.projectId !== undefined) activeEntry.value.projectId = payload.projectId
+    if (payload.tagIds !== undefined) {
+      const known = new Map((activeEntry.value.tags ?? []).map(tag => [tag.id, tag]))
+      activeEntry.value.tags = payload.tagIds.map(id => known.get(id) ?? ({ id } as any))
+    }
 
     // Складываем все изменения в один объект
     Object.assign(pendingUpdate, payload)

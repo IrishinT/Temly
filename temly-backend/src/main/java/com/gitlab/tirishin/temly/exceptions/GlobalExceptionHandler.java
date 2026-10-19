@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -117,6 +118,21 @@ public class GlobalExceptionHandler {
                 getClientIp(request), request.getRequestURI());
 
         return buildResponse(HttpStatus.UNAUTHORIZED, ErrorCode.BAD_CREDENTIALS, request);
+    }
+
+    /**
+     * Нет действующей аутентификации: токен отсутствует, недействителен или истек (401 Unauthorized).
+     * По этому статусу клиент обновляет access-токен через /auth/refresh.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleAuthentication(
+            AuthenticationException ex,
+            HttpServletRequest request
+    ) {
+        log.info("Unauthenticated request | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.UNAUTHORIZED, ErrorCode.JWT_INVALID, request);
     }
 
     /**

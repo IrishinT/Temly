@@ -160,6 +160,7 @@ export default {
     add: 'Add',
     entryAdded: 'Entry added successfully',
     entrySaveError: 'Error saving entry',
+    stopError: 'Failed to stop the timer',
     overlapError: 'Overlaps with another entry!',
     startLaterEnd: 'The end time must be later than the start time.',
     noDescription: 'No description',
