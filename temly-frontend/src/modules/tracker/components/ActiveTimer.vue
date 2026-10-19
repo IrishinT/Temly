@@ -92,8 +92,17 @@ async function toggleTimer() {
       tagIds: selectedTagIds.value
     })
     
-    await timer.stop()
-    emit('timer-stopped')
+    try {
+      await timer.stop()
+      emit('timer-stopped')
+    } catch (err: any) {
+      if (err.response?.data?.code === 'TIMER_NO_ACTIVE') {
+        // Уже остановлен на сервере: обновим историю
+        emit('timer-stopped')
+        return
+      }
+      notify.error(err.response?.data?.message || t('tracker.stopError'))
+    }
   } else {
     try {
       await timer.start({

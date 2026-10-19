@@ -27,7 +27,8 @@ export function useReportExport() {
       }
 
       const res = await api.post('/reports/export/excel', payload, {
-        responseType: 'blob'
+        responseType: 'blob',
+        timeout: 120000
       })
 
       const blob = new Blob([res.data], {

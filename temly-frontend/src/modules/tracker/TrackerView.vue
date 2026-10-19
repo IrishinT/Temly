@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { api } from '@/common/api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useEventListener } from '@vueuse/core'
 import { useNotificationStore } from '@/common/stores/notification'
 import { useI18n } from 'vue-i18n'
 import ActiveTimer from './components/ActiveTimer.vue'
@@ -212,6 +213,11 @@ async function handleContinue(entry: TimeEntryResponse) {
 }
 
 onMounted(() => { timer.checkActiveTimer() })
+
+// Пока вкладка была в фоне, таймер могли остановить в другом месте: сверяемся с сервером при возврате
+useEventListener(document, 'visibilitychange', () => {
+  if (document.visibilityState === 'visible') timer.checkActiveTimer()
+})
 </script>
 
 <template>
