@@ -56,5 +56,6 @@ public class ErrorCode {
     public static final String TOO_MANY_LOGIN_ATTEMPTS = "TOO_MANY_LOGIN_ATTEMPTS";
 
     public static final String REGISTRATION_DISABLED = "REGISTRATION_DISABLED";
+    public static final String REGISTRATION_DOMAIN_NOT_ALLOWED = "REGISTRATION_DOMAIN_NOT_ALLOWED";
 
 }

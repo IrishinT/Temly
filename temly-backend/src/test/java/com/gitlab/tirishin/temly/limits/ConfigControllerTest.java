@@ -24,6 +24,8 @@ class ConfigControllerTest {
     void shouldReturnConfigWithoutAuthorization() throws Exception {
         mockMvc.perform(get("/api/v1/config"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.registrationEnabled").value(true));
+                .andExpect(jsonPath("$.registrationEnabled").value(true))
+                .andExpect(jsonPath("$.registrationAllowedDomains").isArray())
+                .andExpect(jsonPath("$.registrationAllowedDomains").isEmpty());
     }
 }

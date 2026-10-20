@@ -94,6 +94,7 @@ public class AuthService {
         limitsService.requireRegistrationEnabled();
 
         String normalizedEmail = request.email().trim().toLowerCase();
+        limitsService.requireEmailDomainAllowed(normalizedEmail);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateResourceException(USER_ALREADY_EXISTS, "Email tried: " + normalizedEmail);

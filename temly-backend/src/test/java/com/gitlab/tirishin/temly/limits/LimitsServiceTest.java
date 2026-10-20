@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,6 +41,58 @@ class LimitsServiceTest {
                 limitsService::requireRegistrationEnabled);
 
         assertEquals("REGISTRATION_DISABLED", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldExposeNormalizedAllowedDomainsInPublicConfig() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", " Company.RU , @partner.com ,, ");
+
+        assertEquals(List.of("company.ru", "partner.com"),
+                limitsService.getPublicConfig().registrationAllowedDomains());
+    }
+
+    @Test
+    void shouldExposeEmptyDomainListWhenNotConfigured() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", null);
+
+        assertTrue(limitsService.getPublicConfig().registrationAllowedDomains().isEmpty());
+    }
+
+    @Test
+    void shouldAllowAnyDomainWhenListIsEmpty() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", "");
+
+        assertDoesNotThrow(() -> limitsService.requireEmailDomainAllowed("user@anything.org"));
+    }
+
+    @Test
+    void shouldAllowDomainFromListIgnoringCaseAndSpaces() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", " Company.RU , @partner.com ");
+
+        assertDoesNotThrow(() -> limitsService.requireEmailDomainAllowed("ivan@company.ru"));
+        assertDoesNotThrow(() -> limitsService.requireEmailDomainAllowed("Anna@PARTNER.com"));
+    }
+
+    @Test
+    void shouldRejectDomainOutsideList() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", "company.ru");
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                () -> limitsService.requireEmailDomainAllowed("user@example.com"));
+
+        assertEquals("REGISTRATION_DOMAIN_NOT_ALLOWED", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldMatchWholeDomainOnly() {
+        ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", "company.ru");
+
+        assertThrows(LimitExceededException.class,
+                () -> limitsService.requireEmailDomainAllowed("user@mail.company.ru"));
+        assertThrows(LimitExceededException.class,
+                () -> limitsService.requireEmailDomainAllowed("user@evilcompany.ru"));
+        assertThrows(LimitExceededException.class,
+                () -> limitsService.requireEmailDomainAllowed("user@company.ru.evil.com"));
     }
 
     @Test

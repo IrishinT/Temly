@@ -5,9 +5,13 @@ import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.function.LongSupplier;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 
 /**
  * Проверка ограничений инстанса. Значения лимитов задаются в настройках application.limits.*.
@@ -19,11 +23,14 @@ public class LimitsService {
     @Value("${application.limits.registration-enabled:true}")
     private boolean registrationEnabled;
 
+    @Value("${application.limits.registration-allowed-domains:}")
+    private String registrationAllowedDomains;
+
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
      */
     public ConfigResponse getPublicConfig() {
-        return new ConfigResponse(registrationEnabled);
+        return new ConfigResponse(registrationEnabled, allowedDomains());
     }
 
     /**
@@ -34,6 +41,40 @@ public class LimitsService {
             throw new LimitExceededException(REGISTRATION_DISABLED,
                     "Registration is disabled by application.limits.registration-enabled");
         }
+    }
+
+    /**
+     * Домен почты входит в список разрешённых для регистрации.
+     * Пустой список означает любой домен; домен сравнивается целиком, поддомены не подходят.
+     *
+     * @param email адрес, уже приведенный к нижнему регистру (допустим любой регистр, он нормализуется)
+     */
+    public void requireEmailDomainAllowed(String email) {
+        List<String> allowed = allowedDomains();
+        if (allowed.isEmpty()) {
+            return;
+        }
+
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        int at = normalized.lastIndexOf('@');
+        String domain = at >= 0 ? normalized.substring(at + 1) : "";
+
+        if (!allowed.contains(domain)) {
+            throw new LimitExceededException(REGISTRATION_DOMAIN_NOT_ALLOWED,
+                    "Email domain is not allowed: " + domain);
+        }
+    }
+
+    private List<String> allowedDomains() {
+        if (registrationAllowedDomains == null || registrationAllowedDomains.isBlank()) {
+            return List.of();
+        }
+
+        return Arrays.stream(registrationAllowedDomains.split(","))
+                .map(domain -> domain.trim().toLowerCase(Locale.ROOT))
+                .map(domain -> domain.startsWith("@") ? domain.substring(1) : domain)
+                .filter(domain -> !domain.isEmpty())
+                .toList();
     }
 
     /**

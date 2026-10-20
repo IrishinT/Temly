@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -37,6 +38,18 @@ class AuthServiceRegisterTest {
                 authService.register(new CreateUserRequest("Иван", "Петров", "user@example.com", "password1")));
 
         assertEquals(REGISTRATION_DISABLED, ex.getErrorCode());
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void shouldRejectBeforeAnyWorkWhenEmailDomainIsNotAllowed() {
+        doThrow(new LimitExceededException(REGISTRATION_DOMAIN_NOT_ALLOWED, "domain"))
+                .when(limitsService).requireEmailDomainAllowed("user@example.com");
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class, () ->
+                authService.register(new CreateUserRequest("Иван", "Петров", "  User@Example.com ", "password1")));
+
+        assertEquals(REGISTRATION_DOMAIN_NOT_ALLOWED, ex.getErrorCode());
         verifyNoInteractions(userRepository);
     }
 }
