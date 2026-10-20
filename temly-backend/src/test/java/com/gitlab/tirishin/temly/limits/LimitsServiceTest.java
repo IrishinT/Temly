@@ -59,6 +59,32 @@ class LimitsServiceTest {
     }
 
     @Test
+    void shouldNotCountUsersWhenUserLimitIsUnlimited() {
+        ReflectionTestUtils.setField(limitsService, "maxUsers", -1L);
+
+        assertDoesNotThrow(() -> limitsService.requireUserLimitNotReached(() -> {
+            throw new AssertionError("count must not be called");
+        }));
+    }
+
+    @Test
+    void shouldAllowRegistrationWhileBelowUserLimit() {
+        ReflectionTestUtils.setField(limitsService, "maxUsers", 10L);
+
+        assertDoesNotThrow(() -> limitsService.requireUserLimitNotReached(() -> 9));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenUserLimitIsReached() {
+        ReflectionTestUtils.setField(limitsService, "maxUsers", 10L);
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                () -> limitsService.requireUserLimitNotReached(() -> 10));
+
+        assertEquals("USER_LIMIT_REACHED", ex.getErrorCode());
+    }
+
+    @Test
     void shouldAllowAnyDomainWhenListIsEmpty() {
         ReflectionTestUtils.setField(limitsService, "registrationAllowedDomains", "");
 

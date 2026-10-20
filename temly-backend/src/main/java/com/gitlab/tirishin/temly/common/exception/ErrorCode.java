@@ -57,5 +57,6 @@ public class ErrorCode {
 
     public static final String REGISTRATION_DISABLED = "REGISTRATION_DISABLED";
     public static final String REGISTRATION_DOMAIN_NOT_ALLOWED = "REGISTRATION_DOMAIN_NOT_ALLOWED";
+    public static final String USER_LIMIT_REACHED = "USER_LIMIT_REACHED";
 
 }

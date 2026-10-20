@@ -12,6 +12,7 @@ import java.util.function.LongSupplier;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
 
 /**
  * Проверка ограничений инстанса. Значения лимитов задаются в настройках application.limits.*.
@@ -25,6 +26,9 @@ public class LimitsService {
 
     @Value("${application.limits.registration-allowed-domains:}")
     private String registrationAllowedDomains;
+
+    @Value("${application.limits.max-users:-1}")
+    private long maxUsers;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -75,6 +79,16 @@ public class LimitsService {
                 .map(domain -> domain.startsWith("@") ? domain.substring(1) : domain)
                 .filter(domain -> !domain.isEmpty())
                 .toList();
+    }
+
+    /**
+     * На инстансе ещё есть место для нового аккаунта (учитываются все аккаунты, в том числе неподтверждённые).
+     * Проверка не атомарна: при одновременных регистрациях лимит может быть превышен на их число.
+     *
+     * @param currentUsers поставщик текущего числа пользователей; вызывается, только если лимит задан
+     */
+    public void requireUserLimitNotReached(LongSupplier currentUsers) {
+        requireBelow(maxUsers, currentUsers, USER_LIMIT_REACHED);
     }
 
     /**

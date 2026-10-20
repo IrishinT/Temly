@@ -14,6 +14,8 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -50,6 +52,18 @@ class AuthServiceRegisterTest {
                 authService.register(new CreateUserRequest("Иван", "Петров", "  User@Example.com ", "password1")));
 
         assertEquals(REGISTRATION_DOMAIN_NOT_ALLOWED, ex.getErrorCode());
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void shouldRejectBeforeAnyWorkWhenUserLimitIsReached() {
+        doThrow(new LimitExceededException(USER_LIMIT_REACHED, "limit"))
+                .when(limitsService).requireUserLimitNotReached(any());
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class, () ->
+                authService.register(new CreateUserRequest("Иван", "Петров", "user@example.com", "password1")));
+
+        assertEquals(USER_LIMIT_REACHED, ex.getErrorCode());
         verifyNoInteractions(userRepository);
     }
 }
