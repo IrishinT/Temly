@@ -50,6 +50,9 @@ export default {
     toLogin: 'Войти',
     loginError: 'Ошибка входа',
     registerError: 'Ошибка регистрации',
+    registrationClosedTitle: 'Регистрация закрыта',
+    registrationClosedDesc: 'Администратор отключил регистрацию на этом сервере. Обратитесь к нему, чтобы получить доступ.',
+    emailDomainNotAllowed: 'С этой почтой нельзя зарегистрироваться',
     
     // Блок онбординга и подсказок
     progressTitle: 'Заполнение профиля',

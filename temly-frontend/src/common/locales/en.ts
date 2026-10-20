@@ -49,6 +49,9 @@ export default {
     toLogin: 'Log in',
     loginError: 'Login failed',
     registerError: 'Registration failed',
+    registrationClosedTitle: 'Registration is closed',
+    registrationClosedDesc: 'The administrator has disabled registration on this server. Contact them to get access.',
+    emailDomainNotAllowed: 'You cannot register with this email',
 
     // Onboarding progress
     progressTitle: 'Profile setup',

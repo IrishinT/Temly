@@ -56,3 +56,10 @@ export interface UpdateProfileRequest {
   firstName: string
   lastName: string
 }
+
+// Публичные настройки инстанса (GET /config), доступны без авторизации
+export interface InstanceConfigResponse {
+  registrationEnabled: boolean
+  // Разрешённые домены почты в нижнем регистре, пустой список означает любой домен
+  registrationAllowedDomains: string[]
+}
