@@ -18,6 +18,7 @@ import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.RateLimitException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.security.TokenService;
@@ -62,6 +63,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final SMTPService emailService;
     private final LoginAttemptService loginAttemptService;
+    private final LimitsService limitsService;
     private final TransactionTemplate transactionTemplate;
 
     @Value("${application.security.tokens.email-verification-ttl-hours:24}")
@@ -89,6 +91,8 @@ public class AuthService {
      */
     @Transactional
     public RegisterResponse register(CreateUserRequest request) {
+        limitsService.requireRegistrationEnabled();
+
         String normalizedEmail = request.email().trim().toLowerCase();
 
         if (userRepository.existsByEmail(normalizedEmail)) {
