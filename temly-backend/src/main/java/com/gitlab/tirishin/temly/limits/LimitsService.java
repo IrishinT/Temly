@@ -1,9 +1,12 @@
 package com.gitlab.tirishin.temly.limits;
 
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.function.LongSupplier;
+
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
 
 /**
  * Проверка ограничений инстанса. Значения лимитов задаются в настройках application.limits.*.
@@ -11,6 +14,19 @@ import java.util.function.LongSupplier;
  */
 @Service
 public class LimitsService {
+
+    @Value("${application.limits.registration-enabled:true}")
+    private boolean registrationEnabled;
+
+    /**
+     * Регистрация новых пользователей разрешена настройками инстанса
+     */
+    public void requireRegistrationEnabled() {
+        if (!registrationEnabled) {
+            throw new LimitExceededException(REGISTRATION_DISABLED,
+                    "Registration is disabled by application.limits.registration-enabled");
+        }
+    }
 
     /**
      * Проверяет, что в лимит ещё помещается один новый элемент.

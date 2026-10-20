@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.limits;
 
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -12,6 +13,23 @@ class LimitsServiceTest {
     private static final String CODE = "SOME_LIMIT_REACHED";
 
     private final LimitsService limitsService = new LimitsService();
+
+    @Test
+    void shouldAllowRegistrationWhenEnabled() {
+        ReflectionTestUtils.setField(limitsService, "registrationEnabled", true);
+
+        assertDoesNotThrow(limitsService::requireRegistrationEnabled);
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenDisabled() {
+        ReflectionTestUtils.setField(limitsService, "registrationEnabled", false);
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                limitsService::requireRegistrationEnabled);
+
+        assertEquals("REGISTRATION_DISABLED", ex.getErrorCode());
+    }
 
     @Test
     void shouldNotCountWhenLimitIsUnlimited() {
