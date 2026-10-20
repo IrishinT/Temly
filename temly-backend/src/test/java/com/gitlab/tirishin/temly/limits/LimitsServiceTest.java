@@ -15,6 +15,17 @@ class LimitsServiceTest {
     private final LimitsService limitsService = new LimitsService();
 
     @Test
+    void shouldExposeRegistrationFlagInPublicConfig() {
+        ReflectionTestUtils.setField(limitsService, "registrationEnabled", false);
+
+        assertFalse(limitsService.getPublicConfig().registrationEnabled());
+
+        ReflectionTestUtils.setField(limitsService, "registrationEnabled", true);
+
+        assertTrue(limitsService.getPublicConfig().registrationEnabled());
+    }
+
+    @Test
     void shouldAllowRegistrationWhenEnabled() {
         ReflectionTestUtils.setField(limitsService, "registrationEnabled", true);
 

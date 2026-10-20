@@ -1,6 +1,7 @@
 package com.gitlab.tirishin.temly.limits;
 
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
+import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,13 @@ public class LimitsService {
 
     @Value("${application.limits.registration-enabled:true}")
     private boolean registrationEnabled;
+
+    /**
+     * Публичные настройки инстанса для экранов входа и регистрации
+     */
+    public ConfigResponse getPublicConfig() {
+        return new ConfigResponse(registrationEnabled);
+    }
 
     /**
      * Регистрация новых пользователей разрешена настройками инстанса

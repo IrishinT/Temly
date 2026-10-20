@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +22,13 @@ class RegistrationDisabledIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void shouldExposeDisabledRegistrationInPublicConfig() throws Exception {
+        mockMvc.perform(get("/api/v1/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationEnabled").value(false));
+    }
 
     @Test
     void shouldReturn403WhenRegistrationIsDisabled() throws Exception {
