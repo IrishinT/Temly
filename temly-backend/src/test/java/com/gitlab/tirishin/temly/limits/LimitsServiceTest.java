@@ -1,0 +1,60 @@
+package com.gitlab.tirishin.temly.limits;
+
+import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class LimitsServiceTest {
+
+    private static final String CODE = "SOME_LIMIT_REACHED";
+
+    private final LimitsService limitsService = new LimitsService();
+
+    @Test
+    void shouldNotCountWhenLimitIsUnlimited() {
+        AtomicInteger calls = new AtomicInteger();
+
+        assertDoesNotThrow(() -> limitsService.requireBelow(-1, () -> {
+            calls.incrementAndGet();
+            return 1_000_000;
+        }, CODE));
+
+        assertEquals(0, calls.get());
+    }
+
+    @Test
+    void shouldPassWhenCurrentIsBelowLimit() {
+        assertDoesNotThrow(() -> limitsService.requireBelow(3, () -> 2, CODE));
+    }
+
+    @Test
+    void shouldThrowWhenCurrentEqualsLimit() {
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                () -> limitsService.requireBelow(3, () -> 3, CODE));
+
+        assertEquals(CODE, ex.getErrorCode());
+    }
+
+    @Test
+    void shouldThrowWhenCurrentExceedsLimit() {
+        assertThrows(LimitExceededException.class,
+                () -> limitsService.requireBelow(3, () -> 5, CODE));
+    }
+
+    @Test
+    void shouldForbidWithoutCountingWhenLimitIsZero() {
+        AtomicInteger calls = new AtomicInteger();
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                () -> limitsService.requireBelow(0, () -> {
+                    calls.incrementAndGet();
+                    return 0;
+                }, CODE));
+
+        assertEquals(CODE, ex.getErrorCode());
+        assertEquals(0, calls.get());
+    }
+}

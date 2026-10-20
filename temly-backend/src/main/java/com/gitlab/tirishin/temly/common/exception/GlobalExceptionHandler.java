@@ -178,6 +178,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Превышен лимит инстанса или функция отключена настройками (403 Forbidden)
+     */
+    @ExceptionHandler(LimitExceededException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleLimitExceeded(
+            LimitExceededException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Limit exceeded: {} | Details: {} | IP: {} | Path: {}",
+                ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getErrorCode(), request);
+    }
+
+    /**
      * Превышение частоты запросов (429 Too Many Requests)
      */
     @ExceptionHandler(RateLimitException.class)
