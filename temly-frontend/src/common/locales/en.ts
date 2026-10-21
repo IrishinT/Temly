@@ -3,7 +3,7 @@ import { enUS } from 'date-fns/locale'
 export default {
   meta: {
     label: 'English',
-    flag: '🇬🇧',
+    flag: '/flags/en.svg',
     dateLocale: enUS
   },
   common: {

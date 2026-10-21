@@ -4,7 +4,7 @@ import { ru } from 'date-fns/locale'
 export default {
   meta: {
     label: 'Русский',
-    flag: '🇷🇺',
+    flag: '/flags/ru.svg',
     dateLocale: ru
   },
   common: {

@@ -167,7 +167,8 @@ function changeLanguage(code: string) {
             >
               <!-- Кладем флаг и текст в один flex-контейнер -->
               <v-list-item-title class="d-flex align-center ga-3">
-                <span style="font-size: 1.2rem; line-height: 1;">{{ currentLocaleMeta.flag }}</span>
+                <img v-if="currentLocaleMeta.flag" :src="currentLocaleMeta.flag" alt="" class="lang-flag" />
+                <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ currentLocaleMeta.label }}</span>
               </v-list-item-title>
               
@@ -188,7 +189,8 @@ function changeLanguage(code: string) {
               @click="changeLanguage(lang.code)"
             >
               <v-list-item-title class="d-flex align-center ga-3">
-                <span style="font-size: 1.2rem; line-height: 1;">{{ lang.flag }}</span>
+                <img v-if="lang.flag" :src="lang.flag" alt="" class="lang-flag" />
+                <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ lang.label }}</span>
               </v-list-item-title>
             </v-list-item>
@@ -218,6 +220,14 @@ function changeLanguage(code: string) {
 </template>
 
 <style scoped>
+.lang-flag {
+  width: 22px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
+}
+
 .sidebar-drawer {
   background: var(--code-bg) !important;
   border-right: 1px solid var(--border) !important;
