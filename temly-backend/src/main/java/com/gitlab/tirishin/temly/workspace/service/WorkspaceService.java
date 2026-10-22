@@ -44,6 +44,7 @@ public class WorkspaceService {
                 () -> workspaceMemberRepository.countByUserIdAndRoleAndWorkspaceIsPersonalFalse(
                         userId, WorkspaceRole.OWNER)
         );
+        limitsService.requireTeamWorkspacesLimitNotReached(workspaceRepository::countByIsPersonalFalse);
 
         UserEntity userProxy = userRepository.getReferenceById(userId);
 

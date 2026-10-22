@@ -8,4 +8,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface WorkspaceRepository extends JpaRepository<@NonNull WorkspaceEntity, @NonNull Long> {
 
+    /**
+     * Количество рабочих пространств на сервере, кроме личных.
+     */
+    long countByIsPersonalFalse();
+
 }

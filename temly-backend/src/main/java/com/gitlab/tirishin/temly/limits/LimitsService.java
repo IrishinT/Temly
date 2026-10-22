@@ -13,6 +13,7 @@ import java.util.function.LongSupplier;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TEAM_WORKSPACE_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_LIMIT_REACHED;
 
 /**
@@ -33,6 +34,9 @@ public class LimitsService {
 
     @Value("${application.limits.max-team-workspaces-per-user:-1}")
     private long maxTeamWorkspacesPerUser;
+
+    @Value("${application.limits.max-team-workspaces:-1}")
+    private long maxTeamWorkspaces;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -103,6 +107,15 @@ public class LimitsService {
      */
     public void requireTeamWorkspaceLimitNotReached(LongSupplier currentWorkspaces) {
         requireBelow(maxTeamWorkspacesPerUser, currentWorkspaces, WORKSPACE_LIMIT_REACHED);
+    }
+
+    /**
+     * На сервере ещё есть место для нового рабочего пространства. Личные воркспейсы не учитываются.
+     *
+     * @param currentWorkspaces поставщик числа рабочих пространств на сервере; вызывается, только если лимит задан
+     */
+    public void requireTeamWorkspacesLimitNotReached(LongSupplier currentWorkspaces) {
+        requireBelow(maxTeamWorkspaces, currentWorkspaces, TEAM_WORKSPACE_LIMIT_REACHED);
     }
 
     /**

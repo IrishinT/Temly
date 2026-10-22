@@ -191,4 +191,30 @@ class LimitsServiceTest {
 
         assertEquals("WORKSPACE_LIMIT_REACHED", ex.getErrorCode());
     }
+
+    @Test
+    void shouldNotCountServerTeamWorkspacesWhenUnlimited() {
+        ReflectionTestUtils.setField(limitsService, "maxTeamWorkspaces", -1L);
+
+        assertDoesNotThrow(() -> limitsService.requireTeamWorkspacesLimitNotReached(() -> {
+            throw new AssertionError("count must not be called");
+        }));
+    }
+
+    @Test
+    void shouldAllowServerTeamWorkspaceWhileBelowLimit() {
+        ReflectionTestUtils.setField(limitsService, "maxTeamWorkspaces", 5L);
+
+        assertDoesNotThrow(() -> limitsService.requireTeamWorkspacesLimitNotReached(() -> 4));
+    }
+
+    @Test
+    void shouldRejectServerTeamWorkspaceWhenLimitIsReached() {
+        ReflectionTestUtils.setField(limitsService, "maxTeamWorkspaces", 5L);
+
+        LimitExceededException ex = assertThrows(LimitExceededException.class,
+                () -> limitsService.requireTeamWorkspacesLimitNotReached(() -> 5));
+
+        assertEquals("TEAM_WORKSPACE_LIMIT_REACHED", ex.getErrorCode());
+    }
 }
