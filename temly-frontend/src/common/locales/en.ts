@@ -1,9 +1,10 @@
 import { enUS } from 'date-fns/locale'
+import flag from 'flag-icons/flags/4x3/gb.svg'
 
 export default {
   meta: {
     label: 'English',
-    flag: '/flags/en.svg',
+    flag,
     dateLocale: enUS
   },
   common: {

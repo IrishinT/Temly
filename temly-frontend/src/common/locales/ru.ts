@@ -1,10 +1,11 @@
 import 'dayjs/locale/ru'
 import { ru } from 'date-fns/locale'
+import flag from 'flag-icons/flags/4x3/ru.svg'
 
 export default {
   meta: {
     label: 'Русский',
-    flag: '/flags/ru.svg',
+    flag,
     dateLocale: ru
   },
   common: {

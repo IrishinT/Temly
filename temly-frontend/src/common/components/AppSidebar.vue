@@ -188,7 +188,7 @@ function changeLanguage(code: string) {
               link
               @click="changeLanguage(lang.code)"
             >
-              <v-list-item-title class="d-flex align-center ga-3">
+              <v-list-item-title class="d-flex align-center ga-3 lang-menu-title">
                 <img v-if="lang.flag" :src="lang.flag" alt="" class="lang-flag" />
                 <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ lang.label }}</span>
@@ -220,12 +220,17 @@ function changeLanguage(code: string) {
 </template>
 
 <style scoped>
+/* Меню языка вынесено в оверлей за пределы сайдбара, правило .sidebar-drawer на него не действует */
+.lang-menu-title {
+  line-height: 1.4 !important;
+  overflow: visible !important;
+}
+
 .lang-flag {
   width: 22px;
   height: 15px;
   object-fit: cover;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
 }
 
 .sidebar-drawer {
