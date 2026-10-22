@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.workspace.service;
 import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
@@ -32,12 +33,18 @@ public class WorkspaceService {
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
+    private final LimitsService limitsService;
 
     /**
      * Создать новое пространство
      */
     @Transactional
     public WorkspaceResponse createWorkspace(Long userId, CreateWorkspaceRequest request) {
+        limitsService.requireTeamWorkspaceLimitNotReached(
+                () -> workspaceMemberRepository.countByUserIdAndRoleAndWorkspaceIsPersonalFalse(
+                        userId, WorkspaceRole.OWNER)
+        );
+
         UserEntity userProxy = userRepository.getReferenceById(userId);
 
         WorkspaceEntity workspace = WorkspaceEntity.builder()

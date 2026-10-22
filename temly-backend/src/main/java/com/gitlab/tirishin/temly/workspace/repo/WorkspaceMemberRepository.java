@@ -1,6 +1,7 @@
 package com.gitlab.tirishin.temly.workspace.repo;
 
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceMemberEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 import lombok.NonNull;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,5 +40,10 @@ public interface WorkspaceMemberRepository extends JpaRepository<@NonNull Worksp
      * Получить общее количество участников пространства.
      */
     long countByWorkspaceId(Long workspaceId);
+
+    /**
+     * Количество командных (не личных) пространств, в которых пользователь имеет указанную роль.
+     */
+    long countByUserIdAndRoleAndWorkspaceIsPersonalFalse(Long userId, WorkspaceRole role);
 
 }
