@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.MEMBER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
@@ -37,6 +38,9 @@ public class LimitsService {
 
     @Value("${application.limits.max-team-workspaces:-1}")
     private long maxTeamWorkspaces;
+
+    @Value("${application.limits.max-members-per-workspace:-1}")
+    private long maxMembersPerWorkspace;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -116,6 +120,15 @@ public class LimitsService {
      */
     public void requireTeamWorkspacesLimitNotReached(LongSupplier currentWorkspaces) {
         requireBelow(maxTeamWorkspaces, currentWorkspaces, TEAM_WORKSPACE_LIMIT_REACHED);
+    }
+
+    /**
+     * В рабочем пространстве ещё есть место для нового участника. Владелец тоже считается участником.
+     *
+     * @param currentMembers поставщик числа участников пространства; вызывается, только если лимит задан
+     */
+    public void requireMemberLimitNotReached(LongSupplier currentMembers) {
+        requireBelow(maxMembersPerWorkspace, currentMembers, MEMBER_LIMIT_REACHED);
     }
 
     /**

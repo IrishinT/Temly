@@ -39,6 +39,6 @@ class TeamWorkspacesLimitIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("TEAM_WORKSPACE_LIMIT_REACHED"))
                 .andExpect(jsonPath("$.message")
-                        .value("На этом сервере достигнуто максимальное число рабочих пространств."));
+                        .value("Достигнуто максимальное число рабочих пространств."));
     }
 }
