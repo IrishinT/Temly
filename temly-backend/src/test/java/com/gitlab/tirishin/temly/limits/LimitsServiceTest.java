@@ -1,9 +1,12 @@
 package com.gitlab.tirishin.temly.limits;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -82,6 +85,36 @@ class LimitsServiceTest {
                 () -> limitsService.requireUserLimitNotReached(() -> 10));
 
         assertEquals("USER_LIMIT_REACHED", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldNotCheckReportRangeWhenUnlimited() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRangeDays", -1L);
+
+        Instant from = Instant.parse("2020-01-01T00:00:00Z");
+        assertDoesNotThrow(() -> limitsService.requireReportRangeWithinLimit(from, from.plus(Duration.ofDays(3650))));
+    }
+
+    @Test
+    void shouldAllowRangeUpToLimitAndRejectLongerRange() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRangeDays", 31L);
+
+        Instant from = Instant.parse("2026-01-01T00:00:00Z");
+        assertDoesNotThrow(() -> limitsService.requireReportRangeWithinLimit(from, from.plus(Duration.ofDays(31))));
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                limitsService.requireReportRangeWithinLimit(from, from.plus(Duration.ofDays(31)).plusSeconds(1)));
+
+        assertEquals("REPORT_RANGE_TOO_LARGE", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldRejectAnyRangeWhenReportRangeLimitIsZero() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRangeDays", 0L);
+
+        Instant from = Instant.parse("2026-01-01T00:00:00Z");
+        assertThrows(BadRequestException.class, () ->
+                limitsService.requireReportRangeWithinLimit(from, from.plusSeconds(1)));
     }
 
     @Test

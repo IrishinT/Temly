@@ -24,6 +24,7 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -47,6 +48,7 @@ public class TimeEntryService {
     private final WorkspaceRepository workspaceRepository;
     private final TagService tagService;
     private final WeekSummaryCalculator weekSummaryCalculator;
+    private final LimitsService limitsService;
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -315,6 +317,8 @@ public class TimeEntryService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
 
         validateTimeInterval(from, to);
+        limitsService.requireReportRangeWithinLimit(from, to);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(workspaceId, userId, from, to)
                 .stream()

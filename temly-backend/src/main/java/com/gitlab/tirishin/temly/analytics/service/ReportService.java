@@ -12,6 +12,7 @@ import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class ReportService {
     private final ReportTreeBuilder reportTreeBuilder;
     private final ReportExcelExporter reportExcelExporter;
     private final DashboardCalculator calculator;
+    private final LimitsService limitsService;
 
     public ReportSummaryResponse generateSummaryReport(Long currentUserId, ReportSummaryRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
@@ -93,6 +95,8 @@ public class ReportService {
         if (from == null || to == null || !from.isBefore(to)) {
             throw new BadRequestException(INVALID_TIME_RANGE, "Start date 'from' must be strictly before 'to'");
         }
+
+        limitsService.requireReportRangeWithinLimit(from, to);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
 

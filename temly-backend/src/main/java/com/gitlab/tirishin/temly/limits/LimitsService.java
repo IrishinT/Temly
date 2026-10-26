@@ -1,10 +1,13 @@
 package com.gitlab.tirishin.temly.limits;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +15,7 @@ import java.util.function.LongSupplier;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.MEMBER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_RANGE_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TEAM_WORKSPACE_LIMIT_REACHED;
@@ -41,6 +45,9 @@ public class LimitsService {
 
     @Value("${application.limits.max-members-per-workspace:-1}")
     private long maxMembersPerWorkspace;
+
+    @Value("${application.limits.max-report-range-days:-1}")
+    private long maxReportRangeDays;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -129,6 +136,26 @@ public class LimitsService {
      */
     public void requireMemberLimitNotReached(LongSupplier currentMembers) {
         requireBelow(maxMembersPerWorkspace, currentMembers, MEMBER_LIMIT_REACHED);
+    }
+
+    /**
+     * Проверяет, что период отчёта или выборки не длиннее лимита. Вызывается после проверки корректности дат,
+     * поэтому from всегда раньше to. Ноль означает, что любой период запрещён.
+     *
+     * @param from начало периода
+     * @param to   конец периода
+     * @throws BadRequestException если период длиннее лимита (HTTP 400)
+     */
+    public void requireReportRangeWithinLimit(Instant from, Instant to) {
+        if (maxReportRangeDays < 0) {
+            return;
+        }
+
+        Duration range = Duration.between(from, to);
+        if (range.compareTo(Duration.ofDays(maxReportRangeDays)) > 0) {
+            throw new BadRequestException(REPORT_RANGE_TOO_LARGE,
+                    "Requested range " + range + " exceeds limit of " + maxReportRangeDays + " days");
+        }
     }
 
     /**

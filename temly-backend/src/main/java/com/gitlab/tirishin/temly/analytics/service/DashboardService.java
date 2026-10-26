@@ -12,6 +12,7 @@ import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,7 @@ public class DashboardService {
     private final TimeEntryRepository timeEntryRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final DashboardCalculator calculator;
+    private final LimitsService limitsService;
 
     /**
      * Получить полный пакет данных для дашборда за выбранный период
@@ -50,6 +52,8 @@ public class DashboardService {
         if (!from.isBefore(to)) {
             throw new BadRequestException(INVALID_TIME_RANGE, "Start date 'from' must be strictly before 'to'");
         }
+
+        limitsService.requireReportRangeWithinLimit(from, to);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
 
