@@ -63,7 +63,8 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("workspaceId") Long workspaceId,
             @Param("userId") Long userId,
             @Param("from") Instant from,
-            @Param("to") Instant to
+            @Param("to") Instant to,
+            Pageable pageable
     );
 
     /**
@@ -110,7 +111,6 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
         SELECT t FROM TimeEntryEntity t
         LEFT JOIN FETCH t.project p
         LEFT JOIN FETCH p.client c
-        LEFT JOIN FETCH t.tags
         JOIN FETCH t.user
         WHERE t.workspace.id = :workspaceId
           AND t.endTime IS NOT NULL
@@ -123,7 +123,8 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("workspaceId") Long workspaceId,
             @Param("from") Instant from,
             @Param("to") Instant to,
-            @Param("userId") Long userId
+            @Param("userId") Long userId,
+            Pageable pageable
     );
 
     /**
@@ -131,10 +132,9 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
      * Поддерживает множественные фильтры по пользователям, проектам, учет записей без проектов и поиск по описанию.
      */
     @Query("""
-        SELECT DISTINCT t FROM TimeEntryEntity t
+        SELECT t FROM TimeEntryEntity t
         LEFT JOIN FETCH t.project p
         LEFT JOIN FETCH p.client c
-        LEFT JOIN FETCH t.tags
         JOIN FETCH t.user
         WHERE t.workspace.id = :workspaceId
           AND t.endTime IS NOT NULL
@@ -175,7 +175,8 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             @Param("hasTagFilter") boolean hasTagFilter,
             @Param("tagIds") Collection<Long> tagIds,
             @Param("hasSearchQuery") boolean hasSearchQuery,
-            @Param("searchQuery") String searchQuery
+            @Param("searchQuery") String searchQuery,
+            Pageable pageable
     );
 
     /**
