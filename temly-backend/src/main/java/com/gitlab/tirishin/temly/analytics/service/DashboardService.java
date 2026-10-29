@@ -14,7 +14,6 @@ import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,8 +68,9 @@ public class DashboardService {
 
         // Выборка данных через новый метод (с FETCH JOIN клиента и тегов)
         List<TimeEntryEntity> entries = timeEntryRepository.findAllCompletedInPeriodForDashboard(
-                workspaceId, from, to, targetUserId, Pageable.unpaged()
+                workspaceId, from, to, targetUserId, limitsService.reportRowsPage()
         );
+        limitsService.requireReportRowsWithinLimit(entries);
 
         ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
 

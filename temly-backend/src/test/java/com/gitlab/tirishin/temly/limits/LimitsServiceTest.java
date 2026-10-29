@@ -7,6 +7,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -275,5 +276,57 @@ class LimitsServiceTest {
                 () -> limitsService.requireMemberLimitNotReached(() -> 5));
 
         assertEquals("MEMBER_LIMIT_REACHED", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldNotLimitReportRowsWhenUnlimited() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRows", -1L);
+
+        assertTrue(limitsService.reportRowsPage().isUnpaged());
+        assertDoesNotThrow(() -> limitsService.requireReportRowsWithinLimit(rows(1000)));
+    }
+
+    @Test
+    void shouldFetchOneRowMoreThanReportLimit() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRows", 10L);
+
+        assertEquals(11, limitsService.reportRowsPage().getPageSize());
+    }
+
+    @Test
+    void shouldAcceptReportRowsUpToLimitAndRejectOneMore() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRows", 10L);
+
+        assertDoesNotThrow(() -> limitsService.requireReportRowsWithinLimit(rows(10)));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> limitsService.requireReportRowsWithinLimit(rows(11)));
+
+        assertEquals("REPORT_TOO_LARGE", ex.getErrorCode());
+    }
+
+    @Test
+    void shouldRejectAnyReportRowsWhenLimitIsZero() {
+        ReflectionTestUtils.setField(limitsService, "maxReportRows", 0L);
+
+        assertEquals(1, limitsService.reportRowsPage().getPageSize());
+        assertDoesNotThrow(() -> limitsService.requireReportRowsWithinLimit(rows(0)));
+        assertThrows(BadRequestException.class, () -> limitsService.requireReportRowsWithinLimit(rows(1)));
+    }
+
+    @Test
+    void shouldRejectExportWithMoreRowsThanLimit() {
+        ReflectionTestUtils.setField(limitsService, "maxExportRows", 2L);
+
+        assertDoesNotThrow(() -> limitsService.requireExportRowsWithinLimit(rows(2)));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> limitsService.requireExportRowsWithinLimit(rows(3)));
+
+        assertEquals("EXPORT_TOO_LARGE", ex.getErrorCode());
+    }
+
+    private static List<String> rows(int count) {
+        return Collections.nCopies(count, "row");
     }
 }

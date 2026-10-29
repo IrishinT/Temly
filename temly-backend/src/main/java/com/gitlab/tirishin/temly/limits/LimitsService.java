@@ -4,6 +4,8 @@ import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -15,7 +17,9 @@ import java.util.function.LongSupplier;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.MEMBER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.EXPORT_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_RANGE_TOO_LARGE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TEAM_WORKSPACE_LIMIT_REACHED;
@@ -48,6 +52,12 @@ public class LimitsService {
 
     @Value("${application.limits.max-report-range-days:-1}")
     private long maxReportRangeDays;
+
+    @Value("${application.limits.max-report-rows:-1}")
+    private long maxReportRows;
+
+    @Value("${application.limits.max-export-rows:-1}")
+    private long maxExportRows;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -155,6 +165,56 @@ public class LimitsService {
         if (range.compareTo(Duration.ofDays(maxReportRangeDays)) > 0) {
             throw new BadRequestException(REPORT_RANGE_TOO_LARGE,
                     "Requested range " + range + " exceeds limit of " + maxReportRangeDays + " days");
+        }
+    }
+
+    /**
+     * Страница выборки записей для отчёта, дашборда и периода. Берётся на одну строку больше лимита,
+     * чтобы по её наличию понять, что лимит превышен. Без лимита выборка не ограничивается.
+     */
+    public Pageable reportRowsPage() {
+        return rowsPage(maxReportRows);
+    }
+
+    /**
+     * Страница выборки записей для Excel-выгрузки: см. {@link #reportRowsPage()}.
+     */
+    public Pageable exportRowsPage() {
+        return rowsPage(maxExportRows);
+    }
+
+    /**
+     * Проверяет, что отчёт, дашборд или выборка за период не превышает лимит строк.
+     * Вызывается после загрузки страницы из {@link #reportRowsPage()}.
+     *
+     * @param rows загруженные записи
+     * @throws BadRequestException если записей больше лимита (HTTP 400)
+     */
+    public void requireReportRowsWithinLimit(List<?> rows) {
+        requireRowsWithinLimit(rows, maxReportRows, REPORT_TOO_LARGE);
+    }
+
+    /**
+     * Проверяет, что Excel-выгрузка не превышает лимит строк.
+     * Вызывается после загрузки страницы из {@link #exportRowsPage()}.
+     *
+     * @param rows загруженные записи
+     * @throws BadRequestException если записей больше лимита (HTTP 400)
+     */
+    public void requireExportRowsWithinLimit(List<?> rows) {
+        requireRowsWithinLimit(rows, maxExportRows, EXPORT_TOO_LARGE);
+    }
+
+    private static Pageable rowsPage(long limit) {
+        if (limit < 0) {
+            return Pageable.unpaged();
+        }
+        return PageRequest.of(0, (int) (Math.min(limit, Integer.MAX_VALUE - 1) + 1));
+    }
+
+    private static void requireRowsWithinLimit(List<?> rows, long limit, String errorCode) {
+        if (limit >= 0 && rows.size() > limit) {
+            throw new BadRequestException(errorCode, "Selection exceeds limit of " + limit + " rows");
         }
     }
 

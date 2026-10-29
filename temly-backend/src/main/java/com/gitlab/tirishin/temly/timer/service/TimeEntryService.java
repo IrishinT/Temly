@@ -320,8 +320,11 @@ public class TimeEntryService {
         limitsService.requireReportRangeWithinLimit(from, to);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
-        return timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(workspaceId, userId, from, to, Pageable.unpaged())
-                .stream()
+        List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(
+                workspaceId, userId, from, to, limitsService.reportRowsPage());
+        limitsService.requireReportRowsWithinLimit(entries);
+
+        return entries.stream()
                 .map(TimeEntryResponse::fromEntity)
                 .toList();
     }

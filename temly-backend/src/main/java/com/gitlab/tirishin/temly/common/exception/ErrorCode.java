@@ -62,5 +62,7 @@ public class ErrorCode {
     public static final String TEAM_WORKSPACE_LIMIT_REACHED = "TEAM_WORKSPACE_LIMIT_REACHED";
     public static final String MEMBER_LIMIT_REACHED = "MEMBER_LIMIT_REACHED";
     public static final String REPORT_RANGE_TOO_LARGE = "REPORT_RANGE_TOO_LARGE";
+    public static final String REPORT_TOO_LARGE = "REPORT_TOO_LARGE";
+    public static final String EXPORT_TOO_LARGE = "EXPORT_TOO_LARGE";
 
 }
