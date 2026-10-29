@@ -41,7 +41,6 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
 	annotationProcessor("org.projectlombok:lombok")
 	testImplementation("org.dhatim:fastexcel-reader:0.18.4")
-	testImplementation("org.apache.poi:poi-ooxml:5.5.1") // TEMP: замер, убрать
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-thymeleaf-test")
