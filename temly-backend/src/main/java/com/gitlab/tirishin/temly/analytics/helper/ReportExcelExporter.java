@@ -2,8 +2,8 @@ package com.gitlab.tirishin.temly.analytics.helper;
 
 import com.gitlab.tirishin.temly.tag.TagEntity;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.dhatim.fastexcel.Workbook;
+import org.dhatim.fastexcel.Worksheet;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -29,23 +29,30 @@ public class ReportExcelExporter {
             "Hours (dec)"
     };
 
+    // Ширина колонок в символах
+    private static final double[] COLUMN_WIDTHS = {14, 24, 24, 24, 24, 48, 12, 12, 16, 12};
+
+    // Сколько строк держать в памяти до сброса в выходной поток
+    private static final int FLUSH_EVERY = 1000;
+
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     public byte[] exportToExcel(List<TimeEntryEntity> entries, ZoneId zoneId) throws IOException {
-        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Sheet sheet = workbook.createSheet("Time Entries");
-            CellStyle headerStyle = createHeaderStyle(workbook);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (Workbook workbook = new Workbook(out, "Temly", "1.0")) {
+            Worksheet sheet = workbook.newWorksheet("Time Entries");
 
-            Row headerRow = sheet.createRow(0);
-            for (int i = 0; i < HEADERS.length; i++) {
-                Cell cell = headerRow.createCell(i);
-                cell.setCellValue(HEADERS[i]);
-                cell.setCellStyle(headerStyle);
+            // Ширины и стили задаём до первого flush()
+            for (int i = 0; i < COLUMN_WIDTHS.length; i++) {
+                sheet.width(i, COLUMN_WIDTHS[i]);
             }
+            for (int i = 0; i < HEADERS.length; i++) {
+                sheet.inlineString(0, i, HEADERS[i]);
+            }
+            sheet.range(0, 0, 0, HEADERS.length - 1).style().bold().set();
 
             int rowIndex = 1;
             for (TimeEntryEntity entry : entries) {
-                Row row = sheet.createRow(rowIndex++);
                 long duration = AnalyticsUtils.getEffectiveDuration(entry);
 
                 String dateStr = entry.getStartTime().atZone(zoneId).toLocalDate().toString();
@@ -68,26 +75,25 @@ public class ReportExcelExporter {
                         ? entry.getEndTime().atZone(zoneId).format(TIME_FORMATTER)
                         : "";
 
-                row.createCell(0).setCellValue(dateStr);
-                row.createCell(1).setCellValue(userName);
-                row.createCell(2).setCellValue(clientName);
-                row.createCell(3).setCellValue(projectName);
-                row.createCell(4).setCellValue(tags);
-                row.createCell(5).setCellValue(description);
-                row.createCell(6).setCellValue(startTimeStr);
-                row.createCell(7).setCellValue(endTimeStr);
-                row.createCell(8).setCellValue(formatDuration(duration));
-                row.createCell(9).setCellValue(formatHoursDecimal(duration));
-            }
+                // inlineString не копит строки в общей таблице, поэтому память не растёт с числом уникальных значений
+                sheet.inlineString(rowIndex, 0, dateStr);
+                sheet.inlineString(rowIndex, 1, userName);
+                sheet.inlineString(rowIndex, 2, clientName);
+                sheet.inlineString(rowIndex, 3, projectName);
+                sheet.inlineString(rowIndex, 4, tags);
+                sheet.inlineString(rowIndex, 5, description);
+                sheet.inlineString(rowIndex, 6, startTimeStr);
+                sheet.inlineString(rowIndex, 7, endTimeStr);
+                sheet.inlineString(rowIndex, 8, formatDuration(duration));
+                sheet.value(rowIndex, 9, formatHoursDecimal(duration));
 
-            for (int i = 0; i < HEADERS.length; i++) {
-                sheet.autoSizeColumn(i);
-                sheet.setColumnWidth(i, Math.max(sheet.getColumnWidth(i) + 800, 3000));
+                rowIndex++;
+                if (rowIndex % FLUSH_EVERY == 0) {
+                    sheet.flush();
+                }
             }
-
-            workbook.write(out);
-            return out.toByteArray();
         }
+        return out.toByteArray();
     }
 
     private String formatDuration(long totalSeconds) {
@@ -99,13 +105,5 @@ public class ReportExcelExporter {
 
     private double formatHoursDecimal(long totalSeconds) {
         return Math.round(((double) totalSeconds / 3600.0) * 100.0) / 100.0;
-    }
-
-    private CellStyle createHeaderStyle(Workbook workbook) {
-        CellStyle style = workbook.createCellStyle();
-        Font font = workbook.createFont();
-        font.setBold(true);
-        style.setFont(font);
-        return style;
     }
 }
