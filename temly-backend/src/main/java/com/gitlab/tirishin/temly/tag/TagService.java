@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.tag;
 
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.dto.TagRequest;
 import com.gitlab.tirishin.temly.tag.dto.TagResponse;
@@ -25,6 +26,7 @@ public class TagService {
 
     private final TagRepository tagRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final LimitsService limitsService;
 
     /**
      * Создать новый тег в текущем пространстве
@@ -124,6 +126,9 @@ public class TagService {
         }
 
         Set<Long> uniqueIds = new HashSet<>(tagIds);
+
+        limitsService.requireTagsCountWithinLimit(uniqueIds);
+
         List<TagEntity> foundTags = tagRepository.findAllByIdInAndWorkspaceId(uniqueIds, workspaceId);
 
         if (foundTags.size() != uniqueIds.size()) {

@@ -11,20 +11,12 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.BATCH_TOO_LARGE;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.EXPORT_TOO_LARGE;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.MEMBER_LIMIT_REACHED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_RANGE_TOO_LARGE;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_TOO_LARGE;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TEAM_WORKSPACE_LIMIT_REACHED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_LIMIT_REACHED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 /**
  * Проверка ограничений инстанса. Значения лимитов задаются в настройках application.limits.*.
@@ -62,6 +54,9 @@ public class LimitsService {
 
     @Value("${application.limits.max-batch-size:-1}")
     private long maxBatchSize;
+
+    @Value("${application.limits.max-tags-per-entry:-1}")
+    private long maxTagsPerEntry;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -211,13 +206,22 @@ public class LimitsService {
 
     /**
      * Проверяет, что батч-операция не затрагивает больше записей, чем допускает лимит.
-     * Вызывается до выборки из БД, поэтому большой запрос не нагружает базу.
      *
      * @param ids идентификаторы записей из запроса
      * @throws BadRequestException если записей больше лимита (HTTP 400)
      */
-    public void requireBatchSizeWithinLimit(List<?> ids) {
+    public void requireBatchSizeWithinLimit(Collection<Long> ids) {
         requireRowsWithinLimit(ids, maxBatchSize, BATCH_TOO_LARGE);
+    }
+
+    /**
+     * Проверяет, что количество тегов соответсвует лимиту по тегам.
+     *
+     * @param tagIds идентификаторы тегов из запроса
+     * @throws BadRequestException если записей тегов лимита (HTTP 400)
+     */
+    public void requireTagsCountWithinLimit(Collection<Long> tagIds) {
+        requireRowsWithinLimit(tagIds, maxTagsPerEntry, TOO_MANY_TAGS);
     }
 
     private static Pageable rowsPage(long limit) {
@@ -227,7 +231,7 @@ public class LimitsService {
         return PageRequest.of(0, (int) (Math.min(limit, Integer.MAX_VALUE - 1) + 1));
     }
 
-    private static void requireRowsWithinLimit(List<?> rows, long limit, String errorCode) {
+    private static void requireRowsWithinLimit(Collection<?> rows, long limit, String errorCode) {
         if (limit >= 0 && rows.size() > limit) {
             throw new BadRequestException(errorCode, "Selection exceeds limit of " + limit + " rows");
         }

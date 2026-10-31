@@ -65,5 +65,6 @@ public class ErrorCode {
     public static final String REPORT_TOO_LARGE = "REPORT_TOO_LARGE";
     public static final String EXPORT_TOO_LARGE = "EXPORT_TOO_LARGE";
     public static final String BATCH_TOO_LARGE = "BATCH_TOO_LARGE";
+    public static final String TOO_MANY_TAGS = "TOO_MANY_TAGS";
 
 }
