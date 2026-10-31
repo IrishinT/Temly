@@ -14,17 +14,17 @@ export function useUserLimits() {
     staleTime: 5 * 60 * 1000
   })
 
-  // Пока ограничения не получены, ничего не запрещаем: решение всё равно за бэкендом
-  const maxTagsPerEntry = computed(() => {
-    const limit = data.value?.maxTagsPerEntry
-    return limit === undefined || limit < 0 ? null : limit
+  // -1 означает «без ограничения», пока ограничения не получены, ничего не запрещаем: решение всё равно за бэкендом
+  const limitOf = (pick: (limits: UserLimitsResponse) => number) => computed(() => {
+    if (!data.value) return null
+    const limit = pick(data.value)
+    return limit < 0 ? null : limit
   })
 
+  const maxTagsPerEntry = limitOf(l => l.maxTagsPerEntry)
   // 0 тоже действует: задним числом нельзя записывать вообще
-  const maxBackdateDays = computed(() => {
-    const limit = data.value?.maxBackdateDays
-    return limit === undefined || limit < 0 ? null : limit
-  })
+  const maxBackdateDays = limitOf(l => l.maxBackdateDays)
+  const maxBatchSize = limitOf(l => l.maxBatchSize)
 
-  return { maxTagsPerEntry, maxBackdateDays }
+  return { maxTagsPerEntry, maxBackdateDays, maxBatchSize }
 }

@@ -167,6 +167,7 @@ export default {
     stopError: 'Failed to stop the timer',
     overlapError: 'Overlaps with another entry!',
     backdateLocked: 'This entry is older than the allowed period, so its time and project cannot be changed',
+    groupTooLarge: 'The group has too many entries (more than {max}), it cannot be changed',
     startLaterEnd: 'The end time must be later than the start time.',
     noDescription: 'No description',
     continueTracking: 'Continue tracking',
