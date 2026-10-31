@@ -27,6 +27,7 @@ import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class TimeEntryService {
 
@@ -93,9 +95,20 @@ public class TimeEntryService {
                         "No active timer found to stop for user id=" + userId
                 ));
 
-        Instant now = Instant.now();
-        activeEntry.setEndTime(now);
-        activeEntry.setDuration(calculateDurationInSeconds(activeEntry.getStartTime(), now));
+        Instant end = Instant.now();
+        long durationInSecs = calculateDurationInSeconds(activeEntry.getStartTime(), end);
+        long maxSeconds = limitsService.getMaxEntryDurationSeconds();
+
+        // Обрезка конца записи до максимальной длительности
+        if (maxSeconds >= 0 && durationInSecs > maxSeconds) {
+            log.warn("Timer for user id={} exceeded max entry duration: {}s cut to {}s",
+                    userId, durationInSecs, maxSeconds);
+            end = activeEntry.getStartTime().plusSeconds(maxSeconds);
+            durationInSecs = maxSeconds;
+        }
+
+        activeEntry.setEndTime(end);
+        activeEntry.setDuration(durationInSecs);
 
         TimeEntryEntity updated = timeEntryRepository.save(activeEntry);
         return TimeEntryResponse.fromEntity(updated);
@@ -113,12 +126,17 @@ public class TimeEntryService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
 
         validateTimeInterval(request.startTime(), request.endTime());
+        limitsService.requireStartWithinBackdateLimit(request.startTime());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = resolveProject(workspaceId, request.projectId());
         Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
+
+        long durationInSecs = calculateDurationInSeconds(request.startTime(), request.endTime());
+
+        limitsService.requireDurationWithinLimit(durationInSecs);
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
@@ -128,7 +146,7 @@ public class TimeEntryService {
                 .description(request.description())
                 .startTime(request.startTime())
                 .endTime(request.endTime())
-                .duration(calculateDurationInSeconds(request.startTime(), request.endTime()))
+                .duration(durationInSecs)
                 .build();
 
         TimeEntryEntity saved = timeEntryRepository.save(entry);
@@ -207,6 +225,11 @@ public class TimeEntryService {
         // Обновляем временные границы
         Instant newStart = request.startTime() != null ? request.startTime() : entry.getStartTime();
         Instant newEnd = request.endTime() != null ? request.endTime() : entry.getEndTime();
+
+        // Проверяем срок задним числом только когда начало действительно меняется
+        if (!newStart.equals(entry.getStartTime())) {
+            limitsService.requireStartWithinBackdateLimit(newStart);
+        }
 
         if (newEnd != null) {
             validateTimeInterval(newStart, newEnd);

@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.limits;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
+import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,29 +35,35 @@ public class LimitsService {
     @Value("${application.limits.max-users:-1}")
     private long maxUsers;
 
-    @Value("${application.limits.max-team-workspaces-per-user:-1}")
+    @Value("${application.limits.max-team-workspaces-per-user:2}")
     private long maxTeamWorkspacesPerUser;
 
     @Value("${application.limits.max-team-workspaces:-1}")
     private long maxTeamWorkspaces;
 
-    @Value("${application.limits.max-members-per-workspace:-1}")
+    @Value("${application.limits.max-members-per-workspace:30}")
     private long maxMembersPerWorkspace;
 
-    @Value("${application.limits.max-report-range-days:-1}")
+    @Value("${application.limits.max-report-range-days:366}")
     private long maxReportRangeDays;
 
-    @Value("${application.limits.max-report-rows:-1}")
+    @Value("${application.limits.max-report-rows:500000}")
     private long maxReportRows;
 
-    @Value("${application.limits.max-export-rows:-1}")
+    @Value("${application.limits.max-export-rows:500000}")
     private long maxExportRows;
 
-    @Value("${application.limits.max-batch-size:-1}")
+    @Value("${application.limits.max-batch-size:100}")
     private long maxBatchSize;
 
-    @Value("${application.limits.max-tags-per-entry:-1}")
+    @Value("${application.limits.max-tags-per-entry:4}")
     private long maxTagsPerEntry;
+
+    @Value("${application.limits.max-entry-duration-hours:24}")
+    private long maxEntryDurationHours;
+
+    @Value("${application.limits.max-backdate-days:30}")
+    private long maxBackdateDays;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -224,6 +231,25 @@ public class LimitsService {
         requireRowsWithinLimit(tagIds, maxTagsPerEntry, TOO_MANY_TAGS);
     }
 
+    /**
+     * Проверяет, что начало записи не старше допустимого срока задним числом.
+     * Отрицательный лимит означает без ограничений.
+     *
+     * @param startTime начало записи
+     * @throws BadRequestException если запись начинается раньше допустимого срока (HTTP 400)
+     */
+    public void requireStartWithinBackdateLimit(Instant startTime) {
+        if (maxBackdateDays < 0) {
+            return;
+        }
+
+        Instant earliest = Instant.now().minus(Duration.ofDays(maxBackdateDays));
+        if (startTime.isBefore(earliest)) {
+            throw new BadRequestException(ENTRY_TOO_OLD,
+                    "Start " + startTime + " is earlier than " + earliest);
+        }
+    }
+
     private static Pageable rowsPage(long limit) {
         if (limit < 0) {
             return Pageable.unpaged();
@@ -235,6 +261,32 @@ public class LimitsService {
         if (limit >= 0 && rows.size() > limit) {
             throw new BadRequestException(errorCode, "Selection exceeds limit of " + limit + " rows");
         }
+    }
+
+    /**
+     * Проверяет, что длительность записи не превышает лимит.
+     *
+     * @param durationInSeconds длительность записи в секундах
+     */
+    public void requireDurationWithinLimit(long durationInSeconds) {
+        long maxSeconds = getMaxEntryDurationSeconds();
+        if (maxSeconds < 0) {
+            return;
+        }
+
+        if (durationInSeconds > maxSeconds) {
+            throw new BadRequestException(TOO_LONG_DURATION,
+                    "Duration " + durationInSeconds + "s exceeds limit of " + maxSeconds + "s");
+        }
+    }
+
+    /**
+     * Максимальная длительность записи в секундах. Значение 0 или меньше означает без ограничений.
+     *
+     * @return лимит в секундах или -1, если ограничения нет
+     */
+    public long getMaxEntryDurationSeconds() {
+        return maxEntryDurationHours <= 0 ? -1 : maxEntryDurationHours * 3600;
     }
 
     /**
