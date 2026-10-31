@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.limits;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
+import com.gitlab.tirishin.temly.limits.dto.LimitsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +35,18 @@ public class LimitsService {
      */
     public ConfigResponse getPublicConfig() {
         return new ConfigResponse(limits.registrationEnabled(), allowedDomains());
+    }
+
+    /**
+     * Ограничения для пользователя
+     */
+    public LimitsResponse getUserLimits() {
+        return new LimitsResponse(
+                limits.maxTagsPerEntry(),
+                limits.maxBackdateDays(),
+                limits.maxBatchSize(),
+                limits.maxReportRangeDays()
+        );
     }
 
     /**

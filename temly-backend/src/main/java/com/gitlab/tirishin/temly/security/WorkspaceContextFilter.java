@@ -53,8 +53,9 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
             return true;
         }
 
-        // Пропускаем эндпоинты аутентификации, публичных настроек и ошибок
-        if (path.startsWith("/api/v1/auth/") || path.equals("/api/v1/config") || path.startsWith("/error")) {
+        // Пропускаем эндпоинты аутентификации, публичных настроек, личных ограничений и ошибок
+        if (path.startsWith("/api/v1/auth/") || path.equals("/api/v1/config") || path.equals("/api/v1/limits")
+                || path.startsWith("/error")) {
             return true;
         }
 
