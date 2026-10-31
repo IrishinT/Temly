@@ -381,7 +381,8 @@ export default {
       collapseAll: 'Свернуть всё',
       noClient: 'Без клиента',
       noProject: 'Без проекта',
-      noDescription: 'Без описания'
+      noDescription: 'Без описания',
+      error: 'Не удалось загрузить отчет'
     },
     tree: {
       emptyHint: 'Попробуйте изменить период дат или сбросить фильтры'

@@ -155,7 +155,8 @@ const batchUpdateMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err, variables, context) => {
+  onError: (err: any, variables, context) => {
+    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
   onSettled: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })

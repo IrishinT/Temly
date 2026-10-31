@@ -374,6 +374,7 @@ export default {
       reset: 'Reset filters'
     },
     summary: {
+      error: 'Failed to load report',
       totalTime: 'Total time',
       totalEntries: 'Entries',
       expandAll: 'Expand all',
