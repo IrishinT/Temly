@@ -71,5 +71,6 @@ public class ErrorCode {
     public static final String TAGS_LIMIT_REACHED = "TAGS_LIMIT_REACHED";
     public static final String PROJECTS_LIMIT_REACHED = "PROJECTS_LIMIT_REACHED";
     public static final String CLIENTS_LIMIT_REACHED = "CLIENTS_LIMIT_REACHED";
+    public static final String DAILY_ENTRIES_LIMIT_REACHED = "DAILY_ENTRIES_LIMIT_REACHED";
 
 }

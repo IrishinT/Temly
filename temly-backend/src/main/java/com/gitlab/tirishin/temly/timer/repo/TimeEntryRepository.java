@@ -211,4 +211,9 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
             Collection<Long> ids
     );
 
+    /**
+     * Количество записей пользователя во всех пространствах с началом в интервале [from, to).
+     */
+    long countByUserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(Long userId, Instant from, Instant to);
+
 }

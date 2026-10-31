@@ -23,5 +23,6 @@ public record LimitsProperties(
         @DefaultValue("30") long maxBackdateDays,
         @DefaultValue("-1") long maxClientsPerWorkspace,
         @DefaultValue("-1") long maxProjectsPerWorkspace,
-        @DefaultValue("-1") long maxTagsPerWorkspace
+        @DefaultValue("-1") long maxTagsPerWorkspace,
+        @DefaultValue("500") long maxEntriesPerUserPerDay
 ) {}

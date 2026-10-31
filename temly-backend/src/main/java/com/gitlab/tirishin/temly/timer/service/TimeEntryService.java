@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 
@@ -65,6 +66,8 @@ public class TimeEntryService {
                     "User id=" + userId + " already has a running timer."
             );
         }
+
+        requireDailyEntriesLimit(userId, Instant.now());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
@@ -129,6 +132,7 @@ public class TimeEntryService {
 
         validateTimeInterval(request.startTime(), request.endTime());
         limitsService.requireStartWithinBackdateLimit(request.startTime());
+        requireDailyEntriesLimit(userId, request.startTime());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         UserEntity userProxy = userRepository.getReferenceById(userId);
@@ -403,6 +407,19 @@ public class TimeEntryService {
                     String.format("Validation failed: start time (%s) is after or equal to end time (%s)", start, end)
             );
         }
+    }
+
+    /**
+     * Проверяет суточный лимит записей пользователя во всех пространствах.
+     * Сутки считаются по UTC от даты начала записи.
+     */
+    private void requireDailyEntriesLimit(Long userId, Instant startTime) {
+        Instant dayStart = startTime.truncatedTo(ChronoUnit.DAYS);
+
+        limitsService.requireBelow(limits.maxEntriesPerUserPerDay(),
+                () -> timeEntryRepository.countByUserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(
+                        userId, dayStart, dayStart.plus(1, ChronoUnit.DAYS)),
+                DAILY_ENTRIES_LIMIT_REACHED);
     }
 
     private long calculateDurationInSeconds(Instant start, Instant end) {
