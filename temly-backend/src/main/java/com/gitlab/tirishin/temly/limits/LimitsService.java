@@ -15,14 +15,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.BATCH_TOO_LARGE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.EXPORT_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.MEMBER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DISABLED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.EXPORT_TOO_LARGE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_RANGE_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REPORT_TOO_LARGE;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.REGISTRATION_DOMAIN_NOT_ALLOWED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TEAM_WORKSPACE_LIMIT_REACHED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_LIMIT_REACHED;
 
 /**
@@ -58,6 +59,9 @@ public class LimitsService {
 
     @Value("${application.limits.max-export-rows:-1}")
     private long maxExportRows;
+
+    @Value("${application.limits.max-batch-size:-1}")
+    private long maxBatchSize;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -203,6 +207,17 @@ public class LimitsService {
      */
     public void requireExportRowsWithinLimit(List<?> rows) {
         requireRowsWithinLimit(rows, maxExportRows, EXPORT_TOO_LARGE);
+    }
+
+    /**
+     * Проверяет, что батч-операция не затрагивает больше записей, чем допускает лимит.
+     * Вызывается до выборки из БД, поэтому большой запрос не нагружает базу.
+     *
+     * @param ids идентификаторы записей из запроса
+     * @throws BadRequestException если записей больше лимита (HTTP 400)
+     */
+    public void requireBatchSizeWithinLimit(List<?> ids) {
+        requireRowsWithinLimit(ids, maxBatchSize, BATCH_TOO_LARGE);
     }
 
     private static Pageable rowsPage(long limit) {

@@ -326,6 +326,18 @@ class LimitsServiceTest {
         assertEquals("EXPORT_TOO_LARGE", ex.getErrorCode());
     }
 
+    @Test
+    void shouldRejectBatchOnlyWhenLargerThanLimit() {
+        ReflectionTestUtils.setField(limitsService, "maxBatchSize", 2L);
+
+        assertDoesNotThrow(() -> limitsService.requireBatchSizeWithinLimit(List.of(1L, 2L)));
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> limitsService.requireBatchSizeWithinLimit(List.of(1L, 2L, 3L)));
+
+        assertEquals("BATCH_TOO_LARGE", ex.getErrorCode());
+    }
+
     private static List<String> rows(int count) {
         return Collections.nCopies(count, "row");
     }

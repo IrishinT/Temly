@@ -235,6 +235,7 @@ public class TimeEntryService {
     @Transactional
     public void batchDelete(Long userId, List<Long> ids) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+        limitsService.requireBatchSizeWithinLimit(ids);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Set<Long> uniqueIds = new HashSet<>(ids);
@@ -258,6 +259,7 @@ public class TimeEntryService {
     @Transactional
     public List<TimeEntryResponse> batchUpdate(Long userId, BatchUpdateEntriesRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+        limitsService.requireBatchSizeWithinLimit(request.ids());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Set<Long> uniqueIds = new HashSet<>(request.ids());
