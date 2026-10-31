@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.tag;
 
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.dto.TagRequest;
@@ -16,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TAGS_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TAG_NAME_TAKEN;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TAG_NOT_FOUND;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_TAGS;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +30,7 @@ public class TagService {
     private final TagRepository tagRepository;
     private final WorkspaceRepository workspaceRepository;
     private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     /**
      * Создать новый тег в текущем пространстве
@@ -36,6 +40,10 @@ public class TagService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TAGS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
+        limitsService.requireBelow(limits.maxTagsPerWorkspace(),
+                () -> tagRepository.countByWorkspaceId(workspaceId), TAGS_LIMIT_REACHED);
+
         String normalizedName = request.name().trim();
 
         if (tagRepository.existsByWorkspaceIdAndNameIgnoreCase(workspaceId, normalizedName)) {
@@ -127,7 +135,7 @@ public class TagService {
 
         Set<Long> uniqueIds = new HashSet<>(tagIds);
 
-        limitsService.requireTagsCountWithinLimit(uniqueIds);
+        limitsService.requireListWithin(limits.maxTagsPerEntry(), uniqueIds, TOO_MANY_TAGS);
 
         List<TagEntity> foundTags = tagRepository.findAllByIdInAndWorkspaceId(uniqueIds, workspaceId);
 

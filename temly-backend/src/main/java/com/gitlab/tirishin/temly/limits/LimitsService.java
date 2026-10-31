@@ -3,8 +3,7 @@ package com.gitlab.tirishin.temly.limits;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
-import lombok.Getter;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,63 +19,28 @@ import java.util.function.LongSupplier;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 /**
- * Проверка ограничений инстанса. Значения лимитов задаются в настройках application.limits.*.
- * Отрицательное значение лимита означает «без ограничений», 0 — «запрещено полностью».
+ * Проверка ограничений инстанса. Значения лимитов берутся из {@link LimitsProperties}.
+ * Простые лимиты на количество проверяются общими методами {@link #requireBelow} и {@link #requireListWithin},
+ * отдельные методы остались только для правил с собственной логикой.
  */
 @Service
+@RequiredArgsConstructor
 public class LimitsService {
 
-    @Value("${application.limits.registration-enabled:true}")
-    private boolean registrationEnabled;
-
-    @Value("${application.limits.registration-allowed-domains:}")
-    private String registrationAllowedDomains;
-
-    @Value("${application.limits.max-users:-1}")
-    private long maxUsers;
-
-    @Value("${application.limits.max-team-workspaces-per-user:2}")
-    private long maxTeamWorkspacesPerUser;
-
-    @Value("${application.limits.max-team-workspaces:-1}")
-    private long maxTeamWorkspaces;
-
-    @Value("${application.limits.max-members-per-workspace:30}")
-    private long maxMembersPerWorkspace;
-
-    @Value("${application.limits.max-report-range-days:366}")
-    private long maxReportRangeDays;
-
-    @Value("${application.limits.max-report-rows:500000}")
-    private long maxReportRows;
-
-    @Value("${application.limits.max-export-rows:500000}")
-    private long maxExportRows;
-
-    @Value("${application.limits.max-batch-size:100}")
-    private long maxBatchSize;
-
-    @Value("${application.limits.max-tags-per-entry:4}")
-    private long maxTagsPerEntry;
-
-    @Value("${application.limits.max-entry-duration-hours:24}")
-    private long maxEntryDurationHours;
-
-    @Value("${application.limits.max-backdate-days:30}")
-    private long maxBackdateDays;
+    private final LimitsProperties limits;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
      */
     public ConfigResponse getPublicConfig() {
-        return new ConfigResponse(registrationEnabled, allowedDomains());
+        return new ConfigResponse(limits.registrationEnabled(), allowedDomains());
     }
 
     /**
      * Регистрация новых пользователей разрешена настройками инстанса
      */
     public void requireRegistrationEnabled() {
-        if (!registrationEnabled) {
+        if (!limits.registrationEnabled()) {
             throw new LimitExceededException(REGISTRATION_DISABLED,
                     "Registration is disabled by application.limits.registration-enabled");
         }
@@ -105,53 +69,16 @@ public class LimitsService {
     }
 
     private List<String> allowedDomains() {
-        if (registrationAllowedDomains == null || registrationAllowedDomains.isBlank()) {
+        String domains = limits.registrationAllowedDomains();
+        if (domains == null || domains.isBlank()) {
             return List.of();
         }
 
-        return Arrays.stream(registrationAllowedDomains.split(","))
+        return Arrays.stream(domains.split(","))
                 .map(domain -> domain.trim().toLowerCase(Locale.ROOT))
                 .map(domain -> domain.startsWith("@") ? domain.substring(1) : domain)
                 .filter(domain -> !domain.isEmpty())
                 .toList();
-    }
-
-    /**
-     * На инстансе ещё есть место для нового аккаунта (учитываются все аккаунты, в том числе неподтверждённые).
-     * Проверка не атомарна: при одновременных регистрациях лимит может быть превышен на их число.
-     *
-     * @param currentUsers поставщик текущего числа пользователей; вызывается, только если лимит задан
-     */
-    public void requireUserLimitNotReached(LongSupplier currentUsers) {
-        requireBelow(maxUsers, currentUsers, USER_LIMIT_REACHED);
-    }
-
-    /**
-     * Пользователь может создать ещё один командный воркспейс. Личные воркспейсы не учитываются,
-     * считаются только командные, где пользователь OWNER.
-     *
-     * @param currentWorkspaces поставщик числа командных воркспейсов пользователя; вызывается, только если лимит задан
-     */
-    public void requireTeamWorkspaceLimitNotReached(LongSupplier currentWorkspaces) {
-        requireBelow(maxTeamWorkspacesPerUser, currentWorkspaces, WORKSPACE_LIMIT_REACHED);
-    }
-
-    /**
-     * На сервере ещё есть место для нового рабочего пространства. Личные воркспейсы не учитываются.
-     *
-     * @param currentWorkspaces поставщик числа рабочих пространств на сервере; вызывается, только если лимит задан
-     */
-    public void requireTeamWorkspacesLimitNotReached(LongSupplier currentWorkspaces) {
-        requireBelow(maxTeamWorkspaces, currentWorkspaces, TEAM_WORKSPACE_LIMIT_REACHED);
-    }
-
-    /**
-     * В рабочем пространстве ещё есть место для нового участника. Владелец тоже считается участником.
-     *
-     * @param currentMembers поставщик числа участников пространства; вызывается, только если лимит задан
-     */
-    public void requireMemberLimitNotReached(LongSupplier currentMembers) {
-        requireBelow(maxMembersPerWorkspace, currentMembers, MEMBER_LIMIT_REACHED);
     }
 
     /**
@@ -163,72 +90,16 @@ public class LimitsService {
      * @throws BadRequestException если период длиннее лимита (HTTP 400)
      */
     public void requireReportRangeWithinLimit(Instant from, Instant to) {
-        if (maxReportRangeDays < 0) {
+        long maxDays = limits.maxReportRangeDays();
+        if (maxDays < 0) {
             return;
         }
 
         Duration range = Duration.between(from, to);
-        if (range.compareTo(Duration.ofDays(maxReportRangeDays)) > 0) {
+        if (range.compareTo(Duration.ofDays(maxDays)) > 0) {
             throw new BadRequestException(REPORT_RANGE_TOO_LARGE,
-                    "Requested range " + range + " exceeds limit of " + maxReportRangeDays + " days");
+                    "Requested range " + range + " exceeds limit of " + maxDays + " days");
         }
-    }
-
-    /**
-     * Страница выборки записей для отчёта, дашборда и периода. Берётся на одну строку больше лимита,
-     * чтобы по её наличию понять, что лимит превышен. Без лимита выборка не ограничивается.
-     */
-    public Pageable reportRowsPage() {
-        return rowsPage(maxReportRows);
-    }
-
-    /**
-     * Страница выборки записей для Excel-выгрузки: см. {@link #reportRowsPage()}.
-     */
-    public Pageable exportRowsPage() {
-        return rowsPage(maxExportRows);
-    }
-
-    /**
-     * Проверяет, что отчёт, дашборд или выборка за период не превышает лимит строк.
-     * Вызывается после загрузки страницы из {@link #reportRowsPage()}.
-     *
-     * @param rows загруженные записи
-     * @throws BadRequestException если записей больше лимита (HTTP 400)
-     */
-    public void requireReportRowsWithinLimit(List<?> rows) {
-        requireRowsWithinLimit(rows, maxReportRows, REPORT_TOO_LARGE);
-    }
-
-    /**
-     * Проверяет, что Excel-выгрузка не превышает лимит строк.
-     * Вызывается после загрузки страницы из {@link #exportRowsPage()}.
-     *
-     * @param rows загруженные записи
-     * @throws BadRequestException если записей больше лимита (HTTP 400)
-     */
-    public void requireExportRowsWithinLimit(List<?> rows) {
-        requireRowsWithinLimit(rows, maxExportRows, EXPORT_TOO_LARGE);
-    }
-
-    /**
-     * Проверяет, что батч-операция не затрагивает больше записей, чем допускает лимит.
-     *
-     * @param ids идентификаторы записей из запроса
-     * @throws BadRequestException если записей больше лимита (HTTP 400)
-     */
-    public void requireBatchSizeWithinLimit(Collection<Long> ids) {
-        requireRowsWithinLimit(ids, maxBatchSize, BATCH_TOO_LARGE);
-    }
-
-    /**
-     * Проверяет, что количество тегов соответсвует лимиту по тегам.
-     *
-     * @param tagIds идентификаторы тегов из запроса
-     * @throws BadRequestException если записей тегов лимита (HTTP 400)
-     */
-    public void requireTagsCountWithinLimit(Collection<Long> tagIds) {
-        requireRowsWithinLimit(tagIds, maxTagsPerEntry, TOO_MANY_TAGS);
     }
 
     /**
@@ -239,27 +110,15 @@ public class LimitsService {
      * @throws BadRequestException если запись начинается раньше допустимого срока (HTTP 400)
      */
     public void requireStartWithinBackdateLimit(Instant startTime) {
-        if (maxBackdateDays < 0) {
+        long maxDays = limits.maxBackdateDays();
+        if (maxDays < 0) {
             return;
         }
 
-        Instant earliest = Instant.now().minus(Duration.ofDays(maxBackdateDays));
+        Instant earliest = Instant.now().minus(Duration.ofDays(maxDays));
         if (startTime.isBefore(earliest)) {
             throw new BadRequestException(ENTRY_TOO_OLD,
                     "Start " + startTime + " is earlier than " + earliest);
-        }
-    }
-
-    private static Pageable rowsPage(long limit) {
-        if (limit < 0) {
-            return Pageable.unpaged();
-        }
-        return PageRequest.of(0, (int) (Math.min(limit, Integer.MAX_VALUE - 1) + 1));
-    }
-
-    private static void requireRowsWithinLimit(Collection<?> rows, long limit, String errorCode) {
-        if (limit >= 0 && rows.size() > limit) {
-            throw new BadRequestException(errorCode, "Selection exceeds limit of " + limit + " rows");
         }
     }
 
@@ -286,7 +145,8 @@ public class LimitsService {
      * @return лимит в секундах или -1, если ограничения нет
      */
     public long getMaxEntryDurationSeconds() {
-        return maxEntryDurationHours <= 0 ? -1 : maxEntryDurationHours * 3600;
+        long hours = limits.maxEntryDurationHours();
+        return hours <= 0 ? -1 : hours * 3600;
     }
 
     /**
@@ -311,5 +171,33 @@ public class LimitsService {
         if (current >= limit) {
             throw new LimitExceededException(errorCode, "Limit reached: " + current + " of " + limit);
         }
+    }
+
+    /**
+     * Проверяет, что в списке не больше элементов, чем допускает лимит (HTTP 400).
+     *
+     * @param limit     лимит; отрицательное значение — без ограничений
+     * @param items     проверяемые элементы (идентификаторы из запроса или загруженные записи)
+     * @param errorCode код ошибки из ErrorCode, если элементов больше лимита
+     * @throws BadRequestException если элементов больше лимита
+     */
+    public void requireListWithin(long limit, Collection<?> items, String errorCode) {
+        if (limit >= 0 && items.size() > limit) {
+            throw new BadRequestException(errorCode, "Selection exceeds limit of " + limit + " rows");
+        }
+    }
+
+    /**
+     * Страница выборки для запроса с лимитом строк. Берётся на одну строку больше лимита,
+     * чтобы по её наличию понять, что лимит превышен (проверяется затем через {@link #requireListWithin}).
+     * Без лимита выборка не ограничивается.
+     *
+     * @param limit лимит строк; отрицательное значение — без ограничений
+     */
+    public Pageable rowsPage(long limit) {
+        if (limit < 0) {
+            return Pageable.unpaged();
+        }
+        return PageRequest.of(0, (int) (Math.min(limit, Integer.MAX_VALUE - 1) + 1));
     }
 }

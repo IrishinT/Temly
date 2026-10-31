@@ -68,5 +68,8 @@ public class ErrorCode {
     public static final String TOO_MANY_TAGS = "TOO_MANY_TAGS";
     public static final String TOO_LONG_DURATION = "TOO_LONG_DURATION";
     public static final String ENTRY_TOO_OLD = "ENTRY_TOO_OLD";
+    public static final String TAGS_LIMIT_REACHED = "TAGS_LIMIT_REACHED";
+    public static final String PROJECTS_LIMIT_REACHED = "PROJECTS_LIMIT_REACHED";
+    public static final String CLIENTS_LIMIT_REACHED = "CLIENTS_LIMIT_REACHED";
 
 }

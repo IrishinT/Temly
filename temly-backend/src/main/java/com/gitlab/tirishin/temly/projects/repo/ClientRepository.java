@@ -13,6 +13,11 @@ import java.util.Optional;
 @Repository
 public interface ClientRepository extends JpaRepository<@NonNull ClientEntity, @NonNull Long> {
 
+    /**
+     * Получить количество клиентов пространства.
+     */
+    long countByWorkspaceId(Long workspaceId);
+
     Optional<ClientEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
     boolean existsByWorkspaceIdAndName(Long workspaceId, String name);

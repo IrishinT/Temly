@@ -30,4 +30,10 @@ public interface TagRepository extends JpaRepository<@NonNull TagEntity, @NonNul
      * Выборка тегов по списку ID с фильтрацией по воркспейсу (для валидации привязки к таймеру)
      */
     List<TagEntity> findAllByIdInAndWorkspaceId(Collection<Long> ids, Long workspaceId);
+
+
+    /**
+     * Получить количество тегов пространства.
+     */
+    long countByWorkspaceId(Long workspaceId);
 }

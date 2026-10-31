@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
@@ -32,6 +33,7 @@ public class WorkspaceMemberService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserRepository userRepository;
     private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     /**
      * Прямое добавление участника в организацию по email
@@ -69,7 +71,8 @@ public class WorkspaceMemberService {
             );
         }
 
-        limitsService.requireMemberLimitNotReached(() -> workspaceMemberRepository.countByWorkspaceId(workspaceId));
+        limitsService.requireBelow(limits.maxMembersPerWorkspace(),
+                () -> workspaceMemberRepository.countByWorkspaceId(workspaceId), MEMBER_LIMIT_REACHED);
 
         WorkspaceMemberEntity newMembership = WorkspaceMemberEntity.builder()
                 .workspace(workspace)

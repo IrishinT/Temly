@@ -24,6 +24,7 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class TimeEntryService {
     private final TagService tagService;
     private final WeekSummaryCalculator weekSummaryCalculator;
     private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -262,7 +264,7 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Set<Long> uniqueIds = new HashSet<>(ids);
 
-        limitsService.requireBatchSizeWithinLimit(uniqueIds);
+        limitsService.requireListWithin(limits.maxBatchSize(), uniqueIds, BATCH_TOO_LARGE);
 
         // Безопасная выборка: ищем только те записи, которые принадлежат текущему пользователю и воркспейсу
         List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
@@ -287,7 +289,7 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Set<Long> uniqueIds = new HashSet<>(request.ids());
 
-        limitsService.requireBatchSizeWithinLimit(uniqueIds);
+        limitsService.requireListWithin(limits.maxBatchSize(), uniqueIds, BATCH_TOO_LARGE);
 
         List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndIdIn(
                 workspaceId, userId, uniqueIds
@@ -347,9 +349,11 @@ public class TimeEntryService {
         limitsService.requireReportRangeWithinLimit(from, to);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
         List<TimeEntryEntity> entries = timeEntryRepository.findAllByWorkspaceIdAndUserIdAndPeriodWithProject(
-                workspaceId, userId, from, to, limitsService.reportRowsPage());
-        limitsService.requireReportRowsWithinLimit(entries);
+                workspaceId, userId, from, to, limitsService.rowsPage(limits.maxReportRows()));
+
+        limitsService.requireListWithin(limits.maxReportRows(), entries, REPORT_TOO_LARGE);
 
         return entries.stream()
                 .map(TimeEntryResponse::fromEntity)

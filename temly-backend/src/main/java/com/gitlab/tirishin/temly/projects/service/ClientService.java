@@ -10,6 +10,8 @@ import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
 import com.gitlab.tirishin.temly.projects.repo.ClientRepository;
 import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENTS_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NAME_TAKEN;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NOT_FOUND;
 
@@ -33,12 +36,18 @@ public class ClientService {
     private final ClientRepository clientRepository;
     private final WorkspaceRepository workspaceRepository;
     private final ProjectRepository projectRepository;
+    private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     @Transactional
     public ClientResponse createClient(ClientRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
+        limitsService.requireBelow(limits.maxClientsPerWorkspace(),
+                () -> clientRepository.countByWorkspaceId(workspaceId), CLIENTS_LIMIT_REACHED);
+
         String normalizedName = request.name().trim();
 
         if (clientRepository.existsByWorkspaceIdAndName(workspaceId, normalizedName)) {

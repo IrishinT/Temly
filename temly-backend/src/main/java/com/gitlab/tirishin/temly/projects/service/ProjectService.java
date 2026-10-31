@@ -8,6 +8,8 @@ import com.gitlab.tirishin.temly.projects.entity.ClientEntity;
 import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
 import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
+import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
@@ -26,6 +28,8 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final WorkspaceRepository workspaceRepository;
     private final ClientService clientService;
+    private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     /**
      * Создать новый проект в текущем пространстве
@@ -35,6 +39,10 @@ public class ProjectService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+
+        limitsService.requireBelow(limits.maxProjectsPerWorkspace(),
+                () -> projectRepository.countByWorkspaceId(workspaceId), PROJECTS_LIMIT_REACHED);
+
         String projectName = request.name().trim();
 
         if (projectRepository.existsByWorkspaceIdAndName(workspaceId, projectName)) {

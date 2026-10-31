@@ -12,6 +12,7 @@ import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,7 @@ public class ReportService {
     private final ReportExcelExporter reportExcelExporter;
     private final DashboardCalculator calculator;
     private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     public ReportSummaryResponse generateSummaryReport(Long currentUserId, ReportSummaryRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
@@ -49,8 +51,8 @@ public class ReportService {
             throw new BadRequestException(VALIDATION_FAILED, "Duplicate dimensions are not allowed in 'groupBy'");
         }
 
-        List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.reportRowsPage());
-        limitsService.requireReportRowsWithinLimit(entries);
+        List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.rowsPage(limits.maxReportRows()));
+        limitsService.requireListWithin(limits.maxReportRows(), entries, REPORT_TOO_LARGE);
         ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
 
         long grandTotalSeconds = entries.stream()
@@ -81,8 +83,8 @@ public class ReportService {
     public byte[] exportSummaryReportToExcel(Long currentUserId, ReportSummaryRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
 
-        List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.exportRowsPage());
-        limitsService.requireExportRowsWithinLimit(entries);
+        List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.rowsPage(limits.maxExportRows()));
+        limitsService.requireListWithin(limits.maxExportRows(), entries, EXPORT_TOO_LARGE);
         ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
 
         try {

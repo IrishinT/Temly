@@ -15,6 +15,11 @@ import java.util.Optional;
 public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity, @NonNull Long> {
 
     /**
+     * Получить количество проектов пространства.
+     */
+    long countByWorkspaceId(Long workspaceId);
+
+    /**
      * Получить все проекты конкретного пространства
      * */
     @EntityGraph(attributePaths = {"client"})

@@ -12,6 +12,7 @@ import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ public class DashboardService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final DashboardCalculator calculator;
     private final LimitsService limitsService;
+    private final LimitsProperties limits;
 
     /**
      * Получить полный пакет данных для дашборда за выбранный период
@@ -68,9 +70,9 @@ public class DashboardService {
 
         // Выборка данных через новый метод (с FETCH JOIN клиента и тегов)
         List<TimeEntryEntity> entries = timeEntryRepository.findAllCompletedInPeriodForDashboard(
-                workspaceId, from, to, targetUserId, limitsService.reportRowsPage()
+                workspaceId, from, to, targetUserId, limitsService.rowsPage(limits.maxReportRows())
         );
-        limitsService.requireReportRowsWithinLimit(entries);
+        limitsService.requireListWithin(limits.maxReportRows(), entries, REPORT_TOO_LARGE);
 
         ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
 
