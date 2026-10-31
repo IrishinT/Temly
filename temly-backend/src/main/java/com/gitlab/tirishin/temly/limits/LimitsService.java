@@ -136,6 +136,27 @@ public class LimitsService {
     }
 
     /**
+     * Проверяет, что время и проект записи ещё можно менять. Правки разрешены только в пределах срока задним числом
+     * (считается от начала записи), иначе часы старых записей можно переписать или перенести на другого клиента.
+     * Отрицательный лимит означает без ограничений.
+     *
+     * @param startTime начало записи до правки
+     * @throws BadRequestException если запись старше срока (HTTP 400)
+     */
+    public void requireEntryUnlocked(Instant startTime) {
+        long maxDays = limits.maxBackdateDays();
+        if (maxDays < 0) {
+            return;
+        }
+
+        Instant earliest = Instant.now().minus(Duration.ofDays(maxDays));
+        if (startTime.isBefore(earliest)) {
+            throw new BadRequestException(ENTRY_LOCKED,
+                    "Entry started before " + earliest + " and is locked");
+        }
+    }
+
+    /**
      * Проверяет, что длительность записи не превышает лимит.
      *
      * @param durationInSeconds длительность записи в секундах

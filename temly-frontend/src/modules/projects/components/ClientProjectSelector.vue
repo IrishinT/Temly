@@ -17,10 +17,12 @@ const props = withDefaults(
     clientName?: string | null
     clientColor?: PaletteColor | null
     isArchived?: boolean
+    disabled?: boolean
   }>(),
   {
     density: 'compact',
-    isArchived: false
+    isArchived: false,
+    disabled: false
   }
 )
 
@@ -113,6 +115,7 @@ function selectProject(id: number | null) {
 <template>
   <v-menu
     v-model="isMenuOpen"
+    :disabled="disabled"
     :close-on-content-click="false"
     location="bottom start"
     offset="4"
@@ -123,7 +126,7 @@ function selectProject(id: number | null) {
       <div
         v-bind="menuProps"
         class="client-project-selector"
-        :class="[`density-${density}`, { 'is-active': isMenuOpen }]"
+        :class="[`density-${density}`, { 'is-active': isMenuOpen, 'is-disabled': disabled }]"
       >
         <v-icon
           icon="mdi-folder-outline"
@@ -219,6 +222,8 @@ function selectProject(id: number | null) {
 .text-h { color: var(--text-h); }
 .min-w-0 { min-width: 0; }
 .border-b { border-bottom: 1px solid var(--border); }
+
+.client-project-selector.is-disabled { opacity: 0.5; cursor: not-allowed; }
 
 .client-project-selector {
   display: flex;

@@ -20,5 +20,11 @@ export function useUserLimits() {
     return limit === undefined || limit < 0 ? null : limit
   })
 
-  return { maxTagsPerEntry }
+  // 0 тоже действует: задним числом нельзя записывать вообще
+  const maxBackdateDays = computed(() => {
+    const limit = data.value?.maxBackdateDays
+    return limit === undefined || limit < 0 ? null : limit
+  })
+
+  return { maxTagsPerEntry, maxBackdateDays }
 }

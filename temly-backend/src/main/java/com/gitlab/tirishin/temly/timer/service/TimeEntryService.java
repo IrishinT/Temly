@@ -207,13 +207,23 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
 
+        Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
+
+        // Время и проект старой записи не меняем: иначе часы можно переписать или перенести на другого клиента.
+        // Проверка идёт до любых изменений, чтобы ошибка не оставляла частично обновлённую запись
+        boolean timeChanged = (request.startTime() != null && !request.startTime().equals(entry.getStartTime()))
+                || (request.endTime() != null && !request.endTime().equals(entry.getEndTime()));
+        boolean projectChanged = !Objects.equals(currentProjectId, request.projectId());
+        if (timeChanged || projectChanged) {
+            limitsService.requireEntryUnlocked(entry.getStartTime());
+        }
+
         // Обновляем описание, если передано
         if (request.description() != null) {
             entry.setDescription(request.description());
         }
 
         // Обновляем проект, если передан
-        Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
         Long targetProjectId = request.projectId();
 
         if (!Objects.equals(currentProjectId, targetProjectId))
@@ -239,7 +249,9 @@ public class TimeEntryService {
 
         if (newEnd != null) {
             validateTimeInterval(newStart, newEnd);
-            entry.setDuration(calculateDurationInSeconds(newStart, newEnd));
+            long durationInSecs = calculateDurationInSeconds(newStart, newEnd);
+            limitsService.requireDurationWithinLimit(durationInSecs);
+            entry.setDuration(durationInSecs);
         }
 
         entry.setStartTime(newStart);
