@@ -249,7 +249,8 @@ export default {
       searchOrCreate: 'Найти или создать...',
       searchOnly: 'Поиск тегов...',
       createAction: 'Создать "{name}"',
-      notFound: 'Теги не найдены'
+      notFound: 'Теги не найдены',
+      limitReached: 'Максимум тегов на одну запись: {max}'
     }
   },
   team: {

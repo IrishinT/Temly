@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { getPaletteColorHex, pickColorForName, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 import { useNotificationStore } from '@/common/stores/notification'
+import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 
 const props = withDefaults(
   defineProps<{
@@ -14,12 +15,15 @@ const props = withDefaults(
     placeholder?: string
     allowCreate?: boolean
     hideSearch?: boolean
+    // Ограничивает число тегов по лимиту на запись (для фильтров отчётов не нужно)
+    limitEntryTags?: boolean
   }>(),
   {
     modelValue: () => [],
     density: 'compact',
     allowCreate: true,
-    hideSearch: false
+    hideSearch: false,
+    limitEntryTags: false
   }
 )
 
@@ -40,6 +44,12 @@ const { data: tags, isLoading } = useQuery({
     return res.data
   }
 })
+
+const { maxTagsPerEntry } = useUserLimits()
+
+const isLimitReached = computed(() =>
+  props.limitEntryTags && maxTagsPerEntry.value !== null && props.modelValue.length >= maxTagsPerEntry.value
+)
 
 const selectedTags = computed(() => {
   if (!tags.value) return []
@@ -81,13 +91,13 @@ const createMutation = useMutation({
 function toggleTag(id: number) {
   if (props.modelValue.includes(id)) {
     emit('update:modelValue', props.modelValue.filter(val => val !== id))
-  } else {
+  } else if (!isLimitReached.value) {
     emit('update:modelValue', [...props.modelValue, id])
   }
 }
 
 function handleCreate() {
-  if (!props.allowCreate) return
+  if (!props.allowCreate || isLimitReached.value) return
   if (!searchQuery.value || hasExactMatch.value || createMutation.isPending.value) return
   createMutation.mutate(searchQuery.value)
 }
@@ -148,6 +158,14 @@ function handleCreate() {
           autofocus
           @keydown.enter.prevent="handleCreate"
         />
+        <span
+          v-if="limitEntryTags && maxTagsPerEntry !== null"
+          class="tag-limit-counter text-caption flex-shrink-0 ml-2"
+          :class="{ 'is-reached': isLimitReached }"
+          :title="t('tags.selector.limitReached', { max: maxTagsPerEntry })"
+        >
+          {{ modelValue.length }}/{{ maxTagsPerEntry }}
+        </span>
       </div>
 
       <div class="overflow-y-auto py-2">
@@ -157,7 +175,7 @@ function handleCreate() {
         </div>
         
         <template v-else>
-          <div v-if="allowCreate && searchQuery && !hasExactMatch" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
+          <div v-if="allowCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
             <span class="text-truncate">{{ t('tags.selector.createAction', { name: searchQuery }) }}</span>
           </div>
@@ -166,7 +184,13 @@ function handleCreate() {
             {{ t('tags.selector.notFound') }}
           </div>
 
-          <div v-for="tag in filteredTags" :key="tag.id" class="tag-item px-4 py-2 cursor-pointer d-flex align-center min-w-0" @click="toggleTag(tag.id)">
+          <div
+            v-for="tag in filteredTags"
+            :key="tag.id"
+            class="tag-item px-4 py-2 cursor-pointer d-flex align-center min-w-0"
+            :class="{ 'is-disabled': isLimitReached && !modelValue.includes(tag.id) }"
+            @click="toggleTag(tag.id)"
+          >
             <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" class="mr-3 flex-shrink-0 pointer-events-none" />
             
             <div 
@@ -223,6 +247,10 @@ function handleCreate() {
 
 .tag-item { transition: background 0.15s; }
 .tag-item:hover { background: rgba(255, 255, 255, 0.05); }
+.tag-limit-counter { color: var(--text-muted, rgba(255, 255, 255, 0.5)); font-variant-numeric: tabular-nums; cursor: help; }
+.tag-limit-counter.is-reached { color: var(--accent); font-weight: 700; }
+.tag-item.is-disabled { opacity: 0.45; cursor: not-allowed; }
+.tag-item.is-disabled:hover { background: transparent; }
 .create-item { background: rgba(var(--v-theme-primary), 0.1); color: var(--accent); }
 .create-item:hover { background: rgba(var(--v-theme-primary), 0.18); }
 .pointer-events-none { pointer-events: none; }

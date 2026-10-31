@@ -248,7 +248,8 @@ export default {
       searchOrCreate: 'Find or create...',
       searchOnly: 'Search tags...',
       createAction: 'Create "{name}"',
-      notFound: 'No tags found'
+      notFound: 'No tags found',
+      limitReached: 'An entry can have at most {max} tags'
     }
   },
   team: {

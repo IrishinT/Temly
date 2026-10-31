@@ -113,6 +113,7 @@ async function handleSubmit() {
         <TagSelector
           :model-value="props.tagIds"
           density="comfortable"
+          limit-entry-tags
           :allow-create="workspaceStore.canManageEntities"
           @update:model-value="emit('update:tagIds', $event)"
         />

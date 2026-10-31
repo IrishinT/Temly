@@ -117,9 +117,10 @@ function onGroupDescriptionSave(newDesc: string) {
         <div class="field-tags-wrapper min-w-0" @click.stop>
           <TagSelector 
             :model-value="tagIds" 
-            density="compact" 
+            density="compact"
+            limit-entry-tags
             :allow-create="workspaceStore.canManageEntities"
-            @update:model-value="onGroupTagsChanged" 
+            @update:model-value="onGroupTagsChanged"
           />
         </div>
 
