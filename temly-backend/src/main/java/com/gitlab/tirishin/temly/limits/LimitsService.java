@@ -4,6 +4,12 @@ import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.LimitExceededException;
 import com.gitlab.tirishin.temly.limits.dto.ConfigResponse;
 import com.gitlab.tirishin.temly.limits.dto.LimitsResponse;
+import com.gitlab.tirishin.temly.limits.dto.WorkspaceUsageResponse;
+import com.gitlab.tirishin.temly.projects.repo.ClientRepository;
+import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.tag.TagRepository;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +35,10 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 public class LimitsService {
 
     private final LimitsProperties limits;
+    private final ClientRepository clientRepository;
+    private final ProjectRepository projectRepository;
+    private final TagRepository tagRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -47,6 +57,26 @@ public class LimitsService {
                 limits.maxBatchSize(),
                 limits.maxReportRangeDays()
         );
+    }
+
+    /**
+     * Занятость ресурсов текущего пространства.
+     */
+    public WorkspaceUsageResponse getWorkspaceUsage() {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        return new WorkspaceUsageResponse(
+                usageItem(limits.maxClientsPerWorkspace(), () -> clientRepository.countByWorkspaceId(workspaceId)),
+                usageItem(limits.maxProjectsPerWorkspace(), () -> projectRepository.countByWorkspaceId(workspaceId)),
+                usageItem(limits.maxTagsPerWorkspace(), () -> tagRepository.countByWorkspaceId(workspaceId)),
+                usageItem(limits.maxMembersPerWorkspace(), () -> workspaceMemberRepository.countByWorkspaceId(workspaceId))
+        );
+    }
+
+    private WorkspaceUsageResponse.UsageItem usageItem(long limit, LongSupplier count) {
+        if (limit < 0) {
+            return new WorkspaceUsageResponse.UsageItem(null, limit);
+        }
+        return new WorkspaceUsageResponse.UsageItem(count.getAsLong(), limit);
     }
 
     /**
