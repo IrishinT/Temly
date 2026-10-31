@@ -56,6 +56,6 @@ class ReportRangeLimitIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("REPORT_RANGE_TOO_LARGE"))
                 .andExpect(jsonPath("$.message")
-                        .value("Запрошенный период длиннее допустимого на этом сервере."));
+                        .value("Запрошенный период длиннее допустимого."));
     }
 }

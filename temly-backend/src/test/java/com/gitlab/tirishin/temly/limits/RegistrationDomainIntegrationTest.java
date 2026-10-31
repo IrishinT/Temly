@@ -45,6 +45,6 @@ class RegistrationDomainIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("REGISTRATION_DOMAIN_NOT_ALLOWED"))
                 .andExpect(jsonPath("$.message")
-                        .value("Регистрация с почтой этого домена на этом сервере не разрешена."));
+                        .value("Регистрация с почтой этого домена не разрешена."));
     }
 }

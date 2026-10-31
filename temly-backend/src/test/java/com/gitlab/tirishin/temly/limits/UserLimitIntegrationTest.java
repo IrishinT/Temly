@@ -36,6 +36,6 @@ class UserLimitIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("USER_LIMIT_REACHED"))
                 .andExpect(jsonPath("$.message")
-                        .value("Достигнуто максимальное число пользователей на этом сервере."));
+                        .value("Достигнуто максимальное число пользователей."));
     }
 }

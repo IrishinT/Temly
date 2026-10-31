@@ -42,6 +42,6 @@ class RegistrationDisabledIntegrationTest {
                         .content(body))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("REGISTRATION_DISABLED"))
-                .andExpect(jsonPath("$.message").value("Регистрация на этом сервере отключена."));
+                .andExpect(jsonPath("$.message").value("Регистрация сейчас отключена."));
     }
 }
