@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -215,5 +216,22 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
      * Количество записей пользователя во всех пространствах с началом в интервале [from, to).
      */
     long countByUserIdAndStartTimeGreaterThanEqualAndStartTimeLessThan(Long userId, Instant from, Instant to);
+
+    /**
+     * Удаляет пачку самых старых завершённых записей, начатых раньше границы. Запущенные таймеры не затрагиваются,
+     * теги записей удаляет БД каскадно.
+     *
+     * @return число удалённых записей
+     */
+    @Modifying
+    @Query(value = """
+        DELETE FROM time_entries WHERE id IN (
+            SELECT id FROM time_entries
+            WHERE end_time IS NOT NULL AND start_time < :cutoff
+            ORDER BY start_time
+            LIMIT :batchSize
+        )
+    """, nativeQuery = true)
+    int deleteOldestFinishedStartedBefore(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 
 }
