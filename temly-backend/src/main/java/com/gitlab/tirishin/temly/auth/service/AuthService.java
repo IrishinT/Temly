@@ -47,6 +47,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
@@ -76,6 +77,9 @@ public class AuthService {
 
     @Value("${application.security.refresh-token.expiration-days:30}")
     private long refreshTokenExpirationDays;
+
+    @Value("${application.security.refresh-token.max-sessions-per-user:10}")
+    private int maxSessionsPerUser;
 
     @Value("${application.security.tokens.password-reset-ttl-minutes:30}")
     private long passwordResetTtlMinutes;
@@ -175,6 +179,7 @@ public class AuthService {
                 .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
                 .build();
         refreshTokenRepository.save(refreshTokenEntity);
+        enforceSessionLimit(user.getId());
 
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
@@ -314,6 +319,16 @@ public class AuthService {
     }
 
     /**
+     * Лимит сессий на пользователя: при превышении удаляются самые старые
+     */
+    private void enforceSessionLimit(Long userId) {
+        List<RefreshTokenEntity> sessions = refreshTokenRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+        if (sessions.size() > maxSessionsPerUser) {
+            refreshTokenRepository.deleteAll(sessions.subList(maxSessionsPerUser, sessions.size()));
+        }
+    }
+
+    /**
      * Создание сессии после успешной проверки пароля (Refresh Token и Access Token)
      */
     private AuthSessionResult startSession(String normalizedEmail) {
@@ -328,6 +343,7 @@ public class AuthService {
                 .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
                 .build();
         refreshTokenRepository.save(refreshTokenEntity);
+        enforceSessionLimit(user.getId());
 
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
@@ -352,7 +368,8 @@ public class AuthService {
         }
 
         String tokenHash = tokenService.hashToken(rawRefreshToken);
-        RefreshTokenEntity session = refreshTokenRepository.findByTokenHash(tokenHash)
+        // Строка блокируется: параллельный refresh дождется окончания этого и получит TOKEN_INVALID
+        RefreshTokenEntity session = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid refresh token"));
 
         if (session.getExpiresAt().isBefore(Instant.now())) {
