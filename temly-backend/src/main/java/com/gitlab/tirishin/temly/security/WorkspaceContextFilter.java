@@ -1,10 +1,10 @@
 package com.gitlab.tirishin.temly.security;
 
-import com.gitlab.tirishin.temly.entities.WorkspaceMemberEntity;
-import com.gitlab.tirishin.temly.exceptions.AccessDeniedException;
-import com.gitlab.tirishin.temly.exceptions.BadRequestException;
-import com.gitlab.tirishin.temly.exceptions.ErrorCode;
-import com.gitlab.tirishin.temly.repo.WorkspaceMemberRepository;
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceMemberEntity;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,8 +53,9 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
             return true;
         }
 
-        // Пропускаем эндпоинты аутентификации и ошибок
-        if (path.startsWith("/api/v1/auth/") || path.startsWith("/error")) {
+        // Пропускаем эндпоинты аутентификации, публичных настроек, личных ограничений и ошибок
+        if (path.startsWith("/api/v1/auth/") || path.equals("/api/v1/config") || path.equals("/api/v1/limits")
+                || path.startsWith("/error")) {
             return true;
         }
 

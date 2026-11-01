@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.security;
 
-import com.gitlab.tirishin.temly.repo.UserRepository;
+import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.userdetails.UserDetails;

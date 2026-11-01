@@ -2,9 +2,8 @@ package com.gitlab.tirishin.temly.security;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
+import com.gitlab.tirishin.temly.support.IntegrationTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,8 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Проверяет, что запрос без действующей аутентификации получает 401 с телом ошибки,
  * а не 403 без тела: по 401 клиент обновляет access-токен через /auth/refresh.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
+@IntegrationTest
 class JwtAuthenticationEntryPointTest {
 
     @Autowired

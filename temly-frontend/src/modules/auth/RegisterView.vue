@@ -7,6 +7,7 @@ import { normalizePersonName } from '@/common/utils/validation'
 import type { RegisterRequest } from '@/modules/auth/types'
 import { useRegistrationProgress } from './composables/useRegistrationProgress'
 import { useResendVerification } from './composables/useResendVerification'
+import { useInstanceConfig } from './composables/useInstanceConfig'
 import RegisterProgressPanel from './components/RegisterProgressPanel.vue'
 
 const { t } = useI18n()
@@ -45,6 +46,15 @@ const progress = useRegistrationProgress({
 
 const { isResending, cooldown: resendCooldown, resend } = useResendVerification()
 
+const { isRegistrationClosed, allowedEmailDomains } = useInstanceConfig()
+
+// Если администратор ограничил домены, проверяем адрес сразу, не дожидаясь ответа сервера
+const isEmailDomainAllowed = computed(() => {
+  if (allowedEmailDomains.value.length === 0) return true
+  const domain = email.value.trim().toLowerCase().split('@').pop() ?? ''
+  return allowedEmailDomains.value.includes(domain)
+})
+
 async function handleRegister() {
   // При попытке сабмита "трогаем" все поля, чтобы подсветить ошибки, если они есть
   firstNameTouched.value = true
@@ -53,7 +63,7 @@ async function handleRegister() {
   passwordTouched.value = true
   confirmPasswordTouched.value = true
 
-  if (!progress.isFormValid.value || isLoading.value) return
+  if (!progress.isFormValid.value || !isEmailDomainAllowed.value || isLoading.value) return
   error.value = ''
   isLoading.value = true
 
@@ -95,6 +105,16 @@ function handleResendEmail() {
         <span v-if="resendCooldown > 0">{{ t('auth.resendWait', { n: resendCooldown }) }}</span>
         <span v-else>{{ t('auth.resendBtn') }}</span>
       </v-btn>
+
+      <RouterLink to="/login" class="back-link">{{ t('auth.backToLogin') }}</RouterLink>
+    </div>
+
+    <div v-else-if="isRegistrationClosed" class="auth-card-pending text-center">
+      <div class="icon-circle mb-4">
+        <v-icon icon="mdi-lock-outline" size="40" color="primary" />
+      </div>
+      <h2 class="text-h5 font-weight-bold mb-2">{{ t('auth.registrationClosedTitle') }}</h2>
+      <p class="text-medium-emphasis text-body-2 mb-6">{{ t('auth.registrationClosedDesc') }}</p>
 
       <RouterLink to="/login" class="back-link">{{ t('auth.backToLogin') }}</RouterLink>
     </div>
@@ -156,13 +176,16 @@ function handleResendEmail() {
               v-model="email" 
               type="email" 
               class="custom-input" 
-              :class="{ 'is-invalid': emailTouched && !progress.isEmailValid.value }"
+              :class="{ 'is-invalid': emailTouched && (!progress.isEmailValid.value || !isEmailDomainAllowed) }"
               placeholder="name@example.com" 
               @blur="emailTouched = true"
               @keydown.enter.prevent="passwordRef?.focus()" 
             />
             <div v-if="emailTouched && !progress.isEmailValid.value" class="field-error">
               {{ t('auth.invalidEmail') }}
+            </div>
+            <div v-else-if="emailTouched && !isEmailDomainAllowed" class="field-error">
+              {{ t('auth.emailDomainNotAllowed') }}
             </div>
           </div>
 
@@ -222,8 +245,8 @@ function handleResendEmail() {
             size="large"
             class="text-none font-weight-bold mt-2"
             :loading="isLoading"
-            :disabled="!progress.isFormValid.value"
-            :class="{ 'btn-disabled': !progress.isFormValid.value }"
+            :disabled="!progress.isFormValid.value || !isEmailDomainAllowed"
+            :class="{ 'btn-disabled': !progress.isFormValid.value || !isEmailDomainAllowed }"
           >
             {{ t('auth.registerBtn') }}
           </v-btn>

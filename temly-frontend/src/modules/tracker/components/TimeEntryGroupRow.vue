@@ -8,6 +8,7 @@ import TimeEntryRow from './TimeEntryRow.vue'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
+import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 
 const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
@@ -30,6 +31,10 @@ const count = computed(() => props.group.entries.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDurationSeconds))
 const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.group.isProjectArchived))
+
+// Групповые действия уходят одним batch-запросом, который бэкенд принимает не больше maxBatchSize записей
+const { maxBatchSize } = useUserLimits()
+const isBatchLocked = computed(() => maxBatchSize.value !== null && count.value > maxBatchSize.value)
 
 // Гарантированно обогащаем одиночную запись метаданными группы
 const singleEntry = computed<TimeEntryResponse>(() => {
@@ -90,14 +95,19 @@ function onGroupDescriptionSave(newDesc: string) {
     />
 
     <template v-else>
-      <v-card variant="flat" class="group-header-card pa-3 px-4 rounded-xl" :class="{ 'is-open': isExpanded }">
+      <v-card
+        variant="flat"
+        class="group-header-card pa-3 px-4 rounded-xl"
+        :class="{ 'is-open': isExpanded }"
+        :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : undefined"
+      >
         <div class="d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
           <div class="group-expand-btn" :class="{ 'is-active': isExpanded }" :title="t('tracker.expandCollapse')" @click.stop="toggleExpand">
             <span class="group-count-number">{{ count }}</span>
             <v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" />
           </div>
 
-          <div class="field-desc-wrapper min-w-0 w-100" @click.stop>
+          <div class="field-desc-wrapper min-w-0 w-100" :class="{ 'is-locked': isBatchLocked }" @click.stop>
             <DescriptionInput :model-value="group.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onGroupDescriptionSave" />
           </div>
         </div>
@@ -109,17 +119,19 @@ function onGroupDescriptionSave(newDesc: string) {
             :client-name="group.clientName"
             :client-color="group.clientColor"
             :is-archived="isArchived"
+            :disabled="isBatchLocked"
             density="compact"
             @update:model-value="onGroupProjectChanged"
           />
         </div>
 
-        <div class="field-tags-wrapper min-w-0" @click.stop>
-          <TagSelector 
+        <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked }" @click.stop>
+          <TagSelector
             :model-value="tagIds" 
-            density="compact" 
+            density="compact"
+            limit-entry-tags
             :allow-create="workspaceStore.canManageEntities"
-            @update:model-value="onGroupTagsChanged" 
+            @update:model-value="onGroupTagsChanged"
           />
         </div>
 
@@ -139,7 +151,7 @@ function onGroupDescriptionSave(newDesc: string) {
             :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')"
             @click="handleContinueGroup"
           />
-          <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" @click="handleDeleteGroup" />
+          <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
         </div>
       </v-card>
 
@@ -172,6 +184,7 @@ function onGroupDescriptionSave(newDesc: string) {
 }
 
 .group-header-card:hover { border-color: var(--accent-border); }
+.group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
 .group-total-time { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useResendVerification } from '@/modules/auth/composables/useResendVerification'
+import { useInstanceConfig } from '@/modules/auth/composables/useInstanceConfig'
 import type { AuthResponse } from '@/modules/auth/types'
 
 const { t } = useI18n()
@@ -19,6 +20,8 @@ const error = ref('')
 
 const isNotVerified = ref(false)
 const { isResending, cooldown: resendCooldown, resend } = useResendVerification()
+// Ссылку на регистрацию не показываем, пока настройки не получены, и если регистрация закрыта
+const { isPending: isConfigPending, isRegistrationClosed } = useInstanceConfig()
 
 async function handleLogin() {
   error.value = ''
@@ -117,7 +120,7 @@ function handleResendVerification() {
           {{ t('auth.loginBtn') }}
         </v-btn>
 
-        <p class="switch-link mt-4 mb-0">
+        <p v-if="!isConfigPending && !isRegistrationClosed" class="switch-link mt-4 mb-0">
           {{ t('auth.noAccount') }}
           <RouterLink to="/register" class="text-primary font-weight-medium">
             {{ t('auth.toRegister') }}

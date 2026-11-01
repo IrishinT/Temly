@@ -35,6 +35,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Разрешаем публичный доступ к регистрации и логину
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Публичные настройки инстанса нужны экранам входа и регистрации
+                        .requestMatchers("/api/v1/config").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",

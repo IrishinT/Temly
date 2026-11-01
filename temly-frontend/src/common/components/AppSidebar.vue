@@ -167,7 +167,8 @@ function changeLanguage(code: string) {
             >
               <!-- Кладем флаг и текст в один flex-контейнер -->
               <v-list-item-title class="d-flex align-center ga-3">
-                <span style="font-size: 1.2rem; line-height: 1;">{{ currentLocaleMeta.flag }}</span>
+                <img v-if="currentLocaleMeta.flag" :src="currentLocaleMeta.flag" alt="" class="lang-flag" />
+                <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ currentLocaleMeta.label }}</span>
               </v-list-item-title>
               
@@ -187,8 +188,9 @@ function changeLanguage(code: string) {
               link
               @click="changeLanguage(lang.code)"
             >
-              <v-list-item-title class="d-flex align-center ga-3">
-                <span style="font-size: 1.2rem; line-height: 1;">{{ lang.flag }}</span>
+              <v-list-item-title class="d-flex align-center ga-3 lang-menu-title">
+                <img v-if="lang.flag" :src="lang.flag" alt="" class="lang-flag" />
+                <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ lang.label }}</span>
               </v-list-item-title>
             </v-list-item>
@@ -218,6 +220,19 @@ function changeLanguage(code: string) {
 </template>
 
 <style scoped>
+/* Меню языка вынесено в оверлей за пределы сайдбара, правило .sidebar-drawer на него не действует */
+.lang-menu-title {
+  line-height: 1.4 !important;
+  overflow: visible !important;
+}
+
+.lang-flag {
+  width: 22px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
 .sidebar-drawer {
   background: var(--code-bg) !important;
   border-right: 1px solid var(--border) !important;

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import dayjs from 'dayjs'
 import { formatDurationClock, isValidTimeRange } from '@/modules/tracker/utils/history'
+import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeRangeInput from './TimeRangeInput.vue'
@@ -27,6 +29,13 @@ const validationError = ref('')
 const formattedDuration = computed(() => formatDurationClock(props.entry.durationSeconds ?? props.entry.duration ?? 0))
 const tagIds = computed(() => props.entry.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.entry.isProjectArchived))
+
+const { maxBackdateDays } = useUserLimits()
+// Бэкенд не даёт менять время и проект записи, которая начата раньше «сейчас минус N суток» (ENTRY_LOCKED)
+const isEntryLocked = computed(() =>
+  maxBackdateDays.value !== null &&
+  dayjs(props.entry.startTime).isBefore(dayjs().subtract(maxBackdateDays.value * 24, 'hour'))
+)
 
 function buildUpdateData(override: Partial<UpdateTimeEntryRequest>): UpdateTimeEntryRequest {
   return {
@@ -76,13 +85,17 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" />
     </div>
 
-    <div class="field-project-wrapper min-w-0">
+    <div
+      class="field-project-wrapper min-w-0"
+      :title="isEntryLocked ? t('tracker.backdateLocked') : undefined"
+    >
       <ClientProjectSelector
         :model-value="entry.projectId"
         :project-name="entry.projectName"
         :client-name="entry.clientName"
         :client-color="entry.clientColor"
         :is-archived="isArchived"
+        :disabled="isEntryLocked"
         density="compact"
         @update:model-value="onProjectSelected"
       />
@@ -91,14 +104,24 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     <div class="field-tags-wrapper min-w-0">
       <TagSelector 
         :model-value="tagIds" 
-        density="compact" 
+        density="compact"
+        limit-entry-tags
         :allow-create="workspaceStore.canManageEntities"
-        @update:model-value="onTagsSelected" 
+        @update:model-value="onTagsSelected"
       />
     </div>
 
-    <div class="field-time-wrapper d-flex align-center justify-end min-w-0">
-      <TimeRangeInput :start-time="entry.startTime" :end-time="entry.endTime" :days-offset="entry.daysOffset" @save="onSaveTimeRange" />
+    <div
+      class="field-time-wrapper d-flex align-center justify-end min-w-0"
+      :title="isEntryLocked ? t('tracker.backdateLocked') : undefined"
+    >
+      <TimeRangeInput
+        :start-time="entry.startTime"
+        :end-time="entry.endTime"
+        :days-offset="entry.daysOffset"
+        :disabled="isEntryLocked"
+        @save="onSaveTimeRange"
+      />
     </div>
 
     <div class="field-duration-wrapper d-flex justify-end min-w-0">

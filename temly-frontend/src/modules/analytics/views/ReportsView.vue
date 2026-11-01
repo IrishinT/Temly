@@ -31,7 +31,7 @@ const collapseAllTrigger = ref(0)
 function onExpandAll() { expandAllTrigger.value++ }
 function onCollapseAll() { collapseAllTrigger.value++ }
 
-const { data: summaryData, isLoading } = useQuery({
+const { data: summaryData, error: summaryError, isLoading } = useQuery({
   queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
   queryFn: async () => {
     const payload = {
@@ -54,12 +54,23 @@ const { data: summaryData, isLoading } = useQuery({
   refetchOnMount: 'always'
 })
 
-const tableData = computed(() => summaryData.value?.tableData || [])
-const grandTotal = computed(() => summaryData.value?.grandTotalSeconds || 0)
+// При ошибке старые данные не показываем, иначе они выглядят как результат нового периода
+const summary = computed(() => (summaryError.value ? undefined : summaryData.value))
 
-const timeline = computed(() => summaryData.value?.projectTimeline || [])
-const clientShares = computed(() => summaryData.value?.clientShares || [])
-const userShares = computed(() => summaryData.value?.userShares || [])
+// 400 (ограничение периода или объёма) показываем здесь, рядом с таблицей.
+// Остальные ошибки уже выводит интерцептор API
+const summaryErrorMessage = computed(() => {
+  const err = summaryError.value as any
+  if (err?.response?.status !== 400) return ''
+  return err.response.data?.message || t('reports.summary.error')
+})
+
+const tableData = computed(() => summary.value?.tableData || [])
+const grandTotal = computed(() => summary.value?.grandTotalSeconds || 0)
+
+const timeline = computed(() => summary.value?.projectTimeline || [])
+const clientShares = computed(() => summary.value?.clientShares || [])
+const userShares = computed(() => summary.value?.userShares || [])
 
 const canViewTeam = computed(() => workspaceStore.canViewTeamAnalytics)
 const showTeamChart = computed(() => canViewTeam.value && userShares.value.length > 0)
@@ -140,6 +151,15 @@ const hasChartData = computed(() => grandTotal.value > 0)
           />
 
           <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />
+
+          <v-alert
+            v-if="summaryErrorMessage"
+            type="warning"
+            variant="tonal"
+            density="comfortable"
+            class="mb-4"
+            :text="summaryErrorMessage"
+          />
 
           <ReportTree
             :roots="tableData"

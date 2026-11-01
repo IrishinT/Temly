@@ -1,13 +1,15 @@
 import 'dayjs/locale/ru'
 import { ru } from 'date-fns/locale'
+import flag from 'flag-icons/flags/4x3/ru.svg'
 
 export default {
   meta: {
     label: 'Русский',
-    flag: '🇷🇺',
+    flag,
     dateLocale: ru
   },
   common: {
+    limitReached: 'Лимит пространства исчерпан',
     save: 'Сохранить',
     cancel: 'Отмена',
     delete: 'Удалить',
@@ -50,6 +52,9 @@ export default {
     toLogin: 'Войти',
     loginError: 'Ошибка входа',
     registerError: 'Ошибка регистрации',
+    registrationClosedTitle: 'Регистрация закрыта',
+    registrationClosedDesc: 'Администратор отключил регистрацию на этом сервере. Обратитесь к нему, чтобы получить доступ.',
+    emailDomainNotAllowed: 'С этой почтой нельзя зарегистрироваться',
     
     // Блок онбординга и подсказок
     progressTitle: 'Заполнение профиля',
@@ -163,6 +168,8 @@ export default {
     entrySaveError: 'Ошибка сохранения записи',
     stopError: 'Не удалось остановить таймер',
     overlapError: 'Пересекается с другой записью!',
+    backdateLocked: 'Запись старше допустимого срока: время и проект изменить нельзя',
+    groupTooLarge: 'В группе слишком много записей (больше {max}), изменить её нельзя',
     startLaterEnd: 'Время окончания должно быть позже времени начала',
     noDescription: 'Без описания',
     continueTracking: 'Продолжить трекинг',
@@ -245,7 +252,8 @@ export default {
       searchOrCreate: 'Найти или создать...',
       searchOnly: 'Поиск тегов...',
       createAction: 'Создать "{name}"',
-      notFound: 'Теги не найдены'
+      notFound: 'Теги не найдены',
+      limitReached: 'Максимум тегов на одну запись: {max}'
     }
   },
   team: {
@@ -298,6 +306,17 @@ export default {
   settings: {
     title: 'Настройки пространства:',
     generalInfo: 'Общая информация',
+    limitsTitle: 'Лимиты',
+    limitsDesc: 'Использовано и предел для этого пространства',
+    limitsClients: 'Клиенты',
+    limitsProjects: 'Проекты',
+    limitsTags: 'Теги',
+    limitsMembers: 'Участники',
+    limitsUnlimited: 'Без ограничений',
+    limitsOf: '{used} из {limit}',
+    limitsLoadError: 'Не удалось загрузить лимиты',
+    advancedTitle: 'Расширенные настройки',
+    comingSoon: 'Скоро...',
     workspaceNameLabel: 'Название пространства',
     workspaceNamePlaceholder: 'Название организации',
     save: 'Сохранить',
@@ -377,7 +396,8 @@ export default {
       collapseAll: 'Свернуть всё',
       noClient: 'Без клиента',
       noProject: 'Без проекта',
-      noDescription: 'Без описания'
+      noDescription: 'Без описания',
+      error: 'Не удалось загрузить отчет'
     },
     tree: {
       emptyHint: 'Попробуйте изменить период дат или сбросить фильтры'
@@ -385,7 +405,7 @@ export default {
     export: {
       button: 'Экспорт в Excel',
       success: 'Отчет успешно скачан',
-      error: 'Не удалось экспортировать отчет'
+      error: 'Не удалось экспортировать отчет. Попробуйте изменить период дат или сбросить фильтры'
     },
     charts: {
       projectsShare: 'Доли проектов',

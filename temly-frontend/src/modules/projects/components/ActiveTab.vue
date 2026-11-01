@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 defineProps<{
   clients: ClientResponse[]
+  projectsLimitReached?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -79,6 +80,7 @@ function handleAddProject(clientId: number) {
           type="text"
           :placeholder="t('projects.active.newProjectPlaceholder')"
           class="quick-input flex-grow-1"
+          :disabled="projectsLimitReached"
         />
         <v-btn
           type="submit"
@@ -86,7 +88,8 @@ function handleAddProject(clientId: number) {
           variant="flat"
           height="38"
           class="text-none font-weight-bold px-4 rounded-lg"
-          :disabled="!newProjectNames[String(client.id)]?.trim()"
+          :disabled="projectsLimitReached || !newProjectNames[String(client.id)]?.trim()"
+          :title="projectsLimitReached ? t('common.limitReached') : undefined"
         >
           {{ t('projects.active.addProject') }}
         </v-btn>

@@ -1,6 +1,6 @@
 package com.gitlab.tirishin.temly.security;
 
-import com.gitlab.tirishin.temly.entities.WorkspaceRole;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 
 public record WorkspaceContext(
         Long workspaceId,

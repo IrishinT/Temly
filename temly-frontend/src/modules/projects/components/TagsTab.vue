@@ -5,7 +5,10 @@ import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
-defineProps<{ tags: TagResponse[] }>()
+defineProps<{
+  tags: TagResponse[]
+  limitReached?: boolean
+}>()
 
 const emit = defineEmits<{
   (e: 'edit-tag', tag: TagResponse): void
@@ -35,6 +38,7 @@ function handleAddTag() {
           type="text"
           :placeholder="t('tags.newTagPlaceholder')"
           class="quick-input flex-grow-1"
+          :disabled="limitReached"
         />
         <v-btn
           type="submit"
@@ -42,7 +46,8 @@ function handleAddTag() {
           variant="flat"
           height="38"
           class="text-none font-weight-bold px-4 rounded-lg"
-          :disabled="!newTagName.trim()"
+          :disabled="limitReached || !newTagName.trim()"
+          :title="limitReached ? t('common.limitReached') : undefined"
         >
           {{ t('tags.addBtn') }}
         </v-btn>

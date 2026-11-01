@@ -5,11 +5,15 @@ import dayjs from 'dayjs'
 
 const { t } = useI18n()
 
-const props = defineProps<{
-  startTime: string
-  endTime: string | null
-  daysOffset?: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    startTime: string
+    endTime: string | null
+    daysOffset?: number
+    disabled?: boolean
+  }>(),
+  { disabled: false }
+)
 
 const emit = defineEmits<{
   (e: 'save', payload: { startTime: string; endTime: string }): void
@@ -62,6 +66,7 @@ function getIsoDates() {
 }
 
 function triggerSave() {
+  if (props.disabled) return
   startH.value = (startH.value || '0').padStart(2, '0')
   startM.value = (startM.value || '0').padStart(2, '0')
   endH.value = (endH.value || '0').padStart(2, '0')
@@ -173,13 +178,13 @@ const displayDaysOffset = computed(() => {
 
 <template>
   <div class="time-range-cells d-flex align-center" @focusout="handleContainerBlur">
-    <input ref="inputStartH" v-model="startH" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('startH')" @keydown="handleKeydown('startH', $event)" @focus="handleFocus" />
+    <input ref="inputStartH" v-model="startH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('startH')" @keydown="handleKeydown('startH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
-    <input ref="inputStartM" v-model="startM" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('startM')" @keydown="handleKeydown('startM', $event)" @focus="handleFocus" />
+    <input ref="inputStartM" v-model="startM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('startM')" @keydown="handleKeydown('startM', $event)" @focus="handleFocus" />
     <span class="dash">–</span>
-    <input ref="inputEndH" v-model="endH" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('endH')" @keydown="handleKeydown('endH', $event)" @focus="handleFocus" />
+    <input ref="inputEndH" v-model="endH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('endH')" @keydown="handleKeydown('endH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
-    <input ref="inputEndM" v-model="endM" type="text" inputmode="numeric" maxlength="2" class="time-cell" @input="handleInput('endM')" @keydown="handleKeydown('endM', $event)" @focus="handleFocus" />
+    <input ref="inputEndM" v-model="endM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('endM')" @keydown="handleKeydown('endM', $event)" @focus="handleFocus" />
 
     <span v-if="displayDaysOffset > 0" class="next-day-badge" :title="t('tracker.nextDayBadge')">
       +{{ displayDaysOffset }}
@@ -205,6 +210,8 @@ const displayDaysOffset = computed(() => {
   text-align: center; outline: none; padding: 0; margin: 0; transition: all 0.15s ease;
 }
 .time-cell:hover { border-color: var(--text); background: rgba(255, 255, 255, 0.07); }
+.time-cell:disabled { opacity: 0.5; cursor: not-allowed; }
+.time-cell:disabled:hover { border-color: inherit; background: transparent; }
 .time-cell:focus { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent); }
 .colon { color: var(--text); font-family: var(--mono); font-size: 1.1rem; font-weight: bold; user-select: none; }
 .dash { color: var(--text); font-size: 1.1rem; margin: 0 4px; user-select: none; }

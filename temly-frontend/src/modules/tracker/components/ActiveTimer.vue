@@ -158,6 +158,7 @@ async function toggleTimer() {
             <TagSelector
               v-model="selectedTagIds"
               density="comfortable"
+              limit-entry-tags
               :allow-create="workspaceStore.canManageEntities"
               @update:model-value="onTagsChange"
             />

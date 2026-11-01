@@ -6,6 +6,8 @@ import { api } from '@/common/api/client'
 import { pickColorForName } from '@/common/utils/colors'
 import { useNotificationStore } from '@/common/stores/notification'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useWorkspaceUsage, isUsageFull } from '@/modules/limits/composables/useWorkspaceUsage'
+import UsageChips from '@/modules/limits/components/UsageChips.vue'
 
 import ActiveTab from './components/ActiveTab.vue'
 import TagsTab from './components/TagsTab.vue'
@@ -23,6 +25,16 @@ const { t } = useI18n()
 const queryClient = useQueryClient()
 const notify = useNotificationStore()
 const workspaceStore = useWorkspaceStore()
+
+const { data: usage } = useWorkspaceUsage()
+const isClientsLimitReached = computed(() => isUsageFull(usage.value?.clients))
+const isProjectsLimitReached = computed(() => isUsageFull(usage.value?.projects))
+const isTagsLimitReached = computed(() => isUsageFull(usage.value?.tags))
+const usageItems = computed(() => [
+  { label: t('settings.limitsClients'), item: usage.value?.clients },
+  { label: t('settings.limitsProjects'), item: usage.value?.projects },
+  { label: t('settings.limitsTags'), item: usage.value?.tags }
+])
 
 // Проверка прав доступа к странице (Owner, Admin, Manager)
 const canAccess = computed(() => workspaceStore.canManageEntities)
@@ -89,6 +101,7 @@ const filteredActiveClients = computed(() => {
 const updateQueries = () => {
   queryClient.invalidateQueries({ queryKey: ['clients'] })
   queryClient.invalidateQueries({ queryKey: ['projects'] })
+  queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
 }
 
 const saveClientMutation = useMutation({
@@ -156,6 +169,7 @@ const saveTagMutation = useMutation({
     editingTag.value ? api.put(`/tags/${editingTag.value.id}`, payload) : api.post('/tags', payload),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['tags'] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
     isTagDialogOpen.value = false
     tagError.value = ''
   },
@@ -171,7 +185,10 @@ const saveTagMutation = useMutation({
 
 const deleteTagMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/tags/${id}`),
-  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['tags'] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
+  },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
   }
@@ -207,11 +224,15 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
           variant="flat"
           prepend-icon="mdi-plus"
           class="text-none font-weight-bold px-4 rounded-lg"
+          :disabled="isClientsLimitReached"
+          :title="isClientsLimitReached ? t('common.limitReached') : undefined"
           @click="editingClient = null; clientError = ''; isClientDialogOpen = true"
         >
           {{ t('clients.newClient') }}
         </v-btn>
       </header>
+
+      <UsageChips :items="usageItems" class="mb-4" />
 
       <div class="d-flex align-center justify-space-between flex-wrap border-b mb-5 ga-3">
         <v-tabs v-model="currentTab" color="primary" density="comfortable">
@@ -252,6 +273,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
         <ActiveTab
           v-if="currentTab === 'active'"
           :clients="filteredActiveClients"
+          :projects-limit-reached="isProjectsLimitReached"
           @edit-client="(c) => { editingClient = c; clientError = ''; isClientDialogOpen = true }"
           @archive-client="toggleArchiveClientMutation.mutate"
           @edit-project="(p) => { editingProject = p; projectError = ''; isProjectDialogOpen = true }"
@@ -262,6 +284,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
         <TagsTab
           v-else-if="currentTab === 'tags'"
           :tags="tags || []"
+          :limit-reached="isTagsLimitReached"
           @add-tag="handleAddTag"
           @edit-tag="(t) => { editingTag = t; tagError = ''; isTagDialogOpen = true }"
           @delete-tag="deleteTagMutation.mutate"

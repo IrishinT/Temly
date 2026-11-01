@@ -11,11 +11,17 @@ import AddMemberDialog from './components/AddMemberDialog.vue'
 import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
 import ChangeRoleDialog from './components/ChangeRoleDialog.vue'
 import TeamMemberRow from './components/TeamMemberRow.vue'
+import { useWorkspaceUsage, isUsageFull } from '@/modules/limits/composables/useWorkspaceUsage'
+import UsageChips from '@/modules/limits/components/UsageChips.vue'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const queryClient = useQueryClient()
 const notify = useNotificationStore()
+
+const { data: usage } = useWorkspaceUsage()
+const isMembersLimitReached = computed(() => isUsageFull(usage.value?.members))
+const usageItems = computed(() => [{ label: t('settings.limitsMembers'), item: usage.value?.members }])
 
 // Вычисляемые свойства для удобства в шаблоне
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
@@ -36,6 +42,7 @@ const addMemberMutation = useMutation({
   mutationFn: (payload: AddMemberRequest) => api.post('/members', payload),
   onSuccess: () => {
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
     notify.success(t('team.memberAdded'))
     closeAddDialog()
   },
@@ -82,6 +89,7 @@ const removeMemberMutation = useMutation({
     deleteTarget.value = null
     notify.success(t('team.memberRemoved'))
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('team.removeMemberError'))
@@ -121,11 +129,15 @@ const { data: members, isLoading, isError } = useQuery({
         prepend-icon="mdi-account-plus-outline"
         variant="flat"
         class="text-none font-weight-bold rounded-lg px-4"
+        :disabled="isMembersLimitReached"
+        :title="isMembersLimitReached ? t('common.limitReached') : undefined"
         @click="isAddDialogOpen = true"
       >
         {{ t('team.addMember') }}
       </v-btn>
     </header>
+
+    <UsageChips v-if="!isPersonal" :items="usageItems" class="mb-4" />
 
     <!-- Заглушка для личного пространства -->
     <v-card 

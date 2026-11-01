@@ -22,7 +22,7 @@ export const availableLocales = Object.keys(messages)
 export const localeOptions = availableLocales.map(code => ({
   code,
   label: messages[code].meta?.label || code.toUpperCase(),
-  flag: messages[code].meta?.flag || '🌐'
+  flag: (messages[code].meta?.flag as string | undefined) || ''
 }))
 
 /**

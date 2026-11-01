@@ -1,12 +1,14 @@
 import { enUS } from 'date-fns/locale'
+import flag from 'flag-icons/flags/4x3/gb.svg'
 
 export default {
   meta: {
     label: 'English',
-    flag: '🇬🇧',
+    flag,
     dateLocale: enUS
   },
   common: {
+    limitReached: 'Workspace limit reached',
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
@@ -49,6 +51,9 @@ export default {
     toLogin: 'Log in',
     loginError: 'Login failed',
     registerError: 'Registration failed',
+    registrationClosedTitle: 'Registration is closed',
+    registrationClosedDesc: 'The administrator has disabled registration on this server. Contact them to get access.',
+    emailDomainNotAllowed: 'You cannot register with this email',
 
     // Onboarding progress
     progressTitle: 'Profile setup',
@@ -162,6 +167,8 @@ export default {
     entrySaveError: 'Error saving entry',
     stopError: 'Failed to stop the timer',
     overlapError: 'Overlaps with another entry!',
+    backdateLocked: 'This entry is older than the allowed period, so its time and project cannot be changed',
+    groupTooLarge: 'The group has too many entries (more than {max}), it cannot be changed',
     startLaterEnd: 'The end time must be later than the start time.',
     noDescription: 'No description',
     continueTracking: 'Continue tracking',
@@ -244,7 +251,8 @@ export default {
       searchOrCreate: 'Find or create...',
       searchOnly: 'Search tags...',
       createAction: 'Create "{name}"',
-      notFound: 'No tags found'
+      notFound: 'No tags found',
+      limitReached: 'An entry can have at most {max} tags'
     }
   },
   team: {
@@ -297,6 +305,17 @@ export default {
   settings: {
     title: 'Workspace settings:',
     generalInfo: 'General information',
+    limitsTitle: 'Limits',
+    limitsDesc: 'Used and the limit for this workspace',
+    limitsClients: 'Clients',
+    limitsProjects: 'Projects',
+    limitsTags: 'Tags',
+    limitsMembers: 'Members',
+    limitsUnlimited: 'No limit',
+    limitsOf: '{used} of {limit}',
+    limitsLoadError: 'Failed to load limits',
+    advancedTitle: 'Advanced settings',
+    comingSoon: 'Coming soon...',
     workspaceNameLabel: 'Workspace name',
     workspaceNamePlaceholder: 'Organization name',
     save: 'Save',
@@ -370,6 +389,7 @@ export default {
       reset: 'Reset filters'
     },
     summary: {
+      error: 'Failed to load report',
       totalTime: 'Total time',
       totalEntries: 'Entries',
       expandAll: 'Expand all',
