@@ -18,6 +18,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -44,6 +45,19 @@ public class GlobalExceptionHandler {
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
 
         return buildResponse(HttpStatus.NOT_FOUND, errorCode, request);
+    }
+
+    /**
+     * 404 для путей, которые не сопоставлены ни с одним эндпоинтом
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleNoResourceFound(
+            NoResourceFoundException ex,
+            HttpServletRequest request
+    ) {
+        log.debug("No endpoint for path: {} | IP: {}", request.getRequestURI(), getClientIp(request));
+
+        return buildResponse(HttpStatus.NOT_FOUND, ErrorCode.RESOURCE_NOT_FOUND, request);
     }
 
     /**
