@@ -104,6 +104,7 @@ public class TimeEntryService {
                 ));
 
         Instant end = Instant.now();
+        validateTimeInterval(activeEntry.getStartTime(), end);
         long durationInSecs = calculateDurationInSeconds(activeEntry.getStartTime(), end);
         long maxSeconds = limitsService.getMaxEntryDurationSeconds();
 
