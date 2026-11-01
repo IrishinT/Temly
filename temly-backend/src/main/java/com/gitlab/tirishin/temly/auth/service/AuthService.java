@@ -35,6 +35,7 @@ import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -144,7 +145,8 @@ public class AuthService {
         userTokenRepository.save(verificationToken);
 
         // Отправка письма в фоне
-        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), tokenPair.rawToken());
+        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
 
         return new RegisterResponse(savedUser.getId(), savedUser.getEmail(), "Registration successful. Please verify your email.");
     }
@@ -231,7 +233,8 @@ public class AuthService {
                 .build();
         userTokenRepository.save(verificationToken);
 
-        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
 
         // Следующая отправка - после кулдауна с учетом только что созданной попытки
         return new ResendVerificationResponse(calculateCooldown(recentAttempts + 1));
@@ -458,7 +461,8 @@ public class AuthService {
                 .build();
         userTokenRepository.save(resetToken);
 
-        emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+        emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
 
         // Следующий запрос только после кулдауна с учетом только что созданной попытки
         return new ForgotPasswordResponse(calculateCooldown(recentAttempts + 1));

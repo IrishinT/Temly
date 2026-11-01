@@ -17,6 +17,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_LOGIN_ATTEMPTS;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_REQUESTS;
+import java.util.Locale;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -91,17 +94,17 @@ class AuthIntegrationTest {
         resend("verified@company.ru")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.retryAfterSeconds").value(30));
-        verify(smtpService, never()).sendVerificationEmail(anyString(), anyString(), anyString());
+        verify(smtpService, never()).sendVerificationEmail(anyString(), anyString(), anyString(), any(Locale.class));
 
         // Неподтверждённый адрес получает письмо, повтор сразу после этого — отказ по кулдауну
         resend("pending@company.ru")
                 .andExpect(status().isOk());
-        verify(smtpService, times(1)).sendVerificationEmail(eq("pending@company.ru"), anyString(), anyString());
+        verify(smtpService, times(1)).sendVerificationEmail(eq("pending@company.ru"), anyString(), anyString(), any(Locale.class));
 
         resend("pending@company.ru")
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value(TOO_MANY_REQUESTS));
-        verify(smtpService, times(1)).sendVerificationEmail(anyString(), anyString(), anyString());
+        verify(smtpService, times(1)).sendVerificationEmail(anyString(), anyString(), anyString(), any(Locale.class));
     }
 
     private UserEntity createUser(String email, boolean verified) {
