@@ -41,7 +41,7 @@ class WorkspaceHeaderIntegrationTest {
                 .lastName("Петров")
                 .isVerified(true)
                 .build());
-        token = jwtService.generateToken(user.getId(), user.getEmail());
+        token = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
     }
 
     @Test

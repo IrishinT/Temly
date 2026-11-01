@@ -24,11 +24,12 @@ public class JwtService {
     private long jwtExpiration;
 
     /**
-     * Генерация токена для пользователя с записью userId в claims
+     * Генерация токена для пользователя с записью userId и версии токенов (tv) в claims
      */
-    public String generateToken(Long userId, String email) {
+    public String generateToken(Long userId, String email, long tokenVersion) {
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("userId", userId);
+        extraClaims.put("tv", tokenVersion);
         return buildToken(extraClaims, email, jwtExpiration);
     }
 
@@ -54,6 +55,14 @@ public class JwtService {
      */
     public Long extractUserId(String token) {
         return extractClaim(token, claims -> claims.get("userId", Long.class));
+    }
+
+    /**
+     * Версия токенов, с которой выдан токен. Токены без claim (выданы до введения версий) считаются версией 0
+     */
+    public long extractTokenVersion(String token) {
+        Long version = extractClaim(token, claims -> claims.get("tv", Long.class));
+        return version != null ? version : 0L;
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {

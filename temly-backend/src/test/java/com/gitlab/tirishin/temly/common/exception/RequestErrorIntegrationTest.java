@@ -65,7 +65,7 @@ class RequestErrorIntegrationTest {
                 .build());
 
         workspaceId = workspace.getId();
-        token = jwtService.generateToken(user.getId(), user.getEmail());
+        token = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
     }
 
     @Test

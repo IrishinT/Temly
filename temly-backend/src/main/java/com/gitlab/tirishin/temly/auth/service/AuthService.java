@@ -9,6 +9,7 @@ import com.gitlab.tirishin.temly.auth.dto.RegisterResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResetPasswordRequest;
+import com.gitlab.tirishin.temly.user.dto.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.auth.dto.VerifyEmailRequest;
 import com.gitlab.tirishin.temly.auth.entity.RefreshTokenEntity;
 import com.gitlab.tirishin.temly.auth.entity.TokenType;
@@ -24,7 +25,6 @@ import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.security.TokenService;
-import com.gitlab.tirishin.temly.user.dto.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.user.dto.UserProfileResponse;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
@@ -182,7 +182,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String accessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String accessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(accessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, refreshPair.rawToken());
@@ -292,6 +292,28 @@ public class AuthService {
     }
 
     /**
+     * Смена пароля авторизованным пользователем (из ЛК).
+     * Версия токенов растёт, все прежние сессии отзываются. Взамен выдается новая сессия,
+     * чтобы текущее устройство не разлогинилось.
+     */
+    @Transactional
+    public AuthSessionResult changePassword(Long userId, ChangePasswordRequest request) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.bumpTokenVersion();
+        userRepository.save(user);
+
+        refreshTokenRepository.deleteAllByUserId(user.getId());
+        return startSession(user.getEmail());
+    }
+
+    /**
      * Создание сессии после успешной проверки пароля (Refresh Token и Access Token)
      */
     private AuthSessionResult startSession(String normalizedEmail) {
@@ -313,7 +335,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String accessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String accessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(accessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, refreshPair.rawToken());
@@ -358,7 +380,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String newAccessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String newAccessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(newAccessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, newRefreshPair.rawToken());
@@ -443,6 +465,7 @@ public class AuthService {
 
         UserEntity user = userToken.getUser();
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.bumpTokenVersion();
         userRepository.save(user);
 
         // Удаляем использованный токен
@@ -450,22 +473,6 @@ public class AuthService {
 
         // Отзываем все активные refresh-токены (сессии) пользователя
         refreshTokenRepository.deleteAllByUserId(user.getId());
-    }
-
-    /**
-     * Смена пароля авторизованным пользователем (из ЛК).
-     */
-    @Transactional
-    public void changePassword(Long userId, ChangePasswordRequest request) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
-
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
     }
 
     /**
