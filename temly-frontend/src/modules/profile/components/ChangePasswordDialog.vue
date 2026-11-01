@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import { passwordLengthIssue } from '@/common/utils/validation'
-import type { ChangePasswordRequest } from '@/modules/auth/types'
+import { useAuthStore } from '@/modules/auth/stores/auth'
+import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
   modelValue: boolean
@@ -16,6 +17,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const notify = useNotificationStore()
+const auth = useAuthStore()
 
 const currentPassword = ref('')
 const newPassword = ref('')
@@ -64,7 +66,9 @@ async function handleSubmit() {
       newPassword: newPassword.value
     }
 
-    await api.post('/users/me/password', payload)
+    // Сервер сразу выдает новый access-токен: старый после смены пароля уже не принимается
+    const res = await api.post<AuthResponse>('/users/me/password', payload)
+    auth.setAccessToken(res.data.token)
     notify.success(t('profile.passwordUpdated'))
     close()
   } catch (err: any) {
