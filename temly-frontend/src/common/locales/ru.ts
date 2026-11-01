@@ -9,6 +9,7 @@ export default {
     dateLocale: ru
   },
   common: {
+    limitReached: 'Лимит пространства исчерпан',
     save: 'Сохранить',
     cancel: 'Отмена',
     delete: 'Удалить',
@@ -305,6 +306,17 @@ export default {
   settings: {
     title: 'Настройки пространства:',
     generalInfo: 'Общая информация',
+    limitsTitle: 'Лимиты',
+    limitsDesc: 'Использовано и предел для этого пространства',
+    limitsClients: 'Клиенты',
+    limitsProjects: 'Проекты',
+    limitsTags: 'Теги',
+    limitsMembers: 'Участники',
+    limitsUnlimited: 'Без ограничений',
+    limitsOf: '{used} из {limit}',
+    limitsLoadError: 'Не удалось загрузить лимиты',
+    advancedTitle: 'Расширенные настройки',
+    comingSoon: 'Скоро...',
     workspaceNameLabel: 'Название пространства',
     workspaceNamePlaceholder: 'Название организации',
     save: 'Сохранить',

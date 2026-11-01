@@ -6,6 +6,8 @@ import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { WorkspaceResponse, UpdateWorkspaceRequest } from '@/modules/workspace/types'
+import { useWorkspaceUsage, isUsageFull, usagePercent } from '@/modules/limits/composables/useWorkspaceUsage'
+import type { UsageItem } from '@/modules/limits/types'
 import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import DeleteWorkspaceDialog from './components/DeleteWorkspaceDialog.vue'
 import LeaveWorkspaceDialog from './components/LeaveWorkspaceDialog.vue'
@@ -63,6 +65,24 @@ function handleSave() {
   if (!workspaceName.value.trim() || !canEditSettings.value || !isNameChanged.value) return
   renameMutation.mutate({ name: workspaceName.value.trim() })
 }
+
+const { data: usage, error: usageError } = useWorkspaceUsage()
+
+const usageRows = computed(() => {
+  if (!usage.value) return []
+  return [
+    { key: 'clients', label: t('settings.limitsClients'), item: usage.value.clients },
+    { key: 'projects', label: t('settings.limitsProjects'), item: usage.value.projects },
+    { key: 'tags', label: t('settings.limitsTags'), item: usage.value.tags },
+    { key: 'members', label: t('settings.limitsMembers'), item: usage.value.members }
+  ]
+})
+
+function formatUsage(item: UsageItem) {
+  if (item.limit < 0) return t('settings.limitsUnlimited')
+  return t('settings.limitsOf', { used: item.used ?? 0, limit: item.limit })
+}
+
 </script>
 
 <template>
@@ -133,7 +153,46 @@ function handleSave() {
       </form>
     </v-card>
 
-    <!-- Карточка 2: Опасная зона (скрыта для Personal-пространства) -->
+    <!-- Карточка 2: Лимиты пространства и заглушка расширенных настроек, на широких экранах рядом -->
+    <v-row no-gutters>
+      <v-col cols="12" md="6" class="pb-4 pe-md-2">
+    <v-card class="bg-surface rounded-xl border pa-6 h-100" elevation="0">
+      <h3 class="text-h6 font-weight-bold mb-2">{{ t('settings.limitsTitle') }}</h3>
+      <p class="text-caption text-medium-emphasis mb-4">{{ t('settings.limitsDesc') }}</p>
+
+      <p v-if="usageError" class="text-body-2 text-error mb-0">{{ t('settings.limitsLoadError') }}</p>
+      <div v-else-if="usage" class="d-flex flex-column ga-5">
+        <div v-for="row in usageRows" :key="row.key">
+          <div class="d-flex justify-space-between ga-4 mb-2">
+            <span class="text-body-2">{{ row.label }}</span>
+            <span class="text-body-2 font-weight-bold">{{ formatUsage(row.item) }}</span>
+          </div>
+          <v-progress-linear
+            v-if="row.item.limit >= 0"
+            :model-value="usagePercent(row.item)"
+            :color="isUsageFull(row.item) ? 'error' : 'primary'"
+            bg-color="primary"
+            bg-opacity="0.15"
+            rounded
+            height="6"
+          />
+        </div>
+      </div>
+      <v-progress-circular v-else indeterminate size="20" color="primary" />
+    </v-card>
+      </v-col>
+
+      <v-col cols="12" md="6" class="pb-4 ps-md-2">
+        <v-card class="bg-surface rounded-xl border pa-6 h-100" elevation="0">
+          <div class="d-flex align-center justify-space-between ga-3 mb-2">
+            <h3 class="text-h6 font-weight-bold">{{ t('settings.advancedTitle') }}</h3>
+            <v-chip size="small" variant="tonal" color="primary">{{ t('settings.comingSoon') }}</v-chip>
+          </div>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <!-- Карточка 3: Опасная зона (скрыта для Personal-пространства) -->
     <v-card v-if="!isPersonal" class="bg-surface rounded-xl border danger-zone-card pa-6" elevation="0">
       <h3 class="text-h6 font-weight-bold text-error mb-2 d-flex align-center ga-2">
         <v-icon icon="mdi-alert-octagon-outline" size="22" color="error" />
@@ -262,4 +321,5 @@ function handleSave() {
 .danger-zone-card {
   border-color: rgba(239, 68, 68, 0.3) !important;
 }
+
 </style>

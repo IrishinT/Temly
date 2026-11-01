@@ -8,6 +8,7 @@ export default {
     dateLocale: enUS
   },
   common: {
+    limitReached: 'Workspace limit reached',
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
@@ -304,6 +305,17 @@ export default {
   settings: {
     title: 'Workspace settings:',
     generalInfo: 'General information',
+    limitsTitle: 'Limits',
+    limitsDesc: 'Used and the limit for this workspace',
+    limitsClients: 'Clients',
+    limitsProjects: 'Projects',
+    limitsTags: 'Tags',
+    limitsMembers: 'Members',
+    limitsUnlimited: 'No limit',
+    limitsOf: '{used} of {limit}',
+    limitsLoadError: 'Failed to load limits',
+    advancedTitle: 'Advanced settings',
+    comingSoon: 'Coming soon...',
     workspaceNameLabel: 'Workspace name',
     workspaceNamePlaceholder: 'Organization name',
     save: 'Save',
