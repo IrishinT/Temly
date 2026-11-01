@@ -2,3 +2,4 @@
 
 # Секреты окружения
 .env
+temly-backend/src/main/resources/application-local.properties
