@@ -46,6 +46,9 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class TimeEntryService {
 
+    // Нижняя граница времени записи: < 2000г запись не принимается, независимо от backdate.
+    private static final Instant MIN_ENTRY_TIME = Instant.parse("2000-01-01T00:00:00Z");
+
     private final TimeEntryRepository timeEntryRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
@@ -131,6 +134,8 @@ public class TimeEntryService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
 
         validateTimeInterval(request.startTime(), request.endTime());
+        requireValidEntryTime(request.startTime());
+        requireValidEntryTime(request.endTime());
         limitsService.requireStartWithinBackdateLimit(request.startTime());
         requireDailyEntriesLimit(userId, request.startTime());
 
@@ -247,7 +252,9 @@ public class TimeEntryService {
             limitsService.requireStartWithinBackdateLimit(newStart);
         }
 
+        requireValidEntryTime(newStart);
         if (newEnd != null) {
+            requireValidEntryTime(newEnd);
             validateTimeInterval(newStart, newEnd);
             long durationInSecs = calculateDurationInSeconds(newStart, newEnd);
             limitsService.requireDurationWithinLimit(durationInSecs);
@@ -417,6 +424,25 @@ public class TimeEntryService {
             throw new BadRequestException(
                     INVALID_TIME_RANGE,
                     String.format("Validation failed: start time (%s) is after or equal to end time (%s)", start, end)
+            );
+        }
+    }
+
+    /**
+     * Проверяет, что время записи не раньше 2000 года и не в будущем.
+     * Допуск в минуту на расхождение часов клиента и сервера.
+     */
+    private void requireValidEntryTime(Instant time) {
+        if (time.isBefore(MIN_ENTRY_TIME)) {
+            throw new BadRequestException(
+                    ENTRY_TOO_OLD,
+                    String.format("Time %s is before %s", time, MIN_ENTRY_TIME)
+            );
+        }
+        if (time.isAfter(Instant.now().plus(Duration.ofMinutes(1)))) {
+            throw new BadRequestException(
+                    ENTRY_IN_FUTURE,
+                    String.format("Time %s is in the future", time)
             );
         }
     }
