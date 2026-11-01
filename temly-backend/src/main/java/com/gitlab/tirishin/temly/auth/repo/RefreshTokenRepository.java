@@ -1,15 +1,18 @@
 package com.gitlab.tirishin.temly.auth.repo;
 
 import com.gitlab.tirishin.temly.auth.entity.RefreshTokenEntity;
+import jakarta.persistence.LockModeType;
 import lombok.NonNull;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -17,6 +20,18 @@ public interface RefreshTokenRepository extends JpaRepository<@NonNull RefreshTo
 
     @EntityGraph(attributePaths = {"user"})
     Optional<RefreshTokenEntity> findByTokenHash(String tokenHash);
+
+    /**
+     * Сессия с блокировкой строки на время refresh.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RefreshTokenEntity r WHERE r.tokenHash = :tokenHash")
+    Optional<RefreshTokenEntity> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
+
+    /**
+     * Все сессии пользователя, от новых к старым (для лимита сессий)
+     */
+    List<RefreshTokenEntity> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 
     @Modifying
     @Query("DELETE FROM RefreshTokenEntity r WHERE r.tokenHash = :tokenHash")

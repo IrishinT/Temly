@@ -18,13 +18,15 @@ public class SecurityUser implements UserDetails {
     private final String email;
     private final String password;
     private final boolean isVerified;
+    private final long tokenVersion;
 
     public static SecurityUser fromEntity(UserEntity user) {
         return new SecurityUser(
                 user.getId(),
                 user.getEmail(),
                 user.getPasswordHash(),
-                user.isVerified()
+                user.isVerified(),
+                user.getTokenVersion()
         );
     }
 

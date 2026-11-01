@@ -48,7 +48,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
-                if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
+                if (jwtService.isTokenValid(jwt, userDetails.getUsername()) && isTokenVersionCurrent(jwt, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
@@ -63,5 +63,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Токен выдан после последней смены или сброса пароля. Иначе его отзывает смена пароля
+     */
+    private boolean isTokenVersionCurrent(String jwt, UserDetails userDetails) {
+        return userDetails instanceof SecurityUser user
+                && jwtService.extractTokenVersion(jwt) == user.getTokenVersion();
     }
 }

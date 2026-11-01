@@ -46,6 +46,8 @@ services:
         -XX:MaxRAMPercentage=65
         -XX:+UseCompactObjectHeaders
         -XX:+ExitOnOutOfMemoryError
+      SPRING_PROFILES_ACTIVE: prod
+      APPLICATION_SECURITY_COOKIE_SECURE: ${COOKIE_SECURE:-false}
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-temly}

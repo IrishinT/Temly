@@ -2,22 +2,30 @@ package com.gitlab.tirishin.temly.common.exception;
 
 import com.gitlab.tirishin.temly.common.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
@@ -227,6 +235,118 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
                 .body(errorResponse);
+    }
+
+    /**
+     * Тело запроса отсутствует или не читается как JSON (400 Bad Request)
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Malformed request body | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST_BODY, request);
+    }
+
+    /**
+     * Параметр не приводится к нужному типу (400 Bad Request)
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Invalid parameter type: {} | IP: {} | Path: {}",
+                ex.getName(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_PARAMETER, request);
+    }
+
+    /**
+     * Не передан обязательный параметр запроса (400 Bad Request)
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Missing parameter: {} | IP: {} | Path: {}",
+                ex.getParameterName(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ErrorCode.MISSING_PARAMETER, request);
+    }
+
+    /**
+     * HTTP-метод не поддерживается эндпоинтом (405 Method Not Allowed)
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        log.info("Method not allowed: {} | IP: {} | Path: {}",
+                ex.getMethod(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, ErrorCode.METHOD_NOT_ALLOWED, request);
+    }
+
+    /**
+     * Тип содержимого запроса не поддерживается (415 Unsupported Media Type)
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        log.info("Unsupported media type | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.UNSUPPORTED_MEDIA_TYPE, request);
+    }
+
+    /**
+     * Неизвестное поле в параметре sort (400 Bad Request)
+     */
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleInvalidSort(
+            PropertyReferenceException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Unknown sort property: {} | IP: {} | Path: {}",
+                ex.getPropertyName(), getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_SORT, request);
+    }
+
+    /**
+     * Нарушение ограничений БД, например уникальности (409 Conflict).
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Data integrity violation | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.CONFLICT, ErrorCode.DATA_CONFLICT, request);
+    }
+
+    /**
+     * Нарушение ограничений параметров метода (400 Bad Request)
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Constraint violation | IP: {} | Path: {}",
+                getClientIp(request), request.getRequestURI());
+
+        return buildResponse(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, request);
     }
 
     /**

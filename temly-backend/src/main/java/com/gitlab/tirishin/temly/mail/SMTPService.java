@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
@@ -40,13 +39,12 @@ public class SMTPService {
     private String passwordResetPath;
 
     @Async("smtpTaskExecutor")
-    public void sendVerificationEmail(String toEmail, String firstName, String rawToken) {
+    public void sendVerificationEmail(String toEmail, String firstName, String rawToken, Locale locale) {
         String verificationUrl = UriComponentsBuilder.fromUriString(frontendUrl)
                 .path(verificationPath)
                 .queryParam("token", rawToken)
                 .toUriString();
 
-        Locale locale = LocaleContextHolder.getLocale();
         Context context = new Context(locale);
         context.setVariable("firstName", firstName);
         context.setVariable("actionUrl", verificationUrl);
@@ -58,13 +56,12 @@ public class SMTPService {
     }
 
     @Async("smtpTaskExecutor")
-    public void sendPasswordResetEmail(String toEmail, String firstName, String rawToken) {
+    public void sendPasswordResetEmail(String toEmail, String firstName, String rawToken, Locale locale) {
         String resetUrl = UriComponentsBuilder.fromUriString(frontendUrl)
                 .path(passwordResetPath)
                 .queryParam("token", rawToken)
                 .toUriString();
 
-        Locale locale = LocaleContextHolder.getLocale();
         Context context = new Context(locale);
         context.setVariable("firstName", firstName);
         context.setVariable("actionUrl", resetUrl);

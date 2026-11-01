@@ -4,10 +4,12 @@ import com.gitlab.tirishin.temly.auth.dto.AuthResponse;
 import com.gitlab.tirishin.temly.auth.dto.AuthenticateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.CreateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordRequest;
+import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordResponse;
 import com.gitlab.tirishin.temly.auth.dto.RegisterResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResetPasswordRequest;
+import com.gitlab.tirishin.temly.user.dto.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.auth.dto.VerifyEmailRequest;
 import com.gitlab.tirishin.temly.auth.entity.RefreshTokenEntity;
 import com.gitlab.tirishin.temly.auth.entity.TokenType;
@@ -23,7 +25,6 @@ import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.security.TokenService;
-import com.gitlab.tirishin.temly.user.dto.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.user.dto.UserProfileResponse;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
@@ -34,6 +35,7 @@ import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -43,8 +45,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Optional;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -73,6 +78,9 @@ public class AuthService {
 
     @Value("${application.security.refresh-token.expiration-days:30}")
     private long refreshTokenExpirationDays;
+
+    @Value("${application.security.refresh-token.max-sessions-per-user:10}")
+    private int maxSessionsPerUser;
 
     @Value("${application.security.tokens.password-reset-ttl-minutes:30}")
     private long passwordResetTtlMinutes;
@@ -137,7 +145,8 @@ public class AuthService {
         userTokenRepository.save(verificationToken);
 
         // Отправка письма в фоне
-        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), tokenPair.rawToken());
+        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
 
         return new RegisterResponse(savedUser.getId(), savedUser.getEmail(), "Registration successful. Please verify your email.");
     }
@@ -172,6 +181,7 @@ public class AuthService {
                 .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
                 .build();
         refreshTokenRepository.save(refreshTokenEntity);
+        enforceSessionLimit(user.getId());
 
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
@@ -179,7 +189,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String accessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String accessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(accessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, refreshPair.rawToken());
@@ -223,7 +233,8 @@ public class AuthService {
                 .build();
         userTokenRepository.save(verificationToken);
 
-        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
 
         // Следующая отправка - после кулдауна с учетом только что созданной попытки
         return new ResendVerificationResponse(calculateCooldown(recentAttempts + 1));
@@ -289,6 +300,38 @@ public class AuthService {
     }
 
     /**
+     * Смена пароля авторизованным пользователем (из ЛК).
+     * Версия токенов растёт, все прежние сессии отзываются. Взамен выдается новая сессия,
+     * чтобы текущее устройство не разлогинилось.
+     */
+    @Transactional
+    public AuthSessionResult changePassword(Long userId, ChangePasswordRequest request) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.bumpTokenVersion();
+        userRepository.save(user);
+
+        refreshTokenRepository.deleteAllByUserId(user.getId());
+        return startSession(user.getEmail());
+    }
+
+    /**
+     * Лимит сессий на пользователя: при превышении удаляются самые старые
+     */
+    private void enforceSessionLimit(Long userId) {
+        List<RefreshTokenEntity> sessions = refreshTokenRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+        if (sessions.size() > maxSessionsPerUser) {
+            refreshTokenRepository.deleteAll(sessions.subList(maxSessionsPerUser, sessions.size()));
+        }
+    }
+
+    /**
      * Создание сессии после успешной проверки пароля (Refresh Token и Access Token)
      */
     private AuthSessionResult startSession(String normalizedEmail) {
@@ -303,6 +346,7 @@ public class AuthService {
                 .expiresAt(Instant.now().plus(refreshTokenExpirationDays, ChronoUnit.DAYS))
                 .build();
         refreshTokenRepository.save(refreshTokenEntity);
+        enforceSessionLimit(user.getId());
 
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
@@ -310,7 +354,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String accessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String accessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(accessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, refreshPair.rawToken());
@@ -327,7 +371,8 @@ public class AuthService {
         }
 
         String tokenHash = tokenService.hashToken(rawRefreshToken);
-        RefreshTokenEntity session = refreshTokenRepository.findByTokenHash(tokenHash)
+        // Строка блокируется: параллельный refresh дождется окончания этого и получит TOKEN_INVALID
+        RefreshTokenEntity session = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid refresh token"));
 
         if (session.getExpiresAt().isBefore(Instant.now())) {
@@ -355,7 +400,7 @@ public class AuthService {
                 .map(member -> member.getWorkspace().getId())
                 .orElse(null);
 
-        String newAccessToken = jwtService.generateToken(user.getId(), user.getEmail());
+        String newAccessToken = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
         AuthResponse authResponse = new AuthResponse(newAccessToken, user.getId(), user.getEmail(), defaultWorkspaceId);
 
         return new AuthSessionResult(authResponse, newRefreshPair.rawToken());
@@ -374,27 +419,53 @@ public class AuthService {
 
     /**
      * Запрос ссылки на сброс пароля.
-     * Защита от брутфорса пользователей: всегда 200.
+     * Защита от перечисления: ответ одной формы для любого email. Пока действует кулдаун, письмо не отправляем,
+     * а действующие ссылки не трогаем. Возвращает, через сколько секунд можно запросить ссылку снова.
      */
     @Transactional
-    public void forgotPassword(ForgotPasswordRequest request) {
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
-            // Удаляем старые токены сброса пароля (если были)
-            userTokenRepository.deleteAllByUserIdAndType(user.getId(), TokenType.PASSWORD_RESET);
+        // Блокировка строки пользователя: параллельные запросы выполняются по очереди
+        UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail).orElse(null);
+        if (user == null) {
+            return new ForgotPasswordResponse(cooldownBaseSeconds);
+        }
 
-            TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
-            UserTokenEntity resetToken = UserTokenEntity.builder()
-                    .user(user)
-                    .tokenHash(tokenPair.tokenHash())
-                    .type(TokenType.PASSWORD_RESET)
-                    .expiresAt(Instant.now().plus(passwordResetTtlMinutes, ChronoUnit.MINUTES))
-                    .build();
-            userTokenRepository.save(resetToken);
+        long recentAttempts = userTokenRepository.countByUserIdAndTypeAndCreatedAtAfter(
+                user.getId(),
+                TokenType.PASSWORD_RESET,
+                Instant.now().minus(cooldownWindowMinutes, ChronoUnit.MINUTES)
+        );
 
-            emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
-        });
+        Optional<Instant> lastCreatedAt = userTokenRepository.findLatestCreatedAtByUserIdAndType(
+                user.getId(), TokenType.PASSWORD_RESET);
+
+        if (lastCreatedAt.isPresent()) {
+            long cooldown = calculateCooldown(recentAttempts);
+            long secondsSinceLast = Duration.between(lastCreatedAt.get(), Instant.now()).toSeconds();
+            if (secondsSinceLast < cooldown) {
+                return new ForgotPasswordResponse(cooldown - secondsSinceLast);
+            }
+        }
+
+        // После истечения КД прежние ссылки помечаются как истёкшие
+        userTokenRepository.expireAllByUserIdAndType(user.getId(), TokenType.PASSWORD_RESET, Instant.now());
+
+        TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
+        UserTokenEntity resetToken = UserTokenEntity.builder()
+                .user(user)
+                .tokenHash(tokenPair.tokenHash())
+                .type(TokenType.PASSWORD_RESET)
+                .expiresAt(Instant.now().plus(passwordResetTtlMinutes, ChronoUnit.MINUTES))
+                .build();
+        userTokenRepository.save(resetToken);
+
+        emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
+                LocaleContextHolder.getLocale());
+
+        // Следующий запрос только после кулдауна с учетом только что созданной попытки
+        return new ForgotPasswordResponse(calculateCooldown(recentAttempts + 1));
     }
 
     /**
@@ -415,6 +486,7 @@ public class AuthService {
 
         UserEntity user = userToken.getUser();
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.bumpTokenVersion();
         userRepository.save(user);
 
         // Удаляем использованный токен
@@ -422,22 +494,6 @@ public class AuthService {
 
         // Отзываем все активные refresh-токены (сессии) пользователя
         refreshTokenRepository.deleteAllByUserId(user.getId());
-    }
-
-    /**
-     * Смена пароля авторизованным пользователем (из ЛК).
-     */
-    @Transactional
-    public void changePassword(Long userId, ChangePasswordRequest request) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
-
-        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
     }
 
     /**

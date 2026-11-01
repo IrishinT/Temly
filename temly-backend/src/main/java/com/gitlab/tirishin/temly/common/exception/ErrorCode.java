@@ -11,6 +11,13 @@ public class ErrorCode {
     public static final String ACCESS_DENIED = "ACCESS_DENIED";
     public static final String VALIDATION_FAILED = "VALIDATION_FAILED";
     public static final String RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND";
+    public static final String INVALID_REQUEST_BODY = "INVALID_REQUEST_BODY";
+    public static final String INVALID_PARAMETER = "INVALID_PARAMETER";
+    public static final String MISSING_PARAMETER = "MISSING_PARAMETER";
+    public static final String METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED";
+    public static final String UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE";
+    public static final String INVALID_SORT = "INVALID_SORT";
+    public static final String DATA_CONFLICT = "DATA_CONFLICT";
     public static final String JWT_INVALID = "JWT_INVALID";
 
     // --- Воркспейсы и Участники ---
@@ -68,6 +75,7 @@ public class ErrorCode {
     public static final String TOO_MANY_TAGS = "TOO_MANY_TAGS";
     public static final String TOO_LONG_DURATION = "TOO_LONG_DURATION";
     public static final String ENTRY_TOO_OLD = "ENTRY_TOO_OLD";
+    public static final String ENTRY_IN_FUTURE = "ENTRY_IN_FUTURE";
     public static final String ENTRY_LOCKED = "ENTRY_LOCKED";
     public static final String TAGS_LIMIT_REACHED = "TAGS_LIMIT_REACHED";
     public static final String PROJECTS_LIMIT_REACHED = "PROJECTS_LIMIT_REACHED";

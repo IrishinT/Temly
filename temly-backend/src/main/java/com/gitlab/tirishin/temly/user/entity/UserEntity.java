@@ -35,9 +35,23 @@ public class UserEntity {
     private boolean isVerified = false;
 
     /**
+     * Версия токенов: растёт при смене и сбросе пароля, старые access-токены перестают приниматься
+     */
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private long tokenVersion = 0;
+
+    /**
      * Имя и фамилия для отображения в отчётах, дашборде и лайве
      */
     public String getFullName() {
         return (firstName + " " + lastName).trim();
+    }
+
+    /**
+     * Отзывает все выданные access-токены, которые были получены до этого вызова
+     */
+    public void bumpTokenVersion() {
+        tokenVersion++;
     }
 }
