@@ -1,8 +1,9 @@
-import { ref, onScopeDispose } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { ResendVerificationRequest, ResendVerificationResponse } from '@/modules/auth/types'
+import { useCooldown } from './useCooldown'
 
 // Запасной интервал, если сервер не вернул retryAfterSeconds
 const FALLBACK_COOLDOWN_SECONDS = 60
@@ -12,24 +13,7 @@ export function useResendVerification() {
   const notify = useNotificationStore()
 
   const isResending = ref(false)
-  const cooldown = ref(0)
-  let timerId: number | null = null
-
-  function stopTimer() {
-    if (timerId !== null) {
-      clearInterval(timerId)
-      timerId = null
-    }
-  }
-
-  function startCooldown(seconds: number) {
-    stopTimer()
-    cooldown.value = seconds
-    timerId = window.setInterval(() => {
-      cooldown.value -= 1
-      if (cooldown.value <= 0) stopTimer()
-    }, 1000)
-  }
+  const { cooldown, startCooldown } = useCooldown()
 
   // Интервал берем из ответа сервера: он растет с каждой попыткой
   async function resend(email: string) {
@@ -50,8 +34,6 @@ export function useResendVerification() {
       isResending.value = false
     }
   }
-
-  onScopeDispose(stopTimer)
 
   return { isResending, cooldown, resend }
 }

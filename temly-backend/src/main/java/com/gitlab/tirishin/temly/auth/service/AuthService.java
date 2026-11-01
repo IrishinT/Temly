@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.auth.dto.AuthResponse;
 import com.gitlab.tirishin.temly.auth.dto.AuthenticateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.CreateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordRequest;
+import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordResponse;
 import com.gitlab.tirishin.temly.auth.dto.RegisterResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationResponse;
@@ -43,8 +44,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -374,27 +377,52 @@ public class AuthService {
 
     /**
      * Запрос ссылки на сброс пароля.
-     * Защита от брутфорса пользователей: всегда 200.
+     * Защита от перечисления: ответ одной формы для любого email. Пока действует кулдаун, письмо не отправляем,
+     * а действующие ссылки не трогаем. Возвращает, через сколько секунд можно запросить ссылку снова.
      */
     @Transactional
-    public void forgotPassword(ForgotPasswordRequest request) {
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
-            // Удаляем старые токены сброса пароля (если были)
-            userTokenRepository.deleteAllByUserIdAndType(user.getId(), TokenType.PASSWORD_RESET);
+        // Блокировка строки пользователя: параллельные запросы выполняются по очереди
+        UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail).orElse(null);
+        if (user == null) {
+            return new ForgotPasswordResponse(cooldownBaseSeconds);
+        }
 
-            TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
-            UserTokenEntity resetToken = UserTokenEntity.builder()
-                    .user(user)
-                    .tokenHash(tokenPair.tokenHash())
-                    .type(TokenType.PASSWORD_RESET)
-                    .expiresAt(Instant.now().plus(passwordResetTtlMinutes, ChronoUnit.MINUTES))
-                    .build();
-            userTokenRepository.save(resetToken);
+        long recentAttempts = userTokenRepository.countByUserIdAndTypeAndCreatedAtAfter(
+                user.getId(),
+                TokenType.PASSWORD_RESET,
+                Instant.now().minus(cooldownWindowMinutes, ChronoUnit.MINUTES)
+        );
 
-            emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
-        });
+        Optional<Instant> lastCreatedAt = userTokenRepository.findLatestCreatedAtByUserIdAndType(
+                user.getId(), TokenType.PASSWORD_RESET);
+
+        if (lastCreatedAt.isPresent()) {
+            long cooldown = calculateCooldown(recentAttempts);
+            long secondsSinceLast = Duration.between(lastCreatedAt.get(), Instant.now()).toSeconds();
+            if (secondsSinceLast < cooldown) {
+                return new ForgotPasswordResponse(cooldown - secondsSinceLast);
+            }
+        }
+
+        // После истечения КД прежние ссылки помечаются как истёкшие
+        userTokenRepository.expireAllByUserIdAndType(user.getId(), TokenType.PASSWORD_RESET, Instant.now());
+
+        TokenService.TokenPair tokenPair = tokenService.generateTokenPair();
+        UserTokenEntity resetToken = UserTokenEntity.builder()
+                .user(user)
+                .tokenHash(tokenPair.tokenHash())
+                .type(TokenType.PASSWORD_RESET)
+                .expiresAt(Instant.now().plus(passwordResetTtlMinutes, ChronoUnit.MINUTES))
+                .build();
+        userTokenRepository.save(resetToken);
+
+        emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken());
+
+        // Следующий запрос только после кулдауна с учетом только что созданной попытки
+        return new ForgotPasswordResponse(calculateCooldown(recentAttempts + 1));
     }
 
     /**

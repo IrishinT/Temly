@@ -23,6 +23,13 @@ public interface UserTokenRepository extends JpaRepository<@NonNull UserTokenEnt
     @Query("DELETE FROM UserTokenEntity t WHERE t.user.id = :userId AND t.type = :type")
     void deleteAllByUserIdAndType(@Param("userId") Long userId, @Param("type") TokenType type);
 
+    /**
+     * Делает активные токены типа прежними: они перестают приниматься, но остаются для подсчета попыток.
+     */
+    @Modifying
+    @Query("UPDATE UserTokenEntity t SET t.expiresAt = :now WHERE t.user.id = :userId AND t.type = :type AND t.expiresAt > :now")
+    void expireAllByUserIdAndType(@Param("userId") Long userId, @Param("type") TokenType type, @Param("now") Instant now);
+
     @Modifying
     @Query("DELETE FROM UserTokenEntity t WHERE t.expiresAt < :now")
     void deleteAllExpiredSince(@Param("now") Instant now);

@@ -42,6 +42,10 @@ export interface ForgotPasswordRequest {
   email: string
 }
 
+export interface ForgotPasswordResponse {
+  retryAfterSeconds: number
+}
+
 export interface ResetPasswordRequest {
   token: string
   newPassword: string

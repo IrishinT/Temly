@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.auth.dto.AuthResponse;
 import com.gitlab.tirishin.temly.auth.dto.AuthenticateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.CreateUserRequest;
 import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordRequest;
+import com.gitlab.tirishin.temly.auth.dto.ForgotPasswordResponse;
 import com.gitlab.tirishin.temly.auth.dto.RegisterResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationResponse;
@@ -88,9 +89,8 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<@NonNull Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        authService.forgotPassword(request);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<@NonNull ForgotPasswordResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.forgotPassword(request));
     }
 
     @PostMapping("/reset-password")

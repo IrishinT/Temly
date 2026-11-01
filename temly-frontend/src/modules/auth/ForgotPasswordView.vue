@@ -3,6 +3,11 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
+import { useCooldown } from './composables/useCooldown'
+import type { ForgotPasswordRequest, ForgotPasswordResponse } from './types'
+
+// Запасной интервал, если сервер не вернул retryAfterSeconds (например, 429 от nginx)
+const FALLBACK_COOLDOWN_SECONDS = 60
 
 const { t } = useI18n()
 
@@ -10,16 +15,24 @@ const email = ref('')
 const isLoading = ref(false)
 const isSubmitted = ref(false)
 const error = ref('')
+const { cooldown, startCooldown } = useCooldown()
 
+// Сервер отвечает 200 и во время кулдауна, письмо при этом не уходит: показываем таймер
 async function handleSubmit() {
-  if (!email.value.trim()) return
+  if (!email.value.trim() || cooldown.value > 0) return
   isLoading.value = true
   error.value = ''
   try {
-    await api.post('/auth/forgot-password', { email: email.value.trim() })
+    const payload: ForgotPasswordRequest = { email: email.value.trim() }
+    const res = await api.post<ForgotPasswordResponse>('/auth/forgot-password', payload)
     isSubmitted.value = true
+    startCooldown(res.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
   } catch (err: any) {
-    error.value = err.response?.data?.message || t('common.errors.server')
+    if (err.response?.status === 429) {
+      startCooldown(err.response.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
+    } else {
+      error.value = err.response?.data?.message || t('common.errors.server')
+    }
   } finally {
     isLoading.value = false
   }
@@ -37,6 +50,18 @@ async function handleSubmit() {
         <p class="text-body-2 text-medium-emphasis mb-6">
           {{ t('auth.resetLinkSent') }}
         </p>
+        <v-btn
+          block
+          variant="tonal"
+          color="primary"
+          class="text-none font-weight-bold mb-3"
+          :loading="isLoading"
+          :disabled="cooldown > 0"
+          @click="handleSubmit"
+        >
+          <span v-if="cooldown > 0">{{ t('auth.resendWait', { n: cooldown }) }}</span>
+          <span v-else>{{ t('auth.resetLinkResendBtn') }}</span>
+        </v-btn>
         <RouterLink to="/login" class="btn-link">
           {{ t('auth.backToLogin') }}
         </RouterLink>
@@ -60,8 +85,10 @@ async function handleSubmit() {
             block
             class="text-none font-weight-bold mt-2"
             :loading="isLoading"
+            :disabled="cooldown > 0"
           >
-            {{ t('auth.sendResetLink') }}
+            <span v-if="cooldown > 0">{{ t('auth.resendWait', { n: cooldown }) }}</span>
+            <span v-else>{{ t('auth.sendResetLink') }}</span>
           </v-btn>
 
           <p class="switch-link mt-4 mb-0">
