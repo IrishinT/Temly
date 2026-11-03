@@ -19,9 +19,7 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_LOGI
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_REQUESTS;
 import java.util.Locale;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -85,7 +83,7 @@ class AuthIntegrationTest {
     @Test
     void resendVerification_neverRevealsAccountAndRespectsCooldown() throws Exception {
         createUser("verified@company.ru", true);
-        createUser("pending@company.ru", false);
+        UserEntity uNotVerified = createUser("pending@company.ru", false);
 
         // Неизвестный и уже подтверждённый адрес: тот же ответ, письмо не уходит
         resend("nobody@company.ru")
@@ -94,17 +92,22 @@ class AuthIntegrationTest {
         resend("verified@company.ru")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.retryAfterSeconds").value(30));
-        verify(smtpService, never()).sendVerificationEmail(anyString(), anyString(), anyString(), any(Locale.class));
+
+        verify(smtpService, never()).sendVerificationEmail(any(), anyString(), any(Locale.class));
 
         // Неподтверждённый адрес получает письмо, повтор сразу после этого — отказ по кулдауну
         resend("pending@company.ru")
                 .andExpect(status().isOk());
-        verify(smtpService, times(1)).sendVerificationEmail(eq("pending@company.ru"), anyString(), anyString(), any(Locale.class));
+        verify(smtpService, times(1)).sendVerificationEmail(
+                argThat(user -> user != null && uNotVerified.getId().equals(user.getId())),
+                anyString(),
+                any(Locale.class)
+        );
 
         resend("pending@company.ru")
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value(TOO_MANY_REQUESTS));
-        verify(smtpService, times(1)).sendVerificationEmail(anyString(), anyString(), anyString(), any(Locale.class));
+        verify(smtpService, times(1)).sendVerificationEmail(any(), anyString(), any(Locale.class));
     }
 
     private UserEntity createUser(String email, boolean verified) {

@@ -9,6 +9,7 @@ import com.gitlab.tirishin.temly.auth.dto.RegisterResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationRequest;
 import com.gitlab.tirishin.temly.auth.dto.ResendVerificationResponse;
 import com.gitlab.tirishin.temly.auth.dto.ResetPasswordRequest;
+import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
 import com.gitlab.tirishin.temly.user.dto.ChangePasswordRequest;
 import com.gitlab.tirishin.temly.auth.dto.VerifyEmailRequest;
 import com.gitlab.tirishin.temly.auth.entity.RefreshTokenEntity;
@@ -108,7 +109,7 @@ public class AuthService {
         limitsService.requireBelow(limits.maxUsers(), userRepository::count, USER_LIMIT_REACHED);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new DuplicateResourceException(USER_ALREADY_EXISTS, "Email tried: " + normalizedEmail);
+            throw new DuplicateResourceException(USER_ALREADY_EXISTS, "Email tried: " + DataMaskingUtils.maskEmail(normalizedEmail));
         }
 
         UserEntity user = UserEntity.builder()
@@ -145,8 +146,7 @@ public class AuthService {
         userTokenRepository.save(verificationToken);
 
         // Отправка письма в фоне
-        emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getFirstName(), tokenPair.rawToken(),
-                LocaleContextHolder.getLocale());
+        emailService.sendVerificationEmail(savedUser, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         return new RegisterResponse(savedUser.getId(), savedUser.getEmail(), "Registration successful. Please verify your email.");
     }
@@ -233,8 +233,7 @@ public class AuthService {
                 .build();
         userTokenRepository.save(verificationToken);
 
-        emailService.sendVerificationEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
-                LocaleContextHolder.getLocale());
+        emailService.sendVerificationEmail(user, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         // Следующая отправка - после кулдауна с учетом только что созданной попытки
         return new ResendVerificationResponse(calculateCooldown(recentAttempts + 1));
@@ -336,7 +335,7 @@ public class AuthService {
      */
     private AuthSessionResult startSession(String normalizedEmail) {
         UserEntity user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "Email tried: " + normalizedEmail));
+                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "Email tried: " + DataMaskingUtils.maskEmail(normalizedEmail)));
 
         // Создание сессии пользователя
         TokenService.TokenPair refreshPair = tokenService.generateTokenPair();
@@ -461,8 +460,7 @@ public class AuthService {
                 .build();
         userTokenRepository.save(resetToken);
 
-        emailService.sendPasswordResetEmail(user.getEmail(), user.getFirstName(), tokenPair.rawToken(),
-                LocaleContextHolder.getLocale());
+        emailService.sendPasswordResetEmail(user, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         // Следующий запрос только после кулдауна с учетом только что созданной попытки
         return new ForgotPasswordResponse(calculateCooldown(recentAttempts + 1));

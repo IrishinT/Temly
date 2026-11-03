@@ -3,6 +3,7 @@ package com.gitlab.tirishin.temly.auth.service;
 import com.gitlab.tirishin.temly.auth.entity.LoginAttemptEntity;
 import com.gitlab.tirishin.temly.auth.repo.LoginAttemptRepository;
 import com.gitlab.tirishin.temly.common.exception.RateLimitException;
+import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,7 @@ public class LoginAttemptService {
                     throw new RateLimitException(
                             TOO_MANY_LOGIN_ATTEMPTS,
                             remainingSeconds,
-                            "Login locked for email: " + email + ". Retry after " + remainingSeconds + " seconds"
+                            "Login locked for email: " + DataMaskingUtils.maskEmail(email) + ". Retry after " + remainingSeconds + " seconds"
                     );
                 });
     }
@@ -67,7 +68,7 @@ public class LoginAttemptService {
         // Строка блокируется на запись: параллельные неудачные входы учитываются по очереди
         loginAttemptRepository.insertIfAbsent(email, now);
         LoginAttemptEntity attempt = loginAttemptRepository.findByEmailForUpdate(email)
-                .orElseThrow(() -> new IllegalStateException("Login attempt row not found for email: " + email));
+                .orElseThrow(() -> new IllegalStateException("Login attempt row not found for email: " + DataMaskingUtils.maskEmail(email)));
 
         // Давние неудачи без активной блокировки не копятся: счетчик начинается заново
         boolean lockExpired = attempt.getLockedUntil() == null || attempt.getLockedUntil().isBefore(now);

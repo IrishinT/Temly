@@ -1,5 +1,7 @@
 package com.gitlab.tirishin.temly.mail;
 
+import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -39,40 +41,42 @@ public class SMTPService {
     private String passwordResetPath;
 
     @Async("smtpTaskExecutor")
-    public void sendVerificationEmail(String toEmail, String firstName, String rawToken, Locale locale) {
+    public void sendVerificationEmail(UserEntity user, String rawToken, Locale locale) {
         String verificationUrl = UriComponentsBuilder.fromUriString(frontendUrl)
                 .path(verificationPath)
                 .queryParam("token", rawToken)
                 .toUriString();
 
         Context context = new Context(locale);
-        context.setVariable("firstName", firstName);
+        context.setVariable("firstName", user.getFirstName());
         context.setVariable("actionUrl", verificationUrl);
 
         String htmlContent = templateEngine.process("mail/verify-email", context);
         String subject = messageSource.getMessage("MAIL_VERIFICATION_SUBJECT", null, locale);
 
-        sendHtmlEmail(toEmail, subject, htmlContent);
+        sendHtmlEmail(user.getId(), user.getEmail(), subject, htmlContent);
     }
 
     @Async("smtpTaskExecutor")
-    public void sendPasswordResetEmail(String toEmail, String firstName, String rawToken, Locale locale) {
+    public void sendPasswordResetEmail(UserEntity user, String rawToken, Locale locale) {
         String resetUrl = UriComponentsBuilder.fromUriString(frontendUrl)
                 .path(passwordResetPath)
                 .queryParam("token", rawToken)
                 .toUriString();
 
         Context context = new Context(locale);
-        context.setVariable("firstName", firstName);
+        context.setVariable("firstName", user.getFirstName());
         context.setVariable("actionUrl", resetUrl);
 
         String htmlContent = templateEngine.process("mail/reset-password", context);
         String subject = messageSource.getMessage("MAIL_PASSWORD_RESET_SUBJECT", null, locale);
 
-        sendHtmlEmail(toEmail, subject, htmlContent);
+        sendHtmlEmail(user.getId(), user.getEmail(), subject, htmlContent);
     }
 
-    private void sendHtmlEmail(String to, String subject, String htmlContent) {
+    private void sendHtmlEmail(long id, String to, String subject, String htmlContent) {
+        String mailMasked = DataMaskingUtils.maskEmail(to);
+
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(
@@ -87,9 +91,9 @@ public class SMTPService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
-            log.info("Email successfully dispatched to {}", to);
+            log.info("Email successfully dispatched to user(id={}, email={})", id, mailMasked);
         } catch (MessagingException e) {
-            log.error("Failed to send email to {}", to, e);
+            log.error("Failed to send email to user(id={}, email={})", id, mailMasked, e);
         }
     }
 }
