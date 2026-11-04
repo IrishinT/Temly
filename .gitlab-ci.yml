@@ -1,6 +1,7 @@
 stages:
   - test
   - build
+  - deploy
 
 test-backend:
   stage: test
@@ -47,3 +48,30 @@ build-frontend:
   script:
     - docker build -t "$CI_REGISTRY_IMAGE/frontend:latest" ./temly-frontend
     - docker push "$CI_REGISTRY_IMAGE/frontend:latest"
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  needs:
+    - build-backend
+    - build-frontend
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  resource_group: production
+  before_script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp "$SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/known_hosts
+    - eval "$(ssh-agent -s)"
+    - ssh-add "$SSH_PRIVATE_KEY"
+  script:
+    - |
+      ssh -o StrictHostKeyChecking=yes \
+          -o BatchMode=yes \
+          -o ConnectTimeout=10 \
+          "$DEPLOY_USER@$DEPLOY_HOST" \
+          "cd '$DEPLOY_PATH' &&
+           docker compose pull &&
+           docker compose up -d --no-build"
