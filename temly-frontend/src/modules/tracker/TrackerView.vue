@@ -282,5 +282,5 @@ useEventListener(document, 'visibilitychange', () => {
 
 <style scoped>
 .tracker-view { display: flex; flex-direction: column; gap: 1.5rem; flex: 1; }
-.tracker-header { position: sticky; top: 1rem; z-index: 10; }
+.tracker-header { width: 100%; }
 </style>

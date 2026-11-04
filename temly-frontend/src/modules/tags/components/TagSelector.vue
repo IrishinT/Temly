@@ -109,8 +109,7 @@ function handleCreate() {
     :close-on-content-click="false"
     location="bottom start"
     offset="4"
-    max-width="280"
-    min-width="240"
+    min-width="auto"
   >
     <template #activator="{ props: menuProps }">
       <div
@@ -147,7 +146,12 @@ function handleCreate() {
       </div>
     </template>
 
-    <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
+      <v-card 
+        class="bg-surface border rounded-lg d-flex flex-column w-100" 
+        style="min-width: 260px;" 
+        max-height="380" 
+        elevation="6"
+      >
       <div v-if="!hideSearch" class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input

@@ -95,28 +95,25 @@ function getTask(item: any): SuggestedTask {
     hide-no-data
     menu-icon=""
     class="description-input-field"
-    :menu-props="{ width: 720, minWidth: 720, maxWidth: 720 }"
+    :menu-props="{ maxWidth: 0 }"
     @input="onInput"
     @update:model-value="onModelUpdate"
     @blur="onBlur"
     @keydown="onKeyDown"
   >
     <template #item="{ props: itemProps, item }">
-      <v-list-item v-bind="{ ...itemProps, title: undefined }" class="px-3 py-2 suggestion-item">
-        <div class="d-flex flex-column w-100 min-w-0">
+      <v-list-item v-bind="{ ...itemProps, title: undefined }" class="px-4 pt-2.5 pb-3 suggestion-item">
+        <div class="d-flex flex-column w-100 min-w-0 ga-1">
           
-          <!-- СТРОКА 1: Описание и Проект строго в одну строку, с троеточиями -->
-          <div class="d-flex align-center ga-3 w-100 min-w-0">
-            <!-- Описание задачи (тянется и обрезается троеточием) -->
+          <!-- Описание и Проект -->
+          <div class="d-flex align-center justify-space-between ga-3 w-100 min-w-0">
             <span class="task-description font-weight-medium text-truncate flex-grow-1 min-w-0">
               {{ getTask(item).rawDescription }}
             </span>
 
-            <!-- Проект (прижат рядом, не сжимается до нуля, названия обрезаются) -->
             <span v-if="getTask(item).projectName" class="d-inline-flex align-center flex-shrink-0 min-w-0 project-inline">
-              <v-icon icon="mdi-folder-outline" size="14" class="mr-1 text-medium-emphasis flex-shrink-0" />
+              <v-icon icon="mdi-folder-outline" size="16" class="mr-1 text-medium-emphasis flex-shrink-0" />
               
-              <!-- Имя клиента -->
               <span 
                 v-if="getTask(item).clientName" 
                 class="font-weight-bold text-truncate client-name" 
@@ -127,26 +124,29 @@ function getTask(item: any): SuggestedTask {
               
               <span v-if="getTask(item).clientName" class="text-medium-emphasis mx-1 opacity-50 flex-shrink-0">/</span>
               
-              <!-- Имя проекта -->
               <span class="text-h font-weight-medium text-truncate project-name">
                 {{ getTask(item).projectName }}
               </span>
             </span>
           </div>
 
-          <!-- СТРОКА 2: Только теги иконками -->
+          <!-- Теги -->
           <div 
             v-if="getTask(item).tags && getTask(item).tags.length" 
-            class="d-flex align-center flex-wrap ga-1.5 mt-1"
+            class="d-flex align-center flex-wrap ga-2 mt-1.5 mb-1"
           >
-            <v-icon
+            <div
               v-for="tag in getTask(item).tags"
               :key="tag.id"
-              icon="mdi-tag"
-              size="14"
-              :style="{ color: safeColor(tag.color) }"
-              :title="tag.name"
-            />
+              class="d-inline-flex align-center px-2 rounded tag-badge"
+              :style="{ 
+                backgroundColor: hexToRgba(safeColor(tag.color), 0.15),
+                color: safeColor(tag.color) 
+              }"
+            >
+              <v-icon icon="mdi-tag" size="11" class="mr-1 opacity-70 flex-shrink-0" />
+              <span class="text-truncate font-weight-bold tag-name">{{ tag.name }}</span>
+            </div>
           </div>
 
         </div>
@@ -176,34 +176,44 @@ function getTask(item: any): SuggestedTask {
   --v-field-border-opacity: 1;
 }
 
-/* Разделитель между задачами */
 .suggestion-item {
   border-bottom: 1px solid var(--border);
+  transition: background-color 0.15s ease;
 }
 .suggestion-item:last-child {
   border-bottom: none;
 }
 
-/* Описание задачи: нормальный читаемый шрифт */
 .task-description {
-  font-size: 0.92rem;
+  font-size: 1rem;
   color: var(--text-h);
+  letter-spacing: 0.01em;
 }
 
-/* Проект: комфортный читаемый размер */
 .project-inline {
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   line-height: 1.2;
 }
 
-/* Ограничиваем длину клиента и проекта, чтобы длинные имена ставили ... */
 .client-name {
-  max-width: 140px;
+  max-width: 260px;
 }
 
 .project-name {
-  max-width: 140px;
+  max-width: 260px;
 }
 
 .text-h { color: var(--text-h); }
+
+.tag-badge {
+  height: 22px;
+  line-height: normal;
+}
+
+.tag-name {
+  font-size: 0.74rem;
+  line-height: 1.2;
+  padding-bottom: 1px;
+  max-width: 140px;
+}
 </style>
