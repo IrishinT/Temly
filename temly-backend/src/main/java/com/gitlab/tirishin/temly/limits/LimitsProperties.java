@@ -25,5 +25,6 @@ public record LimitsProperties(
         @DefaultValue("-1") long maxProjectsPerWorkspace,
         @DefaultValue("-1") long maxTagsPerWorkspace,
         @DefaultValue("500") long maxEntriesPerUserPerDay,
-        @DefaultValue("-1") long retentionDays
+        @DefaultValue("-1") long retentionDays,
+        @DefaultValue("5") long unverifiedUserRetentionDays
 ) {}

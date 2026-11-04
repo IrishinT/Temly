@@ -65,6 +65,13 @@ public class WorkspaceMemberService {
                         "User not found with email: " + DataMaskingUtils.maskEmail(normalizedEmail)
                 ));
 
+        if (!targetUser.isVerified()) {
+            throw new ResourceNotFoundException(
+                    USER_NOT_FOUND,
+                    "Cannot add unverified user to workspace: " + DataMaskingUtils.maskEmail(normalizedEmail)
+            );
+        }
+
         if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.getId())) {
             throw new DuplicateResourceException(
                     MEMBER_ALREADY_EXISTS,
