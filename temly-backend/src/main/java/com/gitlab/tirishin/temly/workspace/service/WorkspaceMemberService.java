@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
@@ -61,8 +62,15 @@ public class WorkspaceMemberService {
         UserEntity targetUser = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         USER_NOT_FOUND,
-                        "User not found with email: " + normalizedEmail
+                        "User not found with email: " + DataMaskingUtils.maskEmail(normalizedEmail)
                 ));
+
+        if (!targetUser.isVerified()) {
+            throw new ResourceNotFoundException(
+                    USER_NOT_FOUND,
+                    "Cannot add unverified user to workspace: " + DataMaskingUtils.maskEmail(normalizedEmail)
+            );
+        }
 
         if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.getId())) {
             throw new DuplicateResourceException(

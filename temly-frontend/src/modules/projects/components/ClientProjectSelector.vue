@@ -119,8 +119,7 @@ function selectProject(id: number | null) {
     :close-on-content-click="false"
     location="bottom start"
     offset="4"
-    max-width="320"
-    min-width="260"
+    min-width="auto"
   >
     <template #activator="{ props: menuProps }">
       <div
@@ -170,7 +169,12 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <v-card class="bg-surface border rounded-lg d-flex flex-column" max-height="380" elevation="6">
+    <v-card 
+      class="bg-surface border rounded-lg d-flex flex-column w-100" 
+      style="min-width: 280px;" 
+      max-height="380" 
+      elevation="6"
+    >
       <div class="custom-search-wrapper border-b">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input

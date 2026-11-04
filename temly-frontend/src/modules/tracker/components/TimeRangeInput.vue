@@ -194,14 +194,23 @@ const displayDaysOffset = computed(() => {
 
 <style scoped>
 .next-day-badge {
+  position: absolute;
+  left: 100%;
+  top: -6px;
   font-size: 0.75rem;
   font-family: var(--mono);
   font-weight: bold;
   color: var(--accent);
-  margin-left: 4px;
+  margin-left: 2px;
   user-select: none;
+  white-space: nowrap;
 }
-.time-range-cells { display: inline-flex; align-items: center; gap: 3px; }
+.time-range-cells { 
+  position: relative;
+  display: inline-flex; 
+  align-items: center; 
+  gap: 3px; 
+}
 .time-cell {
   width: 42px; height: 38px;
   background: rgba(255, 255, 255, 0.04);

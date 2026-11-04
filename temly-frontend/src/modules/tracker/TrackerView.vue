@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, provide } from 'vue'
 import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { api } from '@/common/api/client'
@@ -17,7 +17,8 @@ import type {
   TimerWeekResponse, 
   TimerEntryGroupDto,
   BatchUpdateRequest,
-  BatchDeleteRequest
+  BatchDeleteRequest,
+  SuggestedTask
 } from '@/modules/tracker/types'
 
 const { t } = useI18n()
@@ -79,6 +80,35 @@ const { data: weekData, isLoading } = useQuery({
 })
 
 const allEntries = computed(() => flattenWeek(weekData.value))
+
+const recentTasks = computed<SuggestedTask[]>(() => {
+  const taskMap = new Map<string, SuggestedTask>()
+
+  allEntries.value.forEach(entry => {
+    const desc = (entry.description || '').trim()
+    if (!desc) return
+
+    const lowerDesc = desc.toLowerCase()
+
+    // Сохраняем задачу только если такого текста еще нет
+    if (!taskMap.has(lowerDesc)) {
+      taskMap.set(lowerDesc, {
+        rawDescription: desc,
+        projectId: entry.projectId,
+        projectName: entry.projectName,
+        clientId: entry.clientId,
+        clientName: entry.clientName,
+        clientColor: entry.clientColor,
+        tagIds: (entry.tags || []).map(t => t.id),
+        tags: entry.tags || [],
+      })
+    }
+  })
+  
+  return Array.from(taskMap.values())
+})
+
+provide('recentTasks', recentTasks)
 
 const updateEntryMutation = useMutation({
   mutationFn: ({ id, data }: { id: number; data: UpdateTimeEntryRequest }) => api.put(`/timer/${id}`, data),
@@ -252,5 +282,5 @@ useEventListener(document, 'visibilitychange', () => {
 
 <style scoped>
 .tracker-view { display: flex; flex-direction: column; gap: 1.5rem; flex: 1; }
-.tracker-header { position: sticky; top: 1rem; z-index: 10; }
+.tracker-header { width: 100%; }
 </style>

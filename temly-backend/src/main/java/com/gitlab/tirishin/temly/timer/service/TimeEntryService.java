@@ -5,6 +5,7 @@ import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.common.validation.SortValidator;
 import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
 import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
@@ -45,6 +46,12 @@ import java.util.*;
 @Slf4j
 @Transactional(readOnly = true)
 public class TimeEntryService {
+
+    private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of(
+            "startTime",
+            "endTime",
+            "duration"
+    );
 
     // Нижняя граница времени записи: < 2000г запись не принимается, независимо от backdate.
     private static final Instant MIN_ENTRY_TIME = Instant.parse("2000-01-01T00:00:00Z");
@@ -167,6 +174,8 @@ public class TimeEntryService {
 
     public Page<@NonNull TimeEntryResponse> getAllEntries(Long userId, Pageable pageable) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+
+        SortValidator.validateSort(pageable.getSort(), ALLOWED_SORT_PROPERTIES);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         return timeEntryRepository.findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(workspaceId, userId, pageable)

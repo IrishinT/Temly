@@ -3,6 +3,8 @@ package com.gitlab.tirishin.temly.user.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
+
 @Table(name = "users")
 @Entity
 @Getter
@@ -40,6 +42,10 @@ public class UserEntity {
     @Column(name = "token_version", nullable = false)
     @Builder.Default
     private long tokenVersion = 0;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 
     /**
      * Имя и фамилия для отображения в отчётах, дашборде и лайве

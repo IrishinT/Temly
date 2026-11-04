@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
-import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types'
+import type { TimeEntryResponse, CreateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
@@ -55,6 +55,11 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   }
 }
 
+function onTaskSelected(task: SuggestedTask) {
+  emit('update:projectId', task.projectId)
+  emit('update:tagIds', task.tagIds)
+}
+
 async function handleSubmit() {
   validationError.value = ''
 
@@ -90,17 +95,18 @@ async function handleSubmit() {
   <div class="manual-timer-wrapper">
     <v-row align="center">
       <!-- Описание -->
-      <v-col cols="12" lg="3" md="3" sm="12" class="py-1">
+      <v-col cols="12" class="py-1">
         <DescriptionInput
           :model-value="props.description"
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
           @update:model-value="emit('update:description', $event)"
+          @task-selected="onTaskSelected"
         />
       </v-col>
 
       <!-- Проект -->
-      <v-col cols="12" lg="3" md="3" sm="6" class="py-1">
+      <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
         <ClientProjectSelector
           :model-value="props.projectId"
           density="comfortable"
@@ -109,7 +115,7 @@ async function handleSubmit() {
       </v-col>
 
       <!-- Теги -->
-      <v-col cols="12" lg="2" md="2" sm="6" class="py-1">
+      <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
         <TagSelector
           :model-value="props.tagIds"
           density="comfortable"
@@ -119,13 +125,17 @@ async function handleSubmit() {
         />
       </v-col>
 
-      <!-- Время и кнопка -->
-      <v-col cols="12" lg="4" md="4" sm="12" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
-        <TimeRangeInput
-          :start-time="startTime"
-          :end-time="endTime"
-          @save="onSaveTimeRange"
-        />
+      <v-spacer class="d-none d-md-block" />
+
+      <!-- Ввод времени и Кнопка Добавить -->
+      <v-col cols="12" md="auto" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+        <div class="manual-time-picker">
+          <TimeRangeInput
+            :start-time="startTime"
+            :end-time="endTime"
+            @save="onSaveTimeRange"
+          />
+        </div>
 
         <v-btn
           color="primary"
@@ -165,10 +175,23 @@ async function handleSubmit() {
 .btn-add {
   color: white !important;
   border-radius: 10px;
-  min-width: 120px;
+  width: 135px;
+  min-width: 135px;
   flex-shrink: 0;
   text-transform: none;
   font-size: 1rem;
+}
+
+.manual-time-picker :deep(.time-cell) {
+  width: 48px;
+  height: 44px;
+  font-size: 1.3rem;
+  border-radius: 8px;
+}
+
+.manual-time-picker :deep(.colon),
+.manual-time-picker :deep(.dash) {
+  font-size: 1.25rem;
 }
 
 .manual-error-banner {

@@ -8,7 +8,7 @@ import ClientProjectSelector from '@/modules/projects/components/ClientProjectSe
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
-import type { TimeEntryResponse } from '@/modules/tracker/types'
+import type { TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const { t } = useI18n()
@@ -76,6 +76,34 @@ function onTagsChange() {
   }
 }
 
+async function onTaskSelected(task: SuggestedTask) {
+  selectedProjectId.value = task.projectId
+  selectedTagIds.value = task.tagIds
+
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+
+  if (!timer.isRunning) {
+    try {
+      await timer.start({
+        description: task.rawDescription,
+        projectId: task.projectId,
+        tagIds: task.tagIds
+      })
+      emit('timer-started')
+    } catch (err: any) {
+      notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    }
+  } else {
+    timer.updateActive({
+      description: task.rawDescription,
+      projectId: task.projectId,
+      tagIds: task.tagIds
+    })
+  }
+}
+
 const formattedTime = computed(() => {
   const total = timer.elapsedSeconds
   const hours = Math.floor(total / 3600).toString().padStart(2, '0')
@@ -135,17 +163,18 @@ async function toggleTimer() {
         <!-- Режим живого таймера -->
         <v-row v-else align="center">
           <!-- Описание -->
-          <v-col cols="12" lg="4" md="4" sm="12" class="py-1">
+          <v-col cols="12" class="py-1">
             <DescriptionInput
               v-model="description"
               density="comfortable"
               :placeholder="t('tracker.workingOn')"
               @change="onDescriptionInput"
+              @task-selected="onTaskSelected"
             />
           </v-col>
 
-          <!-- Клиент -> Проект -->
-          <v-col cols="12" lg="3" md="3" sm="6" class="py-1">
+          <!-- Проект -->
+          <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
             <ClientProjectSelector
               v-model="selectedProjectId"
               density="comfortable"
@@ -154,7 +183,7 @@ async function toggleTimer() {
           </v-col>
 
           <!-- Теги -->
-          <v-col cols="12" lg="2" md="2" sm="6" class="py-1">
+          <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
             <TagSelector
               v-model="selectedTagIds"
               density="comfortable"
@@ -164,8 +193,10 @@ async function toggleTimer() {
             />
           </v-col>
 
-          <!-- Время и Кнопка -->
-          <v-col cols="12" lg="3" md="3" sm="12" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+          <v-spacer class="d-none d-md-block" />
+
+          <!-- Время и Кнопка Старт/Стоп -->
+          <v-col cols="12" md="auto" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
             <div class="time-display" :class="{ 'time-running': timer.isRunning }">
               {{ formattedTime }}
             </div>
@@ -185,10 +216,10 @@ async function toggleTimer() {
       </div>
 
       <!-- Кнопки переключения режимов -->
-      <div class="mode-switchers d-flex flex-column ga-1">
+      <div class="mode-switchers d-flex flex-column justify-center ga-2">
         <v-btn
           icon="mdi-timer-outline"
-          size="x-small"
+          size="small"
           :variant="mode === 'timer' ? 'flat' : 'text'"
           :color="mode === 'timer' ? 'primary' : 'default'"
           :title="t('tracker.timerMode')"
@@ -197,7 +228,7 @@ async function toggleTimer() {
         />
         <v-btn
           icon="mdi-clock-outline"
-          size="x-small"
+          size="small"
           :variant="mode === 'manual' ? 'flat' : 'text'"
           :color="mode === 'manual' ? 'primary' : 'default'"
           :title="t('tracker.manualMode')"
@@ -238,7 +269,8 @@ async function toggleTimer() {
 .btn-toggle {
   color: white !important;
   border-radius: 10px;
-  min-width: 120px;
+  width: 135px;
+  min-width: 135px;
   flex-shrink: 0;
   text-transform: none;
   font-size: 1rem;
@@ -246,6 +278,7 @@ async function toggleTimer() {
 
 .mode-switchers {
   border-left: 1px solid var(--border);
-  padding-left: 0.5rem;
+  padding-left: 0.75rem;
+  align-self: stretch;
 }
 </style>
