@@ -159,7 +159,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
           AND (:hasTagFilter = false OR EXISTS (
               SELECT 1 FROM t.tags tg WHERE tg.id IN :tagIds
           ))
-          AND (:hasSearchQuery = false OR LOWER(t.description) LIKE LOWER(CONCAT('%', :searchQuery, '%')))
+          AND (:hasSearchQuery = false OR LOCATE(LOWER(:searchQuery), LOWER(t.description)) > 0)
         ORDER BY t.startTime ASC
     """)
     List<TimeEntryEntity> findAllForReport(
