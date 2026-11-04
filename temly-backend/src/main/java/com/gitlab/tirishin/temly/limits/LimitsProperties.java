@@ -26,5 +26,6 @@ public record LimitsProperties(
         @DefaultValue("-1") long maxTagsPerWorkspace,
         @DefaultValue("500") long maxEntriesPerUserPerDay,
         @DefaultValue("-1") long retentionDays,
-        @DefaultValue("5") long unverifiedUserRetentionDays
+        @DefaultValue("5") long unverifiedUserRetentionDays,
+        @DefaultValue("500") long maxFilterItems
 ) {}

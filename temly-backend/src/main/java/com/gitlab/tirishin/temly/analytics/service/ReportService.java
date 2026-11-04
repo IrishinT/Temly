@@ -104,6 +104,19 @@ public class ReportService {
 
         limitsService.requireReportRangeWithinLimit(from, to);
 
+        if (request.clientIds() != null) {
+            limitsService.requireListWithin(limits.maxFilterItems(), request.clientIds(), BATCH_TOO_LARGE);
+        }
+        if (request.projectIds() != null) {
+            limitsService.requireListWithin(limits.maxFilterItems(), request.projectIds(), BATCH_TOO_LARGE);
+        }
+        if (request.userIds() != null) {
+            limitsService.requireListWithin(limits.maxFilterItems(), request.userIds(), BATCH_TOO_LARGE);
+        }
+        if (request.tagIds() != null) {
+            limitsService.requireListWithin(limits.maxFilterItems(), request.tagIds(), BATCH_TOO_LARGE);
+        }
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
 
         // В личном пространстве отчёт строится только по своим записям
