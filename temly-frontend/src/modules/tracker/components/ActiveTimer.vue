@@ -8,7 +8,7 @@ import ClientProjectSelector from '@/modules/projects/components/ClientProjectSe
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
-import type { TimeEntryResponse } from '@/modules/tracker/types'
+import type { TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const { t } = useI18n()
@@ -73,6 +73,34 @@ function onProjectChange() {
 function onTagsChange() {
   if (timer.isRunning) {
     timer.updateActive({ tagIds: selectedTagIds.value })
+  }
+}
+
+async function onTaskSelected(task: SuggestedTask) {
+  selectedProjectId.value = task.projectId
+  selectedTagIds.value = task.tagIds
+
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+
+  if (!timer.isRunning) {
+    try {
+      await timer.start({
+        description: task.rawDescription,
+        projectId: task.projectId,
+        tagIds: task.tagIds
+      })
+      emit('timer-started')
+    } catch (err: any) {
+      notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    }
+  } else {
+    timer.updateActive({
+      description: task.rawDescription,
+      projectId: task.projectId,
+      tagIds: task.tagIds
+    })
   }
 }
 
@@ -141,6 +169,7 @@ async function toggleTimer() {
               density="comfortable"
               :placeholder="t('tracker.workingOn')"
               @change="onDescriptionInput"
+              @task-selected="onTaskSelected"
             />
           </v-col>
 

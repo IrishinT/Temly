@@ -1,6 +1,17 @@
 import type { PaletteColor } from '@/common/types/colors'
 import type { TagResponse } from '@/modules/tags/types'
 
+export interface SuggestedTask {
+  rawDescription: string
+  projectId: number | null
+  projectName: string | null
+  clientId: number | null
+  clientName: string | null
+  clientColor: PaletteColor | null
+  tagIds: number[]
+  tags: TagResponse[]
+}
+
 export interface TimeEntryResponse {
   id: number
   description: string | null

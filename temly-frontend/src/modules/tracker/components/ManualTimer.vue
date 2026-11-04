@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
-import type { TimeEntryResponse, CreateTimeEntryRequest } from '@/modules/tracker/types'
+import type { TimeEntryResponse, CreateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
@@ -55,6 +55,11 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   }
 }
 
+function onTaskSelected(task: SuggestedTask) {
+  emit('update:projectId', task.projectId)
+  emit('update:tagIds', task.tagIds)
+}
+
 async function handleSubmit() {
   validationError.value = ''
 
@@ -96,6 +101,7 @@ async function handleSubmit() {
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
           @update:model-value="emit('update:description', $event)"
+          @task-selected="onTaskSelected"
         />
       </v-col>
 
