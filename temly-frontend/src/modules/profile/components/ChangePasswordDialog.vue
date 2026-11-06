@@ -3,8 +3,9 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
-import { passwordLengthIssue } from '@/common/utils/validation'
 import { useAuthStore } from '@/modules/auth/stores/auth'
+import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
+import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
 import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
@@ -26,6 +27,8 @@ const confirmPassword = ref('')
 const isLoading = ref(false)
 const errorMessage = ref('')
 
+const passwordStrength = usePasswordStrength(newPassword)
+
 // Сбрасываем форму при каждом открытии
 watch(
   () => props.modelValue,
@@ -46,10 +49,15 @@ function close() {
 async function handleSubmit() {
   errorMessage.value = ''
 
-  // Проверяем только новый пароль: текущий мог быть задан по старым правилам
-  const lengthIssue = passwordLengthIssue(newPassword.value)
-  if (lengthIssue) {
-    errorMessage.value = lengthIssue === 'short' ? t('auth.passwordTooShort') : t('auth.passwordTooLong')
+  if (passwordStrength.lengthIssue.value) {
+    errorMessage.value = passwordStrength.lengthIssue.value === 'short'
+      ? t('auth.passwordTooShort')
+      : t('auth.passwordTooLong')
+    return
+  }
+
+  if (!passwordStrength.isValidComplexity.value) {
+    errorMessage.value = t('auth.passwordTooWeak')
     return
   }
 
@@ -66,7 +74,6 @@ async function handleSubmit() {
       newPassword: newPassword.value
     }
 
-    // Сервер сразу выдает новый access-токен: старый после смены пароля уже не принимается
     const res = await api.post<AuthResponse>('/users/me/password', payload)
     auth.setAccessToken(res.data.token)
     notify.success(t('profile.passwordUpdated'))
@@ -140,6 +147,10 @@ async function handleSubmit() {
               minlength="8"
               class="custom-input"
             />
+            <PasswordMeterCompact
+              :strength="passwordStrength.strength.value"
+              :score="passwordStrength.diversityScore.value"
+            />
           </div>
 
           <div>
@@ -174,7 +185,7 @@ async function handleSubmit() {
             type="submit"
             class="text-none font-weight-bold flex-1-1 rounded-lg"
             :loading="isLoading"
-            :disabled="!currentPassword || !newPassword || !confirmPassword"
+            :disabled="!currentPassword || !passwordStrength.isValidComplexity.value || newPassword !== confirmPassword"
           >
             {{ t('profile.savePassword') }}
           </v-btn>

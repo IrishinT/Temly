@@ -249,8 +249,10 @@ async function handleRegister() {
           :password-strength="progress.passwordStrength.value"
           :strength-score="progress.strengthScore.value"
           :has-min-length="progress.hasMinLength.value"
+          :has-letter="progress.hasLetter.value"
           :has-mixed-case="progress.hasMixedCase.value"
-          :has-digit-or-special="progress.hasDigitOrSpecial.value"
+          :has-digit="progress.hasDigit.value"
+          :has-special="progress.hasSpecial.value"
           :is-password-match="progress.isPasswordMatch.value"
         />
       </div>

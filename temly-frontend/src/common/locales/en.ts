@@ -75,10 +75,12 @@ export default {
     strengthWeak: 'Weak',
     strengthMedium: 'Medium',
     strengthStrong: 'Strong',
-    reqMinLength: 'at least 8 characters',
-    reqMixedCase: 'mixed case letters',
-    reqDigitOrSpecial: 'number or special character',
-    reqMatch: 'passwords match',
+    reqMinLength: "At least 8 characters",
+    reqHasLetter: "At least one letter",
+    reqDiversityHint: "Remember to include (any 2):",
+    reqMixedCase: "Uppercase and lowercase letters",
+    reqDigit: "Digits (0–9)",
+    reqSpecial: "Special characters (!{'@'}#$%)",
 
     // Password reset & verification
     forgotPassword: 'Forgot password?',

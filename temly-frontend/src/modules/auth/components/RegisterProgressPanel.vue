@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { PasswordStrength } from '../composables/useRegistrationProgress'
+import type { PasswordStrength } from '../composables/usePasswordStrength'
 
 const props = defineProps<{
   progressPercent: number
@@ -11,14 +11,15 @@ const props = defineProps<{
   passwordStrength: PasswordStrength
   strengthScore: number
   hasMinLength: boolean
+  hasLetter: boolean
   hasMixedCase: boolean
-  hasDigitOrSpecial: boolean
+  hasDigit: boolean
+  hasSpecial: boolean
   isPasswordMatch: boolean
 }>()
 
 const { t } = useI18n()
 
-// Цвета для шкалы
 const strengthColor = computed(() => {
   switch (props.passwordStrength) {
     case 'weak': return '#ef4444'
@@ -28,7 +29,6 @@ const strengthColor = computed(() => {
   }
 })
 
-// Текст шкалы
 const strengthLabel = computed(() => {
   switch (props.passwordStrength) {
     case 'weak': return t('auth.strengthWeak')
@@ -63,7 +63,7 @@ const strengthLabel = computed(() => {
 
       <!-- 2. Список шагов -->
       <div class="steps-list d-flex flex-column ga-6">
-        <!-- Шаг 1 -->
+        <!-- Шаг 1: Имя -->
         <div class="step-item d-flex align-start ga-3">
           <div class="step-icon-wrapper flex-shrink-0" :class="{ 'is-done': isNameValid }">
             <v-icon
@@ -82,7 +82,7 @@ const strengthLabel = computed(() => {
           </div>
         </div>
 
-        <!-- Шаг 2 -->
+        <!-- Шаг 2: Email -->
         <div class="step-item d-flex align-start ga-3">
           <div class="step-icon-wrapper flex-shrink-0" :class="{ 'is-done': isEmailValid }">
             <v-icon
@@ -101,7 +101,7 @@ const strengthLabel = computed(() => {
           </div>
         </div>
 
-        <!-- Шаг 3 (Иконка унифицирована) -->
+        <!-- Шаг 3: Пароль и безопасность -->
         <div class="step-item d-flex align-start ga-3">
           <div class="step-icon-wrapper flex-shrink-0" :class="{ 'is-done': isPasswordValid }">
             <v-icon
@@ -116,7 +116,6 @@ const strengthLabel = computed(() => {
               {{ t('auth.stepSecurityTitle') }}
             </div>
 
-            <!-- Блок проверки пароля теперь виден всегда -->
             <div class="password-meter-box pa-4 rounded-lg">
               <div class="d-flex justify-space-between align-center mb-2">
                 <span class="text-caption text-medium-emphasis">{{ t('auth.strengthLabel') }}</span>
@@ -132,26 +131,80 @@ const strengthLabel = computed(() => {
                   :key="idx"
                   class="meter-segment flex-1-1"
                   :style="{
-                    backgroundColor: idx <= strengthScore && passwordStrength !== 'empty' 
+                    backgroundColor: idx <= strengthScore && passwordStrength !== 'weak'
                       ? strengthColor 
-                      : 'rgba(255,255,255,0.08)'
+                      : idx === 1 && passwordStrength === 'weak'
+                        ? strengthColor
+                        : 'rgba(255,255,255,0.08)'
                   }"
                 ></div>
               </div>
 
               <!-- Чек-лист критериев -->
               <div class="criteria-list d-flex flex-column ga-2">
+                <!-- Обязательное 1: Длина -->
                 <div class="criterion d-flex align-center ga-2 text-caption">
-                  <v-icon :icon="hasMinLength ? 'mdi-check' : 'mdi-circle-small'" size="16" :color="hasMinLength ? 'success' : 'disabled'" />
-                  <span :class="hasMinLength ? 'text-h' : 'text-medium-emphasis'">{{ t('auth.reqMinLength') }}</span>
+                  <v-icon 
+                    :icon="hasMinLength ? 'mdi-check' : 'mdi-circle-small'" 
+                    size="16" 
+                    :color="hasMinLength ? 'success' : 'disabled'" 
+                  />
+                  <span :class="hasMinLength ? 'text-h' : 'text-medium-emphasis'">
+                    {{ t('auth.reqMinLength') }}
+                  </span>
                 </div>
+
+                <!-- Обязательное 2: Буква -->
                 <div class="criterion d-flex align-center ga-2 text-caption">
-                  <v-icon :icon="hasMixedCase ? 'mdi-check' : 'mdi-circle-small'" size="16" :color="hasMixedCase ? 'success' : 'disabled'" />
-                  <span :class="hasMixedCase ? 'text-h' : 'text-medium-emphasis'">{{ t('auth.reqMixedCase') }}</span>
+                  <v-icon 
+                    :icon="hasLetter ? 'mdi-check' : 'mdi-circle-small'" 
+                    size="16" 
+                    :color="hasLetter ? 'success' : 'disabled'" 
+                  />
+                  <span :class="hasLetter ? 'text-h' : 'text-medium-emphasis'">
+                    {{ t('auth.reqHasLetter') }}
+                  </span>
                 </div>
-                <div class="criterion d-flex align-center ga-2 text-caption">
-                  <v-icon :icon="hasDigitOrSpecial ? 'mdi-check' : 'mdi-circle-small'" size="16" :color="hasDigitOrSpecial ? 'success' : 'disabled'" />
-                  <span :class="hasDigitOrSpecial ? 'text-h' : 'text-medium-emphasis'">{{ t('auth.reqDigitOrSpecial') }}</span>
+
+                <!-- Дружелюбная подсказка группы условий -->
+                <div class="diversity-heading text-caption text-medium-emphasis font-weight-medium mt-1">
+                  {{ t('auth.reqDiversityHint') }}
+                </div>
+
+                <!-- Условие 1: Регистр -->
+                <div class="criterion d-flex align-center ga-2 text-caption pl-1">
+                  <v-icon 
+                    :icon="hasMixedCase ? 'mdi-check' : 'mdi-circle-small'" 
+                    size="16" 
+                    :color="hasMixedCase ? 'success' : 'disabled'" 
+                  />
+                  <span :class="hasMixedCase ? 'text-h' : 'text-medium-emphasis'">
+                    {{ t('auth.reqMixedCase') }}
+                  </span>
+                </div>
+
+                <!-- Условие 2: Цифра -->
+                <div class="criterion d-flex align-center ga-2 text-caption pl-1">
+                  <v-icon 
+                    :icon="hasDigit ? 'mdi-check' : 'mdi-circle-small'" 
+                    size="16" 
+                    :color="hasDigit ? 'success' : 'disabled'" 
+                  />
+                  <span :class="hasDigit ? 'text-h' : 'text-medium-emphasis'">
+                    {{ t('auth.reqDigit') }}
+                  </span>
+                </div>
+
+                <!-- Условие 3: Спецсимвол -->
+                <div class="criterion d-flex align-center ga-2 text-caption pl-1">
+                  <v-icon 
+                    :icon="hasSpecial ? 'mdi-check' : 'mdi-circle-small'" 
+                    size="16" 
+                    :color="hasSpecial ? 'success' : 'disabled'" 
+                  />
+                  <span :class="hasSpecial ? 'text-h' : 'text-medium-emphasis'">
+                    {{ t('auth.reqSpecial') }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -164,7 +217,7 @@ const strengthLabel = computed(() => {
 
 <style scoped>
 .progress-panel {
-  background: rgba(0, 0, 0, 0.15); /* Делаем фон чуть глубже для контраста */
+  background: rgba(0, 0, 0, 0.15);
   border-left: 1px solid var(--border);
 }
 
@@ -239,5 +292,9 @@ const strengthLabel = computed(() => {
 
 .criteria-list .criterion {
   line-height: 1.2;
+}
+
+.diversity-heading {
+  line-height: 1.3;
 }
 </style>

@@ -1,5 +1,8 @@
 import { computed, type Ref } from 'vue'
-import { isValidPersonName, isValidStrictEmail, passwordLengthIssue } from '@/common/utils/validation'
+import { isValidPersonName, isValidStrictEmail } from '@/common/utils/validation'
+import { usePasswordStrength, type PasswordStrength } from './usePasswordStrength'
+
+export type { PasswordStrength }
 
 export interface RegistrationFormState {
   firstName: Ref<string>
@@ -9,8 +12,6 @@ export interface RegistrationFormState {
   confirmPassword: Ref<string>
 }
 
-export type PasswordStrength = 'empty' | 'weak' | 'medium' | 'strong'
-
 export function useRegistrationProgress(form: RegistrationFormState) {
   // 1. Проверка имени и фамилии
   const isFirstNameValid = computed(() => isValidPersonName(form.firstName.value))
@@ -19,23 +20,8 @@ export function useRegistrationProgress(form: RegistrationFormState) {
 
   // 2. Проверка email
   const isEmailValid = computed(() => isValidStrictEmail(form.email.value))
-
-  // 3. Детальные критерии пароля
-  const hasMinLength = computed(() => form.password.value.length >= 8)
-  // Слишком короткий или длинный (40 символов / 72 байта) пароль
-  const passwordLengthError = computed(() => passwordLengthIssue(form.password.value))
-
-  // Проверка разного регистра для любого языка
-  const hasMixedCase = computed(() => {
-    const val = form.password.value
-    return /\p{Ll}/u.test(val) && /\p{Lu}/u.test(val)
-  })
-
-  // Цифры, знаки препинания, символы ИЛИ буквы без регистра (китайские иероглифы, иврит, арабский)
-  const hasDigitOrSpecial = computed(() => {
-    const val = form.password.value
-    return /[\p{Nd}\p{P}\p{S}\p{Lo}]/u.test(val)
-  })
+  
+  const passwordCheck = usePasswordStrength(form.password)
 
   const isPasswordMatch = computed(() => {
     return (
@@ -45,37 +31,11 @@ export function useRegistrationProgress(form: RegistrationFormState) {
     )
   })
 
-  // Оценка надежности пароля (очки 0-3)
-  const strengthScore = computed(() => {
-    const val = form.password.value
-    if (!val) return 0
-
-    let score = 0
-    if (hasMinLength.value) score++
-    if (hasMixedCase.value) score++
-    if (hasDigitOrSpecial.value) score++
-
-    return score
-  })
-
-  const passwordStrength = computed<PasswordStrength>(() => {
-    if (!form.password.value) return 'empty'
-    if (strengthScore.value <= 1) return 'weak'
-    if (strengthScore.value === 2) return 'medium'
-    return 'strong'
-  })
-
-  // Пароль считается приемлемым, если он хотя бы "средний", длина от 8 и совпадает с подтверждением
   const isPasswordValid = computed(() => {
-    return (
-      strengthScore.value >= 2 &&
-      hasMinLength.value &&
-      passwordLengthError.value === null &&
-      isPasswordMatch.value
-    )
+    return passwordCheck.isValidComplexity.value && isPasswordMatch.value
   })
 
-  // 4. Общий прогресс формы (в процентах)
+  // Общий прогресс формы (в процентах)
   const progressPercent = computed(() => {
     let percent = 0
     if (isNameValid.value) percent += 33
@@ -94,13 +54,15 @@ export function useRegistrationProgress(form: RegistrationFormState) {
     isLastNameValid,
     isNameValid,
     isEmailValid,
-    hasMinLength,
-    passwordLengthError,
-    hasMixedCase,
-    hasDigitOrSpecial,
+    hasMinLength: passwordCheck.hasMinLength,
+    hasLetter: passwordCheck.hasLetter,
+    passwordLengthError: passwordCheck.lengthIssue,
+    hasMixedCase: passwordCheck.hasCaseOrUncased,
+    hasDigit: passwordCheck.hasDigit,
+    hasSpecial: passwordCheck.hasSpecial,
     isPasswordMatch,
-    passwordStrength,
-    strengthScore,
+    passwordStrength: passwordCheck.strength,
+    strengthScore: passwordCheck.diversityScore,
     isPasswordValid,
     progressPercent,
     isFormValid
