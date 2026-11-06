@@ -116,7 +116,7 @@ class LimitsIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"Иван","lastName":"Петров","email":"user@other.org","password":"password1"}
+                                {"firstName":"Иван","lastName":"Петров","email":"user@other.org","password":"Password1"}
                                 """))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(REGISTRATION_DOMAIN_NOT_ALLOWED));
@@ -128,7 +128,7 @@ class LimitsIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"firstName":"Пётр","lastName":"Сидоров","email":"new@company.ru","password":"password1"}
+                                {"firstName":"Пётр","lastName":"Сидоров","email":"new@company.ru","password":"Password1"}
                                 """))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(USER_LIMIT_REACHED));

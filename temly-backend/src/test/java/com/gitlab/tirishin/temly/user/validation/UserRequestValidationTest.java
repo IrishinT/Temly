@@ -40,20 +40,20 @@ class UserRequestValidationTest {
 
     @Test
     void passwordLimitIsInCharsAndInUtf8Bytes() {
-        // 36 кириллических букв = 72 байта: допустимо
-        assertTrue(validateRegistration("user@example.com", "а".repeat(36)).isEmpty());
+        // 35 кириллических букв (70 байт) + "1!" (2 байта) = 72 байта, 37 символов: допустимо
+        assertTrue(validateRegistration("user@example.com", "Ж" + "а".repeat(34) + "1!").isEmpty());
         // 37 букв = 74 байта: слишком длинно для BCrypt
-        assertFalse(validateRegistration("user@example.com", "а".repeat(37)).isEmpty());
+        assertFalse(validateRegistration("user@example.com", "Ж" + "а".repeat(36)).isEmpty());
         // 41 латинская буква: больше 40 символов
         assertFalse(validateRegistration("user@example.com", "a".repeat(41)).isEmpty());
         // Меньше 8 символов
-        assertFalse(validateRegistration("user@example.com", "short77").isEmpty());
+        assertFalse(validateRegistration("user@example.com", "Short77").isEmpty());
     }
 
     @Test
     void strictEmailRequiresDotAndTld() {
-        assertTrue(validateRegistration("user@example.com", "password1").isEmpty());
-        assertFalse(validateRegistration("user@localhost", "password1").isEmpty());
-        assertFalse(validateRegistration("a@b", "password1").isEmpty());
+        assertTrue(validateRegistration("user@example.com", "Password1").isEmpty());
+        assertFalse(validateRegistration("user@localhost", "Password1").isEmpty());
+        assertFalse(validateRegistration("a@b", "Password1").isEmpty());
     }
 }
