@@ -44,11 +44,12 @@ async function handleSwitchWorkspace(newId: number) {
       class="workspace-trigger-btn justify-space-between text-none font-weight-medium rounded-lg px-3"
       :disabled="isSwitching"
     >
-      <div class="d-flex align-center min-w-0 ga-2">
+      <div class="d-flex align-center min-w-0 ga-2 workspace-label">
         <v-icon
           :icon="workspaceStore.isCurrentPersonal ? 'mdi-account' : 'mdi-domain'"
           size="18"
           color="var(--accent)"
+          class="flex-shrink-0"
         />
         <span class="text-truncate font-weight-bold workspace-name">
           {{ activeWorkspaceName }}
@@ -110,6 +111,17 @@ async function handleSwitchWorkspace(newId: number) {
   height: 40px !important;
   color: var(--text-h);
   transition: all 0.2s ease;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+/* Контент кнопки должен занимать ширину и сжиматься, иначе длинное имя растягивает кнопку */
+.workspace-trigger-btn :deep(.v-btn__content) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
 }
 
 .workspace-trigger-btn:hover {
@@ -117,9 +129,19 @@ async function handleSwitchWorkspace(newId: number) {
   border-color: rgba(255, 255, 255, 0.15);
 }
 
+.workspace-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .workspace-name {
   color: var(--text-h);
   font-size: 0.9rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace-menu-card {
