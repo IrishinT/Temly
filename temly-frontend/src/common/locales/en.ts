@@ -102,8 +102,6 @@ export default {
     resendSuccess: 'Verification email resent successfully',
     resendError: 'Failed to resend verification email',
     backToLogin: 'Back to log in',
-    notVerifiedTitle: 'Email not verified',
-    notVerifiedDesc: 'Your email address is not verified yet. Please check your inbox.',
     verifying: 'Verifying your account...',
     verifiedSuccess: 'Email verified successfully!',
     redirecting: 'Redirecting to your workspace...',

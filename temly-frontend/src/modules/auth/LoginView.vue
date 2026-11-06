@@ -4,8 +4,8 @@ import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
-import { useResendVerification } from '@/modules/auth/composables/useResendVerification'
 import { useInstanceConfig } from '@/modules/auth/composables/useInstanceConfig'
+import VerifyEmailPending from '@/modules/auth/components/VerifyEmailPending.vue'
 import type { AuthResponse } from '@/modules/auth/types'
 
 const { t } = useI18n()
@@ -19,7 +19,6 @@ const isLoading = ref(false)
 const error = ref('')
 
 const isNotVerified = ref(false)
-const { isResending, cooldown: resendCooldown, resend } = useResendVerification()
 // Ссылку на регистрацию не показываем, пока настройки не получены, и если регистрация закрыта
 const { isPending: isConfigPending, isRegistrationClosed } = useInstanceConfig()
 
@@ -42,7 +41,6 @@ async function handleLogin() {
     const data = err.response?.data
     if (err.response?.status === 403 && data?.code === 'USER_NOT_VERIFIED') {
       isNotVerified.value = true
-      error.value = data.message || t('auth.notVerifiedDesc')
     } else {
       error.value = data?.message || t('auth.loginError')
     }
@@ -51,47 +49,23 @@ async function handleLogin() {
   }
 }
 
-function handleResendVerification() {
-  resend(email.value.trim())
-}
 </script>
 
 <template>
   <div class="auth-wrapper">
-    <div class="auth-card">
+    <!-- Неподтверждённая почта: сразу показываем экран подтверждения вместо формы -->
+    <VerifyEmailPending
+      v-if="isNotVerified"
+      :email="email.trim()"
+      @back="isNotVerified = false"
+    />
+
+    <div v-else class="auth-card">
       <h2 class="text-h5 font-weight-bold mb-1">{{ t('auth.loginTitle') }}</h2>
       <p class="text-caption text-medium-emphasis mb-4">{{ t('auth.loginSubtitle') }}</p>
 
       <form @submit.prevent="handleLogin" class="form">
-        <!-- Блок ошибки при неподтвержденной почте -->
-        <div v-if="isNotVerified" class="unverified-box pa-3 rounded-lg mb-2">
-          <div class="d-flex align-center ga-2 mb-2 text-warning font-weight-medium text-caption">
-            <v-icon icon="mdi-alert-circle-outline" size="18" />
-            {{ t('auth.notVerifiedTitle') }}
-          </div>
-          <p class="text-caption text-medium-emphasis mb-2">
-            {{ error }}
-          </p>
-          <v-btn
-            size="small"
-            variant="tonal"
-            color="warning"
-            block
-            class="text-none font-weight-bold"
-            :loading="isResending"
-            :disabled="resendCooldown > 0"
-            @click="handleResendVerification"
-          >
-            <span v-if="resendCooldown > 0">
-              {{ t('auth.resendWait', { n: resendCooldown }) }}
-            </span>
-            <span v-else>
-              {{ t('auth.resendBtn') }}
-            </span>
-          </v-btn>
-        </div>
-
-        <div v-else-if="error" class="error-msg pa-2 rounded mb-2">
+        <div v-if="error" class="error-msg pa-2 rounded mb-2">
           {{ error }}
         </div>
 
@@ -175,11 +149,6 @@ input:focus {
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #ef4444;
   font-size: 0.85rem;
-}
-
-.unverified-box {
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .switch-link {

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { normalizePersonName } from '@/common/utils/validation'
 import type { RegisterRequest } from '@/modules/auth/types'
 import { useRegistrationProgress } from './composables/useRegistrationProgress'
-import { useResendVerification } from './composables/useResendVerification'
 import { useInstanceConfig } from './composables/useInstanceConfig'
 import RegisterProgressPanel from './components/RegisterProgressPanel.vue'
+import VerifyEmailPending from './components/VerifyEmailPending.vue'
 
 const { t } = useI18n()
+const router = useRouter()
 
 const firstName = ref('')
 const lastName = ref('')
@@ -43,8 +44,6 @@ const progress = useRegistrationProgress({
   password,
   confirmPassword
 })
-
-const { isResending, cooldown: resendCooldown, resend } = useResendVerification()
 
 const { isRegistrationClosed, allowedEmailDomains } = useInstanceConfig()
 
@@ -83,31 +82,11 @@ async function handleRegister() {
   }
 }
 
-function handleResendEmail() {
-  resend(email.value.trim())
-}
 </script>
 
 <template>
   <div class="auth-wrapper">
-    <div v-if="isSubmitted" class="auth-card-pending text-center">
-      <div class="icon-circle mb-4">
-        <v-icon icon="mdi-email-check-outline" size="40" color="primary" />
-      </div>
-      <h2 class="text-h5 font-weight-bold mb-2">{{ t('auth.verifyEmailTitle') }}</h2>
-      <p class="text-medium-emphasis text-body-2 mb-4">
-        {{ t('auth.verifyEmailDesc') }}<br />
-        <strong class="text-h">{{ email }}</strong>
-      </p>
-      <p class="text-caption text-medium-emphasis mb-6">{{ t('auth.checkInbox') }}</p>
-
-      <v-btn block variant="tonal" color="primary" class="text-none font-weight-bold mb-3" :loading="isResending" :disabled="resendCooldown > 0" @click="handleResendEmail">
-        <span v-if="resendCooldown > 0">{{ t('auth.resendWait', { n: resendCooldown }) }}</span>
-        <span v-else>{{ t('auth.resendBtn') }}</span>
-      </v-btn>
-
-      <RouterLink to="/login" class="back-link">{{ t('auth.backToLogin') }}</RouterLink>
-    </div>
+    <VerifyEmailPending v-if="isSubmitted" :email="email" @back="router.push('/login')" />
 
     <div v-else-if="isRegistrationClosed" class="auth-card-pending text-center">
       <div class="icon-circle mb-4">
@@ -288,6 +267,15 @@ function handleResendEmail() {
   padding: 1.5rem;
 }
 
+.auth-card-pending {
+  width: 100%;
+  max-width: 440px;
+  padding: 2.5rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
 .auth-card-wide {
   width: 100%;
   max-width: 820px;
@@ -305,15 +293,6 @@ function handleResendEmail() {
 
 .panel-column {
   flex: 1 1 45%;
-}
-
-.auth-card-pending {
-  width: 100%;
-  max-width: 440px;
-  padding: 2.5rem;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 16px;
 }
 
 .form {
@@ -377,10 +356,6 @@ function handleResendEmail() {
 
 .text-primary {
   color: var(--accent);
-}
-
-.text-h {
-  color: var(--text-h);
 }
 
 .btn-disabled {
