@@ -7,6 +7,7 @@ import { useNotificationStore } from '@/common/stores/notification'
 import type { ResetPasswordRequest } from '@/modules/auth/types'
 import { usePasswordStrength } from './composables/usePasswordStrength'
 import PasswordMeterCompact from './components/PasswordMeterCompact.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -15,6 +16,8 @@ const notify = useNotificationStore()
 
 const newPassword = ref('')
 const confirmPassword = ref('')
+// Одна настройка видимости на форму: глаз в любом поле показывает оба
+const showPassword = ref(false)
 const isLoading = ref(false)
 const error = ref('')
 
@@ -74,7 +77,12 @@ async function handleReset() {
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.newPassword') }}</label>
-          <input v-model="newPassword" type="password" required minlength="8" />
+          <PasswordInput
+            v-model="newPassword"
+            v-model:visible="showPassword"
+            required
+            minlength="8"
+          />
           <PasswordMeterCompact
             :strength="passwordStrength.strength.value"
             :score="passwordStrength.diversityScore.value"
@@ -83,7 +91,12 @@ async function handleReset() {
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.confirmPassword') }}</label>
-          <input v-model="confirmPassword" type="password" required minlength="8" />
+          <PasswordInput
+            v-model="confirmPassword"
+            v-model:visible="showPassword"
+            required
+            minlength="8"
+          />
         </div>
 
         <v-btn

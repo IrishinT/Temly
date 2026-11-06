@@ -43,6 +43,8 @@ export default {
     lastName: 'Фамилия',
     email: 'Email',
     password: 'Пароль',
+    showPassword: 'Показать пароль',
+    hidePassword: 'Скрыть пароль',
     confirmPassword: 'Повторите пароль',
     loginBtn: 'Войти',
     registerBtn: 'Зарегистрироваться',

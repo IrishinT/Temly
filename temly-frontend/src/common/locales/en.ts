@@ -42,6 +42,8 @@ export default {
     lastName: 'Last name',
     email: 'Email',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     confirmPassword: 'Confirm password',
     loginBtn: 'Log in',
     registerBtn: 'Sign up',

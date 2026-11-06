@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useInstanceConfig } from '@/modules/auth/composables/useInstanceConfig'
 import VerifyEmailPending from '@/modules/auth/components/VerifyEmailPending.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 import type { AuthResponse } from '@/modules/auth/types'
 
 const { t } = useI18n()
@@ -76,7 +77,7 @@ async function handleLogin() {
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.password') }}</label>
-          <input v-model="password" type="password" required />
+          <PasswordInput v-model="password" required />
           <div class="forgot-row">
             <RouterLink to="/forgot-password" class="forgot-link text-caption text-primary">
               {{ t('auth.forgotPassword') }}

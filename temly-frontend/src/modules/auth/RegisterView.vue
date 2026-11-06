@@ -9,6 +9,7 @@ import { useRegistrationProgress } from './composables/useRegistrationProgress'
 import { useInstanceConfig } from './composables/useInstanceConfig'
 import RegisterProgressPanel from './components/RegisterProgressPanel.vue'
 import VerifyEmailPending from './components/VerifyEmailPending.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -34,8 +35,8 @@ const error = ref('')
 
 const lastNameRef = ref<HTMLInputElement | null>(null)
 const emailRef = ref<HTMLInputElement | null>(null)
-const passwordRef = ref<HTMLInputElement | null>(null)
-const confirmPasswordRef = ref<HTMLInputElement | null>(null)
+const passwordRef = ref<InstanceType<typeof PasswordInput> | null>(null)
+const confirmPasswordRef = ref<InstanceType<typeof PasswordInput> | null>(null)
 
 const progress = useRegistrationProgress({
   firstName,
@@ -172,21 +173,13 @@ async function handleRegister() {
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.password') }}</label>
             <div class="input-wrapper">
-              <input
+              <PasswordInput
                 ref="passwordRef"
                 v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                class="custom-input pr-10"
-                :class="{ 'is-invalid': passwordTouched && (progress.passwordStrength.value === 'weak' || progress.passwordLengthError.value) }"
+                v-model:visible="showPassword"
+                :invalid="!!(passwordTouched && (progress.passwordStrength.value === 'weak' || progress.passwordLengthError.value))"
                 @blur="passwordTouched = true"
                 @keydown.enter.prevent="confirmPasswordRef?.focus()"
-              />
-              <v-btn
-                :icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-                variant="text"
-                size="small"
-                class="password-toggle"
-                @click="showPassword = !showPassword"
               />
             </div>
             <div v-if="passwordTouched && progress.passwordLengthError.value === 'long'" class="field-error">
@@ -201,12 +194,11 @@ async function handleRegister() {
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.confirmPassword') }}</label>
             <div class="input-wrapper">
-              <input
+              <PasswordInput
                 ref="confirmPasswordRef"
                 v-model="confirmPassword"
-                :type="showPassword ? 'text' : 'password'"
-                class="custom-input pr-10"
-                :class="{ 'is-invalid': confirmPasswordTouched && !progress.isPasswordMatch.value }"
+                v-model:visible="showPassword"
+                :invalid="confirmPasswordTouched && !progress.isPasswordMatch.value"
                 @blur="confirmPasswordTouched = true"
                 @keydown.enter.prevent="handleRegister"
               />
@@ -301,22 +293,6 @@ async function handleRegister() {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-}
-
-.input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.password-toggle {
-  position: absolute;
-  right: 6px;
-  color: var(--text);
-}
-
-.password-toggle:hover {
-  color: var(--text-h);
 }
 
 .custom-input {

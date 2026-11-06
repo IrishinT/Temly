@@ -6,6 +6,7 @@ import { useNotificationStore } from '@/common/stores/notification'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
 import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
@@ -23,6 +24,8 @@ const auth = useAuthStore()
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
+// Одна настройка видимости на все три поля
+const showPassword = ref(false)
 
 const isLoading = ref(false)
 const serverError = ref('')
@@ -67,6 +70,7 @@ watch(
       currentPassword.value = ''
       newPassword.value = ''
       confirmPassword.value = ''
+      showPassword.value = false
       serverError.value = ''
       newPasswordTouched.value = false
       confirmPasswordTouched.value = false
@@ -150,11 +154,10 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.currentPassword') }}
             </label>
-            <input
+            <PasswordInput
               v-model="currentPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
-              class="custom-input"
               autofocus
               @input="serverError = ''"
             />
@@ -165,13 +168,12 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.newPasswordMin') }}
             </label>
-            <input
+            <PasswordInput
               v-model="newPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
               minlength="8"
-              class="custom-input"
-              :class="{ 'is-invalid': (newPasswordTouched || newPassword) && isSamePassword }"
+              :invalid="!!((newPasswordTouched || newPassword) && isSamePassword)"
               @blur="newPasswordTouched = true"
               @input="serverError = ''"
             />
@@ -194,13 +196,12 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('auth.confirmPassword') }}
             </label>
-            <input
+            <PasswordInput
               v-model="confirmPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
               minlength="8"
-              class="custom-input"
-              :class="{ 'is-invalid': confirmPasswordTouched && !isPasswordMatch }"
+              :invalid="confirmPasswordTouched && !isPasswordMatch"
               @blur="confirmPasswordTouched = true"
               @input="serverError = ''"
             />
@@ -245,27 +246,6 @@ async function handleSubmit() {
 
 .text-h {
   color: var(--text-h);
-}
-
-.custom-input {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-  transition: border-color 0.2s;
-}
-
-.custom-input:focus {
-  border-color: var(--accent);
-}
-
-/* Красная рамка при ошибке */
-.custom-input.is-invalid {
-  border-color: #ef4444 !important;
 }
 
 .field-error {
