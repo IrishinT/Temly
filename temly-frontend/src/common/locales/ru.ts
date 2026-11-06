@@ -130,6 +130,7 @@ export default {
     logoutBtn: 'Выйти',
     savedSuccess: 'Данные профиля успешно обновлены',
     saveError: 'Не удалось обновить данные профиля',
+    passwordSameAsOld: "Новый пароль не должен совпадать с текущим",
   },
   workspace: {
     personal: 'Личное',

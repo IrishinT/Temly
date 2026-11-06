@@ -129,6 +129,7 @@ export default {
     logoutBtn: 'Log out',
     savedSuccess: 'Profile updated successfully',
     saveError: 'Failed to update profile',
+    passwordSameAsOld: "New password cannot be the same as the old password"
   },
   workspace: {
     personal: 'Personal',
