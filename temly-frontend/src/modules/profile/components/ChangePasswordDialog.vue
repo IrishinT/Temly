@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
-import { passwordLengthIssue } from '@/common/utils/validation'
 import { useAuthStore } from '@/modules/auth/stores/auth'
+import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
+import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
@@ -22,9 +24,43 @@ const auth = useAuthStore()
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
+// Одна настройка видимости на все три поля
+const showPassword = ref(false)
 
 const isLoading = ref(false)
-const errorMessage = ref('')
+const serverError = ref('')
+
+// Флаги взаимодействия для красивой подсветки ошибок
+const newPasswordTouched = ref(false)
+const confirmPasswordTouched = ref(false)
+
+const passwordStrength = usePasswordStrength(newPassword)
+
+// Проверка на совпадение с текущим паролем на лету
+const isSamePassword = computed(() => {
+  return Boolean(
+    currentPassword.value &&
+    newPassword.value &&
+    currentPassword.value === newPassword.value
+  )
+})
+
+// Проверка совпадения подтверждения пароля
+const isPasswordMatch = computed(() => {
+  return !confirmPassword.value || newPassword.value === confirmPassword.value
+})
+
+// Общая валидность для активности кнопки
+const isFormValid = computed(() => {
+  return Boolean(
+    currentPassword.value &&
+    newPassword.value &&
+    confirmPassword.value &&
+    passwordStrength.isValidComplexity.value &&
+    !isSamePassword.value &&
+    newPassword.value === confirmPassword.value
+  )
+})
 
 // Сбрасываем форму при каждом открытии
 watch(
@@ -34,7 +70,10 @@ watch(
       currentPassword.value = ''
       newPassword.value = ''
       confirmPassword.value = ''
-      errorMessage.value = ''
+      showPassword.value = false
+      serverError.value = ''
+      newPasswordTouched.value = false
+      confirmPasswordTouched.value = false
     }
   }
 )
@@ -44,19 +83,11 @@ function close() {
 }
 
 async function handleSubmit() {
-  errorMessage.value = ''
+  serverError.value = ''
+  newPasswordTouched.value = true
+  confirmPasswordTouched.value = true
 
-  // Проверяем только новый пароль: текущий мог быть задан по старым правилам
-  const lengthIssue = passwordLengthIssue(newPassword.value)
-  if (lengthIssue) {
-    errorMessage.value = lengthIssue === 'short' ? t('auth.passwordTooShort') : t('auth.passwordTooLong')
-    return
-  }
-
-  if (newPassword.value !== confirmPassword.value) {
-    errorMessage.value = t('auth.passwordsMismatch')
-    return
-  }
+  if (!isFormValid.value || isLoading.value) return
 
   isLoading.value = true
 
@@ -66,7 +97,6 @@ async function handleSubmit() {
       newPassword: newPassword.value
     }
 
-    // Сервер сразу выдает новый access-токен: старый после смены пароля уже не принимается
     const res = await api.post<AuthResponse>('/users/me/password', payload)
     auth.setAccessToken(res.data.token)
     notify.success(t('profile.passwordUpdated'))
@@ -74,9 +104,11 @@ async function handleSubmit() {
   } catch (err: any) {
     const data = err.response?.data
     if (data?.code === 'PASSWORD_MISMATCH') {
-      errorMessage.value = t('profile.passwordMismatch')
+      serverError.value = t('profile.passwordMismatch')
+    } else if (data?.code === 'PASSWORD_SAME_AS_OLD') {
+      serverError.value = t('profile.passwordSameAsOld')
     } else {
-      errorMessage.value = data?.message || t('common.errors.server')
+      serverError.value = data?.message || t('common.errors.server')
     }
   } finally {
     isLoading.value = false
@@ -112,47 +144,70 @@ async function handleSubmit() {
             {{ t('profile.changePasswordDesc') }}
           </p>
 
-          <div v-if="errorMessage" class="error-msg pa-2 rounded-lg text-caption">
-            {{ errorMessage }}
+          <!-- Ошибка только от сервера (например, если текущий пароль не подошел) -->
+          <div v-if="serverError" class="error-msg pa-2 rounded-lg text-caption">
+            {{ serverError }}
           </div>
 
+          <!-- 1. Текущий пароль -->
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.currentPassword') }}
             </label>
-            <input
+            <PasswordInput
               v-model="currentPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
-              class="custom-input"
               autofocus
+              @input="serverError = ''"
             />
           </div>
 
+          <!-- 2. Новый пароль -->
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.newPasswordMin') }}
             </label>
-            <input
+            <PasswordInput
               v-model="newPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
               minlength="8"
-              class="custom-input"
+              :invalid="!!((newPasswordTouched || newPassword) && isSamePassword)"
+              @blur="newPasswordTouched = true"
+              @input="serverError = ''"
+            />
+            
+            <!-- Если совпадает с текущим — выводим ошибку -->
+            <div v-if="isSamePassword" class="field-error">
+              {{ t('profile.passwordSameAsOld') }}
+            </div>
+
+            <!-- Шкалу надежности показываем только если пароль НЕ совпадает с текущим -->
+            <PasswordMeterCompact
+              v-else
+              :strength="passwordStrength.strength.value"
+              :score="passwordStrength.diversityScore.value"
             />
           </div>
 
+          <!-- 3. Повтор пароля -->
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('auth.confirmPassword') }}
             </label>
-            <input
+            <PasswordInput
               v-model="confirmPassword"
-              type="password"
+              v-model:visible="showPassword"
               required
               minlength="8"
-              class="custom-input"
+              :invalid="confirmPasswordTouched && !isPasswordMatch"
+              @blur="confirmPasswordTouched = true"
+              @input="serverError = ''"
             />
+            <div v-if="confirmPasswordTouched && !isPasswordMatch" class="field-error">
+              {{ t('auth.passwordsMismatch') }}
+            </div>
           </div>
         </v-card-text>
 
@@ -174,7 +229,7 @@ async function handleSubmit() {
             type="submit"
             class="text-none font-weight-bold flex-1-1 rounded-lg"
             :loading="isLoading"
-            :disabled="!currentPassword || !newPassword || !confirmPassword"
+            :disabled="!isFormValid"
           >
             {{ t('profile.savePassword') }}
           </v-btn>
@@ -193,19 +248,11 @@ async function handleSubmit() {
   color: var(--text-h);
 }
 
-.custom-input {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-}
-
-.custom-input:focus {
-  border-color: var(--accent);
+.field-error {
+  color: #ef4444;
+  font-size: 0.75rem;
+  margin-top: 0.35rem;
+  font-weight: 500;
 }
 
 .cancel-btn {

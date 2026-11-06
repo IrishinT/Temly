@@ -42,6 +42,8 @@ export default {
     lastName: 'Last name',
     email: 'Email',
     password: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     confirmPassword: 'Confirm password',
     loginBtn: 'Log in',
     registerBtn: 'Sign up',
@@ -75,10 +77,12 @@ export default {
     strengthWeak: 'Weak',
     strengthMedium: 'Medium',
     strengthStrong: 'Strong',
-    reqMinLength: 'at least 8 characters',
-    reqMixedCase: 'mixed case letters',
-    reqDigitOrSpecial: 'number or special character',
-    reqMatch: 'passwords match',
+    reqMinLength: "At least 8 characters",
+    reqHasLetter: "At least one letter",
+    reqDiversityHint: "Remember to include (any 2):",
+    reqMixedCase: "Uppercase and lowercase letters",
+    reqDigit: "Digits (0–9)",
+    reqSpecial: "Special characters (!{'@'}#$%)",
 
     // Password reset & verification
     forgotPassword: 'Forgot password?',
@@ -102,8 +106,6 @@ export default {
     resendSuccess: 'Verification email resent successfully',
     resendError: 'Failed to resend verification email',
     backToLogin: 'Back to log in',
-    notVerifiedTitle: 'Email not verified',
-    notVerifiedDesc: 'Your email address is not verified yet. Please check your inbox.',
     verifying: 'Verifying your account...',
     verifiedSuccess: 'Email verified successfully!',
     redirecting: 'Redirecting to your workspace...',
@@ -129,6 +131,7 @@ export default {
     logoutBtn: 'Log out',
     savedSuccess: 'Profile updated successfully',
     saveError: 'Failed to update profile',
+    passwordSameAsOld: "New password cannot be the same as the old password"
   },
   workspace: {
     personal: 'Personal',

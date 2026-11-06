@@ -4,8 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
-import { passwordLengthIssue } from '@/common/utils/validation'
 import type { ResetPasswordRequest } from '@/modules/auth/types'
+import { usePasswordStrength } from './composables/usePasswordStrength'
+import PasswordMeterCompact from './components/PasswordMeterCompact.vue'
+import PasswordInput from '@/common/components/PasswordInput.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -14,8 +16,12 @@ const notify = useNotificationStore()
 
 const newPassword = ref('')
 const confirmPassword = ref('')
+// Одна настройка видимости на форму: глаз в любом поле показывает оба
+const showPassword = ref(false)
 const isLoading = ref(false)
 const error = ref('')
+
+const passwordStrength = usePasswordStrength(newPassword)
 
 async function handleReset() {
   const token = route.query.token as string
@@ -24,9 +30,15 @@ async function handleReset() {
     return
   }
 
-  const lengthIssue = passwordLengthIssue(newPassword.value)
-  if (lengthIssue) {
-    error.value = lengthIssue === 'short' ? t('auth.passwordTooShort') : t('auth.passwordTooLong')
+  if (passwordStrength.lengthIssue.value) {
+    error.value = passwordStrength.lengthIssue.value === 'short' 
+      ? t('auth.passwordTooShort') 
+      : t('auth.passwordTooLong')
+    return
+  }
+
+  if (!passwordStrength.isValidComplexity.value) {
+    error.value = t('auth.passwordTooWeak')
     return
   }
 
@@ -65,12 +77,26 @@ async function handleReset() {
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.newPassword') }}</label>
-          <input v-model="newPassword" type="password" required minlength="8" />
+          <PasswordInput
+            v-model="newPassword"
+            v-model:visible="showPassword"
+            required
+            minlength="8"
+          />
+          <PasswordMeterCompact
+            :strength="passwordStrength.strength.value"
+            :score="passwordStrength.diversityScore.value"
+          />
         </div>
 
         <div>
           <label class="text-caption text-medium-emphasis">{{ t('auth.confirmPassword') }}</label>
-          <input v-model="confirmPassword" type="password" required minlength="8" />
+          <PasswordInput
+            v-model="confirmPassword"
+            v-model:visible="showPassword"
+            required
+            minlength="8"
+          />
         </div>
 
         <v-btn
@@ -79,6 +105,7 @@ async function handleReset() {
           block
           class="text-none font-weight-bold mt-2"
           :loading="isLoading"
+          :disabled="!passwordStrength.isValidComplexity.value || newPassword !== confirmPassword"
         >
           {{ t('common.save') }}
         </v-btn>

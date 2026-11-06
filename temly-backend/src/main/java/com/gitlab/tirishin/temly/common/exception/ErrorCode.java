@@ -39,6 +39,7 @@ public class ErrorCode {
     public static final String TOKEN_EXPIRED = "TOKEN_EXPIRED";
     public static final String USER_NOT_VERIFIED = "USER_NOT_VERIFIED";
     public static final String PASSWORD_MISMATCH = "PASSWORD_MISMATCH";
+    public static final String PASSWORD_SAME_AS_OLD = "PASSWORD_SAME_AS_OLD";
 
     // --- Проекты ---
     public static final String PROJECT_NOT_FOUND = "PROJECT_NOT_FOUND";

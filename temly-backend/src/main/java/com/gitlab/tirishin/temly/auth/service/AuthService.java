@@ -312,6 +312,10 @@ public class AuthService {
             throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
         }
 
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BadRequestException(PASSWORD_SAME_AS_OLD, "New password cannot be the same as the old password");
+        }
+
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.bumpTokenVersion();
         userRepository.save(user);
