@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.auth.dto;
 
+import com.gitlab.tirishin.temly.user.validation.PasswordComplexity;
 import com.gitlab.tirishin.temly.user.validation.PersonName;
 import com.gitlab.tirishin.temly.user.validation.StrictEmail;
 import com.gitlab.tirishin.temly.user.validation.ValidPassword;
@@ -22,5 +23,6 @@ public record CreateUserRequest(
         @NotBlank(message = "Password cannot be blank")
         @Size(min = 8, message = "Password must be at least 8 characters")
         @ValidPassword
+        @PasswordComplexity
         String password
 ) {}

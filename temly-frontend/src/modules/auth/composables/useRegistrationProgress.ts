@@ -25,15 +25,16 @@ export function useRegistrationProgress(form: RegistrationFormState) {
   // Слишком короткий или длинный (40 символов / 72 байта) пароль
   const passwordLengthError = computed(() => passwordLengthIssue(form.password.value))
 
-  // Поддерживаем латиницу и кириллицу для проверки регистра
+  // Проверка разного регистра для любого языка
   const hasMixedCase = computed(() => {
     const val = form.password.value
-    return /[a-zа-яё]/.test(val) && /[A-ZА-ЯЁ]/.test(val)
+    return /\p{Ll}/u.test(val) && /\p{Lu}/u.test(val)
   })
 
+  // Цифры, знаки препинания, символы ИЛИ буквы без регистра (китайские иероглифы, иврит, арабский)
   const hasDigitOrSpecial = computed(() => {
     const val = form.password.value
-    return /[0-9]/.test(val) || /[^a-zA-Zа-яА-ЯёЁ0-9]/.test(val)
+    return /[\p{Nd}\p{P}\p{S}\p{Lo}]/u.test(val)
   })
 
   const isPasswordMatch = computed(() => {
