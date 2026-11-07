@@ -3,27 +3,70 @@ stages:
   - build
   - deploy
 
-test-backend:
-  stage: test
+# Кэш Gradle: ключ по файлам сборки. Записывает только master (pull-push),
+# MR-джобы только читают (pull), чтобы код из чужой ветки не мог подменить кэш.
+.gradle_setup:
+  variables:
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  cache:
+    key:
+      files:
+        - temly-backend/gradle/wrapper/gradle-wrapper.properties
+        - temly-backend/build.gradle.kts
+      prefix: gradle
+    paths:
+      - .gradle-home/wrapper
+      - .gradle-home/caches/modules-2
+
+.test_base:
+  extends: .gradle_setup
   image: eclipse-temurin:26-jdk
+  stage: test
+  tags:
+    - ci-7k2x
   services:
     - docker:dind
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-  script:
-    - cd temly-backend
-    - ./gradlew test --no-daemon
   artifacts:
     when: always
     reports:
       junit: temly-backend/build/test-results/test/TEST-*.xml
+
+# Тесты master: собирают и jar, который потом уходит в образ
+test-backend:
+  extends: .test_base
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  cache:
+    policy: pull-push
+  script:
+    - cd temly-backend
+    - ./gradlew test bootJar --no-daemon
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - temly-backend/build/libs/temly-*-SNAPSHOT.jar
+
+# Тесты MR: только читают кэш, jar не нужен
+# MR из ветки проекта запускаются автоматически, MR из форка ждут кнопки Run от ревьюера
+test-backend-mr:
+  extends: .test_base
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+  cache:
+    policy: pull
+  script:
+    - cd temly-backend
+    - ./gradlew test --no-daemon
 
 .docker_template:
   image: docker:cli
+  tags:
+    - ci-7k2x
   services:
     - docker:dind
   variables:
@@ -37,7 +80,9 @@ test-backend:
 build-backend:
   extends: .docker_template
   stage: build
-  needs: [test-backend]
+  needs:
+    - job: test-backend
+      artifacts: true
   script:
     - docker build -t "$CI_REGISTRY_IMAGE/backend:latest" ./temly-backend
     - docker push "$CI_REGISTRY_IMAGE/backend:latest"
@@ -52,6 +97,8 @@ build-frontend:
 deploy:
   stage: deploy
   image: alpine:3.20
+  tags:
+    - ci-7k2x
   needs:
     - build-backend
     - build-frontend

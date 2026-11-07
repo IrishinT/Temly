@@ -1,11 +1,11 @@
 plugins {
     java
-    id("org.springframework.boot") version "4.1.1-SNAPSHOT"
+    id("org.springframework.boot") version "4.1.2"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
 group = "com.gitlab.tirishin"
-version = "0.3.0-SNAPSHOT"
+version = "0.3.1-SNAPSHOT"
 
 java {
     toolchain {
@@ -15,7 +15,6 @@ java {
 
 repositories {
 	mavenCentral()
-	maven { url = uri("https://repo.spring.io/snapshot") }
 }
 
 dependencies {

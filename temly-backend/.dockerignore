@@ -1,3 +1,5 @@
 .gradle
-build
+build/*
+!build/libs
 .git
+src/main/resources/application-local.properties
