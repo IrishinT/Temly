@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock, isValidTimeRange } from '@/modules/tracker/utils/history'
 import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
-import type { TimeEntryResponse, UpdateTimeEntryRequest } from '@/modules/tracker/types'
+import type { TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
 import TimeRangeInput from './TimeRangeInput.vue'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
@@ -37,6 +38,14 @@ const isEntryLocked = computed(() =>
   dayjs(props.entry.startTime).isBefore(dayjs().subtract(maxBackdateDays.value * 24, 'hour'))
 )
 
+// Блокировка пространства закрывает все поля записи и удаление (бэкенд: WorkspaceLockPolicy)
+const { isStartLocked } = useTimeLock()
+const isWorkspaceLocked = computed(() => isStartLocked(props.entry.startTime))
+const lockedTitle = computed(() => {
+  if (isWorkspaceLocked.value) return t('tracker.workspaceLocked')
+  return isEntryLocked.value ? t('tracker.backdateLocked') : undefined
+})
+
 function buildUpdateData(override: Partial<UpdateTimeEntryRequest>): UpdateTimeEntryRequest {
   return {
     description: props.entry.description,
@@ -48,8 +57,27 @@ function buildUpdateData(override: Partial<UpdateTimeEntryRequest>): UpdateTimeE
   }
 }
 
+// Задача из истории, выбранная в описании: её описание, проект и теги уже отправлены
+const pendingTask = ref<SuggestedTask | null>(null)
+
+function onTaskSelected(task: SuggestedTask) {
+  pendingTask.value = task
+  emit('update', {
+    id: props.entry.id,
+    data: buildUpdateData({
+      description: task.rawDescription || null,
+      projectId: task.projectId ?? null,
+      tagIds: task.tagIds ?? []
+    })
+  })
+}
+
 function onSaveDescription(newDesc: string) {
   const trimmed = newDesc.trim()
+  // Сохранение после выбора задачи пришло со старыми полями записи и вернуло бы старый проект
+  const applied = pendingTask.value !== null && trimmed === pendingTask.value.rawDescription
+  pendingTask.value = null
+  if (applied) return
   if (trimmed !== (props.entry.description || '')) {
     emit('update', { id: props.entry.id, data: buildUpdateData({ description: trimmed || null }) })
   }
@@ -81,13 +109,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     class="entry-row pa-3 px-4 rounded-xl"
     :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
   >
-    <div class="field-desc-wrapper min-w-0">
-      <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" />
+    <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isWorkspaceLocked }" :inert="isWorkspaceLocked">
+      <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" @task-selected="onTaskSelected" />
     </div>
 
     <div
       class="field-project-wrapper min-w-0"
-      :title="isEntryLocked ? t('tracker.backdateLocked') : undefined"
+      :title="lockedTitle"
     >
       <ClientProjectSelector
         :model-value="entry.projectId"
@@ -95,13 +123,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         :client-name="entry.clientName"
         :client-color="entry.clientColor"
         :is-archived="isArchived"
-        :disabled="isEntryLocked"
+        :disabled="isWorkspaceLocked || isEntryLocked"
         density="compact"
         @update:model-value="onProjectSelected"
       />
     </div>
 
-    <div class="field-tags-wrapper min-w-0">
+    <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isWorkspaceLocked }" :inert="isWorkspaceLocked">
       <TagSelector 
         :model-value="tagIds" 
         density="compact"
@@ -113,13 +141,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
     <div
       class="field-time-wrapper d-flex align-center justify-end min-w-0"
-      :title="isEntryLocked ? t('tracker.backdateLocked') : undefined"
+      :title="lockedTitle"
     >
       <TimeRangeInput
         :start-time="entry.startTime"
         :end-time="entry.endTime"
         :days-offset="entry.daysOffset"
-        :disabled="isEntryLocked"
+        :disabled="isWorkspaceLocked || isEntryLocked"
         @save="onSaveTimeRange"
       />
     </div>
@@ -139,7 +167,9 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')"
         @click="!isArchived && emit('continue', entry)"
       />
-      <v-btn icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
+      <!-- Вместо корзины показываем замок: кнопки рядом не помещаются в колонку действий -->
+      <v-icon v-if="isWorkspaceLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.workspaceLocked')" />
+      <v-btn v-else icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
     </div>
 
     <div v-if="validationError" class="row-error-banner">
@@ -167,6 +197,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
 .duration-text { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }
 .min-w-0 { min-width: 0; }
+.is-locked { opacity: 0.5; }
 
 .row-error-banner { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; padding-top: 0.5rem; margin-top: -0.25rem; border-top: 1px dashed rgba(239, 68, 68, 0.3); color: #ef4444; font-size: 0.85rem; font-weight: 500; }
 

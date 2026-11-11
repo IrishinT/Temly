@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import { useNotificationStore } from '@/common/stores/notification'
+import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { useI18n } from 'vue-i18n'
 import ActiveTimer from './components/ActiveTimer.vue'
 import HistorySection from './components/HistorySection.vue'
@@ -136,7 +137,10 @@ const updateEntryMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err, variables, context) => {
+  onError: (err: any, variables, context) => {
+    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    refreshAfterApiError(queryClient, err)
+    refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
   onSettled: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
@@ -147,6 +151,7 @@ const deleteEntryMutation = useMutation({
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['timer-week'] })
   }
 })
@@ -187,6 +192,7 @@ const batchUpdateMutation = useMutation({
   },
   onError: (err: any, variables, context) => {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
   onSettled: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] })
@@ -197,6 +203,7 @@ const batchDeleteMutation = useMutation({
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['timer-week'] })
   }
 })
@@ -228,6 +235,17 @@ function handleUpdateGroupDescription({ group, description }:
 { group: TimerEntryGroupDto; description: string | null }) 
 { batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), description: description || '' }) }
 
+// Задача из истории: описание, проект и теги группы в одном пакетном запросе
+function handleUpdateGroupTask({ group, task }: { group: TimerEntryGroupDto; task: SuggestedTask }) {
+  batchUpdateMutation.mutate({
+    ids: group.entries.map(i => i.id),
+    description: task.rawDescription || '',
+    projectId: task.projectId ?? undefined,
+    clearProject: task.projectId === null,
+    tagIds: task.tagIds
+  })
+}
+
 async function handleContinue(entry: TimeEntryResponse) {
   if (timer.isRunning) await timer.stop()
   try {
@@ -240,6 +258,7 @@ async function handleContinue(entry: TimeEntryResponse) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     console.error('Ошибка запуска:', err)
+    refreshAfterApiError(queryClient, err)
   }
 }
 
@@ -274,6 +293,7 @@ useEventListener(document, 'visibilitychange', () => {
         @update-group-project="handleUpdateGroupProject"
         @update-group-tags="handleUpdateGroupTags"
         @update-group-description="handleUpdateGroupDescription"
+        @update-group-task="handleUpdateGroupTask"
         @change-date="targetDate = $event"
       />
     </main>

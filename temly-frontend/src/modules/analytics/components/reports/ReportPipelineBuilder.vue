@@ -14,6 +14,7 @@ const emit = defineEmits<{
   (e: 'expand-all'): void
   (e: 'collapse-all'): void
   (e: 'export'): void
+  (e: 'export-invoice'): void
 }>()
 
 const { t } = useI18n()
@@ -133,7 +134,9 @@ function removeDimension(index: number) {
         />
       </div>
 
+      <!-- Без права RATES_VIEW только выгрузка отчёта, с правом — меню с выбором файла -->
       <v-btn
+        v-if="!workspaceStore.canViewRates"
         variant="flat"
         class="text-none font-weight-bold export-btn"
         :loading="isExporting"
@@ -142,6 +145,25 @@ function removeDimension(index: number) {
         <v-icon icon="mdi-microsoft-excel" size="19" class="mr-2" />
         <span>{{ t('reports.export.button') }}</span>
       </v-btn>
+
+      <v-menu v-else location="bottom end">
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-bind="menuProps"
+            variant="flat"
+            class="text-none font-weight-bold export-btn"
+            :loading="isExporting"
+          >
+            <v-icon icon="mdi-download-outline" size="19" class="mr-2" />
+            <span>{{ t('reports.export.menuButton') }}</span>
+            <v-icon icon="mdi-menu-down" size="19" class="ml-1" />
+          </v-btn>
+        </template>
+        <v-list density="compact" class="export-menu">
+          <v-list-item prepend-icon="mdi-microsoft-excel" :title="t('reports.export.reportItem')" @click="emit('export')" />
+          <v-list-item prepend-icon="mdi-file-document-outline" :title="t('reports.export.invoiceItem')" @click="emit('export-invoice')" />
+        </v-list>
+      </v-menu>
     </div>
   </v-card>
 </template>

@@ -20,5 +20,11 @@ public enum WorkspacePermission {
     ALL_REPORTS_VIEW,
 
     // Базовый трекинг
-    TIME_TRACK
+    TIME_TRACK,
+    // Правка и удаление записей старше срока блокировки пространства
+    TIME_LOCK_OVERRIDE,
+
+    // Почасовые ставки: просмотр и изменение
+    RATES_VIEW,
+    RATES_MANAGE
 }

@@ -13,6 +13,7 @@ import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class ProjectService {
     private final ClientService clientService;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceLockPolicy workspaceLockPolicy;
 
     /**
      * Создать новый проект в текущем пространстве
@@ -145,6 +147,8 @@ public class ProjectService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        workspaceLockPolicy.requireProjectDeletionAllowed(workspaceId);
+
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
         projectRepository.delete(project);
     }

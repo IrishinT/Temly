@@ -20,7 +20,7 @@ import type { ReportSummaryResponse } from '../types'
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
-const { exportExcel, isExporting } = useReportExport()
+const { exportExcel, exportInvoice, isExporting } = useReportExport()
 
 // Защита доступа к отчетам
 const canAccess = computed(() => workspaceStore.canViewReports)
@@ -148,6 +148,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
             @expand-all="onExpandAll"
             @collapse-all="onCollapseAll"
             @export="exportExcel(filters)"
+            @export-invoice="exportInvoice(filters)"
           />
 
           <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />

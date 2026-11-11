@@ -24,7 +24,10 @@ public enum WorkspaceRole {
             TAGS_MANAGE,
             TEAM_ACTIVITY_VIEW,
             ALL_REPORTS_VIEW,
-            TIME_TRACK
+            TIME_TRACK,
+            TIME_LOCK_OVERRIDE,
+            RATES_VIEW,
+            RATES_MANAGE
     )),
 
     MANAGER(5, EnumSet.of(
@@ -34,7 +37,8 @@ public enum WorkspaceRole {
             TAGS_MANAGE,
             TEAM_ACTIVITY_VIEW,
             ALL_REPORTS_VIEW,
-            TIME_TRACK
+            TIME_TRACK,
+            RATES_VIEW
     )),
 
     MEMBER(1, EnumSet.of(

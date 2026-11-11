@@ -40,6 +40,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
   )
 
+  // Настройки: Реквизиты и валюта (доступны и в личном пространстве, там пользователь OWNER)
+  const canEditRequisites = computed(() => isOwner.value || isAdmin.value)
+
+  // Защита данных: правка и удаление записей старше срока блокировки (право TIME_LOCK_OVERRIDE на бэкенде)
+  const canOverrideTimeLock = computed(() => isOwner.value || isAdmin.value)
+
+  // Почасовые ставки: видят RATES_VIEW (OWNER, ADMIN, MANAGER), меняют RATES_MANAGE (OWNER, ADMIN)
+  const canViewRates = computed(() => isOwner.value || isAdmin.value || isManager.value)
+  const canManageRates = computed(() => isOwner.value || isAdmin.value)
+
   // 2. Команда: Приглашение участников, управление ролями и кик
   const canManageMembers = computed(() => 
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
@@ -124,6 +134,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     canManageWorkspace,
     // RBAC
     canManageWorkspaceSettings,
+    canEditRequisites,
+    canOverrideTimeLock,
+    canViewRates,
+    canManageRates,
     canManageMembers,
     canManageEntities,
     canViewLive,

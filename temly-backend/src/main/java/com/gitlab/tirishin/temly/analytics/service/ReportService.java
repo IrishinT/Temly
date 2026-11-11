@@ -1,17 +1,26 @@
 package com.gitlab.tirishin.temly.analytics.service;
 
+import com.gitlab.tirishin.temly.analytics.dto.report.InvoiceEstimateRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportDimension;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryResponse;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportTreeNodeDto;
 import com.gitlab.tirishin.temly.analytics.helper.AnalyticsUtils;
 import com.gitlab.tirishin.temly.analytics.helper.DashboardCalculator;
+import com.gitlab.tirishin.temly.analytics.helper.InvoiceEstimateExcelExporter;
 import com.gitlab.tirishin.temly.analytics.helper.ReportExcelExporter;
 import com.gitlab.tirishin.temly.analytics.helper.ReportTreeBuilder;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
+import com.gitlab.tirishin.temly.projects.entity.ProjectEntity;
+import com.gitlab.tirishin.temly.projects.service.ClientService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceTimeZoneResolver;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +31,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
 
@@ -40,6 +52,10 @@ public class ReportService {
     private final DashboardCalculator calculator;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceTimeZoneResolver timeZoneResolver;
+    private final WorkspaceRepository workspaceRepository;
+    private final ClientService clientService;
+    private final InvoiceEstimateExcelExporter invoiceEstimateExporter;
 
     public ReportSummaryResponse generateSummaryReport(Long currentUserId, ReportSummaryRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
@@ -53,7 +69,9 @@ public class ReportService {
 
         List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.rowsPage(limits.maxReportRows()));
         limitsService.requireListWithin(limits.maxReportRows(), entries, REPORT_TOO_LARGE);
-        ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(
+                timeZoneResolver.resolve(WorkspaceContextHolder.getRequiredWorkspaceId(), request.tz())
+        );
 
         long grandTotalSeconds = entries.stream()
                 .mapToLong(AnalyticsUtils::getEffectiveDuration)
@@ -85,7 +103,9 @@ public class ReportService {
 
         List<TimeEntryEntity> entries = fetchReportEntries(currentUserId, request, limitsService.rowsPage(limits.maxExportRows()));
         limitsService.requireListWithin(limits.maxExportRows(), entries, EXPORT_TOO_LARGE);
-        ZoneId zoneId = AnalyticsUtils.parseZoneId(request.tz());
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(
+                timeZoneResolver.resolve(WorkspaceContextHolder.getRequiredWorkspaceId(), request.tz())
+        );
 
         try {
             return reportExcelExporter.exportToExcel(entries, zoneId);
@@ -94,6 +114,176 @@ public class ReportService {
             throw new RuntimeException(INTERNAL_SERVER_ERROR, e);
         }
     }
+
+    /**
+     * Предварительный расчёт в Excel: записи группируются по проекту, внутри проекта по описанию.
+     * Ставка строки: ставка клиента проекта, если задана, иначе ставка пространства.
+     */
+    public byte[] exportInvoiceEstimate(Long currentUserId, InvoiceEstimateRequest request) {
+        // Счёт выставляется только одному клиенту: иначе итог смешает заказчиков
+        if (request.clientIds() == null || request.clientIds().size() != 1) {
+            throw new BadRequestException(INVOICE_CLIENT_REQUIRED, "Invoice estimate requires exactly one client");
+        }
+
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.RATES_VIEW);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ReportSummaryRequest reportRequest = new ReportSummaryRequest(
+                request.from(),
+                request.to(),
+                request.tz(),
+                request.clientIds(),
+                request.projectIds(),
+                request.userIds(),
+                request.tagIds(),
+                request.includeWithoutProject(),
+                request.searchQuery(),
+                List.of(ReportDimension.PROJECT)
+        );
+        List<TimeEntryEntity> entries = fetchReportEntries(
+                currentUserId, reportRequest, limitsService.rowsPage(limits.maxExportRows())
+        );
+        limitsService.requireListWithin(limits.maxExportRows(), entries, EXPORT_TOO_LARGE);
+
+        WorkspaceEntity workspace = workspaceRepository.findById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException(WORKSPACE_NOT_FOUND, "Workspace id=" + workspaceId + " not found"));
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(timeZoneResolver.resolve(workspaceId, request.tz()));
+
+        // Группы: проект и описание. Длительность суммируем в секундах, часы считаем при выводе
+        Map<EstimateGroupKey, EstimateGroup> groups = new HashMap<>();
+        for (TimeEntryEntity entry : entries) {
+            ProjectEntity project = entry.getProject();
+            String description = entry.getDescription() == null ? "" : entry.getDescription().trim();
+            EstimateGroupKey key = new EstimateGroupKey(
+                    project != null ? project.getId() : null,
+                    project != null ? project.getName() : null,
+                    description
+            );
+            groups.computeIfAbsent(key, k -> new EstimateGroup(resolveRate(project, workspace)))
+                    .addSeconds(AnalyticsUtils.getEffectiveDuration(entry));
+        }
+
+        // Разделы по проектам: внутри раздела строки по описанию, у раздела и у счёта итоги по часам и сумме
+        List<InvoiceEstimateExcelExporter.Section> sections = new ArrayList<>();
+        List<InvoiceEstimateExcelExporter.Row> sectionRows = new ArrayList<>();
+        String sectionName = null;
+        Long sectionProjectId = null;
+        boolean sectionOpen = false;
+        long sectionSeconds = 0;
+        BigDecimal sectionAmount = BigDecimal.ZERO;
+        long totalSeconds = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        List<Map.Entry<EstimateGroupKey, EstimateGroup>> sorted = groups.entrySet().stream()
+                .sorted(Map.Entry.<EstimateGroupKey, EstimateGroup>comparingByKey(ESTIMATE_ORDER))
+                .toList();
+        for (Map.Entry<EstimateGroupKey, EstimateGroup> group : sorted) {
+            EstimateGroupKey key = group.getKey();
+            EstimateGroup value = group.getValue();
+
+            if (!sectionOpen || !Objects.equals(key.projectId(), sectionProjectId)) {
+                if (sectionOpen) {
+                    sections.add(new InvoiceEstimateExcelExporter.Section(
+                            sectionName, sectionRows, hoursOf(sectionSeconds), sectionAmount));
+                }
+                sectionRows = new ArrayList<>();
+                sectionName = key.projectName();
+                sectionProjectId = key.projectId();
+                sectionSeconds = 0;
+                sectionAmount = BigDecimal.ZERO;
+                sectionOpen = true;
+            }
+
+            BigDecimal hours = hoursOf(value.seconds);
+            BigDecimal amount = hours.multiply(value.rate).setScale(2, RoundingMode.HALF_UP);
+            sectionRows.add(new InvoiceEstimateExcelExporter.Row(
+                    key.description().isEmpty() ? null : key.description(),
+                    hours,
+                    value.rate,
+                    amount
+            ));
+            sectionSeconds += value.seconds;
+            sectionAmount = sectionAmount.add(amount);
+            totalSeconds += value.seconds;
+            totalAmount = totalAmount.add(amount);
+        }
+        if (sectionOpen) {
+            sections.add(new InvoiceEstimateExcelExporter.Section(
+                    sectionName, sectionRows, hoursOf(sectionSeconds), sectionAmount));
+        }
+        BigDecimal totalHours = hoursOf(totalSeconds);
+
+        List<Long> clientIds = request.clientIds();
+        String buyerName = clientIds != null && clientIds.size() == 1
+                ? clientService.findClientOrThrow(workspaceId, clientIds.get(0)).getName()
+                : "";
+
+        InvoiceEstimateExcelExporter.Document document = new InvoiceEstimateExcelExporter.Document(
+                LocalDate.now(zoneId),
+                request.from().atZone(zoneId).toLocalDate(),
+                request.to().minusSeconds(1).atZone(zoneId).toLocalDate(),
+                workspace.getCompanyName(),
+                workspace.getCompanyTaxId(),
+                workspace.getCompanyAddress(),
+                buyerName,
+                workspace.getCurrencyCode(),
+                sections,
+                totalHours,
+                totalAmount
+        );
+
+        try {
+            return invoiceEstimateExporter.export(document);
+        } catch (IOException e) {
+            log.error("Failed to generate invoice estimate", e);
+            throw new RuntimeException(INTERNAL_SERVER_ERROR, e);
+        }
+    }
+
+    /**
+     * Часы из секунд с округлением до сотых
+     */
+    private static BigDecimal hoursOf(long seconds) {
+        return BigDecimal.valueOf(seconds).divide(BigDecimal.valueOf(3600), 2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Ставка для группы: ставка клиента проекта, иначе ставка пространства. Если не задана ни одна, расчёт невозможен
+     */
+    private BigDecimal resolveRate(ProjectEntity project, WorkspaceEntity workspace) {
+        BigDecimal clientRate = project != null && project.getClient() != null
+                ? project.getClient().getHourlyRate()
+                : null;
+        BigDecimal rate = clientRate != null ? clientRate : workspace.getHourlyRate();
+        if (rate == null) {
+            throw new BadRequestException(HOURLY_RATE_NOT_SET, "No hourly rate for client or workspace");
+        }
+        return rate;
+    }
+
+    private record EstimateGroupKey(Long projectId, String projectName, String description) {}
+
+    private static final class EstimateGroup {
+        private final BigDecimal rate;
+        private long seconds;
+
+        private EstimateGroup(BigDecimal rate) {
+            this.rate = rate;
+        }
+
+        private void addSeconds(long value) {
+            this.seconds += value;
+        }
+    }
+
+    /**
+     * Порядок строк: сначала проекты по названию, записи без проекта в конце, внутри проекта по описанию
+     */
+    private static final Comparator<EstimateGroupKey> ESTIMATE_ORDER = Comparator
+            .comparing((EstimateGroupKey k) -> k.projectName() == null)
+            .thenComparing(EstimateGroupKey::projectName, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(EstimateGroupKey::description);
 
     private List<TimeEntryEntity> fetchReportEntries(Long currentUserId, ReportSummaryRequest request, Pageable page) {
         Instant from = request.from();

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import { PALETTE_MAP } from '@/common/utils/colors'
+import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const props = defineProps<{
   modelValue: boolean
@@ -20,10 +21,19 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const workspaceStore = useWorkspaceStore()
 
 const name = ref('')
 const notes = ref('')
 const color = ref<PaletteColor>('COLOR_01')
+// input type="number" отдаёт число или пустую строку
+const hourlyRate = ref<number | string>('')
+
+// Ставку видят RATES_VIEW, меняют RATES_MANAGE. Пусто — ставка пространства
+const hourlyRateValid = computed(() => {
+  const raw = String(hourlyRate.value ?? '').trim()
+  return raw === '' || /^\d{1,10}(\.\d{1,2})?$/.test(raw)
+})
 
 watch(
   () => props.modelValue,
@@ -34,9 +44,11 @@ watch(
         name.value = props.client.name
         notes.value = props.client.notes || ''
         color.value = props.client.color
+        hourlyRate.value = props.client.hourlyRate?.toString() ?? ''
       } else {
         name.value = ''
         notes.value = ''
+        hourlyRate.value = ''
         const paletteKeys = Object.keys(PALETTE_MAP) as PaletteColor[]
         const randomColor = paletteKeys[Math.floor(Math.random() * paletteKeys.length)]
         color.value = randomColor
@@ -46,11 +58,17 @@ watch(
 )
 
 function handleSave() {
-  if (!name.value.trim()) return
+  if (!name.value.trim() || !hourlyRateValid.value) return
+  // Без права RATES_VIEW ставку не показываем, поэтому отправляем сохранённую (у таких ролей она null)
+  const raw = String(hourlyRate.value ?? '').trim()
+  const rateValue = workspaceStore.canViewRates
+    ? (raw === '' ? null : Number(raw))
+    : (props.client?.hourlyRate ?? null)
   emit('save', {
     name: name.value.trim(),
     notes: notes.value.trim() || null,
-    color: color.value
+    color: color.value,
+    hourlyRate: rateValue
   })
 }
 </script>
@@ -86,6 +104,22 @@ function handleSave() {
           ></textarea>
         </div>
 
+        <div v-if="workspaceStore.canViewRates">
+          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.hourlyRateLabel') }}</label>
+          <input
+            v-model="hourlyRate"
+            type="number"
+            min="0"
+            step="0.01"
+            class="custom-input"
+            :placeholder="t('clients.hourlyRatePlaceholder')"
+            :disabled="!workspaceStore.canManageRates"
+            @keydown.enter="handleSave"
+          />
+          <div v-if="!hourlyRateValid" class="text-error text-caption mt-1">{{ t('clients.hourlyRateInvalid') }}</div>
+          <div v-else class="text-caption text-medium-emphasis mt-1">{{ t('clients.hourlyRateHint') }}</div>
+        </div>
+
         <div>
           <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">{{ t('clients.colorLabel') }}</label>
           <ColorPickerPalette v-model="color" />
@@ -101,7 +135,7 @@ function handleSave() {
           variant="flat"
           class="text-none font-weight-bold px-6 rounded-lg"
           :loading="loading"
-          :disabled="!name.trim()"
+          :disabled="!name.trim() || !hourlyRateValid"
           @click="handleSave"
         >
           {{ t('common.save') }}

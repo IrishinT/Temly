@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+import { refreshAfterApiError } from '@/common/api/apiErrors'
 import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole, RoleChange } from '@/modules/workspace/types'
 import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
 import AddMemberDialog from './components/AddMemberDialog.vue'
@@ -75,6 +76,7 @@ const updateRoleMutation = useMutation({
   onError: (err: any) => {
     roleTarget.value = null
     notify.error(err.response?.data?.message || t('team.updateRoleError'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
@@ -93,6 +95,7 @@ const removeMemberMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('team.removeMemberError'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 

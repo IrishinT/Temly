@@ -22,6 +22,37 @@ export interface UpdateWorkspaceRequest {
   name: string
 }
 
+// Настройки пространства: реквизиты компании, валюта и защита данных
+export interface WorkspaceSettingsResponse {
+  companyName: string | null
+  companyCountry: string
+  companyTaxId: string | null
+  companyAddress: string | null
+  currencyCode: string
+  timeZone: string | null
+  preventProjectDelete: boolean
+  preventClientDelete: boolean
+  // null — блокировка правок выключена, иначе запись старше N суток нельзя менять и удалять
+  editLockDays: number | null
+  // Ставка пространства. null для ролей без права RATES_VIEW (MEMBER)
+  hourlyRate: number | null
+}
+
+// Полная замена настроек: пустые необязательные поля передаются как null, защита данных всегда целиком.
+// hourlyRate обязателен в смысле «всегда передавать текущее значение»: иначе бэкенд запишет null и сотрёт ставку
+export interface UpdateWorkspaceSettingsRequest {
+  companyName: string | null
+  companyCountry: string
+  companyTaxId: string | null
+  companyAddress: string | null
+  currencyCode: string
+  timeZone: string | null
+  preventProjectDelete: boolean
+  preventClientDelete: boolean
+  editLockDays: number | null
+  hourlyRate: number | null
+}
+
 export interface WorkspaceMemberResponse {
   userId: number
   email: string

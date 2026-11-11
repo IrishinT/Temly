@@ -31,6 +31,14 @@ public class ErrorCode {
     public static final String CANNOT_REMOVE_OWNER = "CANNOT_REMOVE_OWNER";
     public static final String WORKSPACE_PERSONAL_EDIT_FORBIDDEN = "WORKSPACE_PERSONAL_EDIT_FORBIDDEN";
     public static final String WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN = "WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN";
+    public static final String WORKSPACE_PERSONAL_SETTINGS_FORBIDDEN = "WORKSPACE_PERSONAL_SETTINGS_FORBIDDEN";
+    public static final String TAX_ID_INVALID = "TAX_ID_INVALID";
+    public static final String COMPANY_COUNTRY_UNSUPPORTED = "COMPANY_COUNTRY_UNSUPPORTED";
+    public static final String WORKSPACE_DELETE_PROHIBITED = "WORKSPACE_DELETE_PROHIBITED";
+    public static final String TIME_ENTRY_LOCKED = "TIME_ENTRY_LOCKED";
+    public static final String TIME_ZONE_INVALID = "TIME_ZONE_INVALID";
+    public static final String HOURLY_RATE_NOT_SET = "HOURLY_RATE_NOT_SET";
+    public static final String INVOICE_CLIENT_REQUIRED = "INVOICE_CLIENT_REQUIRED";
 
     // --- Пользователи и Авторизация ---
     public static final String USER_NOT_FOUND = "USER_NOT_FOUND";

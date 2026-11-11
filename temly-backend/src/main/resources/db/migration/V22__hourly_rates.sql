@@ -1,0 +1,2 @@
+ALTER TABLE workspaces ADD COLUMN hourly_rate NUMERIC(12, 2) CHECK (hourly_rate IS NULL OR hourly_rate >= 0);
+ALTER TABLE clients ADD COLUMN hourly_rate NUMERIC(12, 2) CHECK (hourly_rate IS NULL OR hourly_rate >= 0);
