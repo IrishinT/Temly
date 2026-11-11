@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { getPaletteColorHex, pickColorForName, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 import { useNotificationStore } from '@/common/stores/notification'
+import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 
 const props = withDefaults(
@@ -86,6 +87,7 @@ const createMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 function toggleTag(id: number) {

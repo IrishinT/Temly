@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 defineProps<{
   archivedProjects: ProjectResponse[]
   archivedClients: ClientResponse[]
+  preventProjectDelete?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -45,7 +46,7 @@ const workspaceStore = useWorkspaceStore()
             <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-project', project)" />
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : undefined" @click="emit('delete-project', project)" />
           </div>
         </div>
       </div>

@@ -5,7 +5,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { pickColorForName } from '@/common/utils/colors'
 import { useNotificationStore } from '@/common/stores/notification'
+import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspaceSettings'
 import { useWorkspaceUsage, isUsageFull } from '@/modules/limits/composables/useWorkspaceUsage'
 import UsageChips from '@/modules/limits/components/UsageChips.vue'
 
@@ -25,6 +27,10 @@ const { t } = useI18n()
 const queryClient = useQueryClient()
 const notify = useNotificationStore()
 const workspaceStore = useWorkspaceStore()
+
+// Запрет удаления проектов из настроек пространства: кнопка неактивна, диалог не открывается
+const { data: workspaceSettings } = useWorkspaceSettings()
+const preventProjectDelete = computed(() => workspaceSettings.value?.preventProjectDelete ?? false)
 
 const { data: usage } = useWorkspaceUsage()
 const isClientsLimitReached = computed(() => isUsageFull(usage.value?.clients))
@@ -122,6 +128,7 @@ const toggleArchiveClientMutation = useMutation({
   onSuccess: updateQueries,
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
@@ -130,6 +137,7 @@ const createProjectMutation = useMutation({
   onSuccess: updateQueries,
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
@@ -150,6 +158,7 @@ const toggleArchiveProjectMutation = useMutation({
   onSuccess: updateQueries,
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
@@ -161,6 +170,7 @@ const deleteProjectMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
@@ -175,6 +185,7 @@ const saveTagMutation = useMutation({
   },
   onError: (err: any) => {
     const msg = err.response?.data?.message || t('common.errors.server')
+    refreshAfterApiError(queryClient, err)
     if (isTagDialogOpen.value) {
       tagError.value = msg
     } else {
@@ -191,12 +202,13 @@ const deleteTagMutation = useMutation({
   },
   onError: (err: any) => {
     notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
   }
 })
 
 function handleAddProject(clientId: number, name: string) { createProjectMutation.mutate({ name, clientId }) }
 function handleAddTag(name: string) { saveTagMutation.mutate({ name, color: pickColorForName(name) }) }
-function openDeleteProjectDialog(project: ProjectResponse) { projectToDelete.value = project; isDeleteDialogOpen.value = true }
+function openDeleteProjectDialog(project: ProjectResponse) { if (preventProjectDelete.value) return; projectToDelete.value = project; isDeleteDialogOpen.value = true }
 function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutation.mutate(projectToDelete.value.id) }
 </script>
 
@@ -296,6 +308,7 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
           :archived-clients="archivedClients"
           @restore-project="toggleArchiveProjectMutation.mutate"
           @delete-project="openDeleteProjectDialog"
+          :prevent-project-delete="preventProjectDelete"
           @restore-client="toggleArchiveClientMutation.mutate"
         />
       </template>

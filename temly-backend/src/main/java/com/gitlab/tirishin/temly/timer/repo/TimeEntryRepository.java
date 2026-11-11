@@ -144,17 +144,11 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
           AND (:hasUserFilter = false OR t.user.id IN :userIds)
           AND (
               (:hasClientFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
-              OR (:hasClientFilter = true AND (
-                  (t.project IS NOT NULL AND t.project.client.id IN :clientIds) 
-                  OR (:includeWithoutProject = true AND t.project IS NULL)
-              ))
+              OR (:hasClientFilter = true AND t.project IS NOT NULL AND t.project.client.id IN :clientIds)
           )
           AND (
               (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
-              OR (:hasProjectFilter = true AND (
-                  (t.project IS NOT NULL AND t.project.id IN :projectIds) 
-                  OR (:includeWithoutProject = true AND t.project IS NULL)
-              ))
+              OR (:hasProjectFilter = true AND t.project IS NOT NULL AND t.project.id IN :projectIds)
           )
           AND (:hasTagFilter = false OR EXISTS (
               SELECT 1 FROM t.tags tg WHERE tg.id IN :tagIds

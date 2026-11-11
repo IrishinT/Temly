@@ -5,6 +5,8 @@ import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Table(name = "clients")
 @Entity
 @Getter
@@ -31,6 +33,9 @@ public class ClientEntity {
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
+
+    @Column(name = "hourly_rate", precision = 12, scale = 2)
+    private BigDecimal hourlyRate;
 
     @Column(name = "is_archived", nullable = false)
     @Builder.Default

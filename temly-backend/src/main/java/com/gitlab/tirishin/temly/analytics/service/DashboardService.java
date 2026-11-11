@@ -7,6 +7,7 @@ import com.gitlab.tirishin.temly.analytics.helper.DashboardCalculator;
 import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceTimeZoneResolver;
 import com.gitlab.tirishin.temly.timer.dto.TimeEntryResponse;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
@@ -36,6 +37,7 @@ public class DashboardService {
     private final DashboardCalculator calculator;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceTimeZoneResolver timeZoneResolver;
 
     /**
      * Получить полный пакет данных для дашборда за выбранный период
@@ -74,7 +76,7 @@ public class DashboardService {
         );
         limitsService.requireListWithin(limits.maxReportRows(), entries, REPORT_TOO_LARGE);
 
-        ZoneId zoneId = AnalyticsUtils.parseZoneId(tzString);
+        ZoneId zoneId = AnalyticsUtils.parseZoneId(timeZoneResolver.resolve(workspaceId, tzString));
 
         // Маппим плоский список для фронтенда
         List<TimeEntryResponse> timeEntriesList = entries.stream()

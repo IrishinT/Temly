@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.analytics.controller;
 
+import com.gitlab.tirishin.temly.analytics.dto.report.InvoiceEstimateRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryResponse;
 import com.gitlab.tirishin.temly.analytics.service.ReportService;
@@ -100,6 +101,35 @@ public class ReportController {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"time-entries-report.xlsx\"")
+                .contentType(MediaType.parseMediaType(EXCEL_CONTENT_TYPE))
+                .body(excelBytes);
+    }
+
+    /**
+     * Предварительный расчёт в Excel: записи по проектам, внутри проекта по описанию
+     */
+    @Operation(
+            summary = "Предварительный расчёт в Excel (.xlsx)",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @PostMapping("/invoice-estimate/excel")
+    public ResponseEntity<byte[]> exportInvoiceEstimate(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody InvoiceEstimateRequest request
+    ) {
+        byte[] excelBytes = reportService.exportInvoiceEstimate(currentUser.getId(), request);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"invoice-estimate.xlsx\"")
                 .contentType(MediaType.parseMediaType(EXCEL_CONTENT_TYPE))
                 .body(excelBytes);
     }

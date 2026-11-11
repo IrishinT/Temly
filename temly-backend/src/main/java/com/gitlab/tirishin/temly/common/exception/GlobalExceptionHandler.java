@@ -196,7 +196,8 @@ public class GlobalExceptionHandler {
         log.warn("Access denied: {} | Details: {} | IP: {} | Path: {}",
                 ex.getErrorCode(), ex.getMessage(), getClientIp(request), request.getRequestURI());
 
-        return buildResponse(HttpStatus.FORBIDDEN, ErrorCode.ACCESS_DENIED, request);
+        // Код берём из исключения, чтобы клиент видел конкретную причину запрета
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getErrorCode(), request);
     }
 
     /**

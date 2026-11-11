@@ -125,6 +125,7 @@ public class AuthService {
         WorkspaceEntity personalWorkspace = WorkspaceEntity.builder()
                 .name("Personal")
                 .isPersonal(true)
+                .preventClientDelete(false)
                 .build();
         WorkspaceEntity savedWorkspace = workspaceRepository.save(personalWorkspace);
 

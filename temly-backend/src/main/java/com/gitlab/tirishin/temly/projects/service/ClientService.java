@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.projects.service;
 
+import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.projects.dto.ClientRequest;
@@ -19,11 +20,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ACCESS_DENIED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENTS_LIMIT_REACHED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NAME_TAKEN;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.CLIENT_NOT_FOUND;
@@ -54,6 +57,8 @@ public class ClientService {
             throw new DuplicateResourceException(CLIENT_NAME_TAKEN, "Client name already exists: " + normalizedName);
         }
 
+        requireRateManageIfChanged(null, request.hourlyRate());
+
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
 
         ClientEntity client = ClientEntity.builder()
@@ -61,16 +66,18 @@ public class ClientService {
                 .name(normalizedName)
                 .color(request.color())
                 .notes(request.notes())
+                .hourlyRate(request.hourlyRate())
                 .isArchived(false)
                 .build();
 
         ClientEntity saved = clientRepository.save(client);
 
-        return ClientResponse.of(saved, Collections.emptyList());
+        return ClientResponse.of(saved, Collections.emptyList(), WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW));
     }
 
     public List<ClientResponse> getAllClients(boolean includeArchived) {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        boolean canViewRate = WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW);
 
         List<ClientEntity> clients = includeArchived
                 ? clientRepository.findAllByWorkspaceIdOrderByNameAsc(workspaceId)
@@ -90,7 +97,8 @@ public class ClientService {
         return clients.stream()
                 .map(client -> ClientResponse.of(
                         client,
-                        projectsByClientId.getOrDefault(client.getId(), Collections.emptyList())
+                        projectsByClientId.getOrDefault(client.getId(), Collections.emptyList()),
+                        canViewRate
                 ))
                 .toList();
     }
@@ -104,7 +112,7 @@ public class ClientService {
                 .map(ProjectResponse::fromEntity)
                 .toList();
 
-        return ClientResponse.of(client, projects);
+        return ClientResponse.of(client, projects, WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW));
     }
 
     @Transactional
@@ -120,9 +128,12 @@ public class ClientService {
             throw new DuplicateResourceException(CLIENT_NAME_TAKEN, "Client name already exists: " + newName);
         }
 
+        requireRateManageIfChanged(client.getHourlyRate(), request.hourlyRate());
+
         client.setName(newName);
         client.setColor(request.color());
         client.setNotes(request.notes());
+        client.setHourlyRate(request.hourlyRate());
 
         ClientEntity updated = clientRepository.save(client);
         return getClientById(updated.getId());
@@ -138,6 +149,19 @@ public class ClientService {
         client.setArchived(!client.isArchived());
         ClientEntity updated = clientRepository.save(client);
         return getClientById(updated.getId());
+    }
+
+    /**
+     * Ставку клиента меняет только роль с правом RATES_MANAGE. Совпадающая ставка не считается изменением,
+     * поэтому MANAGER может сохранить клиента, не трогая ставку
+     */
+    private void requireRateManageIfChanged(BigDecimal currentRate, BigDecimal newRate) {
+        boolean changed = currentRate == null
+                ? newRate != null
+                : newRate == null || currentRate.compareTo(newRate) != 0;
+        if (changed && !WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_MANAGE)) {
+            throw new AccessDeniedException(ACCESS_DENIED, "No permission to change client hourly rate");
+        }
     }
 
     public ClientEntity findClientOrThrow(Long workspaceId, Long id) {

@@ -41,7 +41,8 @@ export function useReportFilters() {
           projectIds: newFilters.projectIds.length ? newFilters.projectIds : undefined,
           tagIds: newFilters.tagIds.length ? newFilters.tagIds : undefined,
           userIds: newFilters.userIds.length ? newFilters.userIds : undefined,
-          includeWithoutProject: newFilters.includeWithoutProject ? 'true' : undefined,
+          // По умолчанию включено, поэтому в URL пишем только выключенное состояние
+          includeWithoutProject: newFilters.includeWithoutProject ? undefined : 'false',
           groupBy: newFilters.groupBy
         }
       })

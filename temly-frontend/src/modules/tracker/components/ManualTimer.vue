@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
+import { useQueryClient } from '@tanstack/vue-query'
+import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, CreateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -38,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const notify = useNotificationStore()
+const queryClient = useQueryClient()
 
 const isSubmitting = ref(false)
 const validationError = ref('')
@@ -85,6 +88,7 @@ async function handleSubmit() {
     emit('created')
   } catch (err: any) {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    refreshAfterApiError(queryClient, err)
   } finally {
     isSubmitting.value = false
   }

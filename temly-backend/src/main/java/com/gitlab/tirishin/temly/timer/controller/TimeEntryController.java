@@ -65,7 +65,17 @@ public class TimeEntryController {
      * Остановить активный таймер
      */
     @Operation(
-            summary = "Остановить активный таймер"
+            summary = "Остановить активный таймер",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
     )
     @PostMapping("/stop")
     public ResponseEntity<@NonNull TimeEntryResponse> stopTimer(
@@ -79,7 +89,17 @@ public class TimeEntryController {
      * Получить активный таймер пользователя
      */
     @Operation(
-            summary = "Получить активный таймер пользователя"
+            summary = "Получить активный таймер пользователя",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
     )
     @GetMapping("/get")
     public ResponseEntity<@NonNull TimeEntryResponse> getCurrentTimer(

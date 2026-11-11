@@ -25,6 +25,7 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import lombok.NonNull;
@@ -64,6 +65,7 @@ public class TimeEntryService {
     private final WeekSummaryCalculator weekSummaryCalculator;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceLockPolicy workspaceLockPolicy;
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -221,6 +223,7 @@ public class TimeEntryService {
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
+        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
 
         Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
 
@@ -284,6 +287,7 @@ public class TimeEntryService {
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = findEntryOrThrow(workspaceId, userId, entryId);
+        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
         timeEntryRepository.delete(entry);
     }
 
@@ -307,6 +311,10 @@ public class TimeEntryService {
         if (entries.isEmpty()) {
             return;
         }
+
+        workspaceLockPolicy.requireEntriesEditable(
+                workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
+        );
 
         // Удаление сущностей (JPA корректно удалит связи в join-таблице time_entry_tags)
         timeEntryRepository.deleteAll(entries);
@@ -334,6 +342,10 @@ public class TimeEntryService {
                     "One or more time entry IDs not found or access denied in workspace id=" + workspaceId
             );
         }
+
+        workspaceLockPolicy.requireEntriesEditable(
+                workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
+        );
 
         // Обработка проекта (назначаем, отвязываем или не трогаем)
         boolean shouldUpdateProject = false;

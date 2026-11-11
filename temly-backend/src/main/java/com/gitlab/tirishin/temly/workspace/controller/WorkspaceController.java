@@ -3,8 +3,10 @@ package com.gitlab.tirishin.temly.workspace.controller;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.workspace.dto.CreateWorkspaceRequest;
 import com.gitlab.tirishin.temly.workspace.dto.UpdateWorkspaceRequest;
+import com.gitlab.tirishin.temly.workspace.dto.UpdateWorkspaceSettingsRequest;
 import com.gitlab.tirishin.temly.workspace.dto.UserWorkspaceResponse;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceResponse;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceSettingsResponse;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceService;
 import jakarta.validation.Valid;
 import lombok.NonNull;
@@ -68,6 +70,31 @@ public class WorkspaceController {
             @Valid @RequestBody UpdateWorkspaceRequest request
     ) {
         WorkspaceResponse response = workspaceService.updateWorkspace(currentUser.getId(), id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Получить настройки пространства: реквизиты компании и валюту
+     */
+    @GetMapping("/{id}/settings")
+    public ResponseEntity<@NonNull WorkspaceSettingsResponse> getSettings(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @PathVariable Long id
+    ) {
+        WorkspaceSettingsResponse response = workspaceService.getSettings(currentUser.getId(), id);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Заменить настройки пространства (для OWNER и ADMIN)
+     */
+    @PutMapping("/{id}/settings")
+    public ResponseEntity<@NonNull WorkspaceSettingsResponse> updateSettings(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateWorkspaceSettingsRequest request
+    ) {
+        WorkspaceSettingsResponse response = workspaceService.updateSettings(currentUser.getId(), id, request);
         return ResponseEntity.ok(response);
     }
 

@@ -53,8 +53,9 @@ const availableProjects = computed(() => {
   return projects.value.filter(p => p.clientId && props.filters.clientIds.includes(p.clientId))
 })
 
-const hasActiveFilters = computed(() => 
-  props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0 || props.filters.tagIds.length > 0 || props.filters.userIds.length > 0
+// Выключенные записи без проекта — тоже активный фильтр (по умолчанию они включены)
+const hasActiveFilters = computed(() =>
+  props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0 || props.filters.tagIds.length > 0 || props.filters.userIds.length > 0 || !props.filters.includeWithoutProject
 )
 
 const clientOptions = computed(() => {
@@ -78,10 +79,21 @@ function resetFilters() {
   props.filters.projectIds = []
   props.filters.tagIds = []
   props.filters.userIds = []
+  props.filters.includeWithoutProject = true
 }
 
 function getRaw(item: any): any {
   return item?.raw || item || {}
+}
+
+// Записи без проекта не учитываются при фильтре по клиенту или проекту, поэтому переключатель блокируем
+const includeSwitchDisabled = computed(
+  () => props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0
+)
+
+function toggleIncludeWithoutProject() {
+  if (includeSwitchDisabled.value) return
+  props.filters.includeWithoutProject = !props.filters.includeWithoutProject
 }
 </script>
 
@@ -206,6 +218,24 @@ function getRaw(item: any): any {
           </template>
         </v-select>
       </div>
+
+      <!-- Записи без проекта учитываются только без фильтра по клиенту и проекту: при фильтре они отсекаются -->
+      <div
+        class="include-toggle"
+        :class="{ 'is-on': filters.includeWithoutProject, 'is-disabled': includeSwitchDisabled }"
+        role="switch"
+        :aria-checked="filters.includeWithoutProject"
+        :aria-disabled="includeSwitchDisabled"
+        :tabindex="includeSwitchDisabled ? -1 : 0"
+        :title="includeSwitchDisabled ? t('reports.filters.includeWithoutProjectHint') : undefined"
+        @click="toggleIncludeWithoutProject"
+        @keydown.enter.prevent="toggleIncludeWithoutProject"
+        @keydown.space.prevent="toggleIncludeWithoutProject"
+      >
+        <v-icon icon="mdi-folder-off-outline" size="18" />
+        <span class="include-toggle-label">{{ t('reports.filters.includeWithoutProject') }}</span>
+        <span class="track"><span class="thumb"></span></span>
+      </div>
     </div>
   </v-card>
 </template>
@@ -216,4 +246,46 @@ function getRaw(item: any): any {
 .filter-panel :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 .multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
 .color-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* Переключатель в стиле полей фильтра: та же высота, обводка и фон */
+.include-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text-h);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s;
+}
+.include-toggle:hover { border-color: rgba(255, 255, 255, 0.3); }
+.include-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.include-toggle.is-on { border-color: var(--accent); }
+.include-toggle.is-disabled { opacity: 0.45; cursor: not-allowed; }
+.include-toggle .track {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.include-toggle.is-on .track { background: var(--accent); }
+.include-toggle .thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.include-toggle.is-on .thumb { transform: translateX(14px); }
 </style>

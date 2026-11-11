@@ -5,55 +5,96 @@ import { api } from '@/common/api/client'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { ReportFilterState } from '../types'
 
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
 export function useReportExport() {
   const isExporting = ref(false)
   const notify = useNotificationStore()
   const { t } = useI18n()
 
+  // Фильтры отчёта, общие для обоих файлов
+  function buildFilterPayload(filters: ReportFilterState) {
+    return {
+      from: filters.from,
+      to: filters.to,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      clientIds: filters.clientIds.length ? filters.clientIds : undefined,
+      projectIds: filters.projectIds.length ? filters.projectIds : undefined,
+      tagIds: filters.tagIds.length ? filters.tagIds : undefined,
+      userIds: filters.userIds.length ? filters.userIds : undefined,
+      searchQuery: filters.searchQuery.trim() || undefined,
+      includeWithoutProject: filters.includeWithoutProject
+    }
+  }
+
+  // Скачивание файла через временную ссылку
+  function downloadBlob(data: BlobPart, fileName: string) {
+    const blob = new Blob([data], { type: XLSX_TYPE })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', fileName)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  }
+
+  // При responseType: 'blob' ошибка приходит как Blob с JSON внутри, поэтому текст читаем отдельно
+  async function readErrorMessage(err: any, fallback: string): Promise<string> {
+    const data = err.response?.data
+    if (data instanceof Blob) {
+      try {
+        const json = JSON.parse(await data.text())
+        if (json?.message) return json.message
+      } catch {
+        // ответ не JSON — показываем общий текст
+      }
+      return fallback
+    }
+    return data?.message || fallback
+  }
+
+  function periodSuffix(filters: ReportFilterState) {
+    const fromDate = dayjs(filters.from).format('YYYY-MM-DD')
+    const toDate = dayjs(filters.to).format('YYYY-MM-DD')
+    return `${fromDate}_${toDate}`
+  }
+
   async function exportExcel(filters: ReportFilterState) {
     isExporting.value = true
     try {
-      const payload = {
-        from: filters.from,
-        to: filters.to,
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        clientIds: filters.clientIds.length ? filters.clientIds : undefined,
-        projectIds: filters.projectIds.length ? filters.projectIds : undefined,
-        tagIds: filters.tagIds.length ? filters.tagIds : undefined,
-        userIds: filters.userIds.length ? filters.userIds : undefined,
-        searchQuery: filters.searchQuery.trim() || undefined,
-        includeWithoutProject: filters.includeWithoutProject,
-        groupBy: filters.groupBy
-      }
-
-      const res = await api.post('/reports/export/excel', payload, {
-        responseType: 'blob',
-        timeout: 120000
-      })
-
-      const blob = new Blob([res.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      })
-      const url = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-
-      const fromDate = dayjs(filters.from).format('YYYY-MM-DD')
-      const toDate = dayjs(filters.to).format('YYYY-MM-DD')
-      link.setAttribute('download', `temly-report-${fromDate}_${toDate}.xlsx`)
-
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-
+      const res = await api.post(
+        '/reports/export/excel',
+        { ...buildFilterPayload(filters), groupBy: filters.groupBy },
+        { responseType: 'blob', timeout: 120000 }
+      )
+      downloadBlob(res.data, `temly-report-${periodSuffix(filters)}.xlsx`)
       notify.success(t('reports.export.success'))
     } catch (err: any) {
-      notify.error(err.response?.data?.message || t('reports.export.error'))
+      notify.error(await readErrorMessage(err, t('reports.export.error')))
     } finally {
       isExporting.value = false
     }
   }
 
-  return { exportExcel, isExporting }
+  // Счёт по проектам и описаниям. Группировка фиксирована на бэкенде, groupBy не передаём
+  async function exportInvoice(filters: ReportFilterState) {
+    isExporting.value = true
+    try {
+      const res = await api.post(
+        '/reports/invoice-estimate/excel',
+        buildFilterPayload(filters),
+        { responseType: 'blob', timeout: 120000 }
+      )
+      downloadBlob(res.data, `temly-invoice-${periodSuffix(filters)}.xlsx`)
+      notify.success(t('reports.export.invoiceSuccess'))
+    } catch (err: any) {
+      notify.error(await readErrorMessage(err, t('reports.export.invoiceError')))
+    } finally {
+      isExporting.value = false
+    }
+  }
+
+  return { exportExcel, exportInvoice, isExporting }
 }
