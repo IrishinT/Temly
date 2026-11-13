@@ -227,5 +227,4 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
         )
     """, nativeQuery = true)
     int deleteOldestFinishedStartedBefore(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
-
 }

@@ -28,7 +28,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TIME_ENTRY_LOCKED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_DELETE_PROHIBITED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_PROJECT_DELETE_PROHIBITED;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -129,7 +129,7 @@ class WorkspaceLockIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(owner))
                         .header(WORKSPACE_HEADER, workspace.getId()))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(WORKSPACE_DELETE_PROHIBITED));
+                .andExpect(jsonPath("$.code").value(WORKSPACE_PROJECT_DELETE_PROHIBITED));
     }
 
     private TimeEntryEntity saveEntry(UserEntity user, Instant start) {

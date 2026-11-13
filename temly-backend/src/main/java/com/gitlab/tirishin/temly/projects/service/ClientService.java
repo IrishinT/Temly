@@ -1,7 +1,9 @@
 package com.gitlab.tirishin.temly.projects.service;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.AccessDeniedException;
 import com.gitlab.tirishin.temly.common.exception.DuplicateResourceException;
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.projects.dto.ClientRequest;
 import com.gitlab.tirishin.temly.projects.dto.ClientResponse;
@@ -13,9 +15,11 @@ import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
+import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +42,7 @@ public class ClientService {
 
     private final ClientRepository clientRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceLockPolicy workspaceLockPolicy;
     private final ProjectRepository projectRepository;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
@@ -168,5 +173,47 @@ public class ClientService {
         return clientRepository.findByIdAndWorkspaceId(id, workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(CLIENT_NOT_FOUND,
                         String.format("Client id=%d not found in workspace id=%d", id, workspaceId)));
+    }
+
+    @Transactional
+    public ClientResponse deleteClient(Long id) {
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        ClientEntity client = findClientOrThrow(workspaceId, id);
+
+        ensureClientDeletionAllowed(workspaceId,id);
+        clientActiveOrThrow(client);
+
+        List<ProjectEntity> clientProjects = deleteAndGetAllProjectsByClientId(id);
+
+        return ClientResponse.of(
+                client,
+                clientProjects.stream()
+                        .map(ProjectResponse::fromEntity)
+                        .toList(),
+                WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW)
+        );
+    }
+
+    private void clientActiveOrThrow(ClientEntity client) {
+        if (!client.isArchived()) {
+            throw new BadRequestException(ErrorCode.INVALID_PARAMETER);
+        }
+    }
+
+    private List<ProjectEntity> deleteAndGetAllProjectsByClientId(
+            Long clientId
+    ) {
+        List<ProjectEntity> clientProjects = projectRepository.findAllByClient_Id(clientId);
+        clientRepository.deleteById(clientId);
+        return clientProjects;
+    }
+    private void ensureClientDeletionAllowed(
+            Long workspaceId,
+            Long clientId
+    ) {
+        if (projectRepository.existsByClient_Id(clientId)) {
+            workspaceLockPolicy.requireProjectDeletionAllowed(workspaceId);
+        }
+        workspaceLockPolicy.requireClientDeletionAllowed(workspaceId);
     }
 }

@@ -120,4 +120,28 @@ public class ClientController {
     public ResponseEntity<@NonNull ClientResponse> toggleArchive(@PathVariable Long id) {
         return ResponseEntity.ok(clientService.toggleArchive(id));
     }
+
+    /*
+    Удаляет клиента вместе с его проектами,
+    возвращает ClientResponse содержащий удаленного клиента и список его проектов
+     */
+    @Operation(
+            summary = "Удалить клиента",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @DeleteMapping("/{id}/delete")
+    public ResponseEntity<@NonNull ClientResponse> deleteClient(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(clientService.deleteClient(id));
+    }
 }
