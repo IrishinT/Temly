@@ -3,6 +3,8 @@ package com.gitlab.tirishin.temly.projects.entity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Table(name = "projects")
 @Entity
@@ -26,6 +28,7 @@ public class ProjectEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "client_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private ClientEntity client;
 
     @Column(name = "is_archived", nullable = false)

@@ -13,9 +13,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TIME_ENTRY_LOCKED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_DELETE_PROHIBITED;
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.WORKSPACE_NOT_FOUND;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 /**
  * Проверки настроек пространства, которые ограничивают удаление и правку данных.
@@ -33,8 +31,20 @@ public class WorkspaceLockPolicy {
     public void requireProjectDeletionAllowed(Long workspaceId) {
         if (findWorkspaceOrThrow(workspaceId).isPreventProjectDelete()) {
             throw new AccessDeniedException(
-                    WORKSPACE_DELETE_PROHIBITED,
-                    "Deletion is prohibited in workspace id=" + workspaceId
+                    WORKSPACE_PROJECT_DELETE_PROHIBITED,
+                    "Project deletion is prohibited in workspace id=" + workspaceId
+            );
+        }
+    }
+
+    /**
+     * Проверяет, что в пространстве не запрещено удаление клиентов
+     */
+    public void requireClientDeletionAllowed(Long workspaceId) {
+        if (findWorkspaceOrThrow(workspaceId).isPreventClientDelete()) {
+            throw new AccessDeniedException(
+                        WORKSPACE_CLIENT_DELETE_PROHIBITED,
+                    "Client deletion is prohibited in workspace id=" + workspaceId
             );
         }
     }
