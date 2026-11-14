@@ -5,7 +5,7 @@ const currentTimestamp = ref(Date.now())
 let subscribers = 0
 let intervalId: number | null = null
 
-export type AgoData = 
+export type AgoData =
   | { type: 'justNow' }
   | { type: 'minutes'; m: number }
   | { type: 'hours'; h: number; m: number }
@@ -56,14 +56,14 @@ export function useLiveTicker() {
   function getAgoData(endTimeIso: string): AgoData {
     const endMs = new Date(endTimeIso).getTime()
     const diffSec = Math.max(0, Math.floor((currentTimestamp.value - endMs) / 1000))
-    
+
     if (diffSec < 60) return { type: 'justNow' }
     const mins = Math.floor(diffSec / 60)
     if (mins < 60) return { type: 'minutes', m: mins }
-    
+
     const hours = Math.floor(mins / 60)
     if (hours < 24) return { type: 'hours', h: hours, m: mins % 60 }
-    
+
     return { type: 'days', d: Math.floor(hours / 24) }
   }
 

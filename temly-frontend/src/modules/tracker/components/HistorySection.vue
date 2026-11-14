@@ -32,7 +32,7 @@ const isCurrentWeek = computed(() => dayjs(props.targetDate).isSame(dayjs(), 'is
 
 const visibleDays = computed(() => {
   if (!props.weekSummary) return []
-  
+
   const today = dayjs().startOf('day')
 
   return props.weekSummary.days.filter(day => {
@@ -90,14 +90,14 @@ const allEntriesFlat = computed(() => {
       <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
       <span>{{ t('tracker.loading') }}</span>
     </div>
-    
+
     <!-- Заглушка, если за неделю нет ни одной записи -->
     <div v-else-if="visibleDays.length === 0" class="empty-state">
       <p>{{ t('tracker.emptyWeek') }}</p>
-      <v-btn 
-        v-if="!isCurrentWeek" 
-        variant="outlined" 
-        color="var(--text)" 
+      <v-btn
+        v-if="!isCurrentWeek"
+        variant="outlined"
+        color="var(--text)"
         class="mt-4 text-none"
         @click="thisWeek"
       >

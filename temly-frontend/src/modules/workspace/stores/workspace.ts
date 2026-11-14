@@ -10,7 +10,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const workspaces = ref<WorkspaceResponse[]>([])
 
   // --- Вычисляемые свойства текущего пространства ---
-  const currentWorkspace = computed(() => 
+  const currentWorkspace = computed(() =>
     workspaces.value.find((w) => w.id === activeWorkspaceId.value) || null
   )
 
@@ -21,7 +21,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       return a.name.localeCompare(b.name)
     })
   })
-  
+
   const isCurrentPersonal = computed(() => currentWorkspace.value?.isPersonal ?? false)
   const currentRole = computed(() => currentWorkspace.value?.role ?? 'MEMBER')
 
@@ -29,14 +29,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const isOwner = computed(() => currentRole.value === 'OWNER')
   const isAdmin = computed(() => currentRole.value === 'ADMIN')
   const isManager = computed(() => currentRole.value === 'MANAGER')
-  
+
   // Легаси-флаг (оставлен для совместимости там, где еще не успели заменить)
   const canManageWorkspace = computed(() => isOwner.value || isAdmin.value)
 
   // --- НОВАЯ ГРАНУЛЯРНАЯ МАТРИЦА ПРАВ (RBAC) ---
 
   // 1. Настройки: Переименование
-  const canManageWorkspaceSettings = computed(() => 
+  const canManageWorkspaceSettings = computed(() =>
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
   )
 
@@ -51,41 +51,41 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const canManageRates = computed(() => isOwner.value || isAdmin.value)
 
   // 2. Команда: Приглашение участников, управление ролями и кик
-  const canManageMembers = computed(() => 
+  const canManageMembers = computed(() =>
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value)
   )
 
   // 3. Справочники: Управление проектами, клиентами и глобальными тегами
-  const canManageEntities = computed(() => 
+  const canManageEntities = computed(() =>
     isOwner.value || isAdmin.value || isManager.value
   )
 
   // 4. Лайв-мониторинг: Доступ к /live
-  const canViewLive = computed(() => 
+  const canViewLive = computed(() =>
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value || isManager.value)
   )
 
   // 5. Аналитика: Просмотр чужих дашбордов и командных отчетов
-  const canViewTeamAnalytics = computed(() => 
+  const canViewTeamAnalytics = computed(() =>
     !isCurrentPersonal.value && (isOwner.value || isAdmin.value || isManager.value)
   )
 
-  const canViewReports = computed(() => 
+  const canViewReports = computed(() =>
     isCurrentPersonal.value || isOwner.value || isAdmin.value || isManager.value
   )
 
   // 6. Опасная зона: Удаление пространства
-  const canDeleteWorkspace = computed(() => 
+  const canDeleteWorkspace = computed(() =>
     !isCurrentPersonal.value && isOwner.value
   )
 
   // 7. Опасная зона: Передача владения
-  const canTransferOwnership = computed(() => 
+  const canTransferOwnership = computed(() =>
     !isCurrentPersonal.value && isOwner.value
   )
 
   // 8. Опасная зона: Выход из пространства
-  const canLeaveWorkspace = computed(() => 
+  const canLeaveWorkspace = computed(() =>
     !isCurrentPersonal.value && !isOwner.value
   )
 
@@ -109,7 +109,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function createWorkspace(name: string) {
     const payload: CreateWorkspaceRequest = { name }
     const res = await api.post<WorkspaceResponse>('/workspaces', payload)
-    
+
     await fetchWorkspaces()
     setActiveWorkspace(res.data.id)
     return res.data
@@ -121,9 +121,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     localStorage.removeItem('temly_workspace_id')
   }
 
-  return { 
-    activeWorkspaceId, 
-    workspaces, 
+  return {
+    activeWorkspaceId,
+    workspaces,
     sortedWorkspaces,
     currentWorkspace,
     isCurrentPersonal,
@@ -147,9 +147,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     canLeaveWorkspace,
     canViewReports,
     // Actions
-    fetchWorkspaces, 
+    fetchWorkspaces,
     setActiveWorkspace,
     createWorkspace,
-    clear 
+    clear
   }
 })

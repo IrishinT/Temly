@@ -20,7 +20,7 @@ export function useRegistrationProgress(form: RegistrationFormState) {
 
   // 2. Проверка email
   const isEmailValid = computed(() => isValidStrictEmail(form.email.value))
-  
+
   const passwordCheck = usePasswordStrength(form.password)
 
   const isPasswordMatch = computed(() => {

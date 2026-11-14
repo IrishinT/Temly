@@ -38,7 +38,7 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
   <div class="dashboard-view">
     <header class="mb-6">
       <h2 class="mb-4">{{ t('dashboard.title') }}</h2>
-      <DashboardFilterBar :filters="filters" />
+      <DashboardFilterBar :filters="filters" @update:filters="Object.assign(filters, $event)" />
     </header>
 
     <main>
@@ -56,10 +56,10 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
         <h3 class="text-h6 font-weight-bold mb-2">{{ t('dashboard.empty') }}</h3>
         <p class="text-body-2 text-medium-emphasis mb-0">{{ t('dashboard.emptySub') }}</p>
       </v-card>
-      
+
       <div v-else-if="dashboardData" key="content" class="dashboard-grid">
         <DashboardKpiCards :summary="dashboardData.summary" />
-        
+
         <v-row>
           <v-col cols="12" lg="6"><TimelineStackedChart :timeline="dashboardData.projectTimeline" /></v-col>
           <v-col cols="12" lg="6"><CumulativeAreaChart :timeline="dashboardData.projectTimeline" /></v-col>

@@ -37,7 +37,7 @@ export function useLiveActivity() {
       const params: Record<string, any> = {
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone
       }
-      
+
       if (filters.clientId) {
         params.clientId = filters.clientId
       }
@@ -50,7 +50,7 @@ export function useLiveActivity() {
       return res.data
     },
     enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive),
-    
+
     // Автоматическое обновление каждые 15 секунд
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
@@ -62,7 +62,7 @@ export function useLiveActivity() {
   const filteredMembers = computed(() => {
     let members = [...(activityData.value?.members || [])]
     const query = filters.searchQuery.trim().toLowerCase()
-    
+
     // 1. Фильтрация по конкретному проекту
     if (filters.projectId) {
       members = members.filter((m) => {
@@ -70,7 +70,7 @@ export function useLiveActivity() {
         const lastPid = m.lastCompletedEntry?.projectId
         return activePid === filters.projectId || lastPid === filters.projectId
       })
-    } 
+    }
     // 2. Фильтрация по клиенту (все проекты этого клиента)
     else if (filters.clientId) {
       const clientProjectIds = new Set(
@@ -95,11 +95,11 @@ export function useLiveActivity() {
         const emailMatch = m.email.toLowerCase().includes(query)
         const activeTaskMatch = m.currentTimer?.description?.toLowerCase().includes(query)
         const lastTaskMatch = m.lastCompletedEntry?.description?.toLowerCase().includes(query)
-        
+
         return nameMatch || emailMatch || activeTaskMatch || lastTaskMatch
       })
     }
-    
+
     // 4. Сортировка: Активные -> Пауза -> Спящие
     members.sort((a, b) => {
       if (a.isActive && !b.isActive) return -1
@@ -116,7 +116,7 @@ export function useLiveActivity() {
 
       return a.userName.localeCompare(b.userName)
     })
-    
+
     return members
   })
 

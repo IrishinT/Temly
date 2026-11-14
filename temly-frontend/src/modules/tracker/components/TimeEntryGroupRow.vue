@@ -71,9 +71,9 @@ function getEnrichedSubEntry(sub: TimeEntryResponse): TimeEntryResponse {
 }
 
 function toggleExpand() { isExpanded.value = !isExpanded.value }
-function handleContinueGroup() { 
+function handleContinueGroup() {
   if (props.group.entries.length > 0 && !isArchived.value) {
-    emit('continue', singleEntry.value) 
+    emit('continue', singleEntry.value)
   }
 }
 
@@ -138,7 +138,7 @@ function onGroupDescriptionSave(newDesc: string) {
 
         <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isGroupLocked }" :inert="isGroupLocked" @click.stop>
           <TagSelector
-            :model-value="tagIds" 
+            :model-value="tagIds"
             density="compact"
             limit-entry-tags
             :allow-create="workspaceStore.canManageEntities"

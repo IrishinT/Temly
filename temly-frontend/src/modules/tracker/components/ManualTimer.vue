@@ -82,7 +82,7 @@ async function handleSubmit() {
     }
 
     await api.post<TimeEntryResponse>('/timer/create', payload)
-    
+
     emit('update:description', '')
     notify.success(t('tracker.entryAdded'))
     emit('created')

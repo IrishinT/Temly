@@ -130,8 +130,8 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isWorkspaceLocked }" :inert="isWorkspaceLocked">
-      <TagSelector 
-        :model-value="tagIds" 
+      <TagSelector
+        :model-value="tagIds"
         density="compact"
         limit-entry-tags
         :allow-create="workspaceStore.canManageEntities"

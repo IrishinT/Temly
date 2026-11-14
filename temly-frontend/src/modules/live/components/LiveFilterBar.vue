@@ -12,6 +12,12 @@ const props = defineProps<{
   filters: LiveFilterState
   summary: LiveSummaryDto
 }>()
+const emit = defineEmits<{ (e: 'update:filters', value: LiveFilterState): void }>()
+
+// Фильтры принадлежат родителю: компонент отправляет новое состояние, а не меняет props
+function patch(values: Partial<LiveFilterState>) {
+  emit('update:filters', { ...props.filters, ...values })
+}
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
@@ -68,7 +74,7 @@ watch(
     if (newClientId && props.filters.projectId) {
       const proj = projects.value?.find((p) => p.id === props.filters.projectId)
       if (proj && proj.clientId !== newClientId) {
-        props.filters.projectId = null
+        patch({ projectId: null })
       }
     }
   }
@@ -95,7 +101,8 @@ function getRaw(item: any): any {
     <div class="d-flex align-center ga-3 flex-wrap">
       <!-- 1. Фильтр по клиентам -->
       <v-select
-        v-model="filters.clientId"
+        :model-value="filters.clientId"
+        @update:model-value="patch({ clientId: $event })"
         :items="clientOptions"
         item-title="name"
         item-value="id"
@@ -128,7 +135,8 @@ function getRaw(item: any): any {
 
       <!-- 2. Фильтр по проектам -->
       <v-select
-        v-model="filters.projectId"
+        :model-value="filters.projectId"
+        @update:model-value="patch({ projectId: $event })"
         :items="projectOptions"
         item-title="name"
         item-value="id"
@@ -161,7 +169,8 @@ function getRaw(item: any): any {
 
       <!-- 3. Поиск по сотрудникам и задачам -->
       <v-text-field
-        v-model="filters.searchQuery"
+        :model-value="filters.searchQuery"
+        @update:model-value="patch({ searchQuery: $event })"
         :placeholder="t('live.searchPlaceholder')"
         density="compact"
         variant="outlined"

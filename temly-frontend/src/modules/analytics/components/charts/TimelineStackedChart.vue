@@ -118,7 +118,7 @@ const chartOption = computed(() => {
           }
         })
 
-        res += `<hr style="margin:8px 0; border:0; border-top:1px solid rgba(255,255,255,0.1);" />`
+        res += '<hr style="margin:8px 0; border:0; border-top:1px solid rgba(255,255,255,0.1);" />'
         res += `<div style="display:flex;justify-content:space-between;"><span>${t('dashboard.charts.total')}</span> <b>${formatSummaryDuration(totalSec)}</b></div>`
         return res
       }

@@ -19,7 +19,7 @@ import ClientDialog from '@/modules/projects/components/ClientDialog.vue'
 import ProjectDialog from './components/ProjectDialog.vue'
 import DeleteProjectDialog from './components/DeleteProjectDialog.vue'
 import TagDialog from '@/modules/tags/components/TagDialog.vue'
-import type { ProjectResponse, CreateProjectRequest, 
+import type { ProjectResponse, CreateProjectRequest,
   UpdateProjectRequest, ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 
@@ -31,6 +31,7 @@ const workspaceStore = useWorkspaceStore()
 // Запрет удаления проектов из настроек пространства: кнопка неактивна, диалог не открывается
 const { data: workspaceSettings } = useWorkspaceSettings()
 const preventProjectDelete = computed(() => workspaceSettings.value?.preventProjectDelete ?? false)
+const preventClientDelete = computed(() => workspaceSettings.value?.preventClientDelete ?? false)
 
 const { data: usage } = useWorkspaceUsage()
 const isClientsLimitReached = computed(() => isUsageFull(usage.value?.clients))
@@ -58,6 +59,9 @@ const projectError = ref('')
 
 const isDeleteDialogOpen = ref(false)
 const projectToDelete = ref<ProjectResponse | null>(null)
+
+const isDeleteClientDialogOpen = ref(false)
+const clientToDelete = ref<ClientResponse | null>(null)
 
 const isTagDialogOpen = ref(false)
 const editingTag = ref<TagResponse | null>(null)
@@ -174,6 +178,18 @@ const deleteProjectMutation = useMutation({
   }
 })
 
+const deleteClientMutation = useMutation({
+  mutationFn: (id: number) => api.delete(`/clients/${id}/delete`),
+  onSuccess: () => {
+    updateQueries()
+    isDeleteClientDialogOpen.value = false
+  },
+  onError: (err: any) => {
+    notify.error(err.response?.data?.message || t('common.errors.server'))
+    refreshAfterApiError(queryClient, err)
+  }
+})
+
 const saveTagMutation = useMutation({
   mutationFn: (payload: CreateTagRequest) =>
     editingTag.value ? api.put(`/tags/${editingTag.value.id}`, payload) : api.post('/tags', payload),
@@ -210,6 +226,8 @@ function handleAddProject(clientId: number, name: string) { createProjectMutatio
 function handleAddTag(name: string) { saveTagMutation.mutate({ name, color: pickColorForName(name) }) }
 function openDeleteProjectDialog(project: ProjectResponse) { if (preventProjectDelete.value) return; projectToDelete.value = project; isDeleteDialogOpen.value = true }
 function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutation.mutate(projectToDelete.value.id) }
+function openDeleteClientDialog(client: ClientResponse) { if (preventClientDelete.value) return; clientToDelete.value = client; isDeleteClientDialogOpen.value = true }
+function handleConfirmDeleteClient() { if (clientToDelete.value) deleteClientMutation.mutate(clientToDelete.value.id) }
 </script>
 
 <template>
@@ -310,6 +328,8 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
           @delete-project="openDeleteProjectDialog"
           :prevent-project-delete="preventProjectDelete"
           @restore-client="toggleArchiveClientMutation.mutate"
+          @delete-client="openDeleteClientDialog"
+          :prevent-client-delete="preventClientDelete"
         />
       </template>
 
@@ -342,9 +362,17 @@ function handleConfirmDelete() { if (projectToDelete.value) deleteProjectMutatio
 
       <DeleteProjectDialog
         v-model="isDeleteDialogOpen"
-        :project-name="projectToDelete?.name"
+        :item-name="projectToDelete?.name"
         :loading="deleteProjectMutation.isPending.value"
         @confirm="handleConfirmDelete"
+      />
+
+      <DeleteProjectDialog
+        v-model="isDeleteClientDialogOpen"
+        i18n-prefix="projects.deleteClientDialog"
+        :item-name="clientToDelete?.name"
+        :loading="deleteClientMutation.isPending.value"
+        @confirm="handleConfirmDeleteClient"
       />
     </template>
   </div>

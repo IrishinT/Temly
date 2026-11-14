@@ -24,16 +24,16 @@ const chartOption = computed(() => {
     if (m.isActive && m.currentTimer) {
       const startMs = new Date(m.currentTimer.startTime).getTime()
       const endMs = ticker.currentTimestamp.value
-      
+
       const startOfToday = new Date().setHours(0, 0, 0, 0)
       let currentChunkMs = Math.max(startMs, startOfToday)
-      
+
       while (currentChunkMs < endMs) {
         const dateObj = new Date(currentChunkMs)
         const h = dateObj.getHours()
         const nextHourMs = new Date(dateObj).setHours(h + 1, 0, 0, 0)
         const chunkEndMs = Math.min(nextHourMs, endMs)
-        
+
         liveAdditions[h] += (chunkEndMs - currentChunkMs) / 1000
         currentChunkMs = chunkEndMs
       }
@@ -43,12 +43,12 @@ const chartOption = computed(() => {
   // Жестко привязываем данные ко всем 24 часам
   const seriesData = HOURS.map((_, h) => {
     const p = props.pulse.find(item => item.hour === h)
-    
+
     let rawSeconds = (p ? p.totalSeconds : 0) + liveAdditions[h]
     let activeUsers = p ? p.activeUsersCount : 0
 
     let color = 'rgba(34, 197, 94, 0.35)'
-    
+
     if (h === currentHour) {
       color = '#22c55e'
       const activeNow = props.members.filter(m => m.isActive).length
@@ -79,7 +79,7 @@ const chartOption = computed(() => {
         const p = params[0]
         const h = p.dataIndex
         const nextH = (h + 1) % 24
-        
+
         let title = `${String(h).padStart(2, '0')}:00 – ${String(nextH).padStart(2, '0')}:00`
         if (h === currentHour) {
           title += ` <span style="color:#22c55e; margin-left:8px;">${t('live.currentHour', { hour: h })}</span>`
@@ -106,7 +106,7 @@ const chartOption = computed(() => {
         alignWithLabel: true,
         lineStyle: { color: 'rgba(255, 255, 255, 0.1)' }
       },
-      axisLabel: { 
+      axisLabel: {
         color: (_val: string, index: number) => index === currentHour ? '#22c55e' : 'rgba(255,255,255,0.45)',
         fontWeight: (_val: string, index: number) => index === currentHour ? 'bold' : 'normal',
         fontSize: 11,
@@ -144,7 +144,7 @@ const chartOption = computed(() => {
       <v-icon icon="mdi-chart-bar" color="#22c55e" size="22" />
       <h3 class="text-subtitle-1 font-weight-bold mb-0 text-h">{{ t('live.pulseTitle') }}</h3>
     </div>
-    
+
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>

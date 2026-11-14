@@ -57,7 +57,7 @@ export default {
     registrationClosedTitle: 'Регистрация закрыта',
     registrationClosedDesc: 'Администратор отключил регистрацию на этом сервере. Обратитесь к нему, чтобы получить доступ.',
     emailDomainNotAllowed: 'С этой почтой нельзя зарегистрироваться',
-    
+
     // Блок онбординга и подсказок
     progressTitle: 'Заполнение профиля',
     stepNameTitle: 'Знакомство',
@@ -65,18 +65,18 @@ export default {
     stepEmailTitle: 'Электронная почта',
     stepEmailDesc: 'Для входа и подтверждения аккаунта',
     stepSecurityTitle: 'Пароль',
-    
+
     // Анализатор пароля
     strengthLabel: 'Надежность:',
     strengthEmpty: 'Ожидание ввода',
     strengthWeak: 'Слабый',
     strengthMedium: 'Средний',
     strengthStrong: 'Надежный',
-    reqMinLength: "От 8 символов",
-    reqHasLetter: "Хотя бы одна буква",
-    reqDiversityHint: "Не забудьте добавить:",
-    reqMixedCase: "Заглавные и строчные буквы",
-    reqDigit: "Цифры (0–9)",
+    reqMinLength: 'От 8 символов',
+    reqHasLetter: 'Хотя бы одна буква',
+    reqDiversityHint: 'Не забудьте добавить:',
+    reqMixedCase: 'Заглавные и строчные буквы',
+    reqDigit: 'Цифры (0–9)',
     reqSpecial: "Спецсимволы (!{'@'}#$%)",
 
     nameInvalid: 'От 2 до 100 символов: буквы, пробел, дефис, апостроф или точка',
@@ -132,7 +132,7 @@ export default {
     logoutBtn: 'Выйти',
     savedSuccess: 'Данные профиля успешно обновлены',
     saveError: 'Не удалось обновить данные профиля',
-    passwordSameAsOld: "Новый пароль не должен совпадать с текущим",
+    passwordSameAsOld: 'Новый пароль не должен совпадать с текущим',
   },
   workspace: {
     personal: 'Личное',
@@ -236,6 +236,11 @@ export default {
       holdToConfirm: 'Удерживайте',
       holding: 'Держите...',
       deleting: 'Удаление...'
+    },
+    deleteClientDialog: {
+      title: 'Удалить клиента навсегда?',
+      desc: 'Вы собираетесь безвозвратно уничтожить клиента "{name}".',
+      warning: 'Это действие нельзя отменить. Все проекты клиента будут удалены, а записи времени, привязанные к ним, потеряют связь с проектом.'
     },
     archive: {
       empty: 'В архиве пусто',
@@ -387,7 +392,7 @@ export default {
     preventProjectDeleteLabel: 'Запретить удаление проектов',
     preventProjectDeleteDesc: 'Пока настройка включена, удалить проект нельзя. Архивировать проект можно.',
     preventClientDeleteLabel: 'Запретить удаление клиентов',
-    preventClientDeleteDesc: 'Пока включено, удалить клиента нельзя. Удаления клиентов в приложении пока нет, поэтому настройка ни на что не влияет.',
+    preventClientDeleteDesc: 'Пока включено, удалить клиента нельзя. Удалить можно только заархивированного клиента.',
     editLockLabel: 'Блокировать правки записей старше, дней',
     editLockPlaceholder: 'Выкл.',
     editLockHint: 'Записи старше этого срока могут менять и удалять только владелец и администраторы.',
@@ -398,6 +403,7 @@ export default {
     dangerStateOff: 'Запрет выключен',
     locksPermissionNotice: 'Только владелец и администраторы могут менять защиту данных.',
     projectDeleteBlocked: 'Удаление проектов запрещено настройками пространства',
+    clientDeleteBlocked: 'Удаление клиентов запрещено настройками пространства',
     requisitesLoadError: 'Не удалось загрузить реквизиты',
     requisitesPermissionNotice: 'Только администраторы и владелец пространства могут изменять реквизиты.',
     invoicesDesc: 'Настройки для выставления счетов.',

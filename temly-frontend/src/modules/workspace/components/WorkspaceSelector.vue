@@ -64,7 +64,7 @@ async function handleSwitchWorkspace(newId: number) {
             <v-list-subheader class="text-caption text-uppercase font-weight-bold">
               {{ t('workspace.yourWorkspaces') }}
             </v-list-subheader>
-            
+
             <v-list-item
               v-for="ws in workspaceStore.sortedWorkspaces"
               :key="ws.id"
@@ -82,7 +82,7 @@ async function handleSwitchWorkspace(newId: number) {
             </v-list-item>
 
             <v-divider class="my-1"></v-divider>
-            
+
             <div class="px-2 pb-2 pt-1">
               <v-btn
                 block

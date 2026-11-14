@@ -2,7 +2,7 @@
 import type { PaletteColor } from '@/common/types/colors'
 import { PALETTE_MAP } from '@/common/utils/colors'
 
-const props = defineProps<{
+defineProps<{
   modelValue: PaletteColor
 }>()
 

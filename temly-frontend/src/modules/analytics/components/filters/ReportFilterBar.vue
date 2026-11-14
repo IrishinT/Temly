@@ -15,19 +15,25 @@ import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
 
 const props = defineProps<{ filters: ReportFilterState }>()
+const emit = defineEmits<{ (e: 'update:filters', value: ReportFilterState): void }>()
+
+// Фильтры принадлежат родителю: компонент отправляет новое состояние, а не меняет props
+function patch(values: Partial<ReportFilterState>) {
+  emit('update:filters', { ...props.filters, ...values })
+}
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 const canAccess = computed(() => workspaceStore.canViewReports)
 
-const { data: clients } = useQuery({ 
-  queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId], 
+const { data: clients } = useQuery({
+  queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
   enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
 
-const { data: projects } = useQuery({ 
-  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId], 
+const { data: projects } = useQuery({
+  queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
   enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
@@ -75,11 +81,7 @@ const projectOptions = computed(() => {
 })
 
 function resetFilters() {
-  props.filters.clientIds = []
-  props.filters.projectIds = []
-  props.filters.tagIds = []
-  props.filters.userIds = []
-  props.filters.includeWithoutProject = true
+  patch({ clientIds: [], projectIds: [], tagIds: [], userIds: [], includeWithoutProject: true })
 }
 
 function getRaw(item: any): any {
@@ -93,7 +95,7 @@ const includeSwitchDisabled = computed(
 
 function toggleIncludeWithoutProject() {
   if (includeSwitchDisabled.value) return
-  props.filters.includeWithoutProject = !props.filters.includeWithoutProject
+  patch({ includeWithoutProject: !props.filters.includeWithoutProject })
 }
 </script>
 
@@ -101,8 +103,10 @@ function toggleIncludeWithoutProject() {
   <v-card class="filter-panel pa-4 rounded-xl border d-flex flex-column ga-3" elevation="0">
     <div class="d-flex align-center flex-wrap ga-3 mb-3">
       <DateRangePresetPicker
-        v-model:from="filters.from"
-        v-model:to="filters.to"
+        :from="filters.from"
+        :to="filters.to"
+        @update:from="patch({ from: $event })"
+        @update:to="patch({ to: $event })"
       />
 
       <v-spacer></v-spacer>
@@ -124,7 +128,8 @@ function toggleIncludeWithoutProject() {
     <div class="d-flex align-center flex-wrap ga-3">
       <div class="multiselect">
         <v-select
-          v-model="filters.clientIds"
+          :model-value="filters.clientIds"
+          @update:model-value="patch({ clientIds: $event })"
           :items="clientOptions"
           item-title="name"
           item-value="id"
@@ -157,7 +162,8 @@ function toggleIncludeWithoutProject() {
 
       <div class="multiselect">
         <v-select
-          v-model="filters.projectIds"
+          :model-value="filters.projectIds"
+          @update:model-value="patch({ projectIds: $event })"
           :items="projectOptions"
           item-title="name"
           item-value="id"
@@ -190,7 +196,8 @@ function toggleIncludeWithoutProject() {
 
       <div class="multiselect">
         <TagSelector
-          v-model="filters.tagIds"
+          :model-value="filters.tagIds"
+          @update:model-value="patch({ tagIds: $event })"
           density="compact"
           :placeholder="t('tags.allTags')"
           :allow-create="false"
@@ -200,7 +207,8 @@ function toggleIncludeWithoutProject() {
 
       <div v-if="canFilterUsers" class="multiselect">
         <v-select
-          v-model="filters.userIds"
+          :model-value="filters.userIds"
+          @update:model-value="patch({ userIds: $event })"
           :items="memberItems"
           item-title="title"
           item-value="userId"

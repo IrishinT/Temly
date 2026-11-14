@@ -70,7 +70,7 @@ const filteredProjects = computed(() => {
   if (!projects.value) return []
   const q = search.value.toLowerCase().trim()
   if (!q) return projects.value
-  
+
   return projects.value.filter((p) =>
     p.name.toLowerCase().includes(q) ||
     (p.clientName && p.clientName.toLowerCase().includes(q))
@@ -147,7 +147,7 @@ function selectProject(id: number | null) {
               {{ selectedProject.clientName }}
             </span>
             <span v-if="selectedProject.clientName" class="text-medium-emphasis mx-1 opacity-50 flex-shrink-0">/</span>
-            
+
             <span class="project-name text-truncate text-h font-weight-medium flex-shrink-1">
               {{ selectedProject.name }}
             </span>
@@ -169,10 +169,10 @@ function selectProject(id: number | null) {
       </div>
     </template>
 
-    <v-card 
-      class="bg-surface border rounded-lg d-flex flex-column w-100" 
-      style="min-width: 280px;" 
-      max-height="380" 
+    <v-card
+      class="bg-surface border rounded-lg d-flex flex-column w-100"
+      style="min-width: 280px;"
+      max-height="380"
       elevation="6"
     >
       <div class="custom-search-wrapper border-b">
@@ -191,20 +191,20 @@ function selectProject(id: number | null) {
           <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
           <span class="text-caption">{{ t('common.loading') }}</span>
         </div>
-        
+
         <div v-else-if="groupedProjects.length === 0" class="pa-4 text-center text-medium-emphasis text-caption">
           {{ t('projects.notFound') }}
         </div>
-        
+
         <template v-else>
           <div v-for="group in groupedProjects" :key="group.id" class="project-group mb-2">
-            <div 
-              class="group-header px-4 py-1 text-caption font-weight-bold text-uppercase" 
+            <div
+              class="group-header px-4 py-1 text-caption font-weight-bold text-uppercase"
               :style="{ color: group.color }"
             >
               {{ group.name }}
             </div>
-            
+
             <div
               v-for="project in group.projects"
               :key="project.id"
