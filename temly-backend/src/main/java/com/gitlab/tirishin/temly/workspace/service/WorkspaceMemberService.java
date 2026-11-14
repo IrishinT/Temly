@@ -37,62 +37,6 @@ public class WorkspaceMemberService {
     private final LimitsProperties limits;
 
     /**
-     * Прямое добавление участника в организацию по email
-     */
-    @Transactional
-    public WorkspaceMemberResponse addMember(Long currentUserId, Long workspaceId, AddMemberRequest request) {
-        WorkspaceContextHolder.requirePermission(WorkspacePermission.MEMBERS_MANAGE);
-
-        WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
-
-        WorkspaceEntity workspace = caller.getWorkspace();
-
-        if (workspace.isPersonal()) {
-            throw new BadRequestException(
-                    WORKSPACE_PERSONAL_ADD_MEMBER_FORBIDDEN,
-                    "Cannot add members to personal workspace id=" + workspaceId
-            );
-        }
-
-        if (!caller.getRole().canAssign(request.role())) {
-            throw new AccessDeniedException(ACCESS_DENIED, "Cannot assign a role equal to or higher than your own");
-        }
-
-        String normalizedEmail = request.email().trim().toLowerCase();
-        UserEntity targetUser = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        USER_NOT_FOUND,
-                        "User not found with email: " + DataMaskingUtils.maskEmail(normalizedEmail)
-                ));
-
-        if (!targetUser.isVerified()) {
-            throw new ResourceNotFoundException(
-                    USER_NOT_FOUND,
-                    "Cannot add unverified user to workspace: " + DataMaskingUtils.maskEmail(normalizedEmail)
-            );
-        }
-
-        if (workspaceMemberRepository.existsByWorkspaceIdAndUserId(workspaceId, targetUser.getId())) {
-            throw new DuplicateResourceException(
-                    MEMBER_ALREADY_EXISTS,
-                    "User id=" + targetUser.getId() + " is already a member of workspace id=" + workspaceId
-            );
-        }
-
-        limitsService.requireBelow(limits.maxMembersPerWorkspace(),
-                () -> workspaceMemberRepository.countByWorkspaceId(workspaceId), MEMBER_LIMIT_REACHED);
-
-        WorkspaceMemberEntity newMembership = WorkspaceMemberEntity.builder()
-                .workspace(workspace)
-                .user(targetUser)
-                .role(request.role())
-                .build();
-
-        WorkspaceMemberEntity saved = workspaceMemberRepository.save(newMembership);
-        return WorkspaceMemberResponse.fromEntity(saved);
-    }
-
-    /**
      * Получить список всех участников текущей организации
      */
     public List<WorkspaceMemberResponse> getWorkspaceMembers(Long currentUserId, Long workspaceId) {

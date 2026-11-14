@@ -61,11 +61,6 @@ export interface WorkspaceMemberResponse {
   joinedAt: string
 }
 
-export interface AddMemberRequest {
-  email: string
-  role: WorkspaceRole
-}
-
 export interface UpdateMemberRoleRequest {
   role: WorkspaceRole
 }
@@ -74,4 +69,40 @@ export interface UpdateMemberRoleRequest {
 export interface RoleChange {
   member: WorkspaceMemberResponse
   role: WorkspaceRole
+}
+
+export interface InvitationResponse {
+  id: number
+  email: string
+  role: WorkspaceRole
+  invitedByUserId: number
+  invitedByUserName: string
+  createdAt: string
+  expiresAt: string
+}
+
+export interface CreateInvitationRequest {
+  email: string
+}
+
+export interface CreateInvitationResponse {
+  id: number
+  email: string
+  inviteUrl: string
+  expiresAt: string
+}
+
+export interface ReissueInvitationResponse {
+  inviteUrl: string
+  expiresAt: string
+}
+
+export interface InvitationPreviewResponse {
+  workspaceName: string
+  inviterName: string
+  emailMasked: string
+}
+
+export interface InvitationTokenRequest {
+  token: string
 }

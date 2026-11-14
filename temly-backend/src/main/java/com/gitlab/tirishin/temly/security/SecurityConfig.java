@@ -38,6 +38,7 @@ public class SecurityConfig {
                         // Публичные настройки инстанса нужны экранам входа и регистрации
                         .requestMatchers("/api/v1/config").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/v1/invitations/preview").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",

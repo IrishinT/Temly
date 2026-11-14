@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.workspace;
 
+import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextFilter;
 import com.gitlab.tirishin.temly.support.IntegrationTest;
@@ -17,10 +18,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_NOT_FOUND;
+import java.util.Locale;
+
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_NOT_VERIFIED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,6 +48,9 @@ class WorkspaceMemberUnverifiedIntegrationTest {
     private WorkspaceMemberRepository workspaceMemberRepository;
     @Autowired
     private JwtService jwtService;
+
+    @MockitoBean
+    private SMTPService smtpService;
 
     private String ownerToken;
     private Long teamWorkspaceId;
@@ -80,18 +91,50 @@ class WorkspaceMemberUnverifiedIntegrationTest {
     }
 
     @Test
-    void addMember_rejectsUnverifiedUser() throws Exception {
-        mockMvc.perform(post("/api/v1/members")
+    void createInvitation_forUnverifiedUser_createsPendingInviteWithoutEmail() throws Exception {
+        mockMvc.perform(post("/api/v1/invitations")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .header(WorkspaceContextFilter.WORKSPACE_HEADER, teamWorkspaceId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "email": "pending@company.ru",
-                                  "role": "MEMBER"
+                                  "email": "pending@company.ru"
                                 }
                                 """))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(USER_NOT_FOUND));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("pending@company.ru"));
+
+        Integer pending = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM workspace_invitations WHERE email = ? AND status = 'PENDING'",
+                Integer.class, "pending@company.ru");
+        assertEquals(1, pending);
+
+        verify(smtpService, never()).sendWorkspaceInviteEmail(any(), any(), any(), anyString(), any(Locale.class));
+    }
+
+    @Test
+    void acceptInvitation_byUnverifiedUser_isForbidden() throws Exception {
+        String createResponse = mockMvc.perform(post("/api/v1/invitations")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, teamWorkspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "pending@company.ru"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String rawToken = createResponse.replaceAll(".*token=([^\"]+)\".*", "$1");
+
+        UserEntity pending = userRepository.findByEmail("pending@company.ru").orElseThrow();
+        String pendingToken = jwtService.generateToken(pending.getId(), pending.getEmail(), pending.getTokenVersion());
+
+        mockMvc.perform(post("/api/v1/invitations/accept")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + pendingToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\": \"" + rawToken + "\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(USER_NOT_VERIFIED));
     }
 }

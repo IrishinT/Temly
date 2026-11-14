@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n' 
+import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
+import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import { refreshAfterApiError } from '@/common/api/apiErrors'
-import type { WorkspaceMemberResponse, AddMemberRequest, WorkspaceRole, RoleChange } from '@/modules/workspace/types'
+import type {
+  WorkspaceMemberResponse,
+  RoleChange,
+  InvitationResponse,
+  CreateInvitationRequest,
+  CreateInvitationResponse,
+  ReissueInvitationResponse
+} from '@/modules/workspace/types'
 import CreateWorkspaceDialog from './components/CreateWorkspaceDialog.vue'
-import AddMemberDialog from './components/AddMemberDialog.vue'
+import InviteMemberDialog from './components/InviteMemberDialog.vue'
+import ReissueInvitationDialog from './components/ReissueInvitationDialog.vue'
+import RevokeInvitationDialog from './components/RevokeInvitationDialog.vue'
 import RemoveMemberDialog from './components/RemoveMemberDialog.vue'
 import ChangeRoleDialog from './components/ChangeRoleDialog.vue'
 import TeamMemberRow from './components/TeamMemberRow.vue'
@@ -24,33 +34,20 @@ const { data: usage } = useWorkspaceUsage()
 const isMembersLimitReached = computed(() => isUsageFull(usage.value?.members))
 const usageItems = computed(() => [{ label: t('settings.limitsMembers'), item: usage.value?.members }])
 
-// Вычисляемые свойства для удобства в шаблоне
 const isPersonal = computed(() => workspaceStore.isCurrentPersonal)
-const workspaceName = computed(() => workspaceStore.currentWorkspace?.name || '')
+const canManageMembers = computed(() => !isPersonal.value && workspaceStore.canManageMembers)
 
-const isAddDialogOpen = ref(false)
-const newMemberEmail = ref('')
-const newMemberRole = ref<WorkspaceRole>('MEMBER')
-const addError = ref('')
+const isInviteDialogOpen = ref(false)
+const inviteError = ref('')
+const createdInvitation = ref<CreateInvitationResponse | null>(null)
 
 const isCreateDialogOpen = ref(false)
-
-const transferTarget = ref<WorkspaceMemberResponse | null>(null)
 const deleteTarget = ref<WorkspaceMemberResponse | null>(null)
 const roleTarget = ref<RoleChange | null>(null)
 
-const addMemberMutation = useMutation({
-  mutationFn: (payload: AddMemberRequest) => api.post('/members', payload),
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
-    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
-    notify.success(t('team.memberAdded'))
-    closeAddDialog()
-  },
-  onError: (err: any) => {
-    addError.value = err.response?.data?.message || t('team.addMemberError')
-  }
-})
+const reissueTarget = ref<InvitationResponse | null>(null)
+const reissueResult = ref<ReissueInvitationResponse | null>(null)
+const revokeTarget = ref<InvitationResponse | null>(null)
 
 const displayWorkspaceName = computed(() => {
   const ws = workspaceStore.currentWorkspace
@@ -58,12 +55,77 @@ const displayWorkspaceName = computed(() => {
   return ws.isPersonal ? t('workspace.personal') : ws.name
 })
 
-function closeAddDialog() {
-  isAddDialogOpen.value = false
-  newMemberEmail.value = ''
-  newMemberRole.value = 'MEMBER'
-  addError.value = ''
-}
+const { data: members, isLoading, isError } = useQuery({
+  queryKey: ['members', workspaceStore.activeWorkspaceId],
+  queryFn: async () => {
+    const res = await api.get<WorkspaceMemberResponse[]>('/members')
+    return res.data
+  },
+  enabled: computed(() => !isPersonal.value)
+})
+
+const {
+  data: invitations,
+  isLoading: isInvitationsLoading,
+  isError: isInvitationsError
+} = useQuery({
+  queryKey: ['invitations', workspaceStore.activeWorkspaceId],
+  queryFn: async () => {
+    const res = await api.get<InvitationResponse[]>('/invitations')
+    return res.data
+  },
+  enabled: canManageMembers
+})
+
+const createInvitationMutation = useMutation({
+  mutationFn: async (payload: CreateInvitationRequest) => {
+    const res = await api.post<CreateInvitationResponse>('/invitations', payload)
+    return res.data
+  },
+  onSuccess: (data) => {
+    createdInvitation.value = data
+    inviteError.value = ''
+    queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
+  },
+  onError: (err: any) => {
+    inviteError.value = err.response?.data?.message || t('team.addMemberError')
+    refreshAfterApiError(queryClient, err)
+  }
+})
+
+const reissueInvitationMutation = useMutation({
+  mutationFn: async (id: number) => {
+    const res = await api.post<ReissueInvitationResponse>(`/invitations/${id}/reissue`)
+    return res.data
+  },
+  onSuccess: (data) => {
+    reissueResult.value = data
+    queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
+  },
+  onError: (err: any) => {
+    reissueTarget.value = null
+    notify.error(err.response?.data?.message || t('team.reissueError'))
+    refreshAfterApiError(queryClient, err)
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+  }
+})
+
+const revokeInvitationMutation = useMutation({
+  mutationFn: (id: number) => api.delete(`/invitations/${id}`),
+  onSuccess: () => {
+    revokeTarget.value = null
+    notify.success(t('team.revokeSuccess'))
+    queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
+    queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
+  },
+  onError: (err: any) => {
+    revokeTarget.value = null
+    notify.error(err.response?.data?.message || t('team.revokeError'))
+    refreshAfterApiError(queryClient, err)
+    queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
+  }
+})
 
 const updateRoleMutation = useMutation({
   mutationFn: ({ member, role }: RoleChange) =>
@@ -80,7 +142,6 @@ const updateRoleMutation = useMutation({
   }
 })
 
-// Строка участника показывает загрузку только у того, чью роль меняем
 function isRoleUpdating(userId: number) {
   return updateRoleMutation.isPending.value && updateRoleMutation.variables.value?.member.userId === userId
 }
@@ -99,16 +160,27 @@ const removeMemberMutation = useMutation({
   }
 })
 
-// Загрузка участников (только для не-персональных пространств)
-const { data: members, isLoading, isError } = useQuery({
-  queryKey: ['members', workspaceStore.activeWorkspaceId],
-  queryFn: async () => {
-    const res = await api.get<WorkspaceMemberResponse[]>('/members')
-    return res.data
-  },
-  enabled: !isPersonal.value // В Personal-режиме API вернёт ошибку, поэтому отключаем запрос
-})
+function formatDate(iso: string) {
+  return dayjs(iso).format('D MMMM YYYY')
+}
 
+function formatDateTime(iso: string) {
+  return dayjs(iso).format('D MMMM YYYY, HH:mm')
+}
+
+function isInviteExpired(expiresAt: string) {
+  return dayjs(expiresAt).isBefore(dayjs())
+}
+
+function openReissueDialog(inv: InvitationResponse) {
+  reissueResult.value = null
+  reissueTarget.value = inv
+}
+
+function closeReissueDialog() {
+  reissueTarget.value = null
+  reissueResult.value = null
+}
 </script>
 
 <template>
@@ -127,25 +199,25 @@ const { data: members, isLoading, isError } = useQuery({
       </h2>
 
       <v-btn
-        v-if="!isPersonal && workspaceStore.canManageMembers"
+        v-if="canManageMembers"
         color="primary"
         prepend-icon="mdi-account-plus-outline"
         variant="flat"
         class="text-none font-weight-bold rounded-lg px-4"
         :disabled="isMembersLimitReached"
         :title="isMembersLimitReached ? t('common.limitReached') : undefined"
-        @click="isAddDialogOpen = true"
+        @click="isInviteDialogOpen = true"
       >
-        {{ t('team.addMember') }}
+        {{ t('team.inviteMember') }}
       </v-btn>
     </header>
 
     <UsageChips v-if="!isPersonal" :items="usageItems" class="mb-4" />
 
     <!-- Заглушка для личного пространства -->
-    <v-card 
-      v-if="isPersonal" 
-      class="pa-10 text-center rounded-xl team-placeholder-card d-flex flex-column align-center justify-center" 
+    <v-card
+      v-if="isPersonal"
+      class="pa-10 text-center rounded-xl team-placeholder-card d-flex flex-column align-center justify-center"
       elevation="0"
     >
       <v-icon icon="mdi-account-group-outline" size="64" class="text-medium-emphasis mb-4" />
@@ -165,60 +237,151 @@ const { data: members, isLoading, isError } = useQuery({
     </v-card>
 
     <!-- Основной контент для командного пространства -->
-    <div v-else>
-      <div v-if="isLoading" class="d-flex align-center justify-center pa-10 text-medium-emphasis">
-        <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
-        <span>{{ t('team.loading') }}</span>
-      </div>
-      
-      <v-alert
-        v-else-if="isError"
-        type="error"
-        variant="tonal"
-        class="rounded-lg"
-      >
-        {{ t('team.loadError') }}
-      </v-alert>
+    <div v-else class="d-flex flex-column ga-6">
+      <!-- Таблица текущих участников -->
+      <div>
+        <div v-if="isLoading" class="d-flex align-center justify-center pa-10 text-medium-emphasis">
+          <v-progress-circular indeterminate size="24" class="mr-3" color="primary" />
+          <span>{{ t('team.loading') }}</span>
+        </div>
 
-      <div v-else class="members-content">
+        <v-alert v-else-if="isError" type="error" variant="tonal" class="rounded-lg">
+          {{ t('team.loadError') }}
+        </v-alert>
+
+        <div v-else class="members-content">
+          <v-card variant="flat" class="border rounded-xl bg-surface overflow-hidden">
+            <v-table class="bg-transparent members-table">
+              <thead>
+                <tr>
+                  <th class="text-left font-weight-bold" style="width: 220px;">{{ t('team.tableUser') }}</th>
+                  <th class="text-left font-weight-bold" style="width: 280px;">{{ t('team.tableEmail') }}</th>
+                  <th class="text-left font-weight-bold" style="width: 200px;">{{ t('team.tableRole') }}</th>
+                  <th class="text-left font-weight-bold" style="width: 160px;">{{ t('team.tableJoinedAt') }}</th>
+                  <th class="text-right font-weight-bold" style="width: 60px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <TeamMemberRow
+                  v-for="member in members"
+                  :key="member.userId"
+                  :member="member"
+                  :updating="isRoleUpdating(member.userId)"
+                  @change-role="roleTarget = $event"
+                  @remove="deleteTarget = $event"
+                />
+              </tbody>
+            </v-table>
+          </v-card>
+        </div>
+      </div>
+
+      <!-- Секция ожидающих приглашений (всегда видна для OWNER и ADMIN) -->
+      <div v-if="canManageMembers">
         <v-card variant="flat" class="border rounded-xl bg-surface overflow-hidden">
-          <v-table class="bg-transparent members-table">
+          <div class="d-flex align-center justify-space-between px-4 py-3 border-b">
+            <div class="d-flex align-center ga-2">
+              <v-icon icon="mdi-email-fast-outline" size="20" color="primary" />
+              <span class="text-subtitle-1 font-weight-bold text-h">
+                {{ t('team.pendingInvitationsTitle') }}
+              </span>
+              <span v-if="invitations?.length" class="pending-count">
+                {{ invitations.length }}
+              </span>
+            </div>
+          </div>
+
+          <div v-if="isInvitationsLoading" class="d-flex align-center justify-center pa-8 text-medium-emphasis">
+            <v-progress-circular indeterminate size="22" class="mr-3" color="primary" />
+            <span class="text-body-2">{{ t('common.loading') }}</span>
+          </div>
+
+          <v-alert v-else-if="isInvitationsError" type="error" variant="tonal" class="ma-4 rounded-lg">
+            {{ t('team.invitationsLoadError') }}
+          </v-alert>
+
+          <div v-else-if="!invitations || invitations.length === 0" class="pa-8 text-center text-medium-emphasis text-body-2">
+            {{ t('team.noPendingInvitations') }}
+          </div>
+
+          <v-table v-else class="bg-transparent members-table">
             <thead>
               <tr>
-                <!-- Имя фиксированной ширины, длинное обрезается с многоточием -->
-                <th class="text-left font-weight-bold" style="width: 220px;">{{ t('team.tableUser') }}</th>
-                <!-- Почта фиксированной ширины, длинная обрезается с многоточием -->
                 <th class="text-left font-weight-bold" style="width: 280px;">{{ t('team.tableEmail') }}</th>
-                <!-- Фиксированные ширины для остальных колонок -->
-                <th class="text-left font-weight-bold" style="width: 200px;">{{ t('team.tableRole') }}</th>
-                <th class="text-left font-weight-bold" style="width: 160px;">{{ t('team.tableJoinedAt') }}</th>
-                <th class="text-right font-weight-bold" style="width: 60px;"></th>
+                <th class="text-left font-weight-bold" style="width: 200px;">{{ t('team.tableInvitedBy') }}</th>
+                <th class="text-left font-weight-bold" style="width: 140px;">{{ t('team.tableSentAt') }}</th>
+                <th class="text-left font-weight-bold" style="width: 200px;">{{ t('team.tableExpiresAt') }}</th>
+                <th class="text-right font-weight-bold" style="width: 110px;"></th>
               </tr>
             </thead>
             <tbody>
-              <TeamMemberRow
-                v-for="member in members"
-                :key="member.userId"
-                :member="member"
-                :updating="isRoleUpdating(member.userId)"
-                @change-role="roleTarget = $event"
-                @transfer-ownership="transferTarget = $event"
-                @remove="deleteTarget = $event"
-              />
+              <tr v-for="inv in invitations" :key="inv.id" class="invite-row">
+                <td class="py-3 font-weight-medium text-truncate" :title="inv.email">
+                  {{ inv.email }}
+                </td>
+                <td class="text-medium-emphasis text-truncate">{{ inv.invitedByUserName }}</td>
+                <td class="text-medium-emphasis text-no-wrap">{{ formatDate(inv.createdAt) }}</td>
+                <td class="text-no-wrap">
+                  <span :class="isInviteExpired(inv.expiresAt) ? 'text-error font-weight-medium' : 'text-medium-emphasis'">
+                    {{
+                      isInviteExpired(inv.expiresAt)
+                        ? t('team.inviteExpired')
+                        : formatDateTime(inv.expiresAt)
+                    }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="d-inline-flex align-center ga-1">
+                    <v-btn
+                      icon="mdi-link-variant-plus"
+                      variant="text"
+                      size="small"
+                      color="primary"
+                      :title="t('team.reissueLink')"
+                      @click="openReissueDialog(inv)"
+                    />
+                    <v-btn
+                      icon="mdi-close-circle-outline"
+                      variant="text"
+                      size="small"
+                      color="error"
+                      :title="t('team.revokeInvite')"
+                      @click="revokeTarget = inv"
+                    />
+                  </div>
+                </td>
+              </tr>
             </tbody>
           </v-table>
         </v-card>
       </div>
     </div>
-    <!-- Диалог добавления участника -->
+
     <CreateWorkspaceDialog v-model="isCreateDialogOpen" />
-    <!-- Диалог подтверждения передачи прав владельца -->
-    <AddMemberDialog
-      v-model="isAddDialogOpen"
-      :loading="addMemberMutation.isPending.value"
-      :error="addError"
-      @submit="addMemberMutation.mutate($event)"
-      @clear-error="addError = ''"
+
+    <InviteMemberDialog
+      v-model="isInviteDialogOpen"
+      :loading="createInvitationMutation.isPending.value"
+      :error="inviteError"
+      :created-invitation="createdInvitation"
+      @submit="createInvitationMutation.mutate($event)"
+      @reset="createdInvitation = null"
+      @clear-error="inviteError = ''"
+    />
+
+    <ReissueInvitationDialog
+      :target="reissueTarget"
+      :loading="reissueInvitationMutation.isPending.value"
+      :result="reissueResult"
+      @close="closeReissueDialog"
+      @confirm="reissueInvitationMutation.mutate($event)"
+    />
+
+    <RevokeInvitationDialog
+      :target="revokeTarget"
+      :loading="revokeInvitationMutation.isPending.value"
+      @close="revokeTarget = null"
+      @confirm="revokeInvitationMutation.mutate($event)"
     />
 
     <RemoveMemberDialog
@@ -234,7 +397,6 @@ const { data: members, isLoading, isError } = useQuery({
       @close="roleTarget = null"
       @confirm="updateRoleMutation.mutate($event)"
     />
-
   </div>
 </template>
 
@@ -251,6 +413,32 @@ const { data: members, isLoading, isError } = useQuery({
   letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border) !important;
   white-space: nowrap;
+}
+
+.invite-row td {
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-h);
+}
+
+.invite-row:last-child td {
+  border-bottom: none !important;
+}
+
+.border-b {
+  border-bottom: 1px solid var(--border);
+}
+
+.text-h {
+  color: var(--text-h);
+}
+
+.pending-count {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-h);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
 }
 
 .team-view {
@@ -270,13 +458,5 @@ const { data: members, isLoading, isError } = useQuery({
 
 .bg-surface {
   background: var(--code-bg) !important;
-}
-
-.members-table th {
-  color: var(--text) !important;
-  font-size: 0.85rem !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--border) !important;
 }
 </style>

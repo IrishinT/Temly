@@ -16,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_LOGIN_ATTEMPTS;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_NOT_VERIFIED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_REQUESTS;
 import java.util.Locale;
 
@@ -67,6 +68,15 @@ class AuthIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value(TOO_MANY_LOGIN_ATTEMPTS))
                 .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
+    }
+
+    @Test
+    void login_rejectsUnverifiedUserEvenWithCorrectPassword() throws Exception {
+        createUser(EMAIL, false);
+
+        login(EMAIL, PASSWORD)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(USER_NOT_VERIFIED));
     }
 
     @Test

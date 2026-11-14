@@ -9,6 +9,8 @@ import com.gitlab.tirishin.temly.projects.repo.ClientRepository;
 import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.TagRepository;
+import com.gitlab.tirishin.temly.workspace.entity.InvitationStatus;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceInvitationRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceMemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +41,7 @@ public class LimitsService {
     private final ProjectRepository projectRepository;
     private final TagRepository tagRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final WorkspaceInvitationRepository workspaceInvitationRepository;
 
     /**
      * Публичные настройки инстанса для экранов входа и регистрации
@@ -68,7 +71,10 @@ public class LimitsService {
                 usageItem(limits.maxClientsPerWorkspace(), () -> clientRepository.countByWorkspaceId(workspaceId)),
                 usageItem(limits.maxProjectsPerWorkspace(), () -> projectRepository.countByWorkspaceId(workspaceId)),
                 usageItem(limits.maxTagsPerWorkspace(), () -> tagRepository.countByWorkspaceId(workspaceId)),
-                usageItem(limits.maxMembersPerWorkspace(), () -> workspaceMemberRepository.countByWorkspaceId(workspaceId))
+                usageItem(limits.maxMembersPerWorkspace(), () ->
+                        workspaceMemberRepository.countByWorkspaceId(workspaceId)
+                                + workspaceInvitationRepository.countByWorkspaceIdAndStatus(workspaceId, InvitationStatus.PENDING)
+                )
         );
     }
 

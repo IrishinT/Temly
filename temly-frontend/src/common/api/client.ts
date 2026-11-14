@@ -24,8 +24,13 @@ api.interceptors.request.use((config) => {
 
   const workspaceStore = useWorkspaceStore()
   const url = config.url || ''
+
+  const isClientInvitationEndpoint =
+    url.startsWith('/invitations/preview') ||
+    url.startsWith('/invitations/accept') ||
+    url.startsWith('/invitations/decline')
   
-  if (workspaceStore.activeWorkspaceId && !url.startsWith('/auth') && !url.startsWith('/workspaces')) {
+  if (workspaceStore.activeWorkspaceId && !url.startsWith('/auth') && !url.startsWith('/workspaces') && !isClientInvitationEndpoint) {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 

@@ -92,4 +92,11 @@ public class ErrorCode {
     public static final String CLIENTS_LIMIT_REACHED = "CLIENTS_LIMIT_REACHED";
     public static final String DAILY_ENTRIES_LIMIT_REACHED = "DAILY_ENTRIES_LIMIT_REACHED";
 
+    // --- Приглашения ---
+    public static final String INVITATION_NOT_FOUND = "INVITATION_NOT_FOUND";
+    public static final String INVITATION_EXPIRED = "INVITATION_EXPIRED";
+    public static final String INVITATION_ALREADY_EXISTS = "INVITATION_ALREADY_EXISTS";
+    public static final String INVITATION_EMAIL_MISMATCH = "INVITATION_EMAIL_MISMATCH";
+    public static final String DAILY_INVITES_LIMIT_REACHED = "DAILY_INVITES_LIMIT_REACHED";
+
 }

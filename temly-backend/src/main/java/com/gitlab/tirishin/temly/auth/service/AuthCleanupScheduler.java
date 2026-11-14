@@ -4,6 +4,7 @@ import com.gitlab.tirishin.temly.auth.repo.RefreshTokenRepository;
 import com.gitlab.tirishin.temly.auth.repo.UserTokenRepository;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceInvitationRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class AuthCleanupScheduler {
     private final LoginAttemptService loginAttemptService;
     private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final WorkspaceInvitationRepository workspaceInvitationRepository;
     private final LimitsProperties limits;
 
     /**
@@ -41,6 +43,9 @@ public class AuthCleanupScheduler {
         userTokenRepository.deleteAllExpiredSince(now);
         refreshTokenRepository.deleteAllExpiredSince(now);
         loginAttemptService.cleanupStale();
+
+        Instant staleCutoff = now.minus(Duration.ofDays(30));
+        workspaceInvitationRepository.deleteAllStaleBefore(staleCutoff);
 
         log.info("Expired tokens cleanup completed.");
     }

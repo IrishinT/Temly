@@ -28,32 +28,6 @@ public class WorkspaceMemberController {
     private final WorkspaceMemberService workspaceMemberService;
 
     /**
-     * Прямое добавление участника по email в текущее пространство
-     */
-    @Operation(
-            summary = "Прямое добавление участника по email в текущее пространство",
-            parameters = {
-                    @Parameter(
-                            name = "X-Workspace-Id",
-                            description = "Идентификатор рабочего пространства",
-                            required = true,
-                            in = ParameterIn.HEADER,
-                            example = "1234",
-                            schema = @Schema(type = "integer", format = "int64")
-                    )
-            }
-    )
-    @PostMapping
-    public ResponseEntity<@NonNull WorkspaceMemberResponse> addMember(
-            @AuthenticationPrincipal SecurityUser currentUser,
-            @Valid @RequestBody AddMemberRequest request
-    ) {
-        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
-        WorkspaceMemberResponse response = workspaceMemberService.addMember(currentUser.getId(), workspaceId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
-
-    /**
      * Получить список всех участников текущего пространства
      */
     @Operation(

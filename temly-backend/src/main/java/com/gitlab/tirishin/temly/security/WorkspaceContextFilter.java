@@ -59,6 +59,12 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
             return true;
         }
 
+        if (path.equals("/api/v1/invitations/preview")
+                || path.equals("/api/v1/invitations/accept")
+                || path.equals("/api/v1/invitations/decline")) {
+            return true;
+        }
+
         // Пропускаем глобальное управление самими воркспейсами (получить список моих спейсов или создать новый) + профиль пользователя
         return path.startsWith("/api/v1/workspaces") || path.startsWith("/api/v1/users");
     }

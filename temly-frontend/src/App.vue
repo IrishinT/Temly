@@ -3,6 +3,7 @@ import { RouterView } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import AppSidebar from '@/common/components/AppSidebar.vue'
 import AppSnackbar from '@/common/components/AppSnackbar.vue'
+import PendingInviteDialog from '@/modules/workspace/components/PendingInviteDialog.vue'
 
 const auth = useAuthStore()
 </script>
@@ -25,6 +26,7 @@ const auth = useAuthStore()
       </v-main>
     </v-layout>
 
+    <PendingInviteDialog />
     <AppSnackbar />
   </div>
 </template>

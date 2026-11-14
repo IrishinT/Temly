@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/stores/auth'
+import { useInviteStore } from '@/modules/workspace/stores/invite'
+import { useNotificationStore } from '@/common/stores/notification'
+import { i18n } from '@/common/locales'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -20,6 +23,12 @@ const router = createRouter({
       path: '/verify-email',
       name: 'verify-email',
       component: () => import('@/modules/auth/VerifyEmailView.vue')
+    },
+    {
+      // Без компонента: guard ниже сохраняет токен и перенаправляет до отрисовки
+      path: '/invite',
+      name: 'invite',
+      component: { render: () => null }
     },
     {
       path: '/forgot-password',
@@ -94,6 +103,19 @@ router.beforeEach(async (to, _from, next) => {
   // Если приложение открылось впервые (F5), проверяем сессию
   if (!auth.isAppInitialized) {
     await auth.initSession()
+  }
+
+  if (to.path === '/invite') {
+    const token = typeof to.query.token === 'string' ? to.query.token.trim() : ''
+    // Гостя отправляем на вход, авторизованного на главную: диалог приглашения покажется сам
+    const target = auth.isAuthenticated ? '/' : '/login'
+    if (token) {
+      useInviteStore().setPendingInvite({ token })
+    } else {
+      useNotificationStore().error(i18n.global.t('invite.invalidLinkTitle'))
+    }
+    next(target)
+    return
   }
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
