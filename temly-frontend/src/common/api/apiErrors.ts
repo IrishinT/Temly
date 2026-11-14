@@ -9,7 +9,7 @@ const KEYS_BY_CODE: Record<string, string[][]> = {
   ENTRY_TOO_OLD: [['user-limits']],
   TOO_LONG_DURATION: [['user-limits']],
   BATCH_TOO_LARGE: [['user-limits']],
-  ACCESS_DENIED: [['workspace-settings'], ['members']]
+  ACCESS_DENIED: [['workspace-settings'], ['members'], ['invitations']]
 }
 
 // Вызывать в onError мутаций, которые могут получить ошибку из-за устаревших данных на экране
@@ -19,7 +19,12 @@ export function refreshAfterApiError(queryClient: QueryClient, err: any) {
 
   let keys = KEYS_BY_CODE[code] ?? []
   if (code.endsWith('_LIMIT_REACHED')) keys = [['user-limits'], ['workspace-usage']]
-  if (code.endsWith('_NOT_FOUND')) keys = [['timer-week'], ['projects'], ['clients'], ['tags'], ['members']]
+
+  if (code === 'INVITATION_NOT_FOUND') {
+    keys = [['invitations'], ['workspace-usage']]
+  } else if (code.endsWith('_NOT_FOUND')) {
+    keys = [['timer-week'], ['projects'], ['clients'], ['tags'], ['members']]
+  }
 
   for (const queryKey of keys) {
     queryClient.invalidateQueries({ queryKey })

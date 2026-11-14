@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { api } from '@/common/api/client'
 import type { AuthResponse, UserProfileResponse, UpdateProfileRequest } from '@/modules/auth/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useInviteStore } from '@/modules/workspace/stores/invite'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
@@ -72,7 +73,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function logout() {
+  async function logout(options?: { keepPendingInvite?: boolean }) {
     try {
       await api.post('/auth/logout')
     } catch {
@@ -80,6 +81,9 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       clearSession()
       useWorkspaceStore().clear()
+      if (!options?.keepPendingInvite) {
+        useInviteStore().clearPendingInvite()
+      }
       window.location.href = '/login'
     }
   }

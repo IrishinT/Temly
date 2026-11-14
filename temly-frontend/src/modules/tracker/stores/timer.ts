@@ -155,5 +155,16 @@ export const useTimerStore = defineStore('timer', () => {
     }, 500)
   }
 
-  return { activeEntry, elapsedSeconds, isRunning, isSyncing, checkActiveTimer, start, stop, updateActive }
+  function resetLocalState() {
+    if (updateTimeout) {
+      clearTimeout(updateTimeout)
+      updateTimeout = null
+    }
+    pendingUpdate = {}
+    activeEntry.value = null
+    stopInterval()
+    elapsedSeconds.value = 0
+  }
+
+  return { activeEntry, elapsedSeconds, isRunning, isSyncing, checkActiveTimer, start, stop, updateActive, resetLocalState }
 })

@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.mail;
 
 import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,9 @@ public class SMTPService {
     @Value("${application.frontend.password-reset-path:/reset-password}")
     private String passwordResetPath;
 
+    @Value("${application.frontend.invitation-path:/invite}")
+    private String invitationPath;
+
     @Async("smtpTaskExecutor")
     public void sendVerificationEmail(UserEntity user, String rawToken, Locale locale) {
         String verificationUrl = UriComponentsBuilder.fromUriString(frontendUrl)
@@ -72,6 +76,35 @@ public class SMTPService {
         String subject = messageSource.getMessage("MAIL_PASSWORD_RESET_SUBJECT", null, locale);
 
         sendHtmlEmail(user.getId(), user.getEmail(), subject, htmlContent);
+    }
+
+    @Async("smtpTaskExecutor")
+    public void sendWorkspaceInviteEmail(
+            UserEntity recipient,
+            WorkspaceEntity workspace,
+            UserEntity inviter,
+            String rawToken,
+            Locale locale
+    ) {
+        String inviteUrl = UriComponentsBuilder.fromUriString(frontendUrl)
+                .path(invitationPath)
+                .queryParam("token", rawToken)
+                .toUriString();
+
+        Context context = new Context(locale);
+        context.setVariable("recipientName", recipient.getFirstName());
+        context.setVariable("inviterName", inviter.getFullName());
+        context.setVariable("workspaceName", workspace.getName());
+        context.setVariable("actionUrl", inviteUrl);
+
+        String htmlContent = templateEngine.process("mail/workspace-invite", context);
+        String subject = messageSource.getMessage(
+                "MAIL_INVITATION_SUBJECT",
+                new Object[]{workspace.getName()},
+                locale
+        );
+
+        sendHtmlEmail(recipient.getId(), recipient.getEmail(), subject, htmlContent);
     }
 
     private void sendHtmlEmail(long id, String to, String subject, String htmlContent) {

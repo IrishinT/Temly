@@ -27,5 +27,7 @@ public record LimitsProperties(
         @DefaultValue("500") long maxEntriesPerUserPerDay,
         @DefaultValue("-1") long retentionDays,
         @DefaultValue("5") long unverifiedUserRetentionDays,
-        @DefaultValue("500") long maxFilterItems
+        @DefaultValue("500") long maxFilterItems,
+        @DefaultValue("20") long maxInvitesPerWorkspacePerDay,
+        @DefaultValue("7") long invitationTtlDays
 ) {}

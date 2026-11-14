@@ -136,7 +136,7 @@ class LimitsServiceTest {
     }
 
     private static LimitsService service(LimitsProperties props) {
-        return new LimitsService(props, null, null, null, null);
+        return new LimitsService(props, null, null, null, null, null);
     }
 
     /**
@@ -146,6 +146,6 @@ class LimitsServiceTest {
                                            long reportRangeDays, long backdateDays, long durationHours) {
         return new LimitsProperties(registrationEnabled, domains, -1, 2, -1, 30,
                 reportRangeDays, 500_000, 500_000, 100, 4, durationHours, backdateDays,
-                -1, -1, -1, 500, -1, 2, 500);
+                -1, -1, -1, 500, -1, 2, 500, 20, 7);
     }
 }
