@@ -168,7 +168,7 @@ function handleSave() {
   color: var(--text-h);
   outline: none;
   font-size: 0.95rem;
-  resize: none; 
+  resize: none;
   height: 120px;
   overflow-y: auto;
 }

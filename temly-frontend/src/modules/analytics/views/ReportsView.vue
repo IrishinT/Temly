@@ -91,7 +91,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
     <template v-else>
       <header class="mb-5">
         <h2 class="mb-4">{{ t('reports.title') }}</h2>
-        <ReportFilterBar :filters="filters" />
+        <ReportFilterBar :filters="filters" @update:filters="Object.assign(filters, $event)" />
       </header>
 
       <main>

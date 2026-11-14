@@ -2,11 +2,15 @@
 import { ref, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps<{
+// Диалог общий для проектов и клиентов: i18nPrefix задаёт набор ключей (title, desc, warning)
+const props = withDefaults(defineProps<{
   modelValue: boolean
-  projectName?: string
+  itemName?: string
   loading?: boolean
-}>()
+  i18nPrefix?: string
+}>(), {
+  i18nPrefix: 'projects.deleteDialog'
+})
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
@@ -67,15 +71,15 @@ onUnmounted(() => {
     <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
-        {{ t('projects.deleteDialog.title') }}
+        {{ t(`${i18nPrefix}.title`) }}
       </v-card-title>
 
       <v-card-text class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis d-flex flex-column ga-3">
         <p class="mb-0">
-          {{ t('projects.deleteDialog.desc', { name: projectName }) }}
+          {{ t(`${i18nPrefix}.desc`, { name: itemName }) }}
         </p>
         <p class="mb-0 text-caption opacity-80">
-          {{ t('projects.deleteDialog.warning') }}
+          {{ t(`${i18nPrefix}.warning`) }}
         </p>
       </v-card-text>
 

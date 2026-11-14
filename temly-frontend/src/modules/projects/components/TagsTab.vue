@@ -61,11 +61,11 @@ function handleAddTag() {
 
     <div class="d-flex flex-column ga-2 mt-2">
       <div v-for="tag in tags" :key="tag.id" class="tag-item d-flex align-center justify-space-between px-4 py-3 rounded-lg border">
-        <div 
+        <div
           class="tag-badge text-truncate"
-          :style="{ 
-            color: getPaletteColorHex(tag.color), 
-            backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15) 
+          :style="{
+            color: getPaletteColorHex(tag.color),
+            backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
           }"
         >
           {{ tag.name }}

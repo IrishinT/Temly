@@ -177,7 +177,7 @@ async function handleSubmit() {
               @blur="newPasswordTouched = true"
               @input="serverError = ''"
             />
-            
+
             <!-- Если совпадает с текущим — выводим ошибку -->
             <div v-if="isSamePassword" class="field-error">
               {{ t('profile.passwordSameAsOld') }}

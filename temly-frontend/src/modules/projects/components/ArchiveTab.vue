@@ -8,12 +8,14 @@ defineProps<{
   archivedProjects: ProjectResponse[]
   archivedClients: ClientResponse[]
   preventProjectDelete?: boolean
+  preventClientDelete?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'restore-project', id: number): void
   (e: 'delete-project', project: ProjectResponse): void
   (e: 'restore-client', id: number): void
+  (e: 'delete-client', client: ClientResponse): void
 }>()
 
 const { t } = useI18n()
@@ -41,7 +43,7 @@ const workspaceStore = useWorkspaceStore()
             <span v-if="project.clientName" class="text-medium-emphasis mx-1">/</span>
             <span class="text-body-2 font-weight-medium text-truncate">{{ project.name }}</span>
           </div>
-          
+
           <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-2">
             <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
               {{ t('projects.archive.restoreBtn') }}
@@ -64,9 +66,12 @@ const workspaceStore = useWorkspaceStore()
             <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
-          <v-btn v-if="workspaceStore.canManageEntities" color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
-            {{ t('projects.archive.restoreBtn') }}
-          </v-btn>
+          <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-2">
+            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
+              {{ t('projects.archive.restoreBtn') }}
+            </v-btn>
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : undefined" @click="emit('delete-client', client)" />
+          </div>
         </div>
       </div>
     </div>

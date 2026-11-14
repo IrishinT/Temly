@@ -12,10 +12,10 @@ import ActiveTimer from './components/ActiveTimer.vue'
 import HistorySection from './components/HistorySection.vue'
 import { flattenWeek } from './utils/history'
 
-import type { 
-  TimeEntryResponse, 
-  UpdateTimeEntryRequest, 
-  TimerWeekResponse, 
+import type {
+  TimeEntryResponse,
+  UpdateTimeEntryRequest,
+  TimerWeekResponse,
   TimerEntryGroupDto,
   BatchUpdateRequest,
   BatchDeleteRequest,
@@ -35,21 +35,21 @@ const { data: weekData, isLoading } = useQuery({
   queryKey: queryKey,
   queryFn: async () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const res = await api.get<TimerWeekResponse>('/timer/week', { 
-      params: { date: formattedDate.value, tz } 
+    const res = await api.get<TimerWeekResponse>('/timer/week', {
+      params: { date: formattedDate.value, tz }
     })
     return res.data
   },
   select: (data) => {
     const cloned = JSON.parse(JSON.stringify(data)) as TimerWeekResponse
     let weekTotal = 0
-    
+
     cloned.days.forEach(day => {
       let dayTotal = 0
       day.groups.forEach(group => {
         // Убираем запись, если она сейчас выполняется
         group.entries = group.entries.filter(e => e.endTime !== null && !e.isRunning)
-        
+
         // Обогащаем записи метаданными группы
         group.entries.forEach(entry => {
           if (entry.projectId === undefined || entry.projectId === null) entry.projectId = group.projectId
@@ -72,7 +72,7 @@ const { data: weekData, isLoading } = useQuery({
       day.totalDurationSeconds = dayTotal
       weekTotal += dayTotal
     })
-    
+
     cloned.weekTotalDurationSeconds = weekTotal
     return cloned
   },
@@ -105,7 +105,7 @@ const recentTasks = computed<SuggestedTask[]>(() => {
       })
     }
   })
-  
+
   return Array.from(taskMap.values())
 })
 
@@ -116,7 +116,7 @@ const updateEntryMutation = useMutation({
   onMutate: async ({ id, data }) => {
     await queryClient.cancelQueries({ queryKey: queryKey.value })
     const previousWeek = queryClient.getQueryData<TimerWeekResponse>(queryKey.value)
-    
+
     queryClient.setQueryData<TimerWeekResponse>(queryKey.value, (old) => {
       if (!old) return old
       const newWeek = JSON.parse(JSON.stringify(old)) as TimerWeekResponse
@@ -137,9 +137,8 @@ const updateEntryMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err: any, variables, context) => {
+  onError: (err: any, _variables, context) => {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
-    refreshAfterApiError(queryClient, err)
     refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
@@ -165,7 +164,7 @@ const batchUpdateMutation = useMutation({
     queryClient.setQueryData<TimerWeekResponse>(queryKey.value, (old) => {
       if (!old) return old
       const newWeek = JSON.parse(JSON.stringify(old)) as TimerWeekResponse
-      
+
       newWeek.days.forEach(day => {
         day.groups.forEach(group => {
           if (group.entries.some(e => payload.ids.includes(e.id))) {
@@ -190,7 +189,7 @@ const batchUpdateMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err: any, variables, context) => {
+  onError: (err: any, _variables, context) => {
     notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
@@ -216,23 +215,23 @@ function handleDeleteGroup(group: TimerEntryGroupDto) { batchDeleteMutation.muta
   { ids: group.entries.map(i => i.id) }
 ) }
 
-function handleUpdateGroupProject({ group, projectId }: 
-{ group: TimerEntryGroupDto; 
+function handleUpdateGroupProject({ group, projectId }:
+{ group: TimerEntryGroupDto;
   projectId: number | null }
-) { 
+) {
   batchUpdateMutation.mutate(
     { ids: group.entries.map(i => i.id), projectId: projectId ??
-       undefined, clearProject: projectId === null 
-      }) 
-    }
-
-function handleUpdateGroupTags({ group, tagIds }: 
-{ group: TimerEntryGroupDto; tagIds: number[] }) 
-{ batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), tagIds }) 
+       undefined, clearProject: projectId === null
+    })
 }
 
-function handleUpdateGroupDescription({ group, description }: 
-{ group: TimerEntryGroupDto; description: string | null }) 
+function handleUpdateGroupTags({ group, tagIds }:
+{ group: TimerEntryGroupDto; tagIds: number[] })
+{ batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), tagIds })
+}
+
+function handleUpdateGroupDescription({ group, description }:
+{ group: TimerEntryGroupDto; description: string | null })
 { batchUpdateMutation.mutate({ ids: group.entries.map(i => i.id), description: description || '' }) }
 
 // Задача из истории: описание, проект и теги группы в одном пакетном запросе
@@ -273,7 +272,7 @@ useEventListener(document, 'visibilitychange', () => {
 <template>
   <div class="tracker-view">
     <header class="tracker-header">
-      <ActiveTimer 
+      <ActiveTimer
         :all-entries="allEntries"
         @timer-started="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
         @timer-stopped="() => queryClient.invalidateQueries({ queryKey: ['timer-week'] })"
@@ -282,7 +281,7 @@ useEventListener(document, 'visibilitychange', () => {
     </header>
 
     <main>
-      <HistorySection 
+      <HistorySection
         :week-summary="weekData"
         :is-loading="isLoading"
         :target-date="targetDate"

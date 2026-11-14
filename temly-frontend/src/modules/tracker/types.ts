@@ -19,16 +19,16 @@ export interface TimeEntryResponse {
   endTime: string | null
   duration: number | null
   durationSeconds?: number
-  
+
   projectId: number | null
   projectName: string | null
-  
+
   clientId: number | null
   clientName: string | null
   clientColor: PaletteColor | null
-  
+
   tags: TagResponse[]
-  
+
   // Поля, которые приходят при определенных условиях (например, в сводке за неделю)
   daysOffset?: number
   isRunning?: boolean

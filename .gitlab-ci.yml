@@ -63,6 +63,61 @@ test-backend-mr:
     - cd temly-backend
     - ./gradlew test --no-daemon
 
+# Фронтенд: npm ci с кэшем npm.
+.frontend_base:
+  image: node:24-alpine
+  stage: test
+  tags:
+    - ci-7k2x
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  cache:
+    key:
+      files:
+        - temly-frontend/package-lock.json
+      prefix: npm
+    paths:
+      - .npm
+  before_script:
+    - cd temly-frontend
+    - npm ci --prefer-offline
+
+# Сборка с проверкой типов (vue-tsc) и тесты Vitest
+test-frontend:
+  extends: .frontend_base
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  cache:
+    policy: pull-push
+  script:
+    - npm run build
+    - npm test
+
+test-frontend-mr:
+  extends: .frontend_base
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+  cache:
+    policy: pull
+  script:
+    - npm run build
+    - npm test
+
+# Линтер блокирует пайплайн только при ошибках (предупреждения не останавливают сборку)
+lint-frontend:
+  extends: .frontend_base
+  cache:
+    policy: pull
+  script:
+    - npm run lint
+
 .docker_template:
   image: docker:cli
   tags:
@@ -90,6 +145,8 @@ build-backend:
 build-frontend:
   extends: .docker_template
   stage: build
+  needs:
+    - test-frontend
   script:
     - docker build -t "$CI_REGISTRY_IMAGE/frontend:latest" ./temly-frontend
     - docker push "$CI_REGISTRY_IMAGE/frontend:latest"

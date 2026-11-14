@@ -43,7 +43,7 @@ function prefetchProjects() {
 function changeLanguage(code: string) {
   // Меняем currentLocale.value на locale.value
   if (code === locale.value || isReloading.value) return
-  
+
   isReloading.value = true
   setLocale(code)
 }
@@ -109,7 +109,7 @@ function changeLanguage(code: string) {
           </div>
         </template>
       </v-list-item>
-      
+
       <v-list-item
         to="/dashboard"
         prepend-icon="mdi-chart-box-outline"
@@ -137,7 +137,7 @@ function changeLanguage(code: string) {
         color="primary"
         @mouseenter="prefetchProjects"
       ></v-list-item>
-      
+
       <v-list-item
         to="/workspace/team"
         prepend-icon="mdi-account-group-outline"
@@ -171,7 +171,7 @@ function changeLanguage(code: string) {
                 <v-icon v-else icon="mdi-translate" size="18" />
                 <span>{{ currentLocaleMeta.label }}</span>
               </v-list-item-title>
-              
+
               <template v-slot:append v-if="!isRail">
                 <v-icon icon="mdi-chevron-right" size="16" class="opacity-50" />
               </template>

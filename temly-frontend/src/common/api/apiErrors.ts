@@ -4,7 +4,8 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 // Ключи кэша, которые нужно перечитать после ошибки с кодом, чтобы экран показал актуальное состояние
 const KEYS_BY_CODE: Record<string, string[][]> = {
   TIME_ENTRY_LOCKED: [['workspace-settings'], ['timer-week']],
-  WORKSPACE_DELETE_PROHIBITED: [['workspace-settings'], ['projects'], ['clients']],
+  WORKSPACE_PROJECT_DELETE_PROHIBITED: [['workspace-settings'], ['projects'], ['clients']],
+  WORKSPACE_CLIENT_DELETE_PROHIBITED: [['workspace-settings'], ['projects'], ['clients']],
   ENTRY_LOCKED: [['user-limits'], ['timer-week']],
   ENTRY_TOO_OLD: [['user-limits']],
   TOO_LONG_DURATION: [['user-limits']],

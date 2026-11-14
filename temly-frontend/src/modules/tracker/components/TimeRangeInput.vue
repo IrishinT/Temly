@@ -168,7 +168,7 @@ function handleFocus(e: FocusEvent) {
 
 const displayDaysOffset = computed(() => {
   if (props.daysOffset !== undefined) return props.daysOffset
-  
+
   // Локальный фоллбэк, если сервер не прислал (для ручного ввода)
   const sH = Number(startH.value); const sM = Number(startM.value)
   const eH = Number(endH.value); const eM = Number(endM.value)
@@ -205,11 +205,11 @@ const displayDaysOffset = computed(() => {
   user-select: none;
   white-space: nowrap;
 }
-.time-range-cells { 
+.time-range-cells {
   position: relative;
-  display: inline-flex; 
-  align-items: center; 
-  gap: 3px; 
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .time-cell {
   width: 42px; height: 38px;

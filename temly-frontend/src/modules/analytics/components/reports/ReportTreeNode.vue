@@ -155,7 +155,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
         >
           <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
-            
+
             <div class="d-flex align-center flex-shrink-0 font-mono text-caption text-medium-emphasis">
               <span>{{ getEntryTimeInfo(entry.startTime, entry.endTime).text }}</span>
               <span v-if="getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff > 0" class="next-day-badge ml-1" :title="t('tracker.nextDayBadge')">

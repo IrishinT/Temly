@@ -68,7 +68,7 @@ export const useTimerStore = defineStore('timer', () => {
       duration: null,
       isRunning: true
     }
-    
+
     startInterval()
     isSyncing.value = true
 

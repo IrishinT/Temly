@@ -177,11 +177,13 @@ public class ClientService {
 
     @Transactional
     public ClientResponse deleteClient(Long id) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ClientEntity client = findClientOrThrow(workspaceId, id);
 
-        ensureClientDeletionAllowed(workspaceId,id);
-        clientActiveOrThrow(client);
+        ensureClientDeletionAllowed(workspaceId, id);
+        requireClientArchived(client);
 
         List<ProjectEntity> clientProjects = deleteAndGetAllProjectsByClientId(id);
 
@@ -194,9 +196,12 @@ public class ClientService {
         );
     }
 
-    private void clientActiveOrThrow(ClientEntity client) {
+    /**
+     * Удалять можно только архивного клиента: сначала его нужно заархивировать
+     */
+    private void requireClientArchived(ClientEntity client) {
         if (!client.isArchived()) {
-            throw new BadRequestException(ErrorCode.INVALID_PARAMETER);
+            throw new BadRequestException(ErrorCode.CLIENT_NOT_ARCHIVED);
         }
     }
 

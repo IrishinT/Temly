@@ -227,7 +227,7 @@ const currentDescription = computed(() => {
           <span class="text-truncate">{{ formatAgo(member.lastCompletedEntry.endTime) }}</span>
         </div>
       </template>
-      
+
       <template v-else>
         <span class="text-medium-emphasis opacity-50">—</span>
       </template>

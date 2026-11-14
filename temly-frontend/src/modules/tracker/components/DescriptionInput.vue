@@ -37,12 +37,12 @@ watch(
 function safeColor(colorObj: any): string {
   if (!colorObj) return 'var(--text-medium-emphasis)'
   if (typeof colorObj === 'string' && colorObj.startsWith('#')) return colorObj
-  return getPaletteColorHex(colorObj) 
+  return getPaletteColorHex(colorObj)
 }
 
 function onInput() {
-  const val = typeof internalValue.value === 'string' 
-    ? internalValue.value 
+  const val = typeof internalValue.value === 'string'
+    ? internalValue.value
     : internalValue.value?.rawDescription || ''
 
   emit('update:modelValue', val)
@@ -51,7 +51,7 @@ function onInput() {
 
 function onModelUpdate(val: string | SuggestedTask | null) {
   if (val !== null && typeof val === 'object' && 'rawDescription' in val) {
-    internalValue.value = val.rawDescription || null 
+    internalValue.value = val.rawDescription || null
     emit('update:modelValue', val.rawDescription)
     emit('change', val.rawDescription)
     emit('task-selected', val)
@@ -64,8 +64,8 @@ function onModelUpdate(val: string | SuggestedTask | null) {
 }
 
 function onBlur() {
-  const val = typeof internalValue.value === 'string' 
-    ? internalValue.value 
+  const val = typeof internalValue.value === 'string'
+    ? internalValue.value
     : internalValue.value?.rawDescription || ''
   emit('save', val)
 }
@@ -104,7 +104,7 @@ function getTask(item: any): SuggestedTask {
     <template #item="{ props: itemProps, item }">
       <v-list-item v-bind="{ ...itemProps, title: undefined }" class="px-4 pt-2.5 pb-3 suggestion-item">
         <div class="d-flex flex-column w-100 min-w-0 ga-1">
-          
+
           <!-- Описание и Проект -->
           <div class="d-flex align-center justify-space-between ga-3 w-100 min-w-0">
             <span class="task-description font-weight-medium text-truncate flex-grow-1 min-w-0">
@@ -113,17 +113,17 @@ function getTask(item: any): SuggestedTask {
 
             <span v-if="getTask(item).projectName" class="d-inline-flex align-center flex-shrink-0 min-w-0 project-inline">
               <v-icon icon="mdi-folder-outline" size="16" class="mr-1 text-medium-emphasis flex-shrink-0" />
-              
-              <span 
-                v-if="getTask(item).clientName" 
-                class="font-weight-bold text-truncate client-name" 
+
+              <span
+                v-if="getTask(item).clientName"
+                class="font-weight-bold text-truncate client-name"
                 :style="{ color: safeColor(getTask(item).clientColor) }"
               >
                 {{ getTask(item).clientName }}
               </span>
-              
+
               <span v-if="getTask(item).clientName" class="text-medium-emphasis mx-1 opacity-50 flex-shrink-0">/</span>
-              
+
               <span class="text-h font-weight-medium text-truncate project-name">
                 {{ getTask(item).projectName }}
               </span>
@@ -131,17 +131,17 @@ function getTask(item: any): SuggestedTask {
           </div>
 
           <!-- Теги -->
-          <div 
-            v-if="getTask(item).tags && getTask(item).tags.length" 
+          <div
+            v-if="getTask(item).tags && getTask(item).tags.length"
             class="d-flex align-center flex-wrap ga-2 mt-1.5 mb-1"
           >
             <div
               v-for="tag in getTask(item).tags"
               :key="tag.id"
               class="d-inline-flex align-center px-2 rounded tag-badge"
-              :style="{ 
+              :style="{
                 backgroundColor: hexToRgba(safeColor(tag.color), 0.15),
-                color: safeColor(tag.color) 
+                color: safeColor(tag.color)
               }"
             >
               <v-icon icon="mdi-tag" size="11" class="mr-1 opacity-70 flex-shrink-0" />

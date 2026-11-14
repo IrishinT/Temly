@@ -62,6 +62,7 @@ public class ErrorCode {
 
     public static final String CLIENT_NOT_FOUND = "CLIENT_NOT_FOUND";
     public static final String CLIENT_NAME_TAKEN = "CLIENT_NAME_TAKEN";
+    public static final String CLIENT_NOT_ARCHIVED = "CLIENT_NOT_ARCHIVED";
 
     public static final String TAG_NOT_FOUND = "TAG_NOT_FOUND";
     public static final String TAG_NAME_TAKEN = "TAG_NAME_TAKEN";

@@ -123,7 +123,7 @@ async function toggleTimer() {
       projectId: selectedProjectId.value,
       tagIds: selectedTagIds.value
     })
-    
+
     try {
       await timer.stop()
       emit('timer-stopped')

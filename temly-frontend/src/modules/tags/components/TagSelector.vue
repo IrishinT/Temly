@@ -127,14 +127,14 @@ function handleCreate() {
               v-for="tag in visibleTags"
               :key="tag.id"
               class="tag-badge d-flex align-center min-w-0 flex-shrink-1"
-              :style="{ 
-                color: getPaletteColorHex(tag.color), 
-                backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15) 
+              :style="{
+                color: getPaletteColorHex(tag.color),
+                backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
               }"
             >
               <span class="text-caption font-weight-bold text-truncate">{{ tag.name }}</span>
             </div>
-            
+
             <div v-if="hiddenTagsCount > 0" class="tag-badge text-caption font-weight-bold flex-shrink-0" style="background: rgba(255,255,255,0.1)">
               +{{ hiddenTagsCount }}
             </div>
@@ -148,10 +148,10 @@ function handleCreate() {
       </div>
     </template>
 
-      <v-card 
-        class="bg-surface border rounded-lg d-flex flex-column w-100" 
-        style="min-width: 260px;" 
-        max-height="380" 
+      <v-card
+        class="bg-surface border rounded-lg d-flex flex-column w-100"
+        style="min-width: 260px;"
+        max-height="380"
         elevation="6"
       >
       <div v-if="!hideSearch" class="custom-search-wrapper border-b">
@@ -179,7 +179,7 @@ function handleCreate() {
           <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
           <span class="text-caption">{{ t('common.loading') }}</span>
         </div>
-        
+
         <template v-else>
           <div v-if="allowCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
@@ -198,8 +198,8 @@ function handleCreate() {
             @click="toggleTag(tag.id)"
           >
             <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" class="mr-3 flex-shrink-0 pointer-events-none" />
-            
-            <div 
+
+            <div
               class="tag-badge-list text-truncate"
               :style="{ color: getPaletteColorHex(tag.color), backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15) }"
             >

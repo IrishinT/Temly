@@ -50,15 +50,15 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
         <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ (Пульс суток, а под ним распределение по проектам) -->
         <v-row class="mb-4">
           <v-col cols="12">
-            <LivePulseChart 
-              :pulse="activityData.hourlyPulse" 
-              :members="activityData.members" 
+            <LivePulseChart
+              :pulse="activityData.hourlyPulse"
+              :members="activityData.members"
             />
           </v-col>
           <v-col cols="12">
-            <LiveProjectDonut 
-              :shares="activityData.projectShare" 
-              :summary-total="activityData.summary.totalTrackedTodaySeconds" 
+            <LiveProjectDonut
+              :shares="activityData.projectShare"
+              :summary-total="activityData.summary.totalTrackedTodaySeconds"
               :members="activityData.members"
             />
           </v-col>
@@ -66,8 +66,8 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
 
         <!-- ПАНЕЛЬ ФИЛЬТРОВ И СПИСОК КОМАНДЫ -->
         <div class="mt-6">
-          <LiveFilterBar :filters="filters" :summary="activityData.summary" />
-          
+          <LiveFilterBar :filters="filters" :summary="activityData.summary" @update:filters="Object.assign(filters, $event)" />
+
           <div v-if="filteredMembers.length === 0" class="py-8 text-center text-medium-emphasis border rounded-xl bg-surface">
             <v-icon icon="mdi-account-search" size="32" class="mb-2 opacity-50" />
             <div>{{ t('live.noMembersFound') }}</div>
@@ -75,9 +75,9 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
 
           <!-- Автоматическая анимация строк при фильтрации -->
           <div v-else v-auto-animate class="d-flex flex-column">
-            <LiveMemberRow 
-              v-for="member in filteredMembers" 
-              :key="member.userId" 
+            <LiveMemberRow
+              v-for="member in filteredMembers"
+              :key="member.userId"
               :member="member"
               :display-name="displayNames.get(member.userId) ?? member.userName"
             />

@@ -72,11 +72,11 @@ export function setLocale(locale: string | null) {
     localStorage.removeItem('temly_locale')
     newLocale = detectLocale()
   }
-  
+
   // Меняем язык в vue-i18n (UI обновится мгновенно)
   i18n.global.locale.value = newLocale as any
-  
-  // Перезагрузка все еще нужна для dayjs, так как его даты 
+
+  // Перезагрузка все еще нужна для dayjs, так как его даты
   // внутри компонентов не отслеживают смену языка автоматически
   window.location.reload()
 }

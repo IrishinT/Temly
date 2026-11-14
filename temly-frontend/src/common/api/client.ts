@@ -29,7 +29,7 @@ api.interceptors.request.use((config) => {
     url.startsWith('/invitations/preview') ||
     url.startsWith('/invitations/accept') ||
     url.startsWith('/invitations/decline')
-  
+
   if (workspaceStore.activeWorkspaceId && !url.startsWith('/auth') && !url.startsWith('/workspaces') && !isClientInvitationEndpoint) {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }

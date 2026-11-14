@@ -31,8 +31,8 @@ async function handleReset() {
   }
 
   if (passwordStrength.lengthIssue.value) {
-    error.value = passwordStrength.lengthIssue.value === 'short' 
-      ? t('auth.passwordTooShort') 
+    error.value = passwordStrength.lengthIssue.value === 'short'
+      ? t('auth.passwordTooShort')
       : t('auth.passwordTooLong')
     return
   }

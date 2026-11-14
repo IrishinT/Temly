@@ -132,7 +132,7 @@ const strengthLabel = computed(() => {
                   class="meter-segment flex-1-1"
                   :style="{
                     backgroundColor: idx <= strengthScore && passwordStrength !== 'weak'
-                      ? strengthColor 
+                      ? strengthColor
                       : idx === 1 && passwordStrength === 'weak'
                         ? strengthColor
                         : 'rgba(255,255,255,0.08)'
@@ -144,10 +144,10 @@ const strengthLabel = computed(() => {
               <div class="criteria-list d-flex flex-column ga-2">
                 <!-- Обязательное 1: Длина -->
                 <div class="criterion d-flex align-center ga-2 text-caption">
-                  <v-icon 
-                    :icon="hasMinLength ? 'mdi-check' : 'mdi-circle-small'" 
-                    size="16" 
-                    :color="hasMinLength ? 'success' : 'disabled'" 
+                  <v-icon
+                    :icon="hasMinLength ? 'mdi-check' : 'mdi-circle-small'"
+                    size="16"
+                    :color="hasMinLength ? 'success' : 'disabled'"
                   />
                   <span :class="hasMinLength ? 'text-h' : 'text-medium-emphasis'">
                     {{ t('auth.reqMinLength') }}
@@ -156,10 +156,10 @@ const strengthLabel = computed(() => {
 
                 <!-- Обязательное 2: Буква -->
                 <div class="criterion d-flex align-center ga-2 text-caption">
-                  <v-icon 
-                    :icon="hasLetter ? 'mdi-check' : 'mdi-circle-small'" 
-                    size="16" 
-                    :color="hasLetter ? 'success' : 'disabled'" 
+                  <v-icon
+                    :icon="hasLetter ? 'mdi-check' : 'mdi-circle-small'"
+                    size="16"
+                    :color="hasLetter ? 'success' : 'disabled'"
                   />
                   <span :class="hasLetter ? 'text-h' : 'text-medium-emphasis'">
                     {{ t('auth.reqHasLetter') }}
@@ -173,10 +173,10 @@ const strengthLabel = computed(() => {
 
                 <!-- Условие 1: Регистр -->
                 <div class="criterion d-flex align-center ga-2 text-caption pl-1">
-                  <v-icon 
-                    :icon="hasMixedCase ? 'mdi-check' : 'mdi-circle-small'" 
-                    size="16" 
-                    :color="hasMixedCase ? 'success' : 'disabled'" 
+                  <v-icon
+                    :icon="hasMixedCase ? 'mdi-check' : 'mdi-circle-small'"
+                    size="16"
+                    :color="hasMixedCase ? 'success' : 'disabled'"
                   />
                   <span :class="hasMixedCase ? 'text-h' : 'text-medium-emphasis'">
                     {{ t('auth.reqMixedCase') }}
@@ -185,10 +185,10 @@ const strengthLabel = computed(() => {
 
                 <!-- Условие 2: Цифра -->
                 <div class="criterion d-flex align-center ga-2 text-caption pl-1">
-                  <v-icon 
-                    :icon="hasDigit ? 'mdi-check' : 'mdi-circle-small'" 
-                    size="16" 
-                    :color="hasDigit ? 'success' : 'disabled'" 
+                  <v-icon
+                    :icon="hasDigit ? 'mdi-check' : 'mdi-circle-small'"
+                    size="16"
+                    :color="hasDigit ? 'success' : 'disabled'"
                   />
                   <span :class="hasDigit ? 'text-h' : 'text-medium-emphasis'">
                     {{ t('auth.reqDigit') }}
@@ -197,10 +197,10 @@ const strengthLabel = computed(() => {
 
                 <!-- Условие 3: Спецсимвол -->
                 <div class="criterion d-flex align-center ga-2 text-caption pl-1">
-                  <v-icon 
-                    :icon="hasSpecial ? 'mdi-check' : 'mdi-circle-small'" 
-                    size="16" 
-                    :color="hasSpecial ? 'success' : 'disabled'" 
+                  <v-icon
+                    :icon="hasSpecial ? 'mdi-check' : 'mdi-circle-small'"
+                    size="16"
+                    :color="hasSpecial ? 'success' : 'disabled'"
                   />
                   <span :class="hasSpecial ? 'text-h' : 'text-medium-emphasis'">
                     {{ t('auth.reqSpecial') }}

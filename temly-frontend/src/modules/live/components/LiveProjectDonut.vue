@@ -266,7 +266,7 @@ const chartOption = computed(() => {
       <v-icon icon="mdi-chart-donut" color="#aa3bff" size="22" />
       <span class="text-subtitle-1 font-weight-bold text-h">{{ t('live.distributionTitle') }}</span>
     </div>
-    
+
     <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">
       <!-- Увеличенный бублик -->
       <div class="chart-wrapper flex-shrink-0">
@@ -281,7 +281,7 @@ const chartOption = computed(() => {
         >
           {{ t('live.emptyPulse') }}
         </div>
-        
+
         <div v-else class="legend-scroll-area">
           <div
             v-for="item in projectItems"

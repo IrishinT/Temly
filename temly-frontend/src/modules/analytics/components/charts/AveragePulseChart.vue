@@ -34,7 +34,7 @@ const chartOption = computed(() => {
         const h = p.dataIndex
         const nextH = (h + 1) % 24
         const timeSlot = `${String(h).padStart(2, '0')}:00 – ${String(nextH).padStart(2, '0')}:00`
-        
+
         return `<div style="font-weight:bold;margin-bottom:6px;">${timeSlot}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
                   <span style="opacity:0.7;">${t('dashboard.charts.avgTooltip')}</span> 

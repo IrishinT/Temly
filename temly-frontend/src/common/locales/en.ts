@@ -77,11 +77,11 @@ export default {
     strengthWeak: 'Weak',
     strengthMedium: 'Medium',
     strengthStrong: 'Strong',
-    reqMinLength: "At least 8 characters",
-    reqHasLetter: "At least one letter",
-    reqDiversityHint: "Remember to include (any 2):",
-    reqMixedCase: "Uppercase and lowercase letters",
-    reqDigit: "Digits (0–9)",
+    reqMinLength: 'At least 8 characters',
+    reqHasLetter: 'At least one letter',
+    reqDiversityHint: 'Remember to include (any 2):',
+    reqMixedCase: 'Uppercase and lowercase letters',
+    reqDigit: 'Digits (0–9)',
     reqSpecial: "Special characters (!{'@'}#$%)",
 
     // Password reset & verification
@@ -131,7 +131,7 @@ export default {
     logoutBtn: 'Log out',
     savedSuccess: 'Profile updated successfully',
     saveError: 'Failed to update profile',
-    passwordSameAsOld: "New password cannot be the same as the old password"
+    passwordSameAsOld: 'New password cannot be the same as the old password'
   },
   workspace: {
     personal: 'Personal',
@@ -235,6 +235,11 @@ export default {
       holdToConfirm: 'Hold to confirm',
       holding: 'Holding...',
       deleting: 'Deleting...'
+    },
+    deleteClientDialog: {
+      title: 'Delete client permanently?',
+      desc: 'You are about to permanently delete client "{name}".',
+      warning: 'This action cannot be undone. All projects of this client will be deleted, and time entries linked to them will lose their connection.'
     },
     archive: {
       empty: 'Archive is empty',
@@ -387,7 +392,7 @@ export default {
     preventProjectDeleteLabel: 'Prevent project deletion',
     preventProjectDeleteDesc: 'While enabled, projects cannot be deleted. Archiving is still allowed.',
     preventClientDeleteLabel: 'Prevent client deletion',
-    preventClientDeleteDesc: 'While enabled, clients cannot be deleted. Client deletion does not exist in the app yet, so this setting has no effect for now.',
+    preventClientDeleteDesc: 'While enabled, clients cannot be deleted. Only archived clients can be deleted.',
     editLockLabel: 'Lock edits of entries older than, days',
     editLockPlaceholder: 'Off',
     editLockHint: 'Only the owner and administrators can change or delete entries older than this period.',
@@ -398,6 +403,7 @@ export default {
     dangerStateOff: 'Restriction off',
     locksPermissionNotice: 'Only the owner and administrators can change data protection.',
     projectDeleteBlocked: 'Project deletion is prohibited by workspace settings',
+    clientDeleteBlocked: 'Client deletion is prohibited by workspace settings',
     requisitesLoadError: 'Failed to load requisites',
     requisitesPermissionNotice: 'Only administrators and workspace owners can change requisites.',
     invoicesDesc: 'Settings for issuing invoices.',

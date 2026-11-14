@@ -115,10 +115,10 @@ async function handleRegister() {
             </label>
             <div class="d-flex ga-3 align-start">
               <div class="flex-1-1">
-                <input 
-                  v-model="firstName" 
-                  type="text" 
-                  class="custom-input" 
+                <input
+                  v-model="firstName"
+                  type="text"
+                  class="custom-input"
                   :class="{ 'is-invalid': firstNameTouched && !progress.isFirstNameValid.value }"
                   placeholder="Иван"
                   autofocus
@@ -131,11 +131,11 @@ async function handleRegister() {
               </div>
 
               <div class="flex-1-1">
-                <input 
-                  ref="lastNameRef" 
-                  v-model="lastName" 
-                  type="text" 
-                  class="custom-input" 
+                <input
+                  ref="lastNameRef"
+                  v-model="lastName"
+                  type="text"
+                  class="custom-input"
                   :class="{ 'is-invalid': lastNameTouched && !progress.isLastNameValid.value }"
                   placeholder="Иванов"
                   @blur="lastNameTouched = true"
@@ -151,15 +151,15 @@ async function handleRegister() {
           <!-- Email -->
           <div>
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.email') }}</label>
-            <input 
-              ref="emailRef" 
-              v-model="email" 
-              type="email" 
-              class="custom-input" 
+            <input
+              ref="emailRef"
+              v-model="email"
+              type="email"
+              class="custom-input"
               :class="{ 'is-invalid': emailTouched && (!progress.isEmailValid.value || !isEmailDomainAllowed) }"
-              placeholder="name@example.com" 
+              placeholder="name@example.com"
               @blur="emailTouched = true"
-              @keydown.enter.prevent="passwordRef?.focus()" 
+              @keydown.enter.prevent="passwordRef?.focus()"
             />
             <div v-if="emailTouched && !progress.isEmailValid.value" class="field-error">
               {{ t('auth.invalidEmail') }}
