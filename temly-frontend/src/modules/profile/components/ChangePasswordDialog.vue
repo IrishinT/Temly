@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
+import { getApiErrorData } from '@/common/api/errors'
 import { useNotificationStore } from '@/common/stores/notification'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
@@ -101,8 +102,8 @@ async function handleSubmit() {
     auth.setAccessToken(res.data.token)
     notify.success(t('profile.passwordUpdated'))
     close()
-  } catch (err: any) {
-    const data = err.response?.data
+  } catch (err: unknown) {
+    const data = getApiErrorData<{ code?: string; message?: string }>(err)
     if (data?.code === 'PASSWORD_MISMATCH') {
       serverError.value = t('profile.passwordMismatch')
     } else if (data?.code === 'PASSWORD_SAME_AS_OLD') {

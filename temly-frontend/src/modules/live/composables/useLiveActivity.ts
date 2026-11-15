@@ -34,7 +34,7 @@ export function useLiveActivity() {
       computed(() => filters.projectId)
     ],
     queryFn: async () => {
-      const params: Record<string, any> = {
+      const params: Record<string, string | number> = {
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone
       }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -88,8 +89,8 @@ const createInvitationMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
     queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
   },
-  onError: (err: any) => {
-    inviteError.value = err.response?.data?.message || t('team.addMemberError')
+  onError: (err: unknown) => {
+    inviteError.value = getApiErrorMessage(err) || t('team.addMemberError')
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -103,9 +104,9 @@ const reissueInvitationMutation = useMutation({
     reissueResult.value = data
     queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
   },
-  onError: (err: any) => {
+  onError: (err: unknown) => {
     reissueTarget.value = null
-    notify.error(err.response?.data?.message || t('team.reissueError'))
+    notify.error(getApiErrorMessage(err) || t('team.reissueError'))
     refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
   }
@@ -119,9 +120,9 @@ const revokeInvitationMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['invitations', workspaceStore.activeWorkspaceId] })
     queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
   },
-  onError: (err: any) => {
+  onError: (err: unknown) => {
     revokeTarget.value = null
-    notify.error(err.response?.data?.message || t('team.revokeError'))
+    notify.error(getApiErrorMessage(err) || t('team.revokeError'))
     refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
   }
@@ -135,9 +136,9 @@ const updateRoleMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
     notify.success(t('team.roleUpdated'))
   },
-  onError: (err: any) => {
+  onError: (err: unknown) => {
     roleTarget.value = null
-    notify.error(err.response?.data?.message || t('team.updateRoleError'))
+    notify.error(getApiErrorMessage(err) || t('team.updateRoleError'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -154,8 +155,8 @@ const removeMemberMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
     queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('team.removeMemberError'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('team.removeMemberError'))
     refreshAfterApiError(queryClient, err)
   }
 })

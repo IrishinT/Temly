@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorData, getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -27,11 +28,12 @@ async function handleSubmit() {
     const res = await api.post<ForgotPasswordResponse>('/auth/forgot-password', payload)
     isSubmitted.value = true
     startCooldown(res.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
-  } catch (err: any) {
-    if (err.response?.status === 429) {
-      startCooldown(err.response.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
+  } catch (err: unknown) {
+    if (getApiErrorStatus(err) === 429) {
+      const data = getApiErrorData<{ retryAfterSeconds?: number }>(err)
+      startCooldown(data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
     } else {
-      error.value = err.response?.data?.message || t('common.errors.server')
+      error.value = getApiErrorMessage(err) || t('common.errors.server')
     }
   } finally {
     isLoading.value = false

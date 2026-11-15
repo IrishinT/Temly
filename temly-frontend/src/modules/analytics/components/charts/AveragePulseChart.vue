@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
@@ -29,8 +30,10 @@ const chartOption = computed(() => {
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
       borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
-      formatter: (params: any[]) => {
-        const p = params[0]
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const list = Array.isArray(params) ? params : [params]
+        const p = list[0]
+        const data = p.data as { rawSeconds?: number }
         const h = p.dataIndex
         const nextH = (h + 1) % 24
         const timeSlot = `${String(h).padStart(2, '0')}:00 – ${String(nextH).padStart(2, '0')}:00`
@@ -38,7 +41,7 @@ const chartOption = computed(() => {
         return `<div style="font-weight:bold;margin-bottom:6px;">${timeSlot}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
                   <span style="opacity:0.7;">${t('dashboard.charts.avgTooltip')}</span> 
-                  <b>${formatSummaryDuration(p.data.rawSeconds)}</b>
+                  <b>${formatSummaryDuration(data.rawSeconds)}</b>
                 </div>`
       }
     },

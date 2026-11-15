@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/modules/auth/stores/auth'
@@ -51,8 +52,8 @@ async function handleSave() {
       lastName: normalizePersonName(lastName.value)
     })
     notify.success(t('profile.savedSuccess'))
-  } catch (err: any) {
-    notify.error(err.response?.data?.message || t('profile.saveError'))
+  } catch (err: unknown) {
+    notify.error(getApiErrorMessage(err) || t('profile.saveError'))
   } finally {
     isSaving.value = false
   }

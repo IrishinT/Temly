@@ -9,6 +9,15 @@ import { formatSummaryDuration, formatDurationClock } from '@/modules/tracker/ut
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveProjectShareDto, LiveMemberDto } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
+import type VChart from 'vue-echarts'
+import type { DefaultLabelFormatterCallbackParams } from 'echarts'
+
+interface ProjectPoint {
+  name?: string
+  clientName?: string
+  value?: number
+  percentage?: number
+}
 
 const props = defineProps<{
   shares: LiveProjectShareDto[]
@@ -19,7 +28,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const ticker = useLiveTicker()
 const workspaceStore = useWorkspaceStore()
-const chartRef = ref<any>(null)
+const chartRef = ref<InstanceType<typeof VChart> | null>(null)
 
 // Загружаем проекты воркспейса для получения реальных клиентов и их цветов
 const { data: projects } = useQuery({
@@ -217,8 +226,9 @@ const chartOption = computed(() => {
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
       borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
-      formatter: (p: any) => {
-        const title = p.data.clientName ? `${p.data.clientName} / ${p.data.name}` : p.data.name
+      formatter: (p: DefaultLabelFormatterCallbackParams) => {
+        const d = p.data as ProjectPoint
+        const title = d.clientName ? `${d.clientName} / ${d.name}` : d.name
 
         return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;max-width:280px;white-space:normal;line-height:1.4;">
                   <span style="margin-top:2px;">${p.marker}</span>
@@ -226,11 +236,11 @@ const chartOption = computed(() => {
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;">
                   <span style="opacity:0.7;">${t('live.pulseTooltip.tracked')}</span> 
-                  <b>${formatSummaryDuration(p.data.value)}</b>
+                  <b>${formatSummaryDuration(d.value)}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
                   <span style="opacity:0.7;">Доля:</span> 
-                  <b>${p.data.percentage}%</b>
+                  <b>${d.percentage}%</b>
                 </div>`
       }
     },

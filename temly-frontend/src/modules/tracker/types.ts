@@ -1,5 +1,5 @@
 import type { PaletteColor } from '@/common/types/colors'
-import type { TagResponse } from '@/modules/tags/types'
+import type { TagStub } from '@/modules/tags/types'
 
 export interface SuggestedTask {
   rawDescription: string
@@ -9,7 +9,7 @@ export interface SuggestedTask {
   clientName: string | null
   clientColor: PaletteColor | null
   tagIds: number[]
-  tags: TagResponse[]
+  tags: TagStub[]
 }
 
 export interface TimeEntryResponse {
@@ -27,7 +27,7 @@ export interface TimeEntryResponse {
   clientName: string | null
   clientColor: PaletteColor | null
 
-  tags: TagResponse[]
+  tags: TagStub[]
 
   // Поля, которые приходят при определенных условиях (например, в сводке за неделю)
   daysOffset?: number
@@ -66,7 +66,7 @@ export interface TimerEntryGroupDto {
   clientId: number | null
   clientName: string | null
   clientColor: import('@/common/types/colors').PaletteColor | null
-  tags: import('@/modules/tags/types').TagResponse[]
+  tags: TagStub[]
   totalDurationSeconds: number
   entries: TimeEntryResponse[]
   isProjectArchived?: boolean

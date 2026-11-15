@@ -1,3 +1,4 @@
+import { getApiErrorData, getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
@@ -24,11 +25,12 @@ export function useResendVerification() {
       const res = await api.post<ResendVerificationResponse>('/auth/resend-verification', payload)
       notify.success(t('auth.resendSuccess'))
       startCooldown(res.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
-    } catch (err: any) {
-      if (err.response?.status === 429) {
-        startCooldown(err.response.data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
+    } catch (err: unknown) {
+      if (getApiErrorStatus(err) === 429) {
+        const data = getApiErrorData<{ retryAfterSeconds?: number }>(err)
+        startCooldown(data?.retryAfterSeconds || FALLBACK_COOLDOWN_SECONDS)
       } else {
-        notify.error(err.response?.data?.message || t('auth.resendError'))
+        notify.error(getApiErrorMessage(err) || t('auth.resendError'))
       }
     } finally {
       isResending.value = false

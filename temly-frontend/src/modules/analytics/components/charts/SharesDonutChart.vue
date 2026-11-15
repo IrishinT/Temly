@@ -5,6 +5,18 @@ import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import { buildDisplayNames } from '@/common/utils/displayNames'
 import type { ClientShareDto, UserShareDto } from '../../types'
+import type VChart from 'vue-echarts'
+import type { DefaultLabelFormatterCallbackParams } from 'echarts'
+
+// Запись сегмента донат-диаграммы: внутренний уровень — клиенты, внешний — проекты
+interface DonutPoint {
+  name: string
+  value: number
+  percentage: number
+  itemStyle: { color: string }
+  clientName?: string
+  fullName?: string
+}
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +34,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const chartRef = ref<any>(null)
+const chartRef = ref<InstanceType<typeof VChart> | null>(null)
 
 const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
 
@@ -114,8 +126,8 @@ const chartOption = computed(() => {
   const total = totalSecondsSum.value
 
   if (props.mode === 'clients') {
-    const innerClientData: any[] = []
-    const outerProjectData: any[] = []
+    const innerClientData: DonutPoint[] = []
+    const outerProjectData: DonutPoint[] = []
 
     props.clientShares.forEach((client) => {
       const baseColor = getPaletteColorHex(client.color)
@@ -149,13 +161,14 @@ const chartOption = computed(() => {
         backgroundColor: 'rgba(32, 34, 44, 0.95)',
         borderColor: 'rgba(255, 255, 255, 0.1)',
         textStyle: { color: '#fff' },
-        formatter: (p: any) => {
-          const title = p.seriesIndex === 0 ? p.data.name : `${p.data.clientName} / ${p.data.name}`
+        formatter: (p: DefaultLabelFormatterCallbackParams) => {
+          const d = p.data as DonutPoint
+          const title = p.seriesIndex === 0 ? d.name : `${d.clientName} / ${d.name}`
           return `<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;max-width:280px;white-space:normal;line-height:1.4;">
                     <span style="margin-top:4px;">${p.marker}</span><span style="font-weight:bold;word-break:break-word;">${title}</span>
                   </div>
-                  <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;"><span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(p.data.value)}</b></div>
-                  <div style="display:flex;justify-content:space-between;gap:16px;"><span>${t('dashboard.charts.share')}</span> <b>${p.data.percentage}%</b></div>`
+                  <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;"><span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(d.value)}</b></div>
+                  <div style="display:flex;justify-content:space-between;gap:16px;"><span>${t('dashboard.charts.share')}</span> <b>${d.percentage}%</b></div>`
         }
       },
       series: [
@@ -199,10 +212,11 @@ const chartOption = computed(() => {
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
       borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
-      formatter: (p: any) => {
-        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">${p.marker} <span style="font-weight:bold;">${p.data.fullName}</span></div>
-                <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;"><span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(p.data.value)}</b></div>
-                <div style="display:flex;justify-content:space-between;gap:16px;"><span>${t('dashboard.charts.share')}</span> <b>${p.data.percentage}%</b></div>`
+      formatter: (p: DefaultLabelFormatterCallbackParams) => {
+        const d = p.data as DonutPoint
+        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">${p.marker} <span style="font-weight:bold;">${d.fullName}</span></div>
+                <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;"><span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(d.value)}</b></div>
+                <div style="display:flex;justify-content:space-between;gap:16px;"><span>${t('dashboard.charts.share')}</span> <b>${d.percentage}%</b></div>`
       }
     },
     series: [

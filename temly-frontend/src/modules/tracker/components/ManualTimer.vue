@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
@@ -86,8 +87,8 @@ async function handleSubmit() {
     emit('update:description', '')
     notify.success(t('tracker.entryAdded'))
     emit('created')
-  } catch (err: any) {
-    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+  } catch (err: unknown) {
+    notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
   } finally {
     isSubmitting.value = false

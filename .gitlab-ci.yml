@@ -34,11 +34,15 @@ stages:
     reports:
       junit: temly-backend/build/test-results/test/TEST-*.xml
 
-# Тесты master: собирают и jar, который потом уходит в образ
+# Тесты master: собирают и jar, который потом уходит в образ.
+# Джобы бэкенда запускаются только при изменении temly-backend/ или CI-файла.
 test-backend:
   extends: .test_base
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      changes: &backend_paths
+        - temly-backend/**/*
+        - .gitlab-ci.yml
   cache:
     policy: pull-push
   script:
@@ -55,7 +59,9 @@ test-backend-mr:
   extends: .test_base
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+      changes: *backend_paths
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *backend_paths
       when: manual
   cache:
     policy: pull
@@ -64,6 +70,7 @@ test-backend-mr:
     - ./gradlew test --no-daemon
 
 # Фронтенд: npm ci с кэшем npm.
+# Джобы фронтенда запускаются только при изменении temly-frontend/ или CI-файла.
 .frontend_base:
   image: node:24-alpine
   stage: test
@@ -73,9 +80,14 @@ test-backend-mr:
     npm_config_cache: "$CI_PROJECT_DIR/.npm"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+      changes: &frontend_paths
+        - temly-frontend/**/*
+        - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *frontend_paths
       when: manual
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      changes: *frontend_paths
   cache:
     key:
       files:
@@ -91,7 +103,8 @@ test-backend-mr:
 test-frontend:
   extends: .frontend_base
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      changes: *frontend_paths
   cache:
     policy: pull-push
   script:
@@ -102,7 +115,9 @@ test-frontend-mr:
   extends: .frontend_base
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_PATH == $CI_PROJECT_PATH
+      changes: *frontend_paths
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *frontend_paths
       when: manual
   cache:
     policy: pull
@@ -117,6 +132,23 @@ lint-frontend:
     policy: pull
   script:
     - npm run lint
+
+renovate:
+  stage: test
+  image:
+    name: renovate/renovate:44.239.1
+    entrypoint: [""]
+  tags:
+    - ci-7k2x
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_REPOSITORIES: $CI_PROJECT_PATH
+    RENOVATE_REQUIRE_CONFIG: "required"
+  script:
+    - renovate
 
 .docker_template:
   image: docker:cli
@@ -135,6 +167,9 @@ lint-frontend:
 build-backend:
   extends: .docker_template
   stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      changes: *backend_paths
   needs:
     - job: test-backend
       artifacts: true
@@ -145,8 +180,12 @@ build-backend:
 build-frontend:
   extends: .docker_template
   stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      changes: *frontend_paths
   needs:
     - test-frontend
+    - lint-frontend
   script:
     - docker build -t "$CI_REGISTRY_IMAGE/frontend:latest" ./temly-frontend
     - docker push "$CI_REGISTRY_IMAGE/frontend:latest"
@@ -156,11 +195,8 @@ deploy:
   image: alpine:3.20
   tags:
     - ci-7k2x
-  needs:
-    - build-backend
-    - build-frontend
   rules:
-    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "master" && $CI_PIPELINE_SOURCE != "schedule"'
   resource_group: production
   before_script:
     - apk add --no-cache openssh-client

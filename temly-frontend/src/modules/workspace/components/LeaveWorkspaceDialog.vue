@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { useMutation } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
@@ -34,8 +35,8 @@ const leaveMutation = useMutation({
     }
     window.location.href = '/'
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('settings.leaveError'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('settings.leaveError'))
   }
 })
 

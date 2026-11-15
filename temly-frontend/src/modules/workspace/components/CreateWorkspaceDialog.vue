@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -45,8 +46,8 @@ async function handleCreate() {
     closeDialog()
     emit('created', newWs.id)
     window.location.reload()
-  } catch (err: any) {
-    errorMessage.value = err.response?.data?.message || t('team.createError')
+  } catch (err: unknown) {
+    errorMessage.value = getApiErrorMessage(err) || t('team.createError')
   } finally {
     isCreating.value = false
   }

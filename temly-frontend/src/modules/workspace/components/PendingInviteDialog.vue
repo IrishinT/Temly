@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorCode, getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -63,15 +64,15 @@ async function loadPreview(token: string) {
     } else {
       state.value = 'ready'
     }
-  } catch (err: any) {
-    const code = err.response?.data?.code
+  } catch (err: unknown) {
+    const code = getApiErrorCode(err)
     // Для известных кодов показываем свой текст: серверный дублирует заголовок
     if (code === 'INVITATION_EXPIRED') {
       errorMessage.value = t('invite.expiredDesc')
     } else if (code === 'INVITATION_NOT_FOUND') {
       errorMessage.value = t('invite.notFoundDesc')
     } else {
-      errorMessage.value = err.response?.data?.message || t('common.errors.server')
+      errorMessage.value = getApiErrorMessage(err) || t('common.errors.server')
     }
     state.value = 'error'
     // Сразу удаляем невалидный/истёкший токен, чтобы окно не открывалось повторно после закрытия
@@ -129,9 +130,9 @@ async function handleAccept() {
     if (route.path !== '/') {
       await router.push('/')
     }
-  } catch (err: any) {
-    const code = err.response?.data?.code
-    const msg = err.response?.data?.message
+  } catch (err: unknown) {
+    const code = getApiErrorCode(err)
+    const msg = getApiErrorMessage(err)
 
     if (code === 'INVITATION_EMAIL_MISMATCH') {
       state.value = 'mismatch'
@@ -163,9 +164,9 @@ async function handleDecline() {
     loadedToken = null
     isOpen.value = false
     notify.success(t('invite.declinedSuccess'))
-  } catch (err: any) {
-    const code = err.response?.data?.code
-    const msg = err.response?.data?.message
+  } catch (err: unknown) {
+    const code = getApiErrorCode(err)
+    const msg = getApiErrorMessage(err)
 
     if (code === 'INVITATION_EMAIL_MISMATCH') {
       state.value = 'mismatch'

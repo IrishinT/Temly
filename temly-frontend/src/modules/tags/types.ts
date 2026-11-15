@@ -6,6 +6,9 @@ export interface TagResponse {
   color: PaletteColor
 }
 
+// Тег, известный по id: в оптимистичном обновлении до ответа сервера имя и цвет могут быть ещё не известны
+export type TagStub = Pick<TagResponse, 'id'> & Partial<Omit<TagResponse, 'id'>>
+
 export interface CreateTagRequest {
   name: string
   color: PaletteColor

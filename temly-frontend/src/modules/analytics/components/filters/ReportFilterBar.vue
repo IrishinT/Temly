@@ -6,6 +6,7 @@ import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import { buildDisplayNames } from '@/common/utils/displayNames'
+import { getVuetifyRaw, type SelectOption } from '@/common/utils/vuetifyItems'
 
 import type { ReportFilterState } from '../../types'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
@@ -84,8 +85,8 @@ function resetFilters() {
   patch({ clientIds: [], projectIds: [], tagIds: [], userIds: [], includeWithoutProject: true })
 }
 
-function getRaw(item: any): any {
-  return item?.raw || item || {}
+function getRaw(item: unknown): SelectOption {
+  return getVuetifyRaw<SelectOption | undefined>(item) ?? {}
 }
 
 // Записи без проекта не учитываются при фильтре по клиенту или проекту, поэтому переключатель блокируем

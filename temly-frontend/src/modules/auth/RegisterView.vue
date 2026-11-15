@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -76,8 +77,8 @@ async function handleRegister() {
     }
     await api.post('/auth/register', payload)
     isSubmitted.value = true
-  } catch (err: any) {
-    error.value = err.response?.data?.message || t('auth.registerError')
+  } catch (err: unknown) {
+    error.value = getApiErrorMessage(err) || t('auth.registerError')
   } finally {
     isLoading.value = false
   }

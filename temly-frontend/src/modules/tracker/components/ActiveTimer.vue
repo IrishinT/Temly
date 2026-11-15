@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorCode, getApiErrorMessage } from '@/common/api/errors'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTimerStore } from '@/modules/tracker/stores/timer.ts'
@@ -95,8 +96,8 @@ async function onTaskSelected(task: SuggestedTask) {
         tagIds: task.tagIds
       })
       emit('timer-started')
-    } catch (err: any) {
-      notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    } catch (err: unknown) {
+      notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
       refreshAfterApiError(queryClient, err)
     }
   } else {
@@ -127,13 +128,13 @@ async function toggleTimer() {
     try {
       await timer.stop()
       emit('timer-stopped')
-    } catch (err: any) {
-      if (err.response?.data?.code === 'TIMER_NO_ACTIVE') {
+    } catch (err: unknown) {
+      if (getApiErrorCode(err) === 'TIMER_NO_ACTIVE') {
         // Уже остановлен на сервере: обновим историю
         emit('timer-stopped')
         return
       }
-      notify.error(err.response?.data?.message || t('tracker.stopError'))
+      notify.error(getApiErrorMessage(err) || t('tracker.stopError'))
       refreshAfterApiError(queryClient, err)
     }
   } else {
@@ -144,8 +145,8 @@ async function toggleTimer() {
         tagIds: selectedTagIds.value
       })
       emit('timer-started')
-    } catch (err: any) {
-      notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+    } catch (err: unknown) {
+      notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
       refreshAfterApiError(queryClient, err)
     }
   }

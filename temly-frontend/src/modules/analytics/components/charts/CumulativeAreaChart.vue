@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
@@ -98,14 +99,15 @@ const chartOption = computed(() => {
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
       borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
-      formatter: (params: any[]) => {
-        let res = `<div style="font-weight:bold;margin-bottom:8px;">${dayjs(props.timeline[params[0].dataIndex].date).format('D MMMM YYYY')}</div>`
-        const sorted = [...params].sort((a, b) => b.value - a.value)
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const list = Array.isArray(params) ? params : [params]
+        let res = `<div style="font-weight:bold;margin-bottom:8px;">${dayjs(props.timeline[list[0].dataIndex].date).format('D MMMM YYYY')}</div>`
+        const sorted = [...list].sort((a, b) => (b.value as number) - (a.value as number))
 
         sorted.forEach(p => {
-          if (p.value > 0) {
-            const sec = Math.round(p.value * 3600)
-            const meta = metaBySeriesName.get(p.seriesName)
+          if ((p.value as number) > 0) {
+            const sec = Math.round((p.value as number) * 3600)
+            const meta = metaBySeriesName.get(p.seriesName ?? '')
             const projName = meta ? meta.projectName : p.seriesName
             const clientSubtitle = meta?.clientName ? `<div style="font-size:11px;opacity:0.6;line-height:1.2;">${meta.clientName}</div>` : ''
 

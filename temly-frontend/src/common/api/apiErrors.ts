@@ -1,5 +1,8 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { getApiErrorCode } from '@/common/api/errors'
+
+export { getApiErrorMessage, getApiErrorCode, getApiErrorStatus } from '@/common/api/errors'
 
 // Ключи кэша, которые нужно перечитать после ошибки с кодом, чтобы экран показал актуальное состояние
 const KEYS_BY_CODE: Record<string, string[][]> = {
@@ -14,8 +17,8 @@ const KEYS_BY_CODE: Record<string, string[][]> = {
 }
 
 // Вызывать в onError мутаций, которые могут получить ошибку из-за устаревших данных на экране
-export function refreshAfterApiError(queryClient: QueryClient, err: any) {
-  const code: string | undefined = err?.response?.data?.code
+export function refreshAfterApiError(queryClient: QueryClient, err: unknown) {
+  const code = getApiErrorCode(err)
   if (!code) return
 
   let keys = KEYS_BY_CODE[code] ?? []

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -35,9 +36,9 @@ onMounted(async () => {
     setTimeout(() => {
       router.push('/')
     }, 2000)
-  } catch (err: any) {
+  } catch (err: unknown) {
     state.value = 'error'
-    errorMessage.value = err.response?.data?.message || t('auth.verifyFailed')
+    errorMessage.value = getApiErrorMessage(err) || t('auth.verifyFailed')
   }
 })
 </script>
