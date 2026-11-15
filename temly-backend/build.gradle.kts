@@ -6,6 +6,7 @@ plugins {
 
 group = "com.gitlab.tirishin"
 version = "0.3.3-SNAPSHOT"
+// License: AGPL-3.0-only (см. LICENSE в корне репозитория)
 
 java {
     toolchain {
