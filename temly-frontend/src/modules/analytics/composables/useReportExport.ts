@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
+import { getApiErrorData } from '@/common/api/errors'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { ReportFilterState } from '../types'
 
@@ -41,8 +42,8 @@ export function useReportExport() {
   }
 
   // При responseType: 'blob' ошибка приходит как Blob с JSON внутри, поэтому текст читаем отдельно
-  async function readErrorMessage(err: any, fallback: string): Promise<string> {
-    const data = err.response?.data
+  async function readErrorMessage(err: unknown, fallback: string): Promise<string> {
+    const data = getApiErrorData<unknown>(err)
     if (data instanceof Blob) {
       try {
         const json = JSON.parse(await data.text())
@@ -52,7 +53,10 @@ export function useReportExport() {
       }
       return fallback
     }
-    return data?.message || fallback
+    if (typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string' && data.message) {
+      return data.message
+    }
+    return fallback
   }
 
   function periodSuffix(filters: ReportFilterState) {
@@ -71,7 +75,7 @@ export function useReportExport() {
       )
       downloadBlob(res.data, `temly-report-${periodSuffix(filters)}.xlsx`)
       notify.success(t('reports.export.success'))
-    } catch (err: any) {
+    } catch (err: unknown) {
       notify.error(await readErrorMessage(err, t('reports.export.error')))
     } finally {
       isExporting.value = false
@@ -89,7 +93,7 @@ export function useReportExport() {
       )
       downloadBlob(res.data, `temly-invoice-${periodSuffix(filters)}.xlsx`)
       notify.success(t('reports.export.invoiceSuccess'))
-    } catch (err: any) {
+    } catch (err: unknown) {
       notify.error(await readErrorMessage(err, t('reports.export.invoiceError')))
     } finally {
       isExporting.value = false

@@ -2,7 +2,8 @@
 import { ref, watch, inject } from 'vue'
 import type { Ref } from 'vue'
 import type { SuggestedTask } from '@/modules/tracker/types'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { getPaletteColorHex, hexToRgba, isPaletteColor } from '@/common/utils/colors'
+import { getVuetifyRaw } from '@/common/utils/vuetifyItems'
 
 const props = withDefaults(
   defineProps<{
@@ -34,10 +35,10 @@ watch(
   }
 )
 
-function safeColor(colorObj: any): string {
+function safeColor(colorObj: unknown): string {
   if (!colorObj) return 'var(--text-medium-emphasis)'
   if (typeof colorObj === 'string' && colorObj.startsWith('#')) return colorObj
-  return getPaletteColorHex(colorObj)
+  return getPaletteColorHex(isPaletteColor(colorObj) ? colorObj : null)
 }
 
 function onInput() {
@@ -76,8 +77,8 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
-function getTask(item: any): SuggestedTask {
-  return item?.raw ?? item
+function getTask(item: unknown): SuggestedTask {
+  return getVuetifyRaw<SuggestedTask>(item)
 }
 
 </script>

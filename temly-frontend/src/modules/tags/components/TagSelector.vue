@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -85,8 +86,8 @@ const createMutation = useMutation({
     emit('update:modelValue', [...props.modelValue, newTag.id])
     search.value = ''
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })

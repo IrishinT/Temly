@@ -14,6 +14,10 @@ export function getPaletteColorHex(color: PaletteColor | null | undefined): stri
   return PALETTE_MAP[color] || NO_ENTITY_COLOR
 }
 
+export function isPaletteColor(value: unknown): value is PaletteColor {
+  return typeof value === 'string' && Object.hasOwn(PALETTE_MAP, value)
+}
+
 export function pickColorForName(name: string): PaletteColor {
   const keys = Object.keys(PALETTE_MAP) as PaletteColor[]
   const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)

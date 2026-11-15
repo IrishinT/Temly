@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
+import { getVuetifyRaw, type SelectOption } from '@/common/utils/vuetifyItems'
 import type { LiveFilterState, LiveSummaryDto } from '../types'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 
@@ -80,8 +81,8 @@ watch(
   }
 )
 
-function getRaw(item: any): any {
-  return item?.raw || item || {}
+function getRaw(item: unknown): SelectOption {
+  return getVuetifyRaw<SelectOption | undefined>(item) ?? {}
 }
 </script>
 

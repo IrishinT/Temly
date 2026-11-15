@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorData, getApiErrorStatus } from '@/common/api/errors'
 import { ref } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -38,9 +39,9 @@ async function handleLogin() {
 
     const redirectPath = (route.query.redirect as string) || '/'
     router.push(redirectPath)
-  } catch (err: any) {
-    const data = err.response?.data
-    if (err.response?.status === 403 && data?.code === 'USER_NOT_VERIFIED') {
+  } catch (err: unknown) {
+    const data = getApiErrorData<{ code?: string; message?: string }>(err)
+    if (getApiErrorStatus(err) === 403 && data?.code === 'USER_NOT_VERIFIED') {
       isNotVerified.value = true
     } else {
       error.value = data?.message || t('auth.loginError')

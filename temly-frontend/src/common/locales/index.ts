@@ -1,13 +1,20 @@
 import { computed } from 'vue'
-import { createI18n } from 'vue-i18n'
+import { createI18n, type DefineLocaleMessage } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { enUS } from 'date-fns/locale'
+import type { Locale } from 'date-fns'
 
+// Служебный блок meta в каждом языковом файле
+interface LocaleMeta {
+  label?: string
+  flag?: string
+  dateLocale?: Locale
+}
 
 // Автоматически находим и загружаем все .ts файлы в текущей папке (кроме index.ts)
-const modules = import.meta.glob<{ default: Record<string, any> }>('./*.ts', { eager: true })
+const modules = import.meta.glob<{ default: DefineLocaleMessage }>('./*.ts', { eager: true })
 
-const messages: Record<string, Record<string, any>> = {}
+const messages: Record<string, DefineLocaleMessage> = {}
 
 for (const path in modules) {
   const match = path.match(/\/([a-zA-Z0-9_-]+)\.ts$/)
@@ -19,10 +26,14 @@ for (const path in modules) {
 export const DEFAULT_LOCALE = 'en'
 export const availableLocales = Object.keys(messages)
 
+function getMeta(code: string): LocaleMeta | undefined {
+  return messages[code]?.meta as LocaleMeta | undefined
+}
+
 export const localeOptions = availableLocales.map(code => ({
   code,
-  label: messages[code].meta?.label || code.toUpperCase(),
-  flag: (messages[code].meta?.flag as string | undefined) || ''
+  label: getMeta(code)?.label || code.toUpperCase(),
+  flag: getMeta(code)?.flag || ''
 }))
 
 /**
@@ -58,23 +69,24 @@ export const currentLocaleMeta = computed(() => {
 
 export const currentDateLocale = computed(() => {
   const currentLang = i18n.global.locale.value
-  return messages[currentLang]?.meta?.dateLocale || enUS
+  return getMeta(currentLang)?.dateLocale || enUS
 })
 
 /**
  * Ручное переключение языка (с сохранением выбора)
  */
 export function setLocale(locale: string | null) {
-  let newLocale = locale
+  let newLocale: string
   if (locale && availableLocales.includes(locale)) {
     localStorage.setItem('temly_locale', locale)
+    newLocale = locale
   } else {
     localStorage.removeItem('temly_locale')
     newLocale = detectLocale()
   }
 
   // Меняем язык в vue-i18n (UI обновится мгновенно)
-  i18n.global.locale.value = newLocale as any
+  i18n.global.locale.value = newLocale
 
   // Перезагрузка все еще нужна для dayjs, так как его даты
   // внутри компонентов не отслеживают смену языка автоматически

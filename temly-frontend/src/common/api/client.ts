@@ -3,6 +3,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import { i18n } from '@/common/locales'
+import { getApiErrorStatus } from '@/common/api/errors'
 import router from '@/router'
 
 export const api = axios.create({
@@ -34,7 +35,7 @@ api.interceptors.request.use((config) => {
     config.headers['X-Workspace-Id'] = workspaceStore.activeWorkspaceId.toString()
   }
 
-  const currentLocale = (i18n.global.locale as any).value || 'ru'
+  const currentLocale = i18n.global.locale.value || 'ru'
   config.headers['Accept-Language'] = currentLocale
 
   return config
@@ -42,13 +43,13 @@ api.interceptors.request.use((config) => {
 
 interface PendingRequest {
   resolve: (token: string) => void
-  reject: (error: any) => void
+  reject: (error: unknown) => void
 }
 
 let isRefreshing = false
 let failedQueue: PendingRequest[] = []
 
-function processQueue(error: any, token: string | null = null) {
+function processQueue(error: unknown, token: string | null = null) {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error)
@@ -130,10 +131,11 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${refreshData.token}`
         }
         return api(originalRequest)
-      } catch (refreshErr: any) {
+      } catch (refreshErr: unknown) {
         processQueue(refreshErr, null)
         // Сессию сбрасываем, только если сервер отказал; обрыв связи или таймаут не должны разлогинивать
-        if ([400, 401, 403].includes(refreshErr?.response?.status)) {
+        const refreshStatus = getApiErrorStatus(refreshErr)
+        if (refreshStatus !== undefined && [400, 401, 403].includes(refreshStatus)) {
           const authStore = useAuthStore()
           authStore.clearSession()
           router.push('/login')

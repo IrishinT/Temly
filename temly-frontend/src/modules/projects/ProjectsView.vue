@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -122,16 +123,16 @@ const saveClientMutation = useMutation({
     isClientDialogOpen.value = false
     clientError.value = ''
   },
-  onError: (err: any) => {
-    clientError.value = err.response?.data?.message || t('common.errors.server')
+  onError: (err: unknown) => {
+    clientError.value = getApiErrorMessage(err) || t('common.errors.server')
   }
 })
 
 const toggleArchiveClientMutation = useMutation({
   mutationFn: (id: number) => api.patch(`/clients/${id}/archive`),
   onSuccess: updateQueries,
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -139,8 +140,8 @@ const toggleArchiveClientMutation = useMutation({
 const createProjectMutation = useMutation({
   mutationFn: (payload: CreateProjectRequest) => api.post('/projects', payload),
   onSuccess: updateQueries,
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -152,16 +153,16 @@ const updateProjectMutation = useMutation({
     isProjectDialogOpen.value = false
     projectError.value = ''
   },
-  onError: (err: any) => {
-    projectError.value = err.response?.data?.message || t('common.errors.server')
+  onError: (err: unknown) => {
+    projectError.value = getApiErrorMessage(err) || t('common.errors.server')
   }
 })
 
 const toggleArchiveProjectMutation = useMutation({
   mutationFn: (id: number) => api.patch(`/projects/${id}/archive`),
   onSuccess: updateQueries,
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -172,8 +173,8 @@ const deleteProjectMutation = useMutation({
     updateQueries()
     isDeleteDialogOpen.value = false
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -184,8 +185,8 @@ const deleteClientMutation = useMutation({
     updateQueries()
     isDeleteClientDialogOpen.value = false
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -199,8 +200,8 @@ const saveTagMutation = useMutation({
     isTagDialogOpen.value = false
     tagError.value = ''
   },
-  onError: (err: any) => {
-    const msg = err.response?.data?.message || t('common.errors.server')
+  onError: (err: unknown) => {
+    const msg = getApiErrorMessage(err) || t('common.errors.server')
     refreshAfterApiError(queryClient, err)
     if (isTagDialogOpen.value) {
       tagError.value = msg
@@ -216,8 +217,8 @@ const deleteTagMutation = useMutation({
     queryClient.invalidateQueries({ queryKey: ['tags'] })
     queryClient.invalidateQueries({ queryKey: ['workspace-usage'] })
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('common.errors.server'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('common.errors.server'))
     refreshAfterApiError(queryClient, err)
   }
 })

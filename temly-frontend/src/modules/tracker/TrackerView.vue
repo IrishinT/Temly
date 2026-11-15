@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, onMounted, computed, provide } from 'vue'
 import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
@@ -127,7 +128,7 @@ const updateEntryMutation = useMutation({
               if (data.description !== undefined) entry.description = data.description
               if (data.projectId !== undefined) entry.projectId = data.projectId
               if (data.tagIds !== undefined) {
-                entry.tags = data.tagIds === null ? [] : data.tagIds.map(tagId => ({ id: tagId } as any))
+                entry.tags = data.tagIds === null ? [] : data.tagIds.map(tagId => ({ id: tagId }))
               }
             }
           })
@@ -137,8 +138,8 @@ const updateEntryMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err: any, _variables, context) => {
-    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+  onError: (err: unknown, _variables, context) => {
+    notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
@@ -148,8 +149,8 @@ const updateEntryMutation = useMutation({
 const deleteEntryMutation = useMutation({
   mutationFn: (id: number) => api.delete(`/timer/${id}`),
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['timer-week'] })
   }
@@ -171,7 +172,7 @@ const batchUpdateMutation = useMutation({
             if (payload.description !== undefined) group.description = payload.description
             if (payload.projectId !== undefined) group.projectId = payload.projectId
             if (payload.tagIds !== undefined) {
-              group.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id } as any))
+              group.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id }))
             }
           }
           group.entries.forEach(entry => {
@@ -179,7 +180,7 @@ const batchUpdateMutation = useMutation({
               if (payload.description !== undefined) entry.description = payload.description
               if (payload.projectId !== undefined) entry.projectId = payload.projectId
               if (payload.tagIds !== undefined) {
-                entry.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id } as any))
+                entry.tags = payload.tagIds === null ? [] : payload.tagIds.map(id => ({ id }))
               }
             }
           })
@@ -189,8 +190,8 @@ const batchUpdateMutation = useMutation({
     })
     return { previousWeek }
   },
-  onError: (err: any, _variables, context) => {
-    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+  onError: (err: unknown, _variables, context) => {
+    notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
     if (context?.previousWeek) queryClient.setQueryData(queryKey.value, context.previousWeek)
   },
@@ -200,8 +201,8 @@ const batchUpdateMutation = useMutation({
 const batchDeleteMutation = useMutation({
   mutationFn: (payload: BatchDeleteRequest) => api.post('/timer/batch-delete', payload),
   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['timer-week'] }),
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('tracker.entrySaveError'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('tracker.entrySaveError'))
     refreshAfterApiError(queryClient, err)
     queryClient.invalidateQueries({ queryKey: ['timer-week'] })
   }

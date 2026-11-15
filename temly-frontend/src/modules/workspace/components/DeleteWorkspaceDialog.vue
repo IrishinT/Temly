@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
@@ -51,8 +52,8 @@ const deleteMutation = useMutation({
     }
     window.location.href = '/'
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('settings.deleteError'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('settings.deleteError'))
   }
 })
 

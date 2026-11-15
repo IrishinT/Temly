@@ -1,8 +1,18 @@
 import { reactive, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryValue } from 'vue-router'
 import dayjs from 'dayjs'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import type { ReportDimension, ReportFilterState } from '../types'
+
+// Параметры из URL приходят строкой или массивом строк; пустые значения отбрасываем
+function queryList(value: LocationQueryValue | LocationQueryValue[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : [value]
+  return values.filter((v): v is string => typeof v === 'string' && v !== '')
+}
+
+function queryIds(value: LocationQueryValue | LocationQueryValue[] | undefined): number[] {
+  return queryList(value).map(Number).filter(Boolean)
+}
 
 export function useReportFilters() {
   const route = useRoute()
@@ -21,12 +31,12 @@ export function useReportFilters() {
     from: (route.query.from as string) || defaultFrom,
     to: (route.query.to as string) || defaultTo,
     searchQuery: (route.query.searchQuery as string) || '',
-    clientIds: [].concat(route.query.clientIds as any || []).map(Number).filter(Boolean),
-    projectIds: [].concat(route.query.projectIds as any || []).map(Number).filter(Boolean),
-    tagIds: [].concat(route.query.tagIds as any || []).map(Number).filter(Boolean),
-    userIds: [].concat(route.query.userIds as any || []).map(Number).filter(Boolean),
+    clientIds: queryIds(route.query.clientIds),
+    projectIds: queryIds(route.query.projectIds),
+    tagIds: queryIds(route.query.tagIds),
+    userIds: queryIds(route.query.userIds),
     includeWithoutProject: route.query.includeWithoutProject !== 'false',
-    groupBy: ([].concat(route.query.groupBy as any || defaultGroupBy)) as ReportDimension[]
+    groupBy: (queryList(route.query.groupBy).length ? queryList(route.query.groupBy) : defaultGroupBy) as ReportDimension[]
   })
 
   watch(

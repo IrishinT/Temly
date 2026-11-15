@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
@@ -60,9 +61,9 @@ const summary = computed(() => (summaryError.value ? undefined : summaryData.val
 // 400 (ограничение периода или объёма) показываем здесь, рядом с таблицей.
 // Остальные ошибки уже выводит интерцептор API
 const summaryErrorMessage = computed(() => {
-  const err = summaryError.value as any
-  if (err?.response?.status !== 400) return ''
-  return err.response.data?.message || t('reports.summary.error')
+  const err: unknown = summaryError.value
+  if (getApiErrorStatus(err) !== 400) return ''
+  return getApiErrorMessage(err) || t('reports.summary.error')
 })
 
 const tableData = computed(() => summary.value?.tableData || [])

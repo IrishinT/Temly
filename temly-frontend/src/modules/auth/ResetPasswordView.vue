@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -58,8 +59,8 @@ async function handleReset() {
     await api.post('/auth/reset-password', payload)
     notify.success(t('auth.passwordChangedSuccess'))
     router.push('/login')
-  } catch (err: any) {
-    error.value = err.response?.data?.message || t('common.errors.server')
+  } catch (err: unknown) {
+    error.value = getApiErrorMessage(err) || t('common.errors.server')
   } finally {
     isLoading.value = false
   }

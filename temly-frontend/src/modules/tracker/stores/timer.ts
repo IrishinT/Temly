@@ -1,3 +1,4 @@
+import { getApiErrorCode } from '@/common/api/errors'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/common/api/client'
@@ -62,7 +63,7 @@ export const useTimerStore = defineStore('timer', () => {
       clientId: null,
       clientName: null,
       clientColor: null,
-      tags: payload.tagIds ? payload.tagIds.map(id => ({ id } as any)) : [],
+      tags: payload.tagIds ? payload.tagIds.map(id => ({ id })) : [],
       startTime: new Date().toISOString(),
       endTime: null,
       duration: null,
@@ -78,12 +79,12 @@ export const useTimerStore = defineStore('timer', () => {
         activeEntry.value = { ...activeEntry.value, id: res.data.id, startTime: res.data.startTime }
       }
       return res.data
-    } catch (err: any) {
+    } catch (err: unknown) {
       activeEntry.value = null
       stopInterval()
       elapsedSeconds.value = 0
 
-      if (err.response?.data?.code === 'TIMER_ALREADY_RUNNING') {
+      if (getApiErrorCode(err) === 'TIMER_ALREADY_RUNNING') {
         await checkActiveTimer()
       }
 
@@ -103,11 +104,11 @@ export const useTimerStore = defineStore('timer', () => {
     try {
       const res = await api.post<TimeEntryResponse>('/timer/stop')
       return res.data
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Ошибка остановки:', err)
       // Таймер не остановился на сервере: возвращаем его в интерфейс, чтобы он не выглядел остановленным.
       // Если сервер ответил, что активного таймера нет, он уже остановлен (например, в другой вкладке)
-      if (previous && err.response?.data?.code !== 'TIMER_NO_ACTIVE') {
+      if (previous && getApiErrorCode(err) !== 'TIMER_NO_ACTIVE') {
         activeEntry.value = previous
         startInterval()
       }
@@ -129,7 +130,7 @@ export const useTimerStore = defineStore('timer', () => {
     if (payload.projectId !== undefined) activeEntry.value.projectId = payload.projectId
     if (payload.tagIds !== undefined) {
       const known = new Map((activeEntry.value.tags ?? []).map(tag => [tag.id, tag]))
-      activeEntry.value.tags = payload.tagIds.map(id => known.get(id) ?? ({ id } as any))
+      activeEntry.value.tags = payload.tagIds.map(id => known.get(id) ?? { id })
     }
 
     // Складываем все изменения в один объект

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getApiErrorMessage } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -64,8 +65,8 @@ const renameMutation = useMutation({
     notify.success(t('settings.saveSuccess'))
     await workspaceStore.fetchWorkspaces()
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('settings.saveFailed'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('settings.saveFailed'))
     refreshAfterApiError(queryClient, err)
   }
 })
@@ -192,8 +193,8 @@ const requisitesMutation = useMutation({
     queryClient.setQueryData(settingsQueryKey.value, res.data)
     notify.success(t('settings.saveSuccess'))
   },
-  onError: (err: any) => {
-    notify.error(err.response?.data?.message || t('settings.saveFailed'))
+  onError: (err: unknown) => {
+    notify.error(getApiErrorMessage(err) || t('settings.saveFailed'))
     refreshAfterApiError(queryClient, err)
   }
 })

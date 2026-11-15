@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
@@ -75,8 +76,10 @@ const chartOption = computed(() => {
       backgroundColor: 'rgba(32, 34, 44, 0.95)',
       borderColor: 'rgba(255, 255, 255, 0.1)',
       textStyle: { color: '#fff' },
-      formatter: (params: any[]) => {
-        const p = params[0]
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const list = Array.isArray(params) ? params : [params]
+        const p = list[0]
+        const data = p.data as { rawSeconds?: number, activeUsers?: number }
         const h = p.dataIndex
         const nextH = (h + 1) % 24
 
@@ -88,11 +91,11 @@ const chartOption = computed(() => {
         return `<div style="font-weight:bold;margin-bottom:8px;">${title}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;">
                   <span style="opacity:0.7;">${t('live.pulseTooltip.tracked')}</span> 
-                  <b>${formatSummaryDuration(p.data.rawSeconds)}</b>
+                  <b>${formatSummaryDuration(data.rawSeconds)}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
                   <span style="opacity:0.7;">${t('live.pulseTooltip.activeUsers')}</span> 
-                  <b>${p.data.activeUsers}</b>
+                  <b>${data.activeUsers}</b>
                 </div>`
       }
     },
