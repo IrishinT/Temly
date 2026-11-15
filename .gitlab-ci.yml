@@ -192,7 +192,7 @@ build-frontend:
 
 deploy:
   stage: deploy
-  image: alpine:3.20
+  image: alpine:3.24
   tags:
     - ci-7k2x
   rules:
