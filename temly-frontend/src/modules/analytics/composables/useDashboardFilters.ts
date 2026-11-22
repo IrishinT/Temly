@@ -21,6 +21,8 @@ export function useDashboardFilters() {
     (newFilters) => {
       router.replace({
         query: {
+          // Вкладка «Сейчас» / «Период» сохраняется при смене периода
+          tab: route.query.tab,
           from: newFilters.from,
           to: newFilters.to
         }

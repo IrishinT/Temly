@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock, isValidTimeRange } from '@/modules/tracker/utils/history'
@@ -8,8 +8,12 @@ import type { TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
 import TimeRangeInput from './TimeRangeInput.vue'
+import EditedMarker from './EditedMarker.vue'
+import { useAuthStore } from '@/modules/auth/stores/auth'
+import { externalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
+import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey } from '@/modules/tracker/utils/entryContext'
 import DescriptionInput from './DescriptionInput.vue'
 
 const workspaceStore = useWorkspaceStore()
@@ -27,9 +31,17 @@ const emit = defineEmits<{
 }>()
 
 const validationError = ref('')
+const authStore = useAuthStore()
+// Признак только для правок другим человеком: самоправку владельца не показываем
+const edit = computed(() => externalEdit(props.entry, authStore.user?.id))
+
 const formattedDuration = computed(() => formatDurationClock(props.entry.durationSeconds ?? props.entry.duration ?? 0))
 const tagIds = computed(() => props.entry.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.entry.isProjectArchived))
+
+// Контекст списка: в отчётах показываем участника и не даём запускать чужую запись
+const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
+const isReportContext = computed(() => entryContext.value.mode === 'report')
 
 const { maxBackdateDays } = useUserLimits()
 // Бэкенд не даёт менять время и проект записи, которая начата раньше «сейчас минус N суток» (ENTRY_LOCKED)
@@ -41,6 +53,9 @@ const isEntryLocked = computed(() =>
 // Блокировка пространства закрывает все поля записи и удаление (бэкенд: WorkspaceLockPolicy)
 const { isStartLocked } = useTimeLock()
 const isWorkspaceLocked = computed(() => isStartLocked(props.entry.startTime))
+// Поля блокируются и при блокировке пространства, и если запись чужая для текущего пользователя
+const isReadOnly = computed(() => isReadOnlyEntry(entryContext.value, props.entry.userId))
+const isFieldsLocked = computed(() => isWorkspaceLocked.value || isReadOnly.value)
 const lockedTitle = computed(() => {
   if (isWorkspaceLocked.value) return t('tracker.workspaceLocked')
   return isEntryLocked.value ? t('tracker.backdateLocked') : undefined
@@ -107,12 +122,25 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   <v-card
     variant="flat"
     class="entry-row pa-3 px-4 rounded-xl"
-    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError }"
+    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext }"
   >
-    <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isWorkspaceLocked }" :inert="isWorkspaceLocked">
+    <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
       <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" @task-selected="onTaskSelected" />
     </div>
 
+    <!-- Участник, проект и теги: в трекере прямые ячейки сетки, в отчётах — строка под описанием -->
+    <div class="entry-meta">
+    <v-text-field
+      v-if="isReportContext && !isSubRow"
+      :model-value="entry.userName"
+      class="member-field"
+      disabled
+      density="compact"
+      variant="outlined"
+      rounded="lg"
+      hide-details
+      prepend-inner-icon="mdi-account-outline"
+    />
     <div
       class="field-project-wrapper min-w-0"
       :title="lockedTitle"
@@ -123,13 +151,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         :client-name="entry.clientName"
         :client-color="entry.clientColor"
         :is-archived="isArchived"
-        :disabled="isWorkspaceLocked || isEntryLocked"
+        :disabled="isFieldsLocked || isEntryLocked"
         density="compact"
         @update:model-value="onProjectSelected"
       />
     </div>
 
-    <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isWorkspaceLocked }" :inert="isWorkspaceLocked">
+    <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
       <TagSelector
         :model-value="tagIds"
         density="compact"
@@ -138,16 +166,19 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         @update:model-value="onTagsSelected"
       />
     </div>
+    </div>
 
+    <div class="entry-time">
     <div
       class="field-time-wrapper d-flex align-center justify-end min-w-0"
       :title="lockedTitle"
     >
+      <EditedMarker :name="edit?.name" :at="edit?.at" />
       <TimeRangeInput
         :start-time="entry.startTime"
         :end-time="entry.endTime"
         :days-offset="entry.daysOffset"
-        :disabled="isWorkspaceLocked || isEntryLocked"
+        :disabled="isFieldsLocked || isEntryLocked"
         @save="onSaveTimeRange"
       />
     </div>
@@ -155,10 +186,12 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     <div class="field-duration-wrapper d-flex justify-end min-w-0">
       <span class="duration-text">{{ formattedDuration }}</span>
     </div>
+    </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <!-- Кнопка Play заблокирована для архивных задач -->
+      <!-- Кнопка Play заблокирована для архивных задач; в отчётах запуск чужой записи не предлагаем -->
       <v-btn
+        v-if="entryContext.mode !== 'report'"
         icon="mdi-play"
         size="default"
         variant="text"
@@ -169,7 +202,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       />
       <!-- Вместо корзины показываем замок: кнопки рядом не помещаются в колонку действий -->
       <v-icon v-if="isWorkspaceLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.workspaceLocked')" />
-      <v-btn v-else icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
+      <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
     </div>
 
     <div v-if="validationError" class="row-error-banner">
@@ -194,6 +227,25 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 .entry-row:hover { border-color: var(--accent-border); }
 .entry-row.is-sub-row { background: var(--card-bg) !important; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; margin-left: 2rem; }
 .entry-row.has-error { border-color: #ef4444 !important; }
+
+/* Контейнеры строки: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
+.entry-meta, .entry-time { display: contents; }
+/* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
+.member-field { width: 100%; }
+@media (min-width: 1025px) {
+  .entry-row.with-member {
+    /* Колонка времени фиксирована: иначе заголовок группы и дочерние записи дают разную ширину и сетка едет */
+    grid-template-columns: minmax(0, 1fr) 400px 40px;
+    grid-template-areas: "desc time actions" "meta time actions";
+    gap: 10px 20px;
+  }
+  .entry-row.with-member .field-desc-wrapper { grid-area: desc; }
+  .entry-row.with-member .entry-meta { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; align-items: center; gap: 8px; min-width: 0; grid-area: meta; }
+  /* В подзаписи участника нет: проект занимает место участника, теги остаются справа как в заголовке группы */
+  .entry-row.with-member.is-sub-row .entry-meta { grid-template-columns: minmax(0, 1fr) 180px; }
+  .entry-row.with-member .entry-time { display: flex; align-items: center; justify-content: flex-end; gap: 14px; grid-area: time; }
+  .entry-row.with-member .field-actions-wrapper { grid-area: actions; }
+}
 
 .duration-text { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }
 .min-w-0 { min-width: 0; }

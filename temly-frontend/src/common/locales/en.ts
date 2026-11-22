@@ -148,10 +148,10 @@ export default {
     settings: 'Settings',
     logout: 'Logout',
     reports: 'Reports',
-    dashboard: 'Overview',
-    live: 'Live'
+    dashboard: 'Overview'
   },
   tracker: {
+    editedBy: 'Edited by {name}, {date}',
     today: 'Today',
     yesterday: 'Yesterday',
     now: 'Now',
@@ -464,6 +464,15 @@ export default {
   },
   reports: {
     title: 'Reports',
+    tabs: {
+      summary: 'Summary',
+      entries: 'Entries'
+    },
+    entries: {
+      total: 'Entries: {count}',
+      empty: 'No entries for the selected period',
+      loadError: 'Failed to load entries'
+    },
     empty: 'No data for the selected period',
     loading: 'Loading report...',
     dimensions: {
@@ -524,8 +533,7 @@ export default {
       team: 'Team'
     },
     sections: {
-      analytics: 'Period analytics',
-      details: 'Time entries details'
+      analytics: 'Period analytics'
     },
     searchPlaceholder: 'Search tasks...',
     groupBy: 'Group by',
@@ -533,6 +541,10 @@ export default {
   },
   dashboard: {
     title: 'Overview',
+    tabs: {
+      live: 'Now',
+      period: 'Period'
+    },
     loading: 'Gathering analytics...',
     loadError: 'Failed to load dashboard data.',
     empty: 'No data for the selected period',
@@ -556,8 +568,6 @@ export default {
     }
   },
   live: {
-    title: 'Live Monitoring',
-    subtitle: 'Real-time team activity',
     connecting: 'Connecting...',
     pulseTitle: '24-hour pulse',
     distributionTitle: 'Project distribution',

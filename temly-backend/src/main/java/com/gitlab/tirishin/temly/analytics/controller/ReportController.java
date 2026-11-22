@@ -1,10 +1,14 @@
 package com.gitlab.tirishin.temly.analytics.controller;
 
 import com.gitlab.tirishin.temly.analytics.dto.report.InvoiceEstimateRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntriesRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryResponse;
+import com.gitlab.tirishin.temly.analytics.service.InvoiceEstimateService;
 import com.gitlab.tirishin.temly.analytics.service.ReportService;
 import com.gitlab.tirishin.temly.security.SecurityUser;
+import com.gitlab.tirishin.temly.timer.dto.TimeEntryResponse;
+import org.springframework.data.domain.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -34,6 +38,7 @@ public class ReportController {
     private static final String EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final ReportService reportService;
+    private final InvoiceEstimateService invoiceEstimateService;
 
     @Operation(
             summary = "Построить динамический сводный отчет",
@@ -126,12 +131,42 @@ public class ReportController {
             @AuthenticationPrincipal SecurityUser currentUser,
             @Valid @RequestBody InvoiceEstimateRequest request
     ) {
-        byte[] excelBytes = reportService.exportInvoiceEstimate(currentUser.getId(), request);
+        byte[] excelBytes = invoiceEstimateService.exportInvoiceEstimate(currentUser.getId(), request);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"invoice-estimate.xlsx\"")
                 .contentType(MediaType.parseMediaType(EXCEL_CONTENT_TYPE))
                 .body(excelBytes);
+    }
+
+    @Operation(
+            summary = "Постраничный список записей времени",
+            description = "Записи всех участников пространства с фильтрами отчёта, без группировки. " +
+                    "Доступно тем, кто видит отчёты (ALL_REPORTS_VIEW). Сортировка по началу, от новых к старым.",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Страница записей"),
+            @ApiResponse(responseCode = "400", description = "Ошибка параметров: даты, размер страницы"),
+            @ApiResponse(responseCode = "401", description = "Пользователь не авторизован"),
+            @ApiResponse(responseCode = "403", description = "Нет права на просмотр отчётов (ALL_REPORTS_VIEW)")
+    })
+    @PostMapping("/entries")
+    public ResponseEntity<@NonNull Page<@NonNull TimeEntryResponse>> getEntriesPage(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody ReportEntriesRequest request
+    ) {
+        Page<@NonNull TimeEntryResponse> response = reportService.generateEntriesPage(currentUser.getId(), request);
+        return ResponseEntity.ok(response);
     }
 
 }

@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useReportFilters } from '../composables/useReportFilters'
 import { useReportExport } from '../composables/useReportExport'
+import { resolveReportsTab, type ReportsTab } from '../utils/reportsTab'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 
 import ReportFilterBar from '../components/filters/ReportFilterBar.vue'
 import ReportPipelineBuilder from '../components/reports/ReportPipelineBuilder.vue'
+import ReportExportMenu from '../components/reports/ReportExportMenu.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
 import ReportSearchInput from '../components/reports/ReportSearchInput.vue'
 import ReportTree from '../components/reports/ReportTree.vue'
+import ReportEntriesTable from '../components/reports/ReportEntriesTable.vue'
 import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
 import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
 
@@ -25,6 +30,16 @@ const { exportExcel, exportInvoice, isExporting } = useReportExport()
 
 // Защита доступа к отчетам
 const canAccess = computed(() => workspaceStore.canViewReports)
+
+// Вкладки страницы: доступ к ним такой же, как к отчётам (ALL_REPORTS_VIEW)
+const availableTabs: ReportsTab[] = ['summary', 'entries']
+const route = useRoute()
+const router = useRouter()
+const activeTab = computed<ReportsTab>(() => resolveReportsTab(route.query.tab, availableTabs))
+
+function setTab(tab: ReportsTab) {
+  router.replace({ query: { ...route.query, tab } })
+}
 
 const expandAllTrigger = ref(0)
 const collapseAllTrigger = ref(0)
@@ -67,14 +82,23 @@ const summaryErrorMessage = computed(() => {
 })
 
 const tableData = computed(() => summary.value?.tableData || [])
+
+// Во время поиска раскрываем все группы, иначе совпадения не видно.
+// При каждом новом ответе раскрываем снова: новые группы появляются только после загрузки
+watch(() => filters.searchQuery.trim(), (query) => {
+  if (query) onExpandAll()
+})
+watch(tableData, () => {
+  if (filters.searchQuery.trim()) onExpandAll()
+})
 const grandTotal = computed(() => summary.value?.grandTotalSeconds || 0)
 
 const timeline = computed(() => summary.value?.projectTimeline || [])
 const clientShares = computed(() => summary.value?.clientShares || [])
 const userShares = computed(() => summary.value?.userShares || [])
 
-const canViewTeam = computed(() => workspaceStore.canViewTeamAnalytics)
-const showTeamChart = computed(() => canViewTeam.value && userShares.value.length > 0)
+// Колонка командного графика зависит только от прав, а не от данных: иначе раскладка прыгает при поиске
+const showTeamChart = computed(() => workspaceStore.canViewTeamAnalytics)
 const hasChartData = computed(() => grandTotal.value > 0)
 </script>
 
@@ -93,10 +117,12 @@ const hasChartData = computed(() => grandTotal.value > 0)
       <header class="mb-5">
         <h2 class="mb-4">{{ t('reports.title') }}</h2>
         <ReportFilterBar :filters="filters" @update:filters="Object.assign(filters, $event)" />
+        <!-- Поиск рядом с остальными фильтрами: над графиками, поэтому их появление не сдвигает поле -->
+        <ReportSearchInput v-model="filters.searchQuery" class="mt-3" />
       </header>
 
       <main>
-        <section v-if="hasChartData" class="mb-8">
+        <section class="mb-8">
           <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
             <div class="d-flex align-center ga-2">
               <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
@@ -115,44 +141,59 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
           <v-row>
             <v-col cols="12">
-              <TimelineStackedChart :timeline="timeline" />
+              <div class="chart-slot">
+                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
+                <TimelineStackedChart v-else-if="hasChartData" :timeline="timeline" />
+                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
+              </div>
             </v-col>
           </v-row>
 
           <v-row class="mt-2">
             <v-col cols="12" :md="showTeamChart ? 6 : 12">
-              <SharesDonutChart
-                :client-shares="clientShares"
-                mode="clients"
-              />
+              <div class="chart-slot">
+                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
+                <SharesDonutChart v-else-if="hasChartData" :client-shares="clientShares" mode="clients" />
+                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
+              </div>
             </v-col>
 
             <v-col v-if="showTeamChart" cols="12" md="6">
-              <SharesDonutChart
-                :user-shares="userShares"
-                mode="team"
-              />
+              <div class="chart-slot">
+                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
+                <SharesDonutChart v-else-if="hasChartData" :user-shares="userShares" mode="team" />
+                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
+              </div>
             </v-col>
           </v-row>
         </section>
 
         <section class="mb-6">
-          <div class="d-flex align-center ga-2 mb-3">
-            <v-icon icon="mdi-file-tree-outline" color="#06b6d4" size="22" />
-            <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.details') }}</h3>
+          <!-- Вкладки и экспорт прямо над детализацией: они переключают то, что ниже -->
+          <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-4">
+            <v-tabs
+              :model-value="activeTab"
+              color="primary"
+              @update:model-value="setTab"
+            >
+              <v-tab value="summary">{{ t('reports.tabs.summary') }}</v-tab>
+              <v-tab value="entries">{{ t('reports.tabs.entries') }}</v-tab>
+            </v-tabs>
+
+            <ReportExportMenu
+              :is-exporting="isExporting"
+              @export="exportExcel(filters)"
+              @export-invoice="exportInvoice(filters)"
+            />
           </div>
 
+          <template v-if="activeTab === 'summary'">
           <ReportPipelineBuilder
             v-model="filters.groupBy"
-            :is-exporting="isExporting"
             class="mb-3"
             @expand-all="onExpandAll"
             @collapse-all="onCollapseAll"
-            @export="exportExcel(filters)"
-            @export-invoice="exportInvoice(filters)"
           />
-
-          <ReportSearchInput v-model="filters.searchQuery" class="mb-4" />
 
           <v-alert
             v-if="summaryErrorMessage"
@@ -169,6 +210,9 @@ const hasChartData = computed(() => grandTotal.value > 0)
             :expand-all-trigger="expandAllTrigger"
             :collapse-all-trigger="collapseAllTrigger"
           />
+          </template>
+
+          <ReportEntriesTable v-else :filters="filters" />
         </section>
       </main>
     </template>
@@ -180,4 +224,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
 .bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
 .text-accent { color: var(--accent) !important; }
 .font-mono { font-family: var(--mono); }
+
+/* Слот графика фиксированной высоты: заглушка занимает то же место, что и график */
+.chart-slot { min-height: 340px; }
 </style>

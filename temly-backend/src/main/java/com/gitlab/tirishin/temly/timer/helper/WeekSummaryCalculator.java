@@ -122,7 +122,10 @@ public class WeekSummaryCalculator {
                     entry.getEndTime(),
                     durationSeconds,
                     daysOffset,
-                    isRunning
+                    isRunning,
+                    entry.getUpdatedAt(),
+                    entry.getUpdatedBy() != null ? entry.getUpdatedBy().getId() : null,
+                    entry.getUpdatedBy() != null ? entry.getUpdatedBy().getFullName() : null
             );
 
             groupedEntries.computeIfAbsent(groupKey, _ -> new ArrayList<>()).add(itemDto);

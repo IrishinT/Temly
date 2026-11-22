@@ -32,14 +32,6 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
     </v-card>
 
     <div v-else>
-      <header class="mb-5">
-        <h2 class="d-flex align-center ga-2 mb-1">
-          <v-icon icon="mdi-broadcast" color="#22c55e" size="28" style="animation: pulse-icon 1.5s infinite alternate;" />
-          <span>{{ t('live.title') }}</span>
-        </h2>
-        <p class="text-caption text-medium-emphasis mb-0">{{ t('live.subtitle') }}</p>
-      </header>
-
       <!-- Состояние первой загрузки -->
       <v-card v-if="isLoading && !activityData" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
         <v-progress-circular indeterminate color="#22c55e" size="48" class="mb-4" />
@@ -99,10 +91,5 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
 .bg-surface {
   background: var(--code-bg) !important;
   border-color: var(--border) !important;
-}
-
-@keyframes pulse-icon {
-  0% { filter: drop-shadow(0 0 2px rgba(34, 197, 94, 0.2)); transform: scale(0.95); }
-  100% { filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8)); transform: scale(1.05); }
 }
 </style>

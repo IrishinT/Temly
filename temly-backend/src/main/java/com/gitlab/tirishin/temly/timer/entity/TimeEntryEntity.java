@@ -38,6 +38,7 @@ public class TimeEntryEntity {
     private ProjectEntity project;
 
     @ManyToMany(fetch = FetchType.LAZY)
+    @BatchSize(size = 100)
     @JoinTable(
             name = "time_entry_tags",
             joinColumns = @JoinColumn(name = "time_entry_id"),
@@ -57,5 +58,13 @@ public class TimeEntryEntity {
 
     @Column(name = "duration")
     private Long duration;
+
+    // Аудит последней правки: кто и когда менял запись (null, если не менялась после создания)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by")
+    private UserEntity updatedBy;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
 
 }

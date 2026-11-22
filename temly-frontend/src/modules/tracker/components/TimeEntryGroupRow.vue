@@ -1,20 +1,28 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryRow from './TimeEntryRow.vue'
+import EditedMarker from './EditedMarker.vue'
+import { useAuthStore } from '@/modules/auth/stores/auth'
+import { latestExternalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
+import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey } from '@/modules/tracker/utils/entryContext'
 
 const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
 
 const props = defineProps<{ group: TimerEntryGroupDto }>()
+
+// Контекст списка: в отчётах показываем участника группы и не даём запускать чужие записи
+const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
+const isReportContext = computed(() => entryContext.value.mode === 'report')
 
 const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
@@ -29,6 +37,9 @@ const emit = defineEmits<{
 
 const isExpanded = ref(false)
 const isMultiple = computed(() => props.group.entries.length > 1)
+// Признак группы: последняя правка среди записей группы, сделанная не её автором
+const authStore = useAuthStore()
+const lastEdit = computed(() => latestExternalEdit(props.group.entries, authStore.user?.id))
 const count = computed(() => props.group.entries.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDurationSeconds))
 const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
@@ -41,6 +52,9 @@ const isBatchLocked = computed(() => maxBatchSize.value !== null && count.value 
 // Групповые правки уходят одним batch-запросом: если заблокирована хоть одна запись, бэкенд отклоняет всю группу
 const { isStartLocked } = useTimeLock()
 const isGroupLocked = computed(() => props.group.entries.some(e => isStartLocked(e.startTime)))
+// Чужая группа в отчётах: поля только для просмотра, разворачивание остаётся доступным
+const isReadOnly = computed(() => isReadOnlyEntry(entryContext.value, props.group.userId))
+const isFieldsLocked = computed(() => isGroupLocked.value || isReadOnly.value)
 
 // Гарантированно обогащаем одиночную запись метаданными группы
 const singleEntry = computed<TimeEntryResponse>(() => {
@@ -109,20 +123,32 @@ function onGroupDescriptionSave(newDesc: string) {
       <v-card
         variant="flat"
         class="group-header-card pa-3 px-4 rounded-xl"
-        :class="{ 'is-open': isExpanded }"
+        :class="{ 'is-open': isExpanded, 'with-member': isReportContext }"
         :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : isGroupLocked ? t('tracker.groupWorkspaceLocked') : undefined"
       >
-        <div class="d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
+        <div class="group-head d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
           <div class="group-expand-btn" :class="{ 'is-active': isExpanded }" :title="t('tracker.expandCollapse')" @click.stop="toggleExpand">
             <span class="group-count-number">{{ count }}</span>
             <v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" />
           </div>
 
-          <div class="field-desc-wrapper min-w-0 w-100" :class="{ 'is-locked': isBatchLocked || isGroupLocked }" :inert="isGroupLocked" @click.stop>
+          <div class="field-desc-wrapper min-w-0 w-100" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
             <DescriptionInput :model-value="group.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onGroupDescriptionSave" @task-selected="onGroupTaskSelected" />
           </div>
         </div>
 
+        <div class="group-meta">
+          <v-text-field
+            v-if="isReportContext"
+            :model-value="group.userName"
+            class="member-field"
+            disabled
+            density="compact"
+            variant="outlined"
+            rounded="lg"
+            hide-details
+            prepend-inner-icon="mdi-account-outline"
+          />
         <div class="field-project-wrapper min-w-0" @click.stop>
           <ClientProjectSelector
             :model-value="group.projectId"
@@ -130,13 +156,13 @@ function onGroupDescriptionSave(newDesc: string) {
             :client-name="group.clientName"
             :client-color="group.clientColor"
             :is-archived="isArchived"
-            :disabled="isBatchLocked || isGroupLocked"
+            :disabled="isBatchLocked || isFieldsLocked"
             density="compact"
             @update:model-value="onGroupProjectChanged"
           />
         </div>
 
-        <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isGroupLocked }" :inert="isGroupLocked" @click.stop>
+        <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
           <TagSelector
             :model-value="tagIds"
             density="compact"
@@ -146,14 +172,20 @@ function onGroupDescriptionSave(newDesc: string) {
           />
         </div>
 
-        <div class="min-w-0"></div>
-
-        <div class="d-flex justify-end min-w-0">
-          <span class="group-total-time">{{ formattedTotalDuration }}</span>
         </div>
 
-        <div class="d-flex align-center justify-end ga-1 min-w-0">
+        <div class="group-time">
+          <div class="min-w-0 group-spacer"></div>
+
+          <div class="d-flex align-center justify-end ga-2 min-w-0">
+            <EditedMarker :name="lastEdit?.name" :at="lastEdit?.at" />
+            <span class="group-total-time">{{ formattedTotalDuration }}</span>
+          </div>
+        </div>
+
+        <div class="group-actions d-flex align-center justify-end ga-1 min-w-0">
           <v-btn
+            v-if="entryContext.mode !== 'report'"
             icon="mdi-play"
             size="default"
             variant="text"
@@ -163,7 +195,7 @@ function onGroupDescriptionSave(newDesc: string) {
             @click="handleContinueGroup"
           />
           <v-icon v-if="isGroupLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.groupWorkspaceLocked')" />
-          <v-btn v-else icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
+          <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
         </div>
       </v-card>
 
@@ -196,6 +228,24 @@ function onGroupDescriptionSave(newDesc: string) {
 }
 
 .group-header-card:hover { border-color: var(--accent-border); }
+
+/* Контейнеры группы: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
+.group-meta, .group-time { display: contents; }
+/* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
+.member-field { width: 100%; }
+@media (min-width: 1025px) {
+  .group-header-card.with-member {
+    /* Та же фиксированная колонка времени, что и у дочерних записей (см. TimeEntryRow) */
+    grid-template-columns: minmax(0, 1fr) 400px 40px;
+    grid-template-areas: "head time actions" "meta time actions";
+    gap: 10px 20px;
+  }
+  .group-header-card.with-member .group-head { grid-area: head; min-width: 0; }
+  .group-header-card.with-member .group-meta { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; align-items: center; gap: 8px; min-width: 0; grid-area: meta; }
+  .group-header-card.with-member .group-time { display: flex; align-items: center; justify-content: flex-end; gap: 14px; grid-area: time; }
+  .group-header-card.with-member .group-spacer { display: none; }
+  .group-header-card.with-member .group-actions { grid-area: actions; }
+}
 .group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 

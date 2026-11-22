@@ -85,10 +85,9 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      // Лайв вынесен во вкладку «Сейчас» на странице «Обзор»
       path: '/live',
-      name: 'live',
-      component: () => import('@/modules/live/LiveView.vue'),
-      meta: { requiresAuth: true }
+      redirect: { name: 'dashboard', query: { tab: 'live' } }
     },
     {
       path: '/:pathMatch(.*)*',

@@ -149,10 +149,10 @@ export default {
     settings: 'Настройки',
     logout: 'Выйти',
     reports: 'Отчеты',
-    dashboard: 'Обзор',
-    live: 'Лайв'
+    dashboard: 'Обзор'
   },
   tracker: {
+    editedBy: 'Изменено: {name}, {date}',
     today: 'Сегодня',
     yesterday: 'Вчера',
     now: 'Сейчас',
@@ -464,6 +464,15 @@ export default {
   },
   reports: {
     title: 'Отчеты',
+    tabs: {
+      summary: 'Сводка',
+      entries: 'Записи'
+    },
+    entries: {
+      total: 'Записей: {count}',
+      empty: 'Нет записей за выбранный период',
+      loadError: 'Не удалось загрузить записи'
+    },
     empty: 'Нет данных за выбранный период',
     loading: 'Загрузка отчета...',
     dimensions: {
@@ -524,8 +533,7 @@ export default {
       team: 'Команда'
     },
     sections: {
-      analytics: 'Аналитика периода',
-      details: 'Детализация записей'
+      analytics: 'Аналитика периода'
     },
     searchPlaceholder: 'Поиск по задаче...',
     groupBy: 'Группировка',
@@ -533,6 +541,10 @@ export default {
   },
   dashboard: {
     title: 'Обзор',
+    tabs: {
+      live: 'Сейчас',
+      period: 'Период'
+    },
     loading: 'Строим графики...',
     loadError: 'Не удалось загрузить данные.',
     empty: 'Нет данных за выбранный период',
@@ -556,8 +568,6 @@ export default {
     }
   },
   live: {
-    title: 'Лайв Мониторинг',
-    subtitle: 'Активность команды в реальном времени',
     connecting: 'Соединение...',
     pulseTitle: 'Пульс суток',
     distributionTitle: 'Распределение по проектам',
