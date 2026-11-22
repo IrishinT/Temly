@@ -23,6 +23,11 @@ public record TimeEntryResponse(
         PaletteColor clientColor,
         Long userId,
         String userEmail,
+        String userName,
+        // Последняя правка: null, если запись не правили. Фронт сравнивает updatedById с userId записи
+        Instant updatedAt,
+        Long updatedById,
+        String updatedByName,
         List<TagResponse> tags
 ) {
     public static TimeEntryResponse fromEntity(TimeEntryEntity entity) {
@@ -68,6 +73,10 @@ public record TimeEntryResponse(
                 clientColor,
                 entity.getUser().getId(),
                 entity.getUser().getEmail(),
+                entity.getUser().getFullName(),
+                entity.getUpdatedAt(),
+                entity.getUpdatedBy() != null ? entity.getUpdatedBy().getId() : null,
+                entity.getUpdatedBy() != null ? entity.getUpdatedBy().getFullName() : null,
                 tags
         );
     }

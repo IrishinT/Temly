@@ -23,6 +23,15 @@ export interface TimeEntryResponse {
   projectId: number | null
   projectName: string | null
 
+  // Автор записи: приходят в ответах отчётов (список записей), в трекере могут отсутствовать
+  userId?: number
+  userName?: string
+
+  // Последняя правка: null, если запись не правили. Бэкенд отдаёт и правку самим владельцем
+  updatedAt?: string | null
+  updatedById?: number | null
+  updatedByName?: string | null
+
   clientId: number | null
   clientName: string | null
   clientColor: PaletteColor | null
@@ -70,6 +79,9 @@ export interface TimerEntryGroupDto {
   totalDurationSeconds: number
   entries: TimeEntryResponse[]
   isProjectArchived?: boolean
+  // Автор группы: задаётся только в отчётах, где группы собираются из записей разных участников
+  userId?: number
+  userName?: string
 }
 
 export interface TimerDayGroupDto {

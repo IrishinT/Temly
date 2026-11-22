@@ -20,5 +20,8 @@ public record WeekTimeEntryItemDto(
         Instant endTime,
         long durationSeconds,
         int daysOffset,
-        boolean isRunning
+        boolean isRunning,
+        Instant updatedAt,
+        Long updatedById,
+        String updatedByName
 ) {}

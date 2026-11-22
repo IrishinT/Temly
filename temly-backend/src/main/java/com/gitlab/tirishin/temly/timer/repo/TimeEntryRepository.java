@@ -4,8 +4,11 @@ import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import lombok.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +18,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEntity,@NonNull Long> {
+public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEntity,@NonNull Long>,
+        JpaSpecificationExecutor<TimeEntryEntity> {
 
     /**
      * Получение активного таймера пользователя (если запущен).
@@ -41,7 +45,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     /**
      * История записей пользователя с пагинацией в пространстве
      * */
-    @EntityGraph(attributePaths = {"project", "project.client", "user", "tags"})
+    @EntityGraph(attributePaths = {"project", "project.client", "user", "updatedBy", "tags"})
     Page<@NonNull TimeEntryEntity> findAllByWorkspaceIdAndUserIdOrderByStartTimeDesc(
             Long workspaceId,
             Long userId,
@@ -54,6 +58,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     @Query("""
         SELECT t FROM TimeEntryEntity t
         LEFT JOIN FETCH t.project
+        LEFT JOIN FETCH t.updatedBy
         WHERE t.workspace.id = :workspaceId
           AND t.user.id = :userId
           AND t.startTime >= :from
@@ -129,52 +134,6 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     );
 
     /**
-     * Гибкая выборка записей для модуля динамических отчетов.
-     * Поддерживает множественные фильтры по пользователям, проектам, учет записей без проектов и поиск по описанию.
-     */
-    @Query("""
-        SELECT t FROM TimeEntryEntity t
-        LEFT JOIN FETCH t.project p
-        LEFT JOIN FETCH p.client c
-        JOIN FETCH t.user
-        WHERE t.workspace.id = :workspaceId
-          AND t.endTime IS NOT NULL
-          AND t.startTime >= :from
-          AND t.startTime < :to
-          AND (:hasUserFilter = false OR t.user.id IN :userIds)
-          AND (
-              (:hasClientFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
-              OR (:hasClientFilter = true AND t.project IS NOT NULL AND t.project.client.id IN :clientIds)
-          )
-          AND (
-              (:hasProjectFilter = false AND (:includeWithoutProject = true OR t.project IS NOT NULL))
-              OR (:hasProjectFilter = true AND t.project IS NOT NULL AND t.project.id IN :projectIds)
-          )
-          AND (:hasTagFilter = false OR EXISTS (
-              SELECT 1 FROM t.tags tg WHERE tg.id IN :tagIds
-          ))
-          AND (:hasSearchQuery = false OR LOCATE(LOWER(:searchQuery), LOWER(t.description)) > 0)
-        ORDER BY t.startTime ASC
-    """)
-    List<TimeEntryEntity> findAllForReport(
-            @Param("workspaceId") Long workspaceId,
-            @Param("from") Instant from,
-            @Param("to") Instant to,
-            @Param("hasUserFilter") boolean hasUserFilter,
-            @Param("userIds") Collection<Long> userIds,
-            @Param("hasClientFilter") boolean hasClientFilter,
-            @Param("clientIds") Collection<Long> clientIds,
-            @Param("hasProjectFilter") boolean hasProjectFilter,
-            @Param("projectIds") Collection<Long> projectIds,
-            @Param("includeWithoutProject") boolean includeWithoutProject,
-            @Param("hasTagFilter") boolean hasTagFilter,
-            @Param("tagIds") Collection<Long> tagIds,
-            @Param("hasSearchQuery") boolean hasSearchQuery,
-            @Param("searchQuery") String searchQuery,
-            Pageable pageable
-    );
-
-    /**
      * Выборка всех записей пользователя за неделю с жадной загрузкой проектов, клиентов и тегов.
      * DISTINCT защищает от декартова произведения при FETCH JOIN коллекции тегов.
      */
@@ -183,6 +142,7 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
         LEFT JOIN FETCH t.project p
         LEFT JOIN FETCH p.client c
         LEFT JOIN FETCH t.tags
+        LEFT JOIN FETCH t.updatedBy
         WHERE t.workspace.id = :workspaceId
           AND t.user.id = :userId
           AND t.startTime >= :from
@@ -199,12 +159,36 @@ public interface TimeEntryRepository extends JpaRepository<@NonNull TimeEntryEnt
     /**
      * Безопасная выборка записей по списку ID для пакетных операций
      */
-    @EntityGraph(attributePaths = {"tags", "project"})
+    @EntityGraph(attributePaths = {"tags", "project", "updatedBy"})
     List<TimeEntryEntity> findAllByWorkspaceIdAndUserIdAndIdIn(
             Long workspaceId,
             Long userId,
             Collection<Long> ids
     );
+
+    /**
+     * Выборка записей любых участников пространства по списку ID для пакетных операций администратора
+     */
+    @EntityGraph(attributePaths = {"tags", "project", "updatedBy"})
+    List<TimeEntryEntity> findAllByWorkspaceIdAndIdIn(
+            Long workspaceId,
+            Collection<Long> ids
+    );
+
+    /**
+     * Выборка по спецификации с жадной загрузкой проекта, клиента и пользователя.
+     * Используется отчётами и вкладкой «Записи»; условия собирает {@link TimeEntrySpecifications}.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"project", "project.client", "user", "updatedBy"})
+    Page<@NonNull TimeEntryEntity> findAll(Specification<TimeEntryEntity> spec, @NonNull Pageable pageable);
+
+    /**
+     * Выборка по спецификации без пагинации, с той же жадной загрузкой
+     */
+    @Override
+    @EntityGraph(attributePaths = {"project", "project.client", "user", "updatedBy"})
+    List<TimeEntryEntity> findAll(Specification<TimeEntryEntity> spec, @NonNull Sort sort);
 
     /**
      * Количество записей пользователя во всех пространствах с началом в интервале [from, to).

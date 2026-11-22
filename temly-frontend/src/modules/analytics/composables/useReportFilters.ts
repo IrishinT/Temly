@@ -44,6 +44,8 @@ export function useReportFilters() {
     (newFilters) => {
       router.replace({
         query: {
+          // Вкладка не относится к фильтрам, но без неё смена фильтра переключала бы страницу на «Сводку»
+          tab: route.query.tab,
           from: newFilters.from,
           to: newFilters.to,
           searchQuery: newFilters.searchQuery || undefined,

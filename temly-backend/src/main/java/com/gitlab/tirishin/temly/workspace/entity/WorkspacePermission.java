@@ -23,6 +23,8 @@ public enum WorkspacePermission {
     TIME_TRACK,
     // Правка и удаление записей старше срока блокировки пространства
     TIME_LOCK_OVERRIDE,
+    // Просмотр, правка и удаление записей времени других участников
+    TIME_ENTRIES_MANAGE_ALL,
 
     // Почасовые ставки: просмотр и изменение
     RATES_VIEW,

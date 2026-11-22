@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useDashboardFilters } from '../composables/useDashboardFilters'
+import { resolveOverviewTab, type OverviewTab } from '../utils/overviewTab'
+import LiveView from '@/modules/live/LiveView.vue'
 
 import DashboardFilterBar from '../components/filters/DashboardFilterBar.vue'
 import DashboardKpiCards from '../components/dashboard/DashboardKpiCards.vue'
@@ -19,6 +22,14 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useDashboardFilters()
 
+const route = useRoute()
+const router = useRouter()
+const activeTab = computed<OverviewTab>(() => resolveOverviewTab(route.query.tab, workspaceStore.canViewLive))
+
+function setTab(tab: OverviewTab) {
+  router.replace({ query: { ...route.query, tab } })
+}
+
 const { data: dashboardData, isLoading, isError } = useQuery({
   queryKey: ['dashboard', workspaceStore.activeWorkspaceId, filters],
   queryFn: async () => {
@@ -26,7 +37,8 @@ const { data: dashboardData, isLoading, isError } = useQuery({
     const res = await api.get<DashboardResponse>('/dashboard', { params })
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId),
+  // Данные периода нужны только на вкладке «Период»
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && activeTab.value === 'period'),
   staleTime: 0,
   refetchOnMount: 'always'
 })
@@ -38,10 +50,27 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
   <div class="dashboard-view">
     <header class="mb-6">
       <h2 class="mb-4">{{ t('dashboard.title') }}</h2>
-      <DashboardFilterBar :filters="filters" @update:filters="Object.assign(filters, $event)" />
+      <v-tabs
+        v-if="workspaceStore.canViewLive"
+        :model-value="activeTab"
+        color="primary"
+        class="mb-4"
+        @update:model-value="setTab"
+      >
+        <v-tab value="live">{{ t('dashboard.tabs.live') }}</v-tab>
+        <v-tab value="period">{{ t('dashboard.tabs.period') }}</v-tab>
+      </v-tabs>
+      <DashboardFilterBar
+        v-if="activeTab === 'period'"
+        :filters="filters"
+        @update:filters="Object.assign(filters, $event)"
+      />
     </header>
 
-    <main>
+    <!-- Лайв размонтируется при уходе с вкладки: его опрос останавливается вместе с ним -->
+    <LiveView v-if="activeTab === 'live'" />
+
+    <main v-else>
       <v-card v-if="isLoading" key="loading" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
         <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
         <p class="text-medium-emphasis mb-0">{{ t('dashboard.loading') }}</p>

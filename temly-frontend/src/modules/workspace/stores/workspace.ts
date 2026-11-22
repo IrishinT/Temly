@@ -46,6 +46,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // Защита данных: правка и удаление записей старше срока блокировки (право TIME_LOCK_OVERRIDE на бэкенде)
   const canOverrideTimeLock = computed(() => isOwner.value || isAdmin.value)
 
+  // Правка и удаление чужих записей в отчётах (право TIME_ENTRIES_MANAGE_ALL на бэкенде)
+  const canManageAllEntries = computed(() => isOwner.value || isAdmin.value)
+
   // Почасовые ставки: видят RATES_VIEW (OWNER, ADMIN, MANAGER), меняют RATES_MANAGE (OWNER, ADMIN)
   const canViewRates = computed(() => isOwner.value || isAdmin.value || isManager.value)
   const canManageRates = computed(() => isOwner.value || isAdmin.value)
@@ -136,6 +139,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     canManageWorkspaceSettings,
     canEditRequisites,
     canOverrideTimeLock,
+    canManageAllEntries,
     canViewRates,
     canManageRates,
     canManageMembers,
