@@ -136,7 +136,7 @@ lint-frontend:
 renovate:
   stage: test
   image:
-    name: renovate/renovate:44.255.1
+    name: renovate/renovate:45.4.0
     entrypoint: [""]
   tags:
     - ci-7k2x
