@@ -21,6 +21,9 @@ public interface RefreshTokenRepository extends JpaRepository<@NonNull RefreshTo
     @EntityGraph(attributePaths = {"user"})
     Optional<RefreshTokenEntity> findByTokenHash(String tokenHash);
 
+    @Query("SELECT r.user.id FROM RefreshTokenEntity r WHERE r.tokenHash = :hash")
+    Optional<Long> findOwnerId(@Param("hash") String hash);
+
     /**
      * Сессия с блокировкой строки на время refresh.
      */

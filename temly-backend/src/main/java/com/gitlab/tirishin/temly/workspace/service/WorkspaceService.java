@@ -46,6 +46,7 @@ public class WorkspaceService {
      */
     @Transactional
     public WorkspaceResponse createWorkspace(Long userId, CreateWorkspaceRequest request) {
+        UserEntity owner = userRepository.lockActiveUser(userId);
         limitsService.requireBelow(limits.maxTeamWorkspacesPerUser(),
                 () -> workspaceMemberRepository.countByUserIdAndRoleAndWorkspaceIsPersonalFalse(
                         userId, WorkspaceRole.OWNER),
@@ -53,8 +54,6 @@ public class WorkspaceService {
 
         limitsService.requireBelow(limits.maxTeamWorkspaces(),
                 workspaceRepository::countByIsPersonalFalse, TEAM_WORKSPACE_LIMIT_REACHED);
-
-        UserEntity userProxy = userRepository.getReferenceById(userId);
 
         WorkspaceEntity workspace = WorkspaceEntity.builder()
                 .name(request.name().trim())
@@ -64,7 +63,7 @@ public class WorkspaceService {
 
         WorkspaceMemberEntity membership = WorkspaceMemberEntity.builder()
                 .workspace(savedWorkspace)
-                .user(userProxy)
+                .user(owner)
                 .role(WorkspaceRole.OWNER)
                 .build();
         workspaceMemberRepository.save(membership);
@@ -205,6 +204,7 @@ public class WorkspaceService {
      */
     @Transactional
     public void deleteWorkspace(Long userId, Long workspaceId) {
+        userRepository.lockActiveUser(userId);
         WorkspaceMemberEntity member = findMemberOrThrow(workspaceId, userId);
 
         if (!member.getRole().hasPermission(WorkspacePermission.WORKSPACE_DELETE)) {

@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,8 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 @Slf4j
@@ -28,6 +31,7 @@ public class SMTPService {
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
     private final MessageSource messageSource;
+    private final AccountClosureMailFormatter closureMailFormatter;
 
     @Value("${application.mail.from:no-reply@temly.local}")
     private String fromEmail;
@@ -43,6 +47,33 @@ public class SMTPService {
 
     @Value("${application.frontend.invitation-path:/invite}")
     private String invitationPath;
+
+    @Value("${application.frontend.closure-cancellation-path:/cancel-account-closure}")
+    private String closureCancellationPath;
+
+    // The closure request is registered after the email is sent successfully.
+    public void sendClosureCancellation(
+            UserEntity user,
+            String token,
+            Instant deletionDeadline,
+            List<ClosureWorkspaceDecision> workspaceDecisions,
+            Locale locale
+    ) {
+        String url = UriComponentsBuilder.fromUriString(frontendUrl)
+                .path(closureCancellationPath)
+                .queryParam("token", token).toUriString();
+        Context context = new Context(locale);
+        context.setVariable("actionUrl", url);
+        context.setVariable("deletionDeadline", closureMailFormatter.formatDeadline(deletionDeadline, locale));
+        context.setVariable("workspaceDecisions", workspaceDecisions);
+        String htmlContent = templateEngine.process("mail/account-closure", context);
+        String subject = messageSource.getMessage("CLOSURE_MAIL_SUBJECT", null, locale);
+        try {
+            dispatchHtmlEmail(user.getId(), user.getEmail(), subject, htmlContent);
+        } catch (MessagingException e) {
+            throw new MailPreparationException("Failed to prepare account closure cancellation email", e);
+        }
+    }
 
     @Async("smtpTaskExecutor")
     public void sendVerificationEmail(UserEntity user, String rawToken, Locale locale) {
@@ -108,25 +139,37 @@ public class SMTPService {
     }
 
     private void sendHtmlEmail(long id, String to, String subject, String htmlContent) {
-        String mailMasked = DataMaskingUtils.maskEmail(to);
-
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(
-                    message,
-                    MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
-                    StandardCharsets.UTF_8.name()
-            );
-
-            helper.setFrom(fromEmail);
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlContent, true);
-
-            mailSender.send(message);
-            log.info("Email successfully dispatched to user(id={}, email={})", id, mailMasked);
+            dispatchHtmlEmail(id, to, subject, htmlContent);
         } catch (MessagingException e) {
-            log.error("Failed to send email to user(id={}, email={})", id, mailMasked, e);
+            log.error("Failed to send email to user(id={}, email={})", id, DataMaskingUtils.maskEmail(to), e);
         }
+    }
+
+    public void sendClosureAborted(long userId, String email) {
+        Locale locale = Locale.getDefault();
+        String subject = messageSource.getMessage("CLOSURE_ABORTED_SUBJECT", null, locale);
+        String body = messageSource.getMessage("CLOSURE_ABORTED_TEXT", null, locale);
+        sendHtmlEmail(userId, email, subject, body);
+    }
+
+    public void sendClosureCancelled(long userId, String email, Locale locale) {
+        Context context = new Context(locale);
+        String htmlContent = templateEngine.process("mail/account-closure-cancelled", context);
+        String subject = messageSource.getMessage("CLOSURE_CANCELLED_SUBJECT", null, locale);
+        sendHtmlEmail(userId, email, subject, htmlContent);
+    }
+
+    private void dispatchHtmlEmail(long id, String to, String subject, String htmlContent) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(
+                message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name()
+        );
+        helper.setFrom(fromEmail);
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(htmlContent, true);
+        mailSender.send(message);
+        log.info("Email successfully dispatched to user(id={}, email={})", id, DataMaskingUtils.maskEmail(to));
     }
 }

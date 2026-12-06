@@ -48,6 +48,9 @@ public class TimerService {
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
 
+        // Запуск и закрытие аккаунта синхронизируем по строке пользователя.
+        UserEntity user = userRepository.lockActiveUser(userId);
+
         // Проверяем, нет ли уже запущенного таймера глобально
         if (timeEntryRepository.existsByUserIdAndEndTimeIsNull(userId)) {
             throw new DuplicateResourceException(
@@ -59,14 +62,13 @@ public class TimerService {
         rules.requireDailyEntriesLimit(userId, Instant.now());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
-        UserEntity userProxy = userRepository.getReferenceById(userId);
         WorkspaceEntity workspaceProxy = workspaceRepository.getReferenceById(workspaceId);
         ProjectEntity project = rules.resolveProject(workspaceId, request.projectId());
         Set<TagEntity> tags = tagService.resolveTags(workspaceId, request.tagIds());
 
         TimeEntryEntity entry = TimeEntryEntity.builder()
                 .workspace(workspaceProxy)
-                .user(userProxy)
+                .user(user)
                 .project(project)
                 .tags(tags)
                 .description(request.description())
@@ -81,6 +83,7 @@ public class TimerService {
     @Transactional
     public TimeEntryResponse stopTimer(Long userId) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_TRACK);
+        userRepository.lockActiveUser(userId);
 
         TimeEntryEntity activeEntry = timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
                 .orElseThrow(() -> new BadRequestException(
@@ -88,7 +91,17 @@ public class TimerService {
                         "No active timer found to stop for user id=" + userId
                 ));
 
-        Instant end = Instant.now();
+        finishEntry(activeEntry, Instant.now());
+        return TimeEntryResponse.fromEntity(timeEntryRepository.save(activeEntry));
+    }
+
+    @Transactional
+    public void stopForAccountClosure(Long userId, Instant requestedAt) {
+        timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
+                .ifPresent(entry -> finishEntry(entry, requestedAt));
+    }
+
+    private void finishEntry(TimeEntryEntity activeEntry, Instant end) {
         rules.validateTimeInterval(activeEntry.getStartTime(), end);
         long durationInSecs = rules.calculateDurationInSeconds(activeEntry.getStartTime(), end);
         long maxSeconds = limitsService.getMaxEntryDurationSeconds();
@@ -96,7 +109,7 @@ public class TimerService {
         // Обрезка конца записи до максимальной длительности
         if (maxSeconds >= 0 && durationInSecs > maxSeconds) {
             log.warn("Timer for user id={} exceeded max entry duration: {}s cut to {}s",
-                    userId, durationInSecs, maxSeconds);
+                    activeEntry.getUser().getId(), durationInSecs, maxSeconds);
             end = activeEntry.getStartTime().plusSeconds(maxSeconds);
             durationInSecs = maxSeconds;
         }
@@ -104,7 +117,6 @@ public class TimerService {
         activeEntry.setEndTime(end);
         activeEntry.setDuration(durationInSecs);
 
-        return TimeEntryResponse.fromEntity(timeEntryRepository.save(activeEntry));
     }
 
     public Optional<TimeEntryResponse> getCurrentTimer(Long userId) {
