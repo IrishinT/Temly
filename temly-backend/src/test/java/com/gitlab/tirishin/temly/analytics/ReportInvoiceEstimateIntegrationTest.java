@@ -8,6 +8,12 @@ import com.gitlab.tirishin.temly.projects.repo.ProjectRepository;
 import com.gitlab.tirishin.temly.security.JwtService;
 import com.gitlab.tirishin.temly.support.IntegrationTest;
 import com.gitlab.tirishin.temly.support.TestDatabase;
+import com.gitlab.tirishin.temly.user.service.AccountClosureFinalizer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipFile;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
@@ -48,6 +54,8 @@ class ReportInvoiceEstimateIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private AccountClosureFinalizer finalizer;
     @Autowired
     private JdbcTemplate jdbc;
     @Autowired
@@ -193,6 +201,39 @@ class ReportInvoiceEstimateIntegrationTest {
         return """
                 {"from": "%s", "to": "%s", "tz": "UTC", "includeWithoutProject": true, "clientIds": %s}
                 """.formatted(periodStart(), periodEnd(), java.util.Arrays.toString(clientIds));
+    }
+
+    @Test
+    void exportsIncludeHoursOfClosedMember(@TempDir Path temp) throws Exception {
+        saveEntry(project);
+        jdbc.update("UPDATE time_entries SET user_id=? WHERE workspace_id=?", member.getId(), workspace.getId());
+        jdbc.update("""
+                UPDATE users SET account_status='DELETION_PENDING', deletion_deadline=now(),
+                cancellation_token_hash='hash' WHERE id=?
+                """, member.getId());
+        finalizer.finish(member.getId());
+        String filter = """
+                {"from":"%s","to":"%s","tz":"UTC","userIds":[%d],"clientIds":[%d],"groupBy":["USER"]}
+                """.formatted(periodStart(), periodEnd(), member.getId(), client.getId());
+        for (String endpoint : java.util.List.of(ESTIMATE_URL, "/api/v1/reports/export/excel")) {
+            byte[] workbook = mockMvc.perform(post(endpoint)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(admin))
+                            .header(WORKSPACE_HEADER, workspace.getId())
+                            .contentType(MediaType.APPLICATION_JSON).content(filter))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            Path file = Files.write(temp.resolve("report.xlsx"), workbook);
+            try (var zip = new ZipFile(file.toFile())) {
+                var sheet = zip.getEntry("xl/worksheets/sheet1.xml");
+                assertThat(sheet).isNotNull();
+                String xml = new String(zip.getInputStream(sheet).readAllBytes(), StandardCharsets.UTF_8);
+                assertThat(xml).doesNotContain(member.getEmail());
+                if (ESTIMATE_URL.equals(endpoint)) {
+                    assertThat(xml).contains("1500.00");
+                } else {
+                    assertThat(xml).contains("<v>1.0</v>");
+                }
+            }
+        }
     }
 
     private String estimateJsonWithoutClient() {

@@ -18,10 +18,10 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "email", nullable = false, unique = true)
+    @Column(name = "email", unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
 
     @Column(name = "first_name", nullable = false, length = 100)
@@ -31,6 +31,17 @@ public class UserEntity {
     @Column(name = "last_name", nullable = false, length = 100)
     @Builder.Default
     private String lastName = "";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_status", nullable = false, length = 20)
+    @Builder.Default
+    private AccountStatus accountStatus = AccountStatus.ACTIVE;
+
+    @Column(name = "deletion_deadline")
+    private Instant deletionDeadline;
+
+    @Column(name = "cancellation_token_hash", unique = true, length = 64)
+    private String cancellationTokenHash;
 
     @Column(name = "is_verified", nullable = false)
     @Builder.Default
@@ -52,6 +63,10 @@ public class UserEntity {
      */
     public String getFullName() {
         return (firstName + " " + lastName).trim();
+    }
+
+    public boolean isActive() {
+        return accountStatus == AccountStatus.ACTIVE;
     }
 
     /**

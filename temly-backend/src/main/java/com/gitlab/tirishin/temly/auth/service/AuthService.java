@@ -25,6 +25,7 @@ import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.mail.SMTPService;
 import com.gitlab.tirishin.temly.security.JwtService;
+import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.security.TokenService;
 import com.gitlab.tirishin.temly.user.dto.UserProfileResponse;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
@@ -106,7 +107,7 @@ public class AuthService {
 
         String normalizedEmail = request.email().trim().toLowerCase();
         limitsService.requireEmailDomainAllowed(normalizedEmail);
-        limitsService.requireBelow(limits.maxUsers(), userRepository::count, USER_LIMIT_REACHED);
+        limitsService.requireBelow(limits.maxUsers(), userRepository::countOpenAccounts, USER_LIMIT_REACHED);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateResourceException(USER_ALREADY_EXISTS, "Email tried: " + DataMaskingUtils.maskEmail(normalizedEmail));
@@ -159,8 +160,7 @@ public class AuthService {
     public AuthSessionResult verifyEmail(VerifyEmailRequest request) {
         String tokenHash = tokenService.hashToken(request.token());
 
-        UserTokenEntity userToken = userTokenRepository.findByTokenHashAndType(tokenHash, TokenType.EMAIL_VERIFICATION)
-                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid verification token"));
+        UserTokenEntity userToken = findTokenAfterLockingOwner(tokenHash, TokenType.EMAIL_VERIFICATION);
 
         if (userToken.getExpiresAt().isBefore(Instant.now())) {
             userTokenRepository.delete(userToken);
@@ -168,6 +168,7 @@ public class AuthService {
         }
 
         UserEntity user = userToken.getUser();
+        requireActiveTokenOwner(user);
         user.setVerified(true);
         userRepository.save(user);
 
@@ -210,7 +211,7 @@ public class AuthService {
                 .orElse(null);
 
         // Если пользователя нет или он подтвержден - письмо не отправляем, ответ такой же
-        if (user == null || user.isVerified()) {
+        if (user == null || !user.isActive() || user.isVerified()) {
             return new ResendVerificationResponse(cooldownBaseSeconds);
         }
 
@@ -275,7 +276,7 @@ public class AuthService {
      * Аутентификация в системе.
      * Метод выполняется без общей транзакции: счетчик неудачных попыток пишется в собственных
      * транзакциях и не теряется при ошибке входа, а соединение с БД не удерживается на время проверки пароля.
-     * Сессия создается отдельно, в транзакции {@link #startSession(String)}.
+     * Сессия создаётся в отдельной транзакции после повторной проверки аккаунта.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthSessionResult login(AuthenticateUserRequest request) {
@@ -284,11 +285,12 @@ public class AuthService {
         // Пока email заблокирован, вход отклоняется даже с верным паролем
         loginAttemptService.checkNotLocked(normalizedEmail);
 
+        SecurityUser principal;
         try {
             // Проверка пароля и флага isEnabled() через Spring Security
-            authenticationManager.authenticate(
+            principal = (SecurityUser) authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
-            );
+            ).getPrincipal();
         } catch (BadCredentialsException e) {
             loginAttemptService.recordFailure(normalizedEmail);
             throw e;
@@ -296,7 +298,14 @@ public class AuthService {
 
         loginAttemptService.reset(normalizedEmail);
 
-        return transactionTemplate.execute(status -> startSession(normalizedEmail));
+        return transactionTemplate.execute(status -> {
+            UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail)
+                    .filter(UserEntity::isActive)
+                    .filter(account -> account.getId().equals(principal.getId())
+                            && account.getTokenVersion() == principal.getTokenVersion())
+                    .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+            return startSession(user);
+        });
     }
 
     /**
@@ -306,8 +315,7 @@ public class AuthService {
      */
     @Transactional
     public AuthSessionResult changePassword(Long userId, ChangePasswordRequest request) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
+        UserEntity user = userRepository.lockActiveUser(userId);
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException(PASSWORD_MISMATCH, "Incorrect current password");
@@ -322,7 +330,7 @@ public class AuthService {
         userRepository.save(user);
 
         refreshTokenRepository.deleteAllByUserId(user.getId());
-        return startSession(user.getEmail());
+        return startSession(user);
     }
 
     /**
@@ -338,9 +346,8 @@ public class AuthService {
     /**
      * Создание сессии после успешной проверки пароля (Refresh Token и Access Token)
      */
-    private AuthSessionResult startSession(String normalizedEmail) {
-        UserEntity user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "Email tried: " + DataMaskingUtils.maskEmail(normalizedEmail)));
+    private AuthSessionResult startSession(UserEntity user) {
+        requireActiveTokenOwner(user);
 
         // Создание сессии пользователя
         TokenService.TokenPair refreshPair = tokenService.generateTokenPair();
@@ -371,13 +378,14 @@ public class AuthService {
     @Transactional
     public AuthSessionResult refresh(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
-            throw new BadRequestException(TOKEN_INVALID, "Refresh token is missing");
+            throw new BadRequestException(TOKEN_INVALID, "Invalid token");
         }
 
         String tokenHash = tokenService.hashToken(rawRefreshToken);
         // Строка блокируется: параллельный refresh дождется окончания этого и получит TOKEN_INVALID
+        lockTokenOwner(refreshTokenRepository.findOwnerId(tokenHash));
         RefreshTokenEntity session = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
-                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid refresh token"));
+                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid token"));
 
         if (session.getExpiresAt().isBefore(Instant.now())) {
             refreshTokenRepository.delete(session);
@@ -385,6 +393,7 @@ public class AuthService {
         }
 
         UserEntity user = session.getUser();
+        requireActiveTokenOwner(user);
 
         // Удаляем использованный Refresh Token
         refreshTokenRepository.delete(session);
@@ -432,7 +441,7 @@ public class AuthService {
 
         // Блокировка строки пользователя: параллельные запросы выполняются по очереди
         UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail).orElse(null);
-        if (user == null) {
+        if (user == null || !user.isActive()) {
             return new ForgotPasswordResponse(cooldownBaseSeconds);
         }
 
@@ -479,8 +488,7 @@ public class AuthService {
     public void resetPassword(ResetPasswordRequest request) {
         String tokenHash = tokenService.hashToken(request.token());
 
-        UserTokenEntity userToken = userTokenRepository.findByTokenHashAndType(tokenHash, TokenType.PASSWORD_RESET)
-                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid or expired password reset token"));
+        UserTokenEntity userToken = findTokenAfterLockingOwner(tokenHash, TokenType.PASSWORD_RESET);
 
         if (userToken.getExpiresAt().isBefore(Instant.now())) {
             userTokenRepository.delete(userToken);
@@ -488,6 +496,7 @@ public class AuthService {
         }
 
         UserEntity user = userToken.getUser();
+        requireActiveTokenOwner(user);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.bumpTokenVersion();
         userRepository.save(user);
@@ -497,6 +506,23 @@ public class AuthService {
 
         // Отзываем все активные refresh-токены (сессии) пользователя
         refreshTokenRepository.deleteAllByUserId(user.getId());
+    }
+
+    private static void requireActiveTokenOwner(UserEntity user) {
+        if (!user.isActive()) {
+            throw new BadRequestException(TOKEN_INVALID, "Invalid token");
+        }
+    }
+
+    private void lockTokenOwner(Optional<Long> ownerId) {
+        ownerId.flatMap(userRepository::findByIdForUpdate).filter(UserEntity::isActive)
+                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid token"));
+    }
+
+    private UserTokenEntity findTokenAfterLockingOwner(String hash, TokenType type) {
+        lockTokenOwner(userTokenRepository.findOwnerId(hash, type));
+        return userTokenRepository.findByTokenHashAndType(hash, type)
+                .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid token"));
     }
 
     /**

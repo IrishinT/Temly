@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Locale;
 
-import static com.gitlab.tirishin.temly.common.exception.ErrorCode.USER_NOT_VERIFIED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.JWT_INVALID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -134,7 +134,7 @@ class WorkspaceMemberUnverifiedIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + pendingToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\": \"" + rawToken + "\"}"))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(USER_NOT_VERIFIED));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(JWT_INVALID));
     }
 }

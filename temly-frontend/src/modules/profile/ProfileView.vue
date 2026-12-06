@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useNotificationStore } from '@/common/stores/notification'
 import { isValidPersonName, normalizePersonName } from '@/common/utils/validation'
 import ChangePasswordDialog from './components/ChangePasswordDialog.vue'
+import AccountClosureDialog from './components/AccountClosureDialog.vue'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -16,6 +17,7 @@ const lastName = ref('')
 const isSaving = ref(false)
 
 const isChangePasswordDialogOpen = ref(false)
+const isAccountClosureOpen = ref(false)
 
 // Синхронизируем инпуты при загрузке или обновлении пользователя
 watch(
@@ -175,6 +177,19 @@ async function handleSave() {
 
       <v-divider class="my-4"></v-divider>
 
+      <div class="d-flex align-center justify-space-between flex-wrap ga-4">
+        <div>
+          <div class="font-weight-bold text-body-1">{{ t('accountClosure.actionTitle') }}</div>
+          <div class="text-caption text-medium-emphasis">{{ t('accountClosure.actionDesc') }}</div>
+        </div>
+        <v-btn color="error" variant="tonal" class="text-none font-weight-bold px-4 rounded-lg"
+          prepend-icon="mdi-account-remove-outline" @click="isAccountClosureOpen = true">
+          {{ t('accountClosure.actionButton') }}
+        </v-btn>
+      </div>
+
+      <v-divider class="my-4"></v-divider>
+
       <!-- Пункт 2: Выход из аккаунта -->
       <div class="d-flex align-center justify-space-between flex-wrap ga-4">
         <div>
@@ -198,6 +213,7 @@ async function handleSave() {
 
     <!-- Модальное окно смены пароля -->
     <ChangePasswordDialog v-model="isChangePasswordDialogOpen" />
+    <AccountClosureDialog v-model="isAccountClosureOpen" />
   </div>
 </template>
 

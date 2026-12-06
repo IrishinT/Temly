@@ -65,6 +65,8 @@ public class WorkspaceMemberService {
     ) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.MEMBERS_MANAGE);
 
+        // Передача владения и закрытие аккаунта могут повысить участника до владельца.
+        userRepository.findByIdForUpdate(targetUserId);
         WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
 
         WorkspaceMemberEntity targetMember = findMemberOrThrow(workspaceId, targetUserId);
@@ -96,7 +98,13 @@ public class WorkspaceMemberService {
     public WorkspaceMemberResponse transferOwnership(Long currentUserId, Long workspaceId, Long newOwnerUserId) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.WORKSPACE_TRANSFER_OWNERSHIP);
 
+        // Единый порядок для одновременных передач между теми же пользователями.
+        userRepository.lockActiveUser(Math.min(currentUserId, newOwnerUserId));
+        userRepository.lockActiveUser(Math.max(currentUserId, newOwnerUserId));
         WorkspaceMemberEntity currentOwner = findMemberOrThrow(workspaceId, currentUserId);
+        if (currentOwner.getRole() != WorkspaceRole.OWNER) {
+            throw new AccessDeniedException(ACCESS_DENIED, "Владение уже передано");
+        }
 
         if (currentOwner.getWorkspace().isPersonal()) {
             throw new BadRequestException(
@@ -125,6 +133,7 @@ public class WorkspaceMemberService {
      */
     @Transactional
     public void removeMember(Long currentUserId, Long workspaceId, Long targetUserId) {
+        userRepository.findByIdForUpdate(targetUserId);
         WorkspaceMemberEntity caller = findMemberOrThrow(workspaceId, currentUserId);
         WorkspaceMemberEntity targetMember = findMemberOrThrow(workspaceId, targetUserId);
 

@@ -32,8 +32,7 @@ public class UserService {
      */
     @Transactional
     public UserProfileResponse updateCurrentUserProfile(Long userId, UpdateProfileRequest request) {
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND, "User not found with id: " + userId));
+        UserEntity user = userRepository.lockActiveUser(userId);
 
         user.setFirstName(request.firstName().trim().replaceAll("\\s+", " "));
         user.setLastName(request.lastName().trim().replaceAll("\\s+", " "));

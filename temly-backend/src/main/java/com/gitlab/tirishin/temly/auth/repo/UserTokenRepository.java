@@ -19,6 +19,9 @@ public interface UserTokenRepository extends JpaRepository<@NonNull UserTokenEnt
     @EntityGraph(attributePaths = {"user"})
     Optional<UserTokenEntity> findByTokenHashAndType(String tokenHash, TokenType type);
 
+    @Query("SELECT t.user.id FROM UserTokenEntity t WHERE t.tokenHash = :hash AND t.type = :type")
+    Optional<Long> findOwnerId(@Param("hash") String hash, @Param("type") TokenType type);
+
     @Modifying
     @Query("DELETE FROM UserTokenEntity t WHERE t.user.id = :userId AND t.type = :type")
     void deleteAllByUserIdAndType(@Param("userId") Long userId, @Param("type") TokenType type);

@@ -2,6 +2,7 @@ package com.gitlab.tirishin.temly.security;
 
 import com.gitlab.tirishin.temly.common.utils.DataMaskingUtils;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -19,6 +20,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @NullMarked
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository.findByEmail(email.trim().toLowerCase())
+                .filter(UserEntity::isActive)
                 .map(SecurityUser::fromEntity)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + DataMaskingUtils.maskEmail(email)));
     }
