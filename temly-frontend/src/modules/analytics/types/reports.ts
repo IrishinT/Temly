@@ -3,6 +3,14 @@ import type { ClientShareDto, UserShareDto, TimelineDayDto, UserTimelineDayDto }
 
 export type ReportDimension = 'CLIENT' | 'PROJECT' | 'USER' | 'DATE' | 'DESCRIPTION'
 
+export type ReportColumn = 'DATE' | 'USER' | 'CLIENT' | 'PROJECT' | 'TAGS' | 'DESCRIPTION' | 'START_TIME' | 'END_TIME' | 'DURATION_TIME' | 'DURATION_DEC'
+export type ReportDurationFormatter = 'HOURS_MINUTES' | 'HOURS_MINUTES_SECONDS' | 'PADDED_HOURS_MINUTES' | 'PADDED_HOURS_MINUTES_SECONDS'
+
+export interface ReportExportSettings {
+  includedColumns: ReportColumn[]
+  durationFormatter: ReportDurationFormatter
+}
+
 export interface ReportFilterState {
   from: string
   to: string

@@ -14,6 +14,7 @@ import { formatDurationClock } from '@/modules/tracker/utils/history'
 import ReportFilterBar from '../components/filters/ReportFilterBar.vue'
 import ReportPipelineBuilder from '../components/reports/ReportPipelineBuilder.vue'
 import ReportExportMenu from '../components/reports/ReportExportMenu.vue'
+import ReportExportSettingsDialog from '../components/reports/ReportExportSettingsDialog.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import ReportSearchInput from '../components/reports/ReportSearchInput.vue'
 import ReportTree from '../components/reports/ReportTree.vue'
@@ -21,12 +22,18 @@ import ReportEntriesTable from '../components/reports/ReportEntriesTable.vue'
 import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
 import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
 
-import type { ReportSummaryResponse } from '../types'
+import type { ReportExportSettings, ReportSummaryResponse } from '../types'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 const { filters } = useReportFilters()
 const { exportExcel, exportInvoice, isExporting } = useReportExport()
+const exportSettingsOpen = ref(false)
+
+async function runReportExport(settings: ReportExportSettings) {
+  await exportExcel(filters, settings)
+  exportSettingsOpen.value = false
+}
 
 // Защита доступа к отчетам
 const canAccess = computed(() => workspaceStore.canViewReports)
@@ -182,8 +189,14 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
             <ReportExportMenu
               :is-exporting="isExporting"
-              @export="exportExcel(filters)"
+              @export="exportSettingsOpen = true"
               @export-invoice="exportInvoice(filters)"
+            />
+            <ReportExportSettingsDialog
+              v-model="exportSettingsOpen"
+              :filters="filters"
+              :is-exporting="isExporting"
+              @export="runReportExport"
             />
           </div>
 

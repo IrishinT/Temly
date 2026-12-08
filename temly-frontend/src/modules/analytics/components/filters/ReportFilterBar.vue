@@ -161,7 +161,7 @@ function toggleIncludeWithoutProject() {
         </v-select>
       </div>
 
-      <div class="multiselect">
+      <div class="multiselect multiselect-expanded">
         <v-select
           :model-value="filters.projectIds"
           @update:model-value="patch({ projectIds: $event })"
@@ -177,7 +177,7 @@ function toggleIncludeWithoutProject() {
           prepend-inner-icon="mdi-folder-outline"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ getRaw(item).name }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ getRaw(item).name }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
           </template>
           <template #item="{ props: itemProps, item }">
@@ -206,7 +206,7 @@ function toggleIncludeWithoutProject() {
         />
       </div>
 
-      <div v-if="canFilterUsers" class="multiselect">
+      <div v-if="canFilterUsers" class="multiselect multiselect-expanded">
         <v-select
           :model-value="filters.userIds"
           @update:model-value="patch({ userIds: $event })"
@@ -222,7 +222,7 @@ function toggleIncludeWithoutProject() {
           prepend-inner-icon="mdi-account-group-outline"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;">{{ item.title }}</span>
+            <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ item.title }}</span>
             <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
           </template>
         </v-select>
@@ -254,6 +254,7 @@ function toggleIncludeWithoutProject() {
 .filter-panel :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
 .filter-panel :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 .multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
+.multiselect-expanded { width: 270px; max-width: 270px; flex-basis: 270px; }
 .color-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
 /* Переключатель в стиле полей фильтра: та же высота, обводка и фон */
