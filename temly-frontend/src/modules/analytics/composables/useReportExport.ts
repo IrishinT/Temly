@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { getApiErrorData } from '@/common/api/errors'
 import { useNotificationStore } from '@/common/stores/notification'
-import type { ReportFilterState } from '../types'
+import type { ReportExportSettings, ReportFilterState } from '../types'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -65,12 +65,12 @@ export function useReportExport() {
     return `${fromDate}_${toDate}`
   }
 
-  async function exportExcel(filters: ReportFilterState) {
+  async function exportExcel(filters: ReportFilterState, settings: ReportExportSettings) {
     isExporting.value = true
     try {
       const res = await api.post(
         '/reports/export/excel',
-        { ...buildFilterPayload(filters), groupBy: filters.groupBy },
+        { ...buildFilterPayload(filters), settings },
         { responseType: 'blob', timeout: 120000 }
       )
       downloadBlob(res.data, `temly-report-${periodSuffix(filters)}.xlsx`)

@@ -1,6 +1,8 @@
 package com.gitlab.tirishin.temly.analytics.service;
 
+import com.gitlab.tirishin.temly.analytics.dto.report.InvoiceEstimateRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntriesRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportExportRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
@@ -40,6 +42,16 @@ public class ReportFilterResolver {
     }
 
     public TimeEntryFilter resolve(Long currentUserId, ReportEntriesRequest request) {
+        return resolve(currentUserId, request.from(), request.to(), request.clientIds(), request.projectIds(),
+                request.userIds(), request.tagIds(), request.includeWithoutProject(), request.searchQuery());
+    }
+
+    public TimeEntryFilter resolve(Long currentUserId, InvoiceEstimateRequest request) {
+        return resolve(currentUserId, request.from(), request.to(), request.clientIds(), request.projectIds(),
+                request.userIds(), request.tagIds(), request.includeWithoutProject(), request.searchQuery());
+    }
+
+    public TimeEntryFilter resolve(Long currentUserId, ReportExportRequest request) {
         return resolve(currentUserId, request.from(), request.to(), request.clientIds(), request.projectIds(),
                 request.userIds(), request.tagIds(), request.includeWithoutProject(), request.searchQuery());
     }
