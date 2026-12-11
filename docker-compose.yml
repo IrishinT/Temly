@@ -31,7 +31,7 @@ services:
       retries: 5
 
   backend:
-    image: registry.gitlab.com/tirishin/temly/backend:latest
+    image: registry.gitlab.com/tirishin/temly/backend:${TEMLY_VERSION:-latest}
     build:
       context: ./temly-backend
       dockerfile: Dockerfile
@@ -68,10 +68,10 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
 
   frontend:
-    image: registry.gitlab.com/tirishin/temly/frontend:latest
+    image: registry.gitlab.com/tirishin/temly/frontend:${TEMLY_VERSION:-latest}
     build:
-      context: ./temly-frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: temly-frontend/Dockerfile
     container_name: temly-frontend
     restart: unless-stopped
     mem_limit: 64m
