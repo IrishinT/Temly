@@ -4,7 +4,7 @@ WORKDIR /app
 
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
-COPY --chown=app:app build/libs/temly-*-SNAPSHOT.jar ./app.jar
+COPY --chown=app:app build/libs/temly-*.jar ./app.jar
 
 USER app
 

@@ -5,7 +5,8 @@ plugins {
 }
 
 group = "com.gitlab.tirishin"
-version = "0.3.5-SNAPSHOT"
+val releaseVersion = rootProject.file("../VERSION").readText().trim()
+version = providers.gradleProperty("releaseVersion").orElse("$releaseVersion-SNAPSHOT").get()
 // License: AGPL-3.0-only (см. LICENSE в корне репозитория)
 
 java {
