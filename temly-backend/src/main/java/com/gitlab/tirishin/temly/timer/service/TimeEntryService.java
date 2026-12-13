@@ -89,6 +89,7 @@ public class TimeEntryService {
                 .startTime(request.startTime())
                 .endTime(request.endTime())
                 .duration(durationInSecs)
+                .isManual(true)
                 .build();
 
         return TimeEntryResponse.fromEntity(timeEntryRepository.save(entry));
@@ -185,6 +186,9 @@ public class TimeEntryService {
             entry.setDuration(durationInSecs);
         }
 
+        if (!newStart.equals(entry.getStartTime()) || !Objects.equals(newEnd, entry.getEndTime())) {
+            entry.setIsManual(true);
+        }
         entry.setStartTime(newStart);
         entry.setEndTime(newEnd);
         access.markUpdated(entry, userId);
