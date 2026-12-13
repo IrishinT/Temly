@@ -214,6 +214,12 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, ex.getErrorCode(), request);
     }
 
+    @ExceptionHandler(ReportExportBusyException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleReportExportBusy(HttpServletRequest request) {
+        log.debug("Excel export rejected: all generation slots are occupied | Path: {}", request.getRequestURI());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.SERVICE_UNAVAILABLE, request);
+    }
+
     /**
      * Превышение частоты запросов (429 Too Many Requests)
      */

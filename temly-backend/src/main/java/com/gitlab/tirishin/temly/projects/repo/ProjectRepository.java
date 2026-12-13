@@ -55,6 +55,8 @@ public interface ProjectRepository extends JpaRepository<@NonNull ProjectEntity,
     @EntityGraph(attributePaths = {"client"})
     Optional<ProjectEntity> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
+    List<ProjectEntity> findAllByWorkspaceIdAndIdIn(Long workspaceId, List<Long> ids);
+
     /**
      * Проверяет существует ли проект в пространстве по названию проекта
      *

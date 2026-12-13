@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue'
+import { computed, provide } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryDay from '@/modules/tracker/components/TimeEntryDay.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
@@ -11,59 +9,19 @@ import { canEditReportEntry, timeEntryContextKey, type TimeEntryContext } from '
 import { groupEntriesByDay } from '../../utils/entriesByDay'
 import { useReportEntryMutations } from '../../composables/useReportEntryMutations'
 import type { TimeEntryResponse, TimerEntryGroupDto, UpdateTimeEntryRequest } from '@/modules/tracker/types'
-import type { ReportFilterState } from '../../types'
+import type { ReportEntriesPage } from '../../types'
 
-// Страница Spring Data в режиме VIA_DTO
-interface ReportEntriesPage {
-  content: TimeEntryResponse[]
-  page: { size: number; number: number; totalElements: number; totalPages: number }
-}
-
-const PAGE_SIZE = 25
-
-const props = defineProps<{ filters: ReportFilterState }>()
+const props = defineProps<{ data?: ReportEntriesPage; isLoading: boolean; isError: boolean }>()
+const page = defineModel<number>('page', { required: true })
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-// Страница в интерфейсе считается с единицы, на бэкенд уходит с нуля
-const page = ref(1)
-
-// Фильтры запроса без пагинации: при их изменении возвращаемся на первую страницу
-const query = computed(() => ({
-  from: props.filters.from,
-  to: props.filters.to,
-  clientIds: props.filters.clientIds.length ? props.filters.clientIds : undefined,
-  projectIds: props.filters.projectIds.length ? props.filters.projectIds : undefined,
-  tagIds: props.filters.tagIds.length ? props.filters.tagIds : undefined,
-  userIds: props.filters.userIds.length ? props.filters.userIds : undefined,
-  includeWithoutProject: props.filters.includeWithoutProject,
-  searchQuery: props.filters.searchQuery.trim() || undefined
-}))
-
-watch(() => JSON.stringify(query.value), () => {
-  page.value = 1
-})
-
-const { data, isLoading, isError } = useQuery({
-  queryKey: computed(() => ['reports-entries', workspaceStore.activeWorkspaceId, query.value, page.value]),
-  queryFn: async () => {
-    const res = await api.post<ReportEntriesPage>('/reports/entries', {
-      ...query.value,
-      page: page.value - 1,
-      size: PAGE_SIZE
-    })
-    return res.data
-  },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId),
-  placeholderData: keepPreviousData
-})
-
-const totalCount = computed(() => data.value?.page.totalElements ?? 0)
-const pageCount = computed(() => Math.max(1, data.value?.page.totalPages ?? 1))
+const totalCount = computed(() => props.data?.page.totalElements ?? 0)
+const pageCount = computed(() => Math.max(1, props.data?.page.totalPages ?? 1))
 
 // Группы считаются на странице: группа или день, разорванные границей страницы, появятся двумя частями
-const days = computed(() => groupEntriesByDay(data.value?.content ?? []))
+const days = computed(() => groupEntriesByDay(props.data?.content ?? []))
 
 // Права по записи: OWNER и ADMIN правят любые записи (TIME_ENTRIES_MANAGE_ALL на бэкенде),
 // остальные — только свои. Список не блокируем целиком: разворачивание групп доступно всем
