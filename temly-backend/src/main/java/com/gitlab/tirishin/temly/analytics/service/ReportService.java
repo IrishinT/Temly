@@ -1,6 +1,7 @@
 package com.gitlab.tirishin.temly.analytics.service;
 
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntriesRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntryDto;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryResponse;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportTreeNodeDto;
@@ -11,7 +12,6 @@ import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
-import com.gitlab.tirishin.temly.timer.dto.TimeEntryResponse;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryFilter;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
@@ -91,14 +91,14 @@ public class ReportService {
      * Постраничный список записей любых участников для вкладки «Записи».
      * Доступен тем, кто видит отчёты (ALL_REPORTS_VIEW). Правка записей требует TIME_ENTRIES_MANAGE_ALL.
      */
-    public Page<TimeEntryResponse> generateEntriesPage(Long currentUserId, ReportEntriesRequest request) {
+    public Page<ReportEntryDto> generateEntriesPage(Long currentUserId, ReportEntriesRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
 
         TimeEntryFilter filter = filterResolver.resolve(currentUserId, request);
         return timeEntryRepository.findAll(
                 TimeEntrySpecifications.finishedMatching(filter),
                 PageRequest.of(request.page(), request.size(), Sort.by(Sort.Direction.DESC, "startTime"))
-        ).map(TimeEntryResponse::fromEntity);
+        ).map(ReportEntryDto::fromEntity);
     }
 
     private ZoneId resolveZone(String tz) {

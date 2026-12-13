@@ -43,6 +43,8 @@ export interface TimeEntryResponse {
   isRunning?: boolean
 
   isProjectArchived?: boolean
+  // Источник записи в плоском отчёте; null для записей до появления признака
+  isManual?: boolean | null
 }
 
 export interface StartTimerRequest {

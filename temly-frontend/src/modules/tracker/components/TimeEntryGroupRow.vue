@@ -2,10 +2,10 @@
 import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
+import dayjs from 'dayjs'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryRow from './TimeEntryRow.vue'
-import EditedMarker from './EditedMarker.vue'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { latestExternalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
@@ -42,6 +42,13 @@ const authStore = useAuthStore()
 const lastEdit = computed(() => latestExternalEdit(props.group.entries, authStore.user?.id))
 const count = computed(() => props.group.entries.length)
 const formattedTotalDuration = computed(() => formatDurationClock(props.group.totalDurationSeconds))
+const manualEntryCount = computed(() => props.group.entries.filter(entry => entry.isManual === true).length)
+const lastEditLabel = computed(() => {
+  if (!lastEdit.value) return null
+  const date = lastEdit.value.at ? dayjs(lastEdit.value.at).format('D MMMM YYYY HH:mm') : ''
+  return t('tracker.editedBy', { name: lastEdit.value.name, date })
+})
+const hasStatus = computed(() => manualEntryCount.value > 0 || lastEditLabel.value !== null)
 const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.group.isProjectArchived))
 
@@ -123,7 +130,7 @@ function onGroupDescriptionSave(newDesc: string) {
       <v-card
         variant="flat"
         class="group-header-card pa-3 px-4 rounded-xl"
-        :class="{ 'is-open': isExpanded, 'with-member': isReportContext }"
+        :class="{ 'is-open': isExpanded, 'with-member': isReportContext, 'has-status': hasStatus && !isExpanded }"
         :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : isGroupLocked ? t('tracker.groupWorkspaceLocked') : undefined"
       >
         <div class="group-head d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
@@ -178,7 +185,6 @@ function onGroupDescriptionSave(newDesc: string) {
           <div class="min-w-0 group-spacer"></div>
 
           <div class="d-flex align-center justify-end ga-2 min-w-0">
-            <EditedMarker :name="lastEdit?.name" :at="lastEdit?.at" />
             <span class="group-total-time">{{ formattedTotalDuration }}</span>
           </div>
         </div>
@@ -196,6 +202,17 @@ function onGroupDescriptionSave(newDesc: string) {
           />
           <v-icon v-if="isGroupLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.groupWorkspaceLocked')" />
           <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
+        </div>
+
+        <div v-if="hasStatus && !isExpanded" class="entry-status text-medium-emphasis">
+          <span v-if="manualEntryCount > 0" class="entry-status-item">
+            <v-icon icon="mdi-pencil-outline" size="18" color="warning" aria-hidden="true" />
+            <span>{{ t('tracker.manualTimeEntriesCount', { count: manualEntryCount }) }}</span>
+          </span>
+          <span v-if="lastEditLabel" class="entry-status-item">
+            <v-icon icon="mdi-account-edit-outline" size="18" aria-hidden="true" />
+            <span>{{ lastEditLabel }}</span>
+          </span>
         </div>
       </v-card>
 
@@ -233,6 +250,25 @@ function onGroupDescriptionSave(newDesc: string) {
 .group-meta, .group-time { display: contents; }
 /* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
 .member-field { width: 100%; }
+.entry-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.entry-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry-status-item .v-icon { flex-shrink: 0; }
 @media (min-width: 1025px) {
   .group-header-card.with-member {
     /* Та же фиксированная колонка времени, что и у дочерних записей (см. TimeEntryRow) */
@@ -240,11 +276,13 @@ function onGroupDescriptionSave(newDesc: string) {
     grid-template-areas: "head time actions" "meta time actions";
     gap: 10px 20px;
   }
+  .group-header-card.with-member.has-status { grid-template-areas: "head time actions" "meta time actions" "status status status"; }
   .group-header-card.with-member .group-head { grid-area: head; min-width: 0; }
   .group-header-card.with-member .group-meta { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; align-items: center; gap: 8px; min-width: 0; grid-area: meta; }
   .group-header-card.with-member .group-time { display: flex; align-items: center; justify-content: flex-end; gap: 14px; grid-area: time; }
   .group-header-card.with-member .group-spacer { display: none; }
   .group-header-card.with-member .group-actions { grid-area: actions; }
+  .group-header-card.with-member .entry-status { grid-area: status; }
 }
 .group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }

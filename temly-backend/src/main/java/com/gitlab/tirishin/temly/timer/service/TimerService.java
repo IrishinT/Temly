@@ -75,6 +75,7 @@ public class TimerService {
                 .startTime(Instant.now())
                 .endTime(null)
                 .duration(null)
+                .isManual(false)
                 .build();
 
         return TimeEntryResponse.fromEntity(timeEntryRepository.save(entry));
@@ -116,6 +117,7 @@ public class TimerService {
 
         activeEntry.setEndTime(end);
         activeEntry.setDuration(durationInSecs);
+        activeEntry.setIsManual(false);
 
     }
 

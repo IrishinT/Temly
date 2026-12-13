@@ -59,6 +59,9 @@ public class TimeEntryEntity {
     @Column(name = "duration")
     private Long duration;
 
+    @Column(name = "is_manual")
+    private Boolean isManual;
+
     // Аудит последней правки: кто и когда менял запись (null, если не менялась после создания)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "updated_by")

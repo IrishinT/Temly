@@ -189,6 +189,8 @@ export default {
     stop: 'Stop',
     timerMode: 'Timer mode',
     manualMode: 'Manual entry',
+    manualTimeEntryStatus: 'Time entered manually',
+    manualTimeEntriesCount: 'Entries with manually entered time: {count}',
     add: 'Add',
     entryAdded: 'Entry added successfully',
     entrySaveError: 'Error saving entry',
@@ -493,7 +495,6 @@ export default {
       export: 'Export'
     },
     entries: {
-      total: 'Entries: {count}',
       empty: 'No entries for the selected period',
       loadError: 'Failed to load entries'
     },

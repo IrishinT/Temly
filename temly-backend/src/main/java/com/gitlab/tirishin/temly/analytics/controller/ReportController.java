@@ -1,11 +1,11 @@
 package com.gitlab.tirishin.temly.analytics.controller;
 
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntriesRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportEntryDto;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryResponse;
 import com.gitlab.tirishin.temly.analytics.service.ReportService;
 import com.gitlab.tirishin.temly.security.SecurityUser;
-import com.gitlab.tirishin.temly.timer.dto.TimeEntryResponse;
 import org.springframework.data.domain.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -87,11 +87,11 @@ public class ReportController {
             @ApiResponse(responseCode = "403", description = "Нет права на просмотр отчётов (ALL_REPORTS_VIEW)")
     })
     @PostMapping("/entries")
-    public ResponseEntity<@NonNull Page<@NonNull TimeEntryResponse>> getEntriesPage(
+    public ResponseEntity<@NonNull Page<@NonNull ReportEntryDto>> getEntriesPage(
             @AuthenticationPrincipal SecurityUser currentUser,
             @Valid @RequestBody ReportEntriesRequest request
     ) {
-        Page<@NonNull TimeEntryResponse> response = reportService.generateEntriesPage(currentUser.getId(), request);
+        Page<@NonNull ReportEntryDto> response = reportService.generateEntriesPage(currentUser.getId(), request);
         return ResponseEntity.ok(response);
     }
 
