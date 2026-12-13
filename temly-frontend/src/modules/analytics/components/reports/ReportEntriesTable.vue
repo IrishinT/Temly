@@ -17,7 +17,6 @@ const page = defineModel<number>('page', { required: true })
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-const totalCount = computed(() => props.data?.page.totalElements ?? 0)
 const pageCount = computed(() => Math.max(1, props.data?.page.totalPages ?? 1))
 
 // Группы считаются на странице: группа или день, разорванные границей страницы, появятся двумя частями
@@ -73,10 +72,6 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
       class="mb-4"
       :text="t('reports.entries.loadError')"
     />
-
-    <div class="text-caption text-medium-emphasis mb-2">
-      {{ t('reports.entries.total', { count: totalCount }) }}
-    </div>
 
     <v-skeleton-loader v-if="isLoading" type="list-item-two-line@6" class="bg-surface" />
 

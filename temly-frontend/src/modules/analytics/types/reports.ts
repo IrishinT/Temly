@@ -53,8 +53,12 @@ export interface ReportFilterState {
 
 // Страница Spring Data в режиме VIA_DTO
 export interface ReportEntriesPage {
-  content: TimeEntryResponse[]
+  content: ReportEntryDto[]
   page: { size: number; number: number; totalElements: number; totalPages: number }
+}
+
+export interface ReportEntryDto extends TimeEntryResponse {
+  isManual: boolean | null
 }
 
 export interface ReportTreeNodeDto {
