@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Profile("prod")
 public class CookieSecurityWarning {
 
-    @Value("${application.security.cookie.secure:false}")
+    @Value("${application.security.cookie.secure:true}")
     private boolean cookieSecure;
 
     @EventListener(ApplicationReadyEvent.class)

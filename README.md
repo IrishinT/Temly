@@ -89,7 +89,7 @@ docker compose up -d --build
 | `JWT_SECRET_KEY` | Секрет для токенов доступа, Base64, не короче 32 байт |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM` | SMTP-сервер для писем |
 | `FRONTEND_URL` | Публичный адрес приложения для ссылок в письмах, без слеша в конце |
-| `COOKIE_SECURE` | `true`, если приложение работает по HTTPS |
+| `COOKIE_SECURE` | По умолчанию `true`. Для локального запуска по HTTP можно явно задать `false`. |
 
 </details>
 
