@@ -6,6 +6,7 @@ import com.gitlab.tirishin.temly.analytics.dto.report.ReportSummaryRequest;
 import com.gitlab.tirishin.temly.analytics.helper.AnalyticsUtils;
 import com.gitlab.tirishin.temly.analytics.helper.InvoiceEstimateExcelExporter;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ReportExportBusyException;
 import com.gitlab.tirishin.temly.common.exception.ResourceNotFoundException;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
@@ -18,10 +19,13 @@ import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceTimeZoneResolver;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -34,6 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Semaphore;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -44,7 +49,6 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional(readOnly = true)
 public class InvoiceEstimateService {
 
     private final ReportFilterResolver filterResolver;
@@ -54,16 +58,42 @@ public class InvoiceEstimateService {
     private final WorkspaceTimeZoneResolver timeZoneResolver;
     private final ClientService clientService;
     private final InvoiceEstimateExcelExporter invoiceEstimateExporter;
+    private final PlatformTransactionManager transactionManager;
+
+    @Value("${application.exports.max-concurrent-invoices}")
+    private int maxConcurrentInvoices;
+
+    private Semaphore invoiceSlots;
+    private TransactionTemplate readOnlyTransaction;
+
+    @PostConstruct
+    void initializeExport() {
+        invoiceSlots = new Semaphore(maxConcurrentInvoices);
+        readOnlyTransaction = new TransactionTemplate(transactionManager);
+        readOnlyTransaction.setReadOnly(true);
+    }
 
     public byte[] exportInvoiceEstimate(Long currentUserId, InvoiceEstimateRequest request) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.RATES_VIEW);
+
         // Счёт выставляется только одному клиенту: иначе итог смешает заказчиков
         if (request.clientIds() == null || request.clientIds().size() != 1) {
             throw new BadRequestException(INVOICE_CLIENT_REQUIRED, "Invoice estimate requires exactly one client");
         }
 
-        WorkspaceContextHolder.requirePermission(WorkspacePermission.ALL_REPORTS_VIEW);
-        WorkspaceContextHolder.requirePermission(WorkspacePermission.RATES_VIEW);
+        if (!invoiceSlots.tryAcquire()) {
+            throw new ReportExportBusyException();
+        }
 
+        try {
+            return readOnlyTransaction.execute(status -> generateInvoice(currentUserId, request));
+        } finally {
+            invoiceSlots.release();
+        }
+    }
+
+    private byte[] generateInvoice(Long currentUserId, InvoiceEstimateRequest request) {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         ReportSummaryRequest reportRequest = new ReportSummaryRequest(
                 request.from(),

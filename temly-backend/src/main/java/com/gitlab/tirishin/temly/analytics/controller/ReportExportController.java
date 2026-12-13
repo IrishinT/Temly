@@ -1,6 +1,8 @@
 package com.gitlab.tirishin.temly.analytics.controller;
 
+import com.gitlab.tirishin.temly.analytics.dto.report.ReportExportHistoryItem;
 import com.gitlab.tirishin.temly.analytics.dto.report.ReportExportRequest;
+import com.gitlab.tirishin.temly.analytics.dto.report.StoredReportExport;
 import com.gitlab.tirishin.temly.analytics.service.ReportExportService;
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,11 +18,17 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Tag(name = "Exports", description = "Модуль выгрузки отчётов в xlxs")
 @RestController
@@ -54,19 +62,35 @@ public class ReportExportController {
             ),
             @ApiResponse(responseCode = "400", description = "Ошибка параметров фильтрации или невалидные даты"),
             @ApiResponse(responseCode = "401", description = "Пользователь не авторизован"),
-            @ApiResponse(responseCode = "403", description = "Отсутствует доступ к рабочему пространству")
+            @ApiResponse(responseCode = "403", description = "Отсутствует доступ к рабочему пространству"),
+            @ApiResponse(responseCode = "503", description = "Сервис временно недоступен")
     })
     @PostMapping("/export/excel")
-    public ResponseEntity<byte[]> exportSummaryReportToExcel(
+    public ResponseEntity<Resource> exportSummaryReportToExcel(
             @AuthenticationPrincipal SecurityUser currentUser,
             @Valid @RequestBody ReportExportRequest request
     ) {
-        byte[] excelBytes = reportExportService.exportToExcel(currentUser.getId(), request);
+        return exportResponse(reportExportService.exportToExcel(currentUser.getId(), request));
+    }
 
+    @Operation(summary = "Получить историю выгрузок рабочего пространства")
+    @GetMapping("/exports")
+    public List<ReportExportHistoryItem> listExports() {
+        return reportExportService.listExports();
+    }
+
+    @Operation(summary = "Скачать сохранённую выгрузку Excel")
+    @ApiResponse(responseCode = "404", description = "Выгрузка недоступна")
+    @GetMapping("/exports/{id}/download")
+    public ResponseEntity<Resource> downloadExport(@PathVariable("id") Long id) {
+        return exportResponse(reportExportService.getExportForDownload(id));
+    }
+
+    private ResponseEntity<Resource> exportResponse(StoredReportExport export) {
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"time-entries-report.xlsx\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + export.fileName() + "\"")
                 .contentType(MediaType.parseMediaType(EXCEL_CONTENT_TYPE))
-                .body(excelBytes);
+                .body(new FileSystemResource(export.path()));
     }
 
 }

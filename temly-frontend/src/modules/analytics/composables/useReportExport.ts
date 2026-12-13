@@ -2,14 +2,15 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
-import { getApiErrorData } from '@/common/api/errors'
+import { getApiErrorData, getApiErrorStatus } from '@/common/api/errors'
 import { useNotificationStore } from '@/common/stores/notification'
-import type { ReportExportSettings, ReportFilterState } from '../types'
+import type { ReportExportHistoryItem, ReportExportSettings, ReportFilterState } from '../types'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 export function useReportExport() {
   const isExporting = ref(false)
+  const downloadingId = ref<number | null>(null)
   const notify = useNotificationStore()
   const { t } = useI18n()
 
@@ -73,10 +74,14 @@ export function useReportExport() {
         { ...buildFilterPayload(filters), settings },
         { responseType: 'blob', timeout: 120000 }
       )
-      downloadBlob(res.data, `temly-report-${periodSuffix(filters)}.xlsx`)
+      const disposition = res.headers['content-disposition']
+      const fileName = typeof disposition === 'string' ? disposition.match(/filename="([^"]+)"/i)?.[1] : undefined
+      downloadBlob(res.data, fileName ?? 'temly-report.xlsx')
       notify.success(t('reports.export.success'))
+      return true
     } catch (err: unknown) {
       notify.error(await readErrorMessage(err, t('reports.export.error')))
+      return false
     } finally {
       isExporting.value = false
     }
@@ -100,5 +105,26 @@ export function useReportExport() {
     }
   }
 
-  return { exportExcel, exportInvoice, isExporting }
+  async function downloadSavedExport(item: ReportExportHistoryItem) {
+    if (downloadingId.value !== null) return
+    downloadingId.value = item.id
+    try {
+      const { data } = await api.get<Blob>(`/reports/exports/${item.id}/download`, {
+        responseType: 'blob',
+        timeout: 120000
+      })
+      downloadBlob(data, item.fileName)
+    } catch (err: unknown) {
+      const status = getApiErrorStatus(err)
+      const message = status === 404
+        ? t('reports.exportHistory.unavailable')
+        : await readErrorMessage(err, t('reports.exportHistory.downloadError'))
+      notify.error(message)
+      return status
+    } finally {
+      downloadingId.value = null
+    }
+  }
+
+  return { exportExcel, exportInvoice, downloadSavedExport, isExporting, downloadingId }
 }

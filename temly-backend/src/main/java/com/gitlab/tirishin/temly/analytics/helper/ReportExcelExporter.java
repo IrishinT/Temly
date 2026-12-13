@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -46,13 +47,23 @@ public class ReportExcelExporter {
     }
 
     public byte[] exportToExcel(List<TimeEntryEntity> entries, ZoneId zoneId, ReportExportSettings settings) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeToExcel(entries, zoneId, settings, out);
+        return out.toByteArray();
+    }
+
+    public void writeToExcel(
+            List<TimeEntryEntity> entries,
+            ZoneId zoneId,
+            ReportExportSettings settings,
+            OutputStream out
+    ) throws IOException {
         List<ReportColumn> columns = settings == null || settings.includedColumns() == null || settings.includedColumns().isEmpty()
                 ? DEFAULT_COLUMNS
                 : settings.includedColumns();
         ReportDurationFormatter durationFormatter = settings != null && settings.durationFormatter() != null
                 ? settings.durationFormatter()
                 : ReportDurationFormatter.PADDED_HOURS_MINUTES_SECONDS;
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (Workbook workbook = new Workbook(out, "Temly", "1.0")) {
             Worksheet sheet = workbook.newWorksheet("Time Entries");
 
@@ -110,7 +121,6 @@ public class ReportExcelExporter {
                 }
             }
         }
-        return out.toByteArray();
     }
 
     private String formatDuration(long totalSeconds, ReportDurationFormatter formatter) {

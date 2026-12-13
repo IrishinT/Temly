@@ -1,4 +1,4 @@
-export type ReportsTab = 'summary' | 'entries'
+export type ReportsTab = 'summary' | 'entries' | 'export'
 
 /**
  * Вкладка страницы «Отчёты» по значению из адреса (?tab=).
