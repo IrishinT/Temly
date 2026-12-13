@@ -7,6 +7,7 @@ public class ErrorCode {
 
     // --- Общие ---
     public static final String INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR";
+    public static final String SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE";
     public static final String BAD_CREDENTIALS = "BAD_CREDENTIALS";
     public static final String ACCESS_DENIED = "ACCESS_DENIED";
     public static final String VALIDATION_FAILED = "VALIDATION_FAILED";

@@ -3,10 +3,11 @@ import { getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useReportFilters } from '../composables/useReportFilters'
+import { useReportEntries } from '../composables/useReportEntries'
 import { useReportExport } from '../composables/useReportExport'
 import { resolveReportsTab, type ReportsTab } from '../utils/reportsTab'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
@@ -15,6 +16,7 @@ import ReportFilterBar from '../components/filters/ReportFilterBar.vue'
 import ReportPipelineBuilder from '../components/reports/ReportPipelineBuilder.vue'
 import ReportExportMenu from '../components/reports/ReportExportMenu.vue'
 import ReportExportSettingsDialog from '../components/reports/ReportExportSettingsDialog.vue'
+import ReportExportHistory from '../components/reports/ReportExportHistory.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import ReportSearchInput from '../components/reports/ReportSearchInput.vue'
 import ReportTree from '../components/reports/ReportTree.vue'
@@ -22,24 +24,25 @@ import ReportEntriesTable from '../components/reports/ReportEntriesTable.vue'
 import SharesDonutChart from '../components/charts/SharesDonutChart.vue'
 import TimelineStackedChart from '../components/charts/TimelineStackedChart.vue'
 
-import type { ReportExportSettings, ReportSummaryResponse } from '../types'
+import type { ReportExportHistoryItem, ReportExportSettings, ReportSummaryResponse } from '../types'
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const queryClient = useQueryClient()
 const { filters } = useReportFilters()
-const { exportExcel, exportInvoice, isExporting } = useReportExport()
+const { exportExcel, exportInvoice, downloadSavedExport, isExporting, downloadingId } = useReportExport()
 const exportSettingsOpen = ref(false)
-
-async function runReportExport(settings: ReportExportSettings) {
-  await exportExcel(filters, settings)
-  exportSettingsOpen.value = false
-}
 
 // Защита доступа к отчетам
 const canAccess = computed(() => workspaceStore.canViewReports)
 
 // Вкладки страницы: доступ к ним такой же, как к отчётам (ALL_REPORTS_VIEW)
-const availableTabs: ReportsTab[] = ['summary', 'entries']
+const availableTabs: ReportsTab[] = ['summary', 'entries', 'export']
+const tabIcons: Record<ReportsTab, string> = {
+  summary: 'mdi-chart-bar',
+  entries: 'mdi-format-list-bulleted',
+  export: 'mdi-download-outline'
+}
 const route = useRoute()
 const router = useRouter()
 const activeTab = computed<ReportsTab>(() => resolveReportsTab(route.query.tab, availableTabs))
@@ -47,6 +50,46 @@ const activeTab = computed<ReportsTab>(() => resolveReportsTab(route.query.tab, 
 function setTab(tab: ReportsTab) {
   router.replace({ query: { ...route.query, tab } })
 }
+
+const isExportTab = computed(() => activeTab.value === 'export')
+const isSummaryTab = computed(() => activeTab.value === 'summary')
+const {
+  page: entriesPage,
+  data: entriesData,
+  isLoading: isEntriesLoading,
+  isError: isEntriesError,
+  totalCount: entriesTotal
+} = useReportEntries(filters, computed(() => canAccess.value && activeTab.value === 'entries'))
+
+const exportHistoryKey = computed(() => ['report-exports', workspaceStore.activeWorkspaceId] as const)
+const { data: exportHistory, isLoading: isHistoryLoading, isError: isHistoryError, refetch: refetchHistory } = useQuery({
+  queryKey: exportHistoryKey,
+  queryFn: async () => {
+    const { data } = await api.get<ReportExportHistoryItem[]>('/reports/exports')
+    return data
+  },
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value && isExportTab.value),
+  retry: false
+})
+
+async function runReportExport(settings: ReportExportSettings) {
+  const queryKey = exportHistoryKey.value
+  if (!await exportExcel(filters, settings)) return
+  exportSettingsOpen.value = false
+  await queryClient.cancelQueries({ queryKey, exact: true })
+  await queryClient.invalidateQueries({ queryKey, exact: true })
+}
+
+async function downloadReportExport(item: ReportExportHistoryItem) {
+  const queryKey = exportHistoryKey.value
+  if (await downloadSavedExport(item) === 404) {
+    await queryClient.invalidateQueries({ queryKey, exact: true })
+  }
+}
+
+watch([activeTab, () => workspaceStore.activeWorkspaceId], () => {
+  exportSettingsOpen.value = false
+})
 
 const expandAllTrigger = ref(0)
 const collapseAllTrigger = ref(0)
@@ -72,13 +115,25 @@ const { data: summaryData, error: summaryError, isLoading } = useQuery({
     const res = await api.post<ReportSummaryResponse>('/reports/summary', payload)
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0 && canAccess.value),
+  enabled: computed(() => !!workspaceStore.activeWorkspaceId && filters.groupBy.length > 0 && canAccess.value && isSummaryTab.value),
   staleTime: 0,
   refetchOnMount: 'always'
 })
 
 // При ошибке старые данные не показываем, иначе они выглядят как результат нового периода
 const summary = computed(() => (summaryError.value ? undefined : summaryData.value))
+const tabs = computed(() => {
+  const counts: Partial<Record<ReportsTab, number>> = {
+    entries: entriesTotal.value ?? summary.value?.totalEntriesCount,
+    export: isHistoryError.value ? undefined : exportHistory.value?.length
+  }
+  return availableTabs.map(value => ({
+    value,
+    label: t(`reports.tabs.${value}`),
+    icon: tabIcons[value],
+    count: counts[value]
+  }))
+})
 
 // 400 (ограничение периода или объёма) показываем здесь, рядом с таблицей.
 // Остальные ошибки уже выводит интерцептор API
@@ -129,7 +184,25 @@ const hasChartData = computed(() => grandTotal.value > 0)
       </header>
 
       <main>
-        <section class="mb-8">
+        <v-tabs
+          :model-value="activeTab"
+          :aria-label="t('reports.title')"
+          class="reports-tabs mb-4"
+          height="38"
+          inset
+          inset-padding="3"
+          inset-radius="8"
+          hide-slider
+          @update:model-value="setTab"
+        >
+          <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" class="reports-tab text-none">
+            <v-icon :icon="tab.icon" size="18" />
+            <span>{{ tab.label }}</span>
+            <span v-if="tab.count !== undefined" class="reports-tab-count">{{ n(tab.count) }}</span>
+          </v-tab>
+        </v-tabs>
+
+        <section v-if="isSummaryTab" class="mb-8">
           <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
             <div class="d-flex align-center ga-2">
               <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
@@ -176,31 +249,32 @@ const hasChartData = computed(() => grandTotal.value > 0)
         </section>
 
         <section class="mb-6">
-          <!-- Вкладки и экспорт прямо над детализацией: они переключают то, что ниже -->
-          <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-4">
-            <v-tabs
-              :model-value="activeTab"
-              color="primary"
-              @update:model-value="setTab"
-            >
-              <v-tab value="summary">{{ t('reports.tabs.summary') }}</v-tab>
-              <v-tab value="entries">{{ t('reports.tabs.entries') }}</v-tab>
-            </v-tabs>
-
-            <ReportExportMenu
-              :is-exporting="isExporting"
-              @export="exportSettingsOpen = true"
-              @export-invoice="exportInvoice(filters)"
-            />
+          <template v-if="isExportTab">
+            <div class="d-flex justify-end mb-4">
+              <ReportExportMenu
+                :is-exporting="isExporting"
+                @export="exportSettingsOpen = true"
+                @export-invoice="exportInvoice(filters)"
+              />
+            </div>
             <ReportExportSettingsDialog
               v-model="exportSettingsOpen"
               :filters="filters"
               :is-exporting="isExporting"
               @export="runReportExport"
             />
-          </div>
+            <ReportExportHistory
+              :key="workspaceStore.activeWorkspaceId ?? undefined"
+              :items="exportHistory ?? []"
+              :is-loading="isHistoryLoading"
+              :is-error="isHistoryError"
+              :downloading-id="downloadingId"
+              @retry="refetchHistory()"
+              @download="downloadReportExport"
+            />
+          </template>
 
-          <template v-if="activeTab === 'summary'">
+          <template v-else-if="isSummaryTab">
           <ReportPipelineBuilder
             v-model="filters.groupBy"
             class="mb-3"
@@ -225,7 +299,13 @@ const hasChartData = computed(() => grandTotal.value > 0)
           />
           </template>
 
-          <ReportEntriesTable v-else :filters="filters" />
+          <ReportEntriesTable
+            v-else
+            v-model:page="entriesPage"
+            :data="entriesData"
+            :is-loading="isEntriesLoading"
+            :is-error="isEntriesError"
+          />
         </section>
       </main>
     </template>
@@ -237,6 +317,43 @@ const hasChartData = computed(() => grandTotal.value > 0)
 .bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
 .text-accent { color: var(--accent) !important; }
 .font-mono { font-family: var(--mono); }
+
+.reports-tabs {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  box-shadow: none;
+}
+.reports-tab {
+  min-width: 0;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--text-h);
+  letter-spacing: normal;
+}
+.reports-tab :deep(.v-btn__content) { gap: 7px; }
+.reports-tab.v-tab--selected {
+  background: rgba(var(--v-theme-primary), 0.14);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-h));
+  font-weight: 600;
+}
+.reports-tab-count {
+  min-width: 1.5rem;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.10);
+  color: var(--text-h);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .reports-tab { padding-inline: 8px; }
+  .reports-tab :deep(.v-btn__content) { gap: 5px; }
+}
 
 /* Слот графика фиксированной высоты: заглушка занимает то же место, что и график */
 .chart-slot { min-height: 340px; }

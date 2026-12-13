@@ -11,6 +11,33 @@ export interface ReportExportSettings {
   durationFormatter: ReportDurationFormatter
 }
 
+interface ReportExportFilterSelection {
+  id: number
+  name: string | null
+}
+
+export interface ReportExportFilterSnapshot {
+  from: string
+  to: string
+  timeZone: string
+  clients: ReportExportFilterSelection[]
+  projects: ReportExportFilterSelection[]
+  users: ReportExportFilterSelection[]
+  tags: ReportExportFilterSelection[]
+  includeWithoutProject: boolean
+  searchQuery: string | null
+}
+
+export interface ReportExportHistoryItem {
+  id: number
+  fileName: string
+  createdByUserId: number | null
+  createdByName: string | null
+  createdAt: string
+  expiresAt: string
+  filterSnapshot: ReportExportFilterSnapshot | null
+}
+
 export interface ReportFilterState {
   from: string
   to: string
@@ -22,6 +49,12 @@ export interface ReportFilterState {
   includeWithoutProject: boolean
   searchQuery: string
   groupBy: ReportDimension[]
+}
+
+// Страница Spring Data в режиме VIA_DTO
+export interface ReportEntriesPage {
+  content: TimeEntryResponse[]
+  page: { size: number; number: number; totalElements: number; totalPages: number }
 }
 
 export interface ReportTreeNodeDto {

@@ -489,7 +489,8 @@ export default {
     title: 'Отчеты',
     tabs: {
       summary: 'Сводка',
-      entries: 'Записи'
+      entries: 'Записи',
+      export: 'Экспорт'
     },
     entries: {
       total: 'Записей: {count}',
@@ -579,6 +580,29 @@ export default {
       invoiceError: 'Не удалось сформировать счёт. Попробуйте изменить период дат или сбросить фильтры',
       success: 'Отчет успешно скачан',
       error: 'Не удалось экспортировать отчет. Попробуйте изменить период дат или сбросить фильтры'
+    },
+    exportHistory: {
+      title: 'История выгрузок',
+      filters: 'Фильтры',
+      author: 'Автор',
+      createdAt: 'Создан',
+      download: 'Скачать',
+      downloadCreatedAt: 'Скачать выгрузку от {date}',
+      allFilters: 'Все {count}',
+      groupCount: '{group}: {count}',
+      filterTitle: 'Фильтры выгрузки',
+      closeFilters: 'Закрыть фильтры выгрузки',
+      searchFilters: 'Найти в фильтрах',
+      noMatchingFilters: 'Ничего не найдено',
+      noPeriod: 'Период не сохранился',
+      allEntries: 'Все записи',
+      noSnapshot: 'Фильтры не сохранились',
+      unknownAuthor: 'Автор неизвестен',
+      empty: 'В этом пространстве пока нет выгрузок',
+      loadError: 'Не удалось загрузить историю выгрузок',
+      retry: 'Повторить',
+      downloadError: 'Не удалось скачать выгрузку',
+      unavailable: 'Выгрузка больше недоступна'
     },
     charts: {
       projectsShare: 'Доли проектов',

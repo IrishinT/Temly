@@ -57,6 +57,7 @@ services:
       SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-temly}
       SPRING_FLYWAY_USER: ${POSTGRES_USER:-temly}
       SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      REPORT_EXPORTS_STORAGE_PATH: /var/lib/temly/exports
       APPLICATION_SECURITY_JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Укажите JWT_SECRET_KEY в .env}
       MAIL_HOST: ${MAIL_HOST:-localhost}
       MAIL_PORT: ${MAIL_PORT:-1025}
@@ -66,6 +67,8 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@temly.local}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+    volumes:
+      - report_exports:/var/lib/temly/exports
 
   frontend:
     image: registry.gitlab.com/tirishin/temly/frontend:${TEMLY_VERSION:-latest}
@@ -85,3 +88,4 @@ services:
 
 volumes:
   postgres_data:
+  report_exports:

@@ -489,7 +489,8 @@ export default {
     title: 'Reports',
     tabs: {
       summary: 'Summary',
-      entries: 'Entries'
+      entries: 'Entries',
+      export: 'Export'
     },
     entries: {
       total: 'Entries: {count}',
@@ -579,6 +580,29 @@ export default {
       invoiceError: 'Failed to generate invoice. Try changing the date range or resetting filters',
       success: 'Report downloaded successfully',
       error: 'Failed to export report'
+    },
+    exportHistory: {
+      title: 'Export history',
+      filters: 'Filters',
+      author: 'Author',
+      createdAt: 'Created',
+      download: 'Download',
+      downloadCreatedAt: 'Download export from {date}',
+      allFilters: 'All {count}',
+      groupCount: '{group}: {count}',
+      filterTitle: 'Export filters',
+      closeFilters: 'Close export filters',
+      searchFilters: 'Search filters',
+      noMatchingFilters: 'No matching filters',
+      noPeriod: 'Period was not saved',
+      allEntries: 'All entries',
+      noSnapshot: 'Filters were not saved',
+      unknownAuthor: 'Unknown author',
+      empty: 'No exports in this workspace yet',
+      loadError: 'Failed to load export history',
+      retry: 'Retry',
+      downloadError: 'Failed to download the export',
+      unavailable: 'This export is no longer available'
     },
     charts: {
       projectsShare: 'Project shares',
