@@ -190,6 +190,8 @@ export default {
     stop: 'Стоп',
     timerMode: 'Режим таймера',
     manualMode: 'Ручной ввод',
+    manualTimeEntryStatus: 'Время внесено вручную',
+    manualTimeEntriesCount: 'Записей с ручным временем: {count}',
     add: 'Добавить',
     entryAdded: 'Запись успешно добавлена',
     entrySaveError: 'Ошибка сохранения записи',
@@ -493,7 +495,6 @@ export default {
       export: 'Экспорт'
     },
     entries: {
-      total: 'Записей: {count}',
       empty: 'Нет записей за выбранный период',
       loadError: 'Не удалось загрузить записи'
     },

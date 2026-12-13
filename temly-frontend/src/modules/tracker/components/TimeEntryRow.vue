@@ -8,7 +8,6 @@ import type { TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
 import TimeRangeInput from './TimeRangeInput.vue'
-import EditedMarker from './EditedMarker.vue'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { externalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
@@ -42,6 +41,12 @@ const isArchived = computed(() => Boolean(props.entry.isProjectArchived))
 // Контекст списка: в отчётах показываем участника и не даём запускать чужую запись
 const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
 const isReportContext = computed(() => entryContext.value.mode === 'report')
+const hasStatus = computed(() => isReportContext.value && (props.entry.isManual === true || edit.value !== null))
+const externalEditLabel = computed(() => {
+  if (!edit.value) return null
+  const date = edit.value.at ? dayjs(edit.value.at).format('D MMMM YYYY HH:mm') : ''
+  return t('tracker.editedBy', { name: edit.value.name, date })
+})
 
 const { maxBackdateDays } = useUserLimits()
 // Бэкенд не даёт менять время и проект записи, которая начата раньше «сейчас минус N суток» (ENTRY_LOCKED)
@@ -122,7 +127,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   <v-card
     variant="flat"
     class="entry-row pa-3 px-4 rounded-xl"
-    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext }"
+    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext, 'has-status': hasStatus }"
   >
     <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
       <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" @task-selected="onTaskSelected" />
@@ -173,7 +178,6 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       class="field-time-wrapper d-flex align-center justify-end min-w-0"
       :title="lockedTitle"
     >
-      <EditedMarker :name="edit?.name" :at="edit?.at" />
       <TimeRangeInput
         :start-time="entry.startTime"
         :end-time="entry.endTime"
@@ -186,6 +190,17 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     <div class="field-duration-wrapper d-flex justify-end min-w-0">
       <span class="duration-text">{{ formattedDuration }}</span>
     </div>
+    </div>
+
+    <div v-if="hasStatus" class="entry-status text-medium-emphasis">
+      <span v-if="entry.isManual === true" class="entry-status-item">
+        <v-icon icon="mdi-pencil-outline" size="18" color="warning" aria-hidden="true" />
+        <span>{{ t('tracker.manualTimeEntryStatus') }}</span>
+      </span>
+      <span v-if="externalEditLabel" class="entry-status-item">
+        <v-icon icon="mdi-account-edit-outline" size="18" aria-hidden="true" />
+        <span>{{ externalEditLabel }}</span>
+      </span>
     </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
@@ -232,6 +247,25 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 .entry-meta, .entry-time { display: contents; }
 /* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
 .member-field { width: 100%; }
+.entry-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.entry-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry-status-item .v-icon { flex-shrink: 0; }
 @media (min-width: 1025px) {
   .entry-row.with-member {
     /* Колонка времени фиксирована: иначе заголовок группы и дочерние записи дают разную ширину и сетка едет */
@@ -240,6 +274,8 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     gap: 10px 20px;
   }
   .entry-row.with-member .field-desc-wrapper { grid-area: desc; }
+  .entry-row.with-member.has-status { grid-template-areas: "desc time actions" "meta time actions" "status status status"; }
+  .entry-row.with-member .entry-status { grid-area: status; }
   .entry-row.with-member .entry-meta { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; align-items: center; gap: 8px; min-width: 0; grid-area: meta; }
   /* В подзаписи участника нет: проект занимает место участника, теги остаются справа как в заголовке группы */
   .entry-row.with-member.is-sub-row .entry-meta { grid-template-columns: minmax(0, 1fr) 180px; }
