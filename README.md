@@ -101,6 +101,10 @@ docker compose up -d --build
 | Фронтенд | Vue 3, TypeScript, Vite, Vuetify, Pinia |
 | Запуск | Docker Compose |
 
+## Как внести вклад
+
+Порядок работы с задачами и merge request описан в [руководстве для контрибьюторов](CONTRIBUTING.md).
+
 ## Лицензия
 
 [GNU AGPL-3.0-only](LICENSE). Вклад принимается на условиях [CLA](CLA.md).
