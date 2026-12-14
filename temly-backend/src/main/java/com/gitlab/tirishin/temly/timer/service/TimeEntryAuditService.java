@@ -1,14 +1,19 @@
 package com.gitlab.tirishin.temly.timer.service;
 
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.tag.TagEntity;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryAuditAction;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryAuditLogEntity;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryChanges;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryFieldChange;
+import com.gitlab.tirishin.temly.timer.dto.TimeEntryAuditResponse;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryAuditLogRepository;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +27,16 @@ public class TimeEntryAuditService {
 
     private final TimeEntryAuditLogRepository auditLogRepository;
     private final UserRepository userRepository;
+
+    @Transactional(readOnly = true)
+    public Page<TimeEntryAuditResponse> getHistory(Long timeEntryId, Pageable pageable) {
+        WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_ENTRY_AUDIT_VIEW);
+
+        Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        return auditLogRepository
+                .findAllByWorkspaceIdAndTimeEntryIdOrderByChangedAtDescIdDesc(workspaceId, timeEntryId, pageable)
+                .map(TimeEntryAuditResponse::fromEntity);
+    }
 
     public Snapshot snapshot(TimeEntryEntity entry) {
         Long projectId = entry.getProject() != null ? entry.getProject().getId() : null;
