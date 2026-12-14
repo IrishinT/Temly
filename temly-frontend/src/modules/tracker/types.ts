@@ -47,6 +47,35 @@ export interface TimeEntryResponse {
   isManual?: boolean | null
 }
 
+export interface TimeEntryAuditFieldChange {
+  oldValue: unknown
+  newValue: unknown
+}
+
+export interface TimeEntryAuditChanges {
+  description?: TimeEntryAuditFieldChange
+  projectId?: TimeEntryAuditFieldChange
+  startTime?: TimeEntryAuditFieldChange
+  endTime?: TimeEntryAuditFieldChange
+  duration?: TimeEntryAuditFieldChange
+  tagIds?: TimeEntryAuditFieldChange
+}
+
+export interface TimeEntryAuditEvent {
+  id: number
+  timeEntryId: number
+  actorUserId: number
+  actorName: string
+  action: 'CREATED' | 'UPDATED' | 'DELETED'
+  changedAt: string
+  changes: TimeEntryAuditChanges
+}
+
+export interface TimeEntryAuditPage {
+  content: TimeEntryAuditEvent[]
+  page: { size: number; number: number; totalElements: number; totalPages: number }
+}
+
 export interface StartTimerRequest {
   projectId?: number | null
   description?: string | null
