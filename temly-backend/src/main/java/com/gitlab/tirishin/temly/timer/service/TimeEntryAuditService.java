@@ -13,6 +13,7 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +34,11 @@ public class TimeEntryAuditService {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.TIME_ENTRY_AUDIT_VIEW);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
+        Pageable boundedPageable = PageRequest.of(
+                pageable.getPageNumber(), Math.min(pageable.getPageSize(), 10), pageable.getSort()
+        );
         return auditLogRepository
-                .findAllByWorkspaceIdAndTimeEntryIdOrderByChangedAtDescIdDesc(workspaceId, timeEntryId, pageable)
+                .findAllByWorkspaceIdAndTimeEntryIdOrderByChangedAtDescIdDesc(workspaceId, timeEntryId, boundedPageable)
                 .map(TimeEntryAuditResponse::fromEntity);
     }
 

@@ -56,7 +56,7 @@ public class TimeEntryController {
     @GetMapping("/{id}/audit")
     public ResponseEntity<@NonNull Page<@NonNull TimeEntryAuditResponse>> getEntryAuditHistory(
             @PathVariable Long id,
-            @PageableDefault(size = 20) Pageable pageable
+            @PageableDefault(size = 10) Pageable pageable
     ) {
         Page<@NonNull TimeEntryAuditResponse> response = timeEntryAuditService.getHistory(id, pageable);
         return ResponseEntity.ok(response);
