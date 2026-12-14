@@ -12,6 +12,7 @@ export interface WorkspaceResponse {
   name: string
   isPersonal: boolean
   role: WorkspaceRole
+  permissions?: string[]
 }
 
 export interface CreateWorkspaceRequest {

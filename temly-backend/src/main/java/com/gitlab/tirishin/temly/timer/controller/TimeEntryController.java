@@ -2,9 +2,11 @@ package com.gitlab.tirishin.temly.timer.controller;
 
 import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.timer.dto.CreateTimeEntryRequest;
+import com.gitlab.tirishin.temly.timer.dto.TimeEntryAuditResponse;
 import com.gitlab.tirishin.temly.timer.dto.TimeEntryResponse;
 import com.gitlab.tirishin.temly.timer.dto.UpdateTimeEntryRequest;
 import com.gitlab.tirishin.temly.timer.dto.WeekSummaryResponse;
+import com.gitlab.tirishin.temly.timer.service.TimeEntryAuditService;
 import com.gitlab.tirishin.temly.timer.service.TimeEntryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,6 +37,30 @@ import java.util.List;
 public class TimeEntryController {
 
     private final TimeEntryService timeEntryService;
+    private final TimeEntryAuditService timeEntryAuditService;
+
+    @Operation(
+            summary = "Получить историю изменений записи времени",
+            description = "Доступно ролям с правом TIME_ENTRY_AUDIT_VIEW.",
+            parameters = {
+                    @Parameter(
+                            name = "X-Workspace-Id",
+                            description = "Идентификатор рабочего пространства",
+                            required = true,
+                            in = ParameterIn.HEADER,
+                            example = "1234",
+                            schema = @Schema(type = "integer", format = "int64")
+                    )
+            }
+    )
+    @GetMapping("/{id}/audit")
+    public ResponseEntity<@NonNull Page<@NonNull TimeEntryAuditResponse>> getEntryAuditHistory(
+            @PathVariable Long id,
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
+        Page<@NonNull TimeEntryAuditResponse> response = timeEntryAuditService.getHistory(id, pageable);
+        return ResponseEntity.ok(response);
+    }
 
     @Operation(
             summary = "Создать запись времени вручную в текущем пространстве",

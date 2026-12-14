@@ -211,7 +211,35 @@ export default {
     nextDayBadge: 'Ends next day',
     hourShort: 'h',
     minuteShort: 'm',
-    archivedProjectTooltip: 'Cannot continue: project is archived'
+    archivedProjectTooltip: 'Cannot continue: project is archived',
+    audit: {
+      title: 'Change history',
+      open: 'Change history',
+      loading: 'Loading history…',
+      loadError: 'Could not load change history',
+      empty: 'No changes yet',
+      loadingMore: 'Loading more events…',
+      loadMoreError: 'Could not load more events',
+      retry: 'Retry',
+      author: 'Author',
+      emptyValue: '—',
+      noTags: 'No tags',
+      actions: {
+        created: 'Entry created',
+        updated: 'Entry updated',
+        deleted: 'Entry deleted',
+        timer_started: 'Timer started',
+        timer_stopped: 'Timer stopped'
+      },
+      fields: {
+        description: 'Description',
+        project: 'Project',
+        startTime: 'Start',
+        endTime: 'End',
+        duration: 'Duration',
+        tags: 'Tags'
+      }
+    }
   },
   clients: {
     title: 'Clients',

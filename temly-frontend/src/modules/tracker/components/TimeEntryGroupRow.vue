@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryRow from './TimeEntryRow.vue'
+import TimeEntryAuditPanel from './TimeEntryAuditPanel.vue'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { latestExternalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
@@ -36,6 +37,8 @@ const emit = defineEmits<{
 }>()
 
 const isExpanded = ref(false)
+const auditOpen = ref(false)
+const auditedEntry = ref<TimeEntryResponse | null>(null)
 const isMultiple = computed(() => props.group.entries.length > 1)
 // Признак группы: последняя правка среди записей группы, сделанная не её автором
 const authStore = useAuthStore()
@@ -92,6 +95,14 @@ function getEnrichedSubEntry(sub: TimeEntryResponse): TimeEntryResponse {
 }
 
 function toggleExpand() { isExpanded.value = !isExpanded.value }
+function showAudit(entry: TimeEntryResponse) {
+  auditedEntry.value = entry
+  auditOpen.value = true
+}
+function setAuditOpen(value: boolean) {
+  auditOpen.value = value
+  if (!value) auditedEntry.value = null
+}
 function handleContinueGroup() {
   if (props.group.entries.length > 0 && !isArchived.value) {
     emit('continue', singleEntry.value)
@@ -124,6 +135,7 @@ function onGroupDescriptionSave(newDesc: string) {
       @update="emit('update', $event)"
       @delete="emit('delete-entry', $event)"
       @continue="emit('continue', $event)"
+      @audit="showAudit"
     />
 
     <template v-else>
@@ -226,10 +238,17 @@ function onGroupDescriptionSave(newDesc: string) {
             @update="emit('update', $event)"
             @delete="emit('delete-entry', $event)"
             @continue="emit('continue', $event)"
+            @audit="showAudit"
           />
         </div>
       </v-expand-transition>
     </template>
+    <TimeEntryAuditPanel
+      v-if="auditedEntry"
+      :model-value="auditOpen"
+      :entry="auditedEntry"
+      @update:model-value="setAuditOpen"
+    />
   </div>
 </template>
 
@@ -272,7 +291,7 @@ function onGroupDescriptionSave(newDesc: string) {
 @media (min-width: 1025px) {
   .group-header-card.with-member {
     /* Та же фиксированная колонка времени, что и у дочерних записей (см. TimeEntryRow) */
-    grid-template-columns: minmax(0, 1fr) 400px 40px;
+    grid-template-columns: minmax(0, 1fr) 400px 80px;
     grid-template-areas: "head time actions" "meta time actions";
     gap: 10px 20px;
   }

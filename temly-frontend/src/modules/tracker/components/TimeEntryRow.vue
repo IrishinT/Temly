@@ -27,6 +27,7 @@ const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
   (e: 'delete', entry: TimeEntryResponse): void
   (e: 'continue', entry: TimeEntryResponse): void
+  (e: 'audit', entry: TimeEntryResponse): void
 }>()
 
 const validationError = ref('')
@@ -204,6 +205,15 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
+      <v-btn
+        v-if="isReportContext && workspaceStore.canViewTimeEntryAudit"
+        icon="mdi-history"
+        size="small"
+        variant="text"
+        :title="t('tracker.audit.open')"
+        :aria-label="t('tracker.audit.open')"
+        @click="emit('audit', entry)"
+      />
       <!-- Кнопка Play заблокирована для архивных задач; в отчётах запуск чужой записи не предлагаем -->
       <v-btn
         v-if="entryContext.mode !== 'report'"
@@ -269,7 +279,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 @media (min-width: 1025px) {
   .entry-row.with-member {
     /* Колонка времени фиксирована: иначе заголовок группы и дочерние записи дают разную ширину и сетка едет */
-    grid-template-columns: minmax(0, 1fr) 400px 40px;
+    grid-template-columns: minmax(0, 1fr) 400px 80px;
     grid-template-areas: "desc time actions" "meta time actions";
     gap: 10px 20px;
   }
@@ -279,7 +289,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   .entry-row.with-member .entry-meta { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; align-items: center; gap: 8px; min-width: 0; grid-area: meta; }
   /* В подзаписи участника нет: проект занимает место участника, теги остаются справа как в заголовке группы */
   .entry-row.with-member.is-sub-row .entry-meta { grid-template-columns: minmax(0, 1fr) 180px; }
-  .entry-row.with-member .entry-time { display: flex; align-items: center; justify-content: flex-end; gap: 14px; grid-area: time; }
+  .entry-row.with-member .entry-time { display: flex; align-items: center; justify-content: flex-end; gap: 20px; grid-area: time; }
   .entry-row.with-member .field-actions-wrapper { grid-area: actions; }
 }
 

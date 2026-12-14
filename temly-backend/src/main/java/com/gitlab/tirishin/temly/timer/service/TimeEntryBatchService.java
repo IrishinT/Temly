@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.BATCH_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TIME_ENTRY_NOT_FOUND;
@@ -40,6 +41,7 @@ public class TimeEntryBatchService {
     private final WorkspaceLockPolicy workspaceLockPolicy;
     private final TimeEntryRules rules;
     private final TimeEntryAccess access;
+    private final TimeEntryAuditService auditService;
 
     /**
      * Пакетное удаление записей времени. Чужие id без права TIME_ENTRIES_MANAGE_ALL молча пропускаются
@@ -62,6 +64,7 @@ public class TimeEntryBatchService {
                 workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
         );
 
+        entries.forEach(entry -> auditService.recordDeleted(entry, userId));
         // JPA корректно удалит связи в join-таблице time_entry_tags
         timeEntryRepository.deleteAll(entries);
     }
@@ -89,6 +92,9 @@ public class TimeEntryBatchService {
         workspaceLockPolicy.requireEntriesEditable(
                 workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
         );
+
+        var beforeByEntryId = entries.stream()
+                .collect(Collectors.toMap(TimeEntryEntity::getId, auditService::snapshot));
 
         // Проект: назначаем, отвязываем или не трогаем
         boolean shouldUpdateProject = false;
@@ -126,7 +132,9 @@ public class TimeEntryBatchService {
             entries.forEach(entry -> access.markUpdated(entry, userId));
         }
 
-        return timeEntryRepository.saveAll(entries).stream()
+        List<TimeEntryEntity> savedEntries = timeEntryRepository.saveAll(entries);
+        savedEntries.forEach(entry -> auditService.recordUpdated(entry, userId, beforeByEntryId.get(entry.getId())));
+        return savedEntries.stream()
                 .map(TimeEntryResponse::fromEntity)
                 .toList();
     }

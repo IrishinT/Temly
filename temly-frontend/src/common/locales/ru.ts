@@ -212,7 +212,35 @@ export default {
     nextDayBadge: 'Завершение на следующий день',
     hourShort: 'ч',
     minuteShort: 'м',
-    archivedProjectTooltip: 'Нельзя продолжить: проект в архиве'
+    archivedProjectTooltip: 'Нельзя продолжить: проект в архиве',
+    audit: {
+      title: 'История изменений',
+      open: 'История изменений',
+      loading: 'Загружаем историю…',
+      loadError: 'Не удалось загрузить историю изменений',
+      empty: 'Изменений пока нет',
+      loadingMore: 'Загружаем следующие события…',
+      loadMoreError: 'Не удалось загрузить следующие события',
+      retry: 'Повторить',
+      author: 'Автор',
+      emptyValue: '—',
+      noTags: 'Нет тегов',
+      actions: {
+        created: 'Создана запись',
+        updated: 'Изменена запись',
+        deleted: 'Удалена запись',
+        timer_started: 'Таймер запущен',
+        timer_stopped: 'Таймер остановлен'
+      },
+      fields: {
+        description: 'Описание',
+        project: 'Проект',
+        startTime: 'Начало',
+        endTime: 'Окончание',
+        duration: 'Длительность',
+        tags: 'Теги'
+      }
+    }
   },
   clients: {
     title: 'Клиенты',
