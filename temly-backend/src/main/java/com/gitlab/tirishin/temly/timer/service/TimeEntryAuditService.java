@@ -48,8 +48,8 @@ public class TimeEntryAuditService {
         return new Snapshot(
                 entry.getDescription(),
                 projectId,
-                entry.getStartTime(),
-                entry.getEndTime(),
+                entry.getStartTime().toString(),
+                entry.getEndTime() != null ? entry.getEndTime().toString() : null,
                 entry.getDuration(),
                 tagIds
         );
@@ -135,8 +135,8 @@ public class TimeEntryAuditService {
     public record Snapshot(
             String description,
             Long projectId,
-            Instant startTime,
-            Instant endTime,
+            String startTime,
+            String endTime,
             Long duration,
             List<Long> tagIds
     ) {}
