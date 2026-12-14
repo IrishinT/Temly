@@ -61,6 +61,15 @@ public class TimeEntryAuditService {
 
     @Transactional
     public void recordCreated(TimeEntryEntity entry, Long actorUserId) {
+        recordCreated(entry, actorUserId, TimeEntryAuditAction.CREATED);
+    }
+
+    @Transactional
+    public void recordTimerStarted(TimeEntryEntity entry, Long actorUserId) {
+        recordCreated(entry, actorUserId, TimeEntryAuditAction.TIMER_STARTED);
+    }
+
+    private void recordCreated(TimeEntryEntity entry, Long actorUserId, TimeEntryAuditAction action) {
         Snapshot values = snapshot(entry);
         TimeEntryChanges changes = new TimeEntryChanges(
                 change(null, values.description()),
@@ -70,7 +79,7 @@ public class TimeEntryAuditService {
                 change(null, values.duration()),
                 change(null, values.tagIds())
         );
-        save(entry, actorUserId, TimeEntryAuditAction.CREATED, changes);
+        save(entry, actorUserId, action, changes);
     }
 
     @Transactional
@@ -101,6 +110,20 @@ public class TimeEntryAuditService {
                 change(values.tagIds(), null)
         );
         save(entry, actorUserId, TimeEntryAuditAction.DELETED, changes);
+    }
+
+    @Transactional
+    public void recordTimerStopped(TimeEntryEntity entry, Long actorUserId, Snapshot before) {
+        Snapshot after = snapshot(entry);
+        TimeEntryChanges changes = new TimeEntryChanges(
+                null,
+                null,
+                changed(before.startTime(), after.startTime()),
+                changed(before.endTime(), after.endTime()),
+                changed(before.duration(), after.duration()),
+                null
+        );
+        save(entry, actorUserId, TimeEntryAuditAction.TIMER_STOPPED, changes);
     }
 
     private void save(

@@ -80,7 +80,7 @@ public class TimerService {
                 .build();
 
         TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
-        auditService.recordCreated(savedEntry, userId);
+        auditService.recordTimerStarted(savedEntry, userId);
         return TimeEntryResponse.fromEntity(savedEntry);
     }
 
@@ -98,7 +98,7 @@ public class TimerService {
         TimeEntryAuditService.Snapshot before = auditService.snapshot(activeEntry);
         finishEntry(activeEntry, Instant.now());
         TimeEntryEntity savedEntry = timeEntryRepository.save(activeEntry);
-        auditService.recordUpdated(savedEntry, userId, before);
+        auditService.recordTimerStopped(savedEntry, userId, before);
         return TimeEntryResponse.fromEntity(savedEntry);
     }
 
@@ -108,7 +108,7 @@ public class TimerService {
                 .ifPresent(entry -> {
                     TimeEntryAuditService.Snapshot before = auditService.snapshot(entry);
                     finishEntry(entry, requestedAt);
-                    auditService.recordUpdated(entry, userId, before);
+                    auditService.recordTimerStopped(entry, userId, before);
                 });
     }
 
