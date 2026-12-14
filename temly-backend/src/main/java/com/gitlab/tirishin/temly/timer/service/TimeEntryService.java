@@ -60,6 +60,7 @@ public class TimeEntryService {
     private final WorkspaceLockPolicy workspaceLockPolicy;
     private final TimeEntryRules rules;
     private final TimeEntryAccess access;
+    private final TimeEntryAuditService auditService;
 
     @Transactional
     public TimeEntryResponse createManualEntry(Long userId, CreateTimeEntryRequest request) {
@@ -92,7 +93,9 @@ public class TimeEntryService {
                 .isManual(true)
                 .build();
 
-        return TimeEntryResponse.fromEntity(timeEntryRepository.save(entry));
+        TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
+        auditService.recordCreated(savedEntry, userId);
+        return TimeEntryResponse.fromEntity(savedEntry);
     }
 
     public Page<@NonNull TimeEntryResponse> getAllEntries(Long userId, Pageable pageable) {
@@ -143,6 +146,7 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = access.findEntryOrThrow(workspaceId, userId, entryId);
         workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
+        TimeEntryAuditService.Snapshot before = auditService.snapshot(entry);
 
         Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
 
@@ -193,7 +197,9 @@ public class TimeEntryService {
         entry.setEndTime(newEnd);
         access.markUpdated(entry, userId);
 
-        return TimeEntryResponse.fromEntity(timeEntryRepository.save(entry));
+        TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
+        auditService.recordUpdated(savedEntry, userId, before);
+        return TimeEntryResponse.fromEntity(savedEntry);
     }
 
     @Transactional
@@ -203,6 +209,7 @@ public class TimeEntryService {
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = access.findEntryOrThrow(workspaceId, userId, entryId);
         workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
+        auditService.recordDeleted(entry, userId);
         timeEntryRepository.delete(entry);
     }
 

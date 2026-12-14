@@ -43,6 +43,7 @@ public class TimerService {
     private final TagService tagService;
     private final LimitsService limitsService;
     private final TimeEntryRules rules;
+    private final TimeEntryAuditService auditService;
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -78,7 +79,9 @@ public class TimerService {
                 .isManual(false)
                 .build();
 
-        return TimeEntryResponse.fromEntity(timeEntryRepository.save(entry));
+        TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
+        auditService.recordCreated(savedEntry, userId);
+        return TimeEntryResponse.fromEntity(savedEntry);
     }
 
     @Transactional
@@ -92,14 +95,21 @@ public class TimerService {
                         "No active timer found to stop for user id=" + userId
                 ));
 
+        TimeEntryAuditService.Snapshot before = auditService.snapshot(activeEntry);
         finishEntry(activeEntry, Instant.now());
-        return TimeEntryResponse.fromEntity(timeEntryRepository.save(activeEntry));
+        TimeEntryEntity savedEntry = timeEntryRepository.save(activeEntry);
+        auditService.recordUpdated(savedEntry, userId, before);
+        return TimeEntryResponse.fromEntity(savedEntry);
     }
 
     @Transactional
     public void stopForAccountClosure(Long userId, Instant requestedAt) {
         timeEntryRepository.findByUserIdAndEndTimeIsNull(userId)
-                .ifPresent(entry -> finishEntry(entry, requestedAt));
+                .ifPresent(entry -> {
+                    TimeEntryAuditService.Snapshot before = auditService.snapshot(entry);
+                    finishEntry(entry, requestedAt);
+                    auditService.recordUpdated(entry, userId, before);
+                });
     }
 
     private void finishEntry(TimeEntryEntity activeEntry, Instant end) {
