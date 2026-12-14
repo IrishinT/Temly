@@ -117,7 +117,9 @@ const fieldIcons: Record<keyof TimeEntryAuditChanges, string> = {
 const actionIcons: Record<TimeEntryAuditEvent['action'], string> = {
   CREATED: 'mdi-file-document-outline',
   UPDATED: 'mdi-pencil-outline',
-  DELETED: 'mdi-delete-outline'
+  DELETED: 'mdi-delete-outline',
+  TIMER_STARTED: 'mdi-play',
+  TIMER_STOPPED: 'mdi-stop'
 }
 
 function hasValue(value: unknown): boolean {

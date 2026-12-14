@@ -227,7 +227,9 @@ export default {
       actions: {
         created: 'Entry created',
         updated: 'Entry updated',
-        deleted: 'Entry deleted'
+        deleted: 'Entry deleted',
+        timer_started: 'Timer started',
+        timer_stopped: 'Timer stopped'
       },
       fields: {
         description: 'Description',

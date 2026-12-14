@@ -228,7 +228,9 @@ export default {
       actions: {
         created: 'Создана запись',
         updated: 'Изменена запись',
-        deleted: 'Удалена запись'
+        deleted: 'Удалена запись',
+        timer_started: 'Таймер запущен',
+        timer_stopped: 'Таймер остановлен'
       },
       fields: {
         description: 'Описание',

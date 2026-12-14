@@ -66,7 +66,7 @@ export interface TimeEntryAuditEvent {
   timeEntryId: number
   actorUserId: number
   actorName: string
-  action: 'CREATED' | 'UPDATED' | 'DELETED'
+  action: 'CREATED' | 'UPDATED' | 'DELETED' | 'TIMER_STARTED' | 'TIMER_STOPPED'
   changedAt: string
   changes: TimeEntryAuditChanges
 }
