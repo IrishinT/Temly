@@ -13,6 +13,7 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.dto.AddMemberRequest;
 import com.gitlab.tirishin.temly.workspace.dto.UpdateMemberRoleRequest;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceMemberResponse;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityLogEvent;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
@@ -140,22 +141,24 @@ public class WorkspaceMemberService {
 
         workspaceMemberRepository.save(currentOwner);
         WorkspaceMemberEntity updatedNewOwner = workspaceMemberRepository.save(newOwner);
-        activityLogService.record(
-                workspaceId,
-                currentUserId,
-                WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
-                WorkspaceActivitySubjectType.MEMBER,
-                currentUserId,
-                Map.of("fromRole", WorkspaceRole.OWNER.name(), "toRole", WorkspaceRole.ADMIN.name())
-        );
-        activityLogService.record(
-                workspaceId,
-                currentUserId,
-                WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
-                WorkspaceActivitySubjectType.MEMBER,
-                newOwnerUserId,
-                Map.of("fromRole", previousNewOwnerRole.name(), "toRole", WorkspaceRole.OWNER.name())
-        );
+        activityLogService.recordBatch(List.of(
+                new WorkspaceActivityLogEvent(
+                        workspaceId,
+                        currentUserId,
+                        WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
+                        WorkspaceActivitySubjectType.MEMBER,
+                        currentUserId,
+                        Map.of("fromRole", WorkspaceRole.OWNER.name(), "toRole", WorkspaceRole.ADMIN.name())
+                ),
+                new WorkspaceActivityLogEvent(
+                        workspaceId,
+                        currentUserId,
+                        WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
+                        WorkspaceActivitySubjectType.MEMBER,
+                        newOwnerUserId,
+                        Map.of("fromRole", previousNewOwnerRole.name(), "toRole", WorkspaceRole.OWNER.name())
+                )
+        ));
 
         return WorkspaceMemberResponse.fromEntity(updatedNewOwner);
     }

@@ -3,14 +3,16 @@ package com.gitlab.tirishin.temly.workspace.service;
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.ErrorCode;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
-import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityLogEvent;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityResponse;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityLogEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.repo.WorkspaceActivityLogBatchRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceActivityLogRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,8 +32,8 @@ import java.util.Map;
 public class WorkspaceActivityLogService {
 
     private static final int MAX_PAGE_SIZE = 50;
-
     private final WorkspaceActivityLogRepository activityLogRepository;
+    private final WorkspaceActivityLogBatchRepository activityLogBatchRepository;
     private final WorkspaceRepository workspaceRepository;
     private final UserRepository userRepository;
 
@@ -95,5 +97,10 @@ public class WorkspaceActivityLogService {
                 .subjectId(subjectId)
                 .details(details)
                 .build());
+    }
+
+    @Transactional
+    public void recordBatch(List<WorkspaceActivityLogEvent> events) {
+        activityLogBatchRepository.insertBatch(events);
     }
 }

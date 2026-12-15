@@ -17,6 +17,7 @@ import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityLogEvent;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
@@ -194,18 +195,25 @@ public class ClientService {
         requireClientArchived(client);
 
         List<ProjectEntity> clientProjects = deleteAndGetAllProjectsByClientId(id);
-        clientProjects.forEach(project -> activityLogService.record(
+        List<WorkspaceActivityLogEvent> activityEvents = clientProjects.stream()
+                .map(project -> new WorkspaceActivityLogEvent(
+                        workspaceId,
+                        actorUserId,
+                        WorkspaceActivityEventType.PROJECT_DELETED,
+                        WorkspaceActivitySubjectType.PROJECT,
+                        project.getId(),
+                        Map.of("name", project.getName())
+                ))
+                .collect(Collectors.toCollection(java.util.ArrayList::new));
+        activityEvents.add(new WorkspaceActivityLogEvent(
                 workspaceId,
                 actorUserId,
-                WorkspaceActivityEventType.PROJECT_DELETED,
-                WorkspaceActivitySubjectType.PROJECT,
-                project.getId(),
-                Map.of("name", project.getName())
+                WorkspaceActivityEventType.CLIENT_DELETED,
+                WorkspaceActivitySubjectType.CLIENT,
+                client.getId(),
+                Map.of("name", client.getName())
         ));
-        activityLogService.record(
-                workspaceId, actorUserId, WorkspaceActivityEventType.CLIENT_DELETED,
-                WorkspaceActivitySubjectType.CLIENT, client.getId(), Map.of("name", client.getName())
-        );
+        activityLogService.recordBatch(activityEvents);
 
         return ClientResponse.of(
                 client,
