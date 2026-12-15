@@ -1,7 +1,10 @@
 package com.gitlab.tirishin.temly.workspace.service;
 
+import com.gitlab.tirishin.temly.common.exception.BadRequestException;
+import com.gitlab.tirishin.temly.common.exception.ErrorCode;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityResponse;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityLogEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
@@ -12,9 +15,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -28,14 +36,46 @@ public class WorkspaceActivityLogService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public Page<WorkspaceActivityLogEntity> getHistory(Pageable pageable) {
+    public Page<WorkspaceActivityResponse> getHistory(
+            Instant from,
+            Instant to,
+            Long actorUserId,
+            List<WorkspaceActivityEventType> eventTypes,
+            Pageable pageable
+    ) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.WORKSPACE_ACTIVITY_VIEW);
+
+        if (from != null && to != null && to.isBefore(from)) {
+            throw new BadRequestException(ErrorCode.INVALID_PARAMETER, "Activity log end time is before start time");
+        }
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Pageable boundedPageable = PageRequest.of(
-                pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE), pageable.getSort()
+                pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
+                Sort.by(Sort.Direction.DESC, "occurredAt").and(Sort.by(Sort.Direction.DESC, "id"))
         );
-        return activityLogRepository.findAllByWorkspaceIdOrderByOccurredAtDescIdDesc(workspaceId, boundedPageable);
+
+        Specification<WorkspaceActivityLogEntity> specification = (root, query, criteriaBuilder) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            predicates.add(criteriaBuilder.equal(root.get("workspace").get("id"), workspaceId));
+            if (from != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("occurredAt"), from));
+            }
+            if (to != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("occurredAt"), to));
+            }
+            if (actorUserId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("actor").get("id"), actorUserId));
+            }
+            if (eventTypes != null && !eventTypes.isEmpty()) {
+                predicates.add(root.get("eventType").in(eventTypes));
+            }
+            return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+
+        return activityLogRepository.findAll(specification, boundedPageable)
+                .map(WorkspaceActivityResponse::fromEntity);
     }
 
     @Transactional
