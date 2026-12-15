@@ -2,7 +2,9 @@ package com.gitlab.tirishin.temly.workspace.service;
 
 import com.gitlab.tirishin.temly.common.exception.BadRequestException;
 import com.gitlab.tirishin.temly.common.exception.ErrorCode;
+import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityLogEvent;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityResponse;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
@@ -12,7 +14,6 @@ import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceActivityLogBatchRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceActivityLogRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
-import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +23,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +38,7 @@ public class WorkspaceActivityLogService {
     private final WorkspaceActivityLogBatchRepository activityLogBatchRepository;
     private final WorkspaceRepository workspaceRepository;
     private final UserRepository userRepository;
+    private final LimitsProperties limits;
 
     @Transactional(readOnly = true)
     public Page<WorkspaceActivityResponse> getHistory(
@@ -51,6 +54,28 @@ public class WorkspaceActivityLogService {
             throw new BadRequestException(ErrorCode.INVALID_PARAMETER, "Activity log end time is before start time");
         }
 
+        Instant effectiveFrom;
+        Instant effectiveTo;
+        long maxRangeDays = limits.maxActivityLogRangeDays();
+        if (maxRangeDays > 0) {
+            Instant rangeEnd = to == null ? Instant.now() : to;
+            Instant rangeStart = from == null ? rangeEnd.minus(Duration.ofDays(maxRangeDays)) : from;
+            if (rangeEnd.isBefore(rangeStart)) {
+                throw new BadRequestException(ErrorCode.INVALID_PARAMETER, "Activity log end time is before start time");
+            }
+            if (Duration.between(rangeStart, rangeEnd).compareTo(Duration.ofDays(maxRangeDays)) > 0) {
+                throw new BadRequestException(
+                        ErrorCode.INVALID_PARAMETER,
+                        "Activity log range exceeds the maximum of " + maxRangeDays + " days"
+                );
+            }
+            effectiveFrom = rangeStart;
+            effectiveTo = rangeEnd;
+        } else {
+            effectiveFrom = from;
+            effectiveTo = to;
+        }
+
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         Pageable boundedPageable = PageRequest.of(
                 pageable.getPageNumber(),
@@ -61,11 +86,11 @@ public class WorkspaceActivityLogService {
         Specification<WorkspaceActivityLogEntity> specification = (root, query, criteriaBuilder) -> {
             List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
             predicates.add(criteriaBuilder.equal(root.get("workspace").get("id"), workspaceId));
-            if (from != null) {
-                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("occurredAt"), from));
+            if (effectiveFrom != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("occurredAt"), effectiveFrom));
             }
-            if (to != null) {
-                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("occurredAt"), to));
+            if (effectiveTo != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("occurredAt"), effectiveTo));
             }
             if (actorUserId != null) {
                 predicates.add(criteriaBuilder.equal(root.get("actor").get("id"), actorUserId));
