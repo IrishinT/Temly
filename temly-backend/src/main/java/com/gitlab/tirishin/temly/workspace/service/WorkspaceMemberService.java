@@ -13,6 +13,8 @@ import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.dto.AddMemberRequest;
 import com.gitlab.tirishin.temly.workspace.dto.UpdateMemberRoleRequest;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceMemberResponse;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceMemberEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -35,6 +38,7 @@ public class WorkspaceMemberService {
     private final UserRepository userRepository;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceActivityLogService activityLogService;
 
     /**
      * Получить список всех участников текущей организации
@@ -86,8 +90,19 @@ public class WorkspaceMemberService {
             throw new AccessDeniedException(ACCESS_DENIED, "Cannot assign a role equal to or higher than your own");
         }
 
+        WorkspaceRole previousRole = targetMember.getRole();
         targetMember.setRole(request.role());
         WorkspaceMemberEntity updated = workspaceMemberRepository.save(targetMember);
+        if (previousRole != request.role()) {
+            activityLogService.record(
+                    workspaceId,
+                    currentUserId,
+                    WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
+                    WorkspaceActivitySubjectType.MEMBER,
+                    targetUserId,
+                    Map.of("fromRole", previousRole.name(), "toRole", request.role().name())
+            );
+        }
         return WorkspaceMemberResponse.fromEntity(updated);
     }
 
@@ -118,12 +133,29 @@ public class WorkspaceMemberService {
         }
 
         WorkspaceMemberEntity newOwner = findMemberOrThrow(workspaceId, newOwnerUserId);
+        WorkspaceRole previousNewOwnerRole = newOwner.getRole();
 
         currentOwner.setRole(WorkspaceRole.ADMIN);
         newOwner.setRole(WorkspaceRole.OWNER);
 
         workspaceMemberRepository.save(currentOwner);
         WorkspaceMemberEntity updatedNewOwner = workspaceMemberRepository.save(newOwner);
+        activityLogService.record(
+                workspaceId,
+                currentUserId,
+                WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
+                WorkspaceActivitySubjectType.MEMBER,
+                currentUserId,
+                Map.of("fromRole", WorkspaceRole.OWNER.name(), "toRole", WorkspaceRole.ADMIN.name())
+        );
+        activityLogService.record(
+                workspaceId,
+                currentUserId,
+                WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
+                WorkspaceActivitySubjectType.MEMBER,
+                newOwnerUserId,
+                Map.of("fromRole", previousNewOwnerRole.name(), "toRole", WorkspaceRole.OWNER.name())
+        );
 
         return WorkspaceMemberResponse.fromEntity(updatedNewOwner);
     }
@@ -155,6 +187,14 @@ public class WorkspaceMemberService {
             }
         }
 
+        activityLogService.record(
+                workspaceId,
+                currentUserId,
+                WorkspaceActivityEventType.MEMBER_REMOVED,
+                WorkspaceActivitySubjectType.MEMBER,
+                targetUserId,
+                Map.of("name", targetMember.getUser().getFullName() == null ? "" : targetMember.getUser().getFullName())
+        );
         workspaceMemberRepository.delete(targetMember);
     }
 

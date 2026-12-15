@@ -12,6 +12,9 @@ import com.gitlab.tirishin.temly.timer.dto.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -42,6 +46,7 @@ public class TimeEntryBatchService {
     private final TimeEntryRules rules;
     private final TimeEntryAccess access;
     private final TimeEntryAuditService auditService;
+    private final WorkspaceActivityLogService activityLogService;
 
     /**
      * Пакетное удаление записей времени. Чужие id без права TIME_ENTRIES_MANAGE_ALL молча пропускаются
@@ -65,6 +70,17 @@ public class TimeEntryBatchService {
         );
 
         entries.forEach(entry -> auditService.recordDeleted(entry, userId));
+        entries.forEach(entry -> activityLogService.record(
+                workspaceId,
+                userId,
+                WorkspaceActivityEventType.TIME_ENTRY_DELETED,
+                WorkspaceActivitySubjectType.TIME_ENTRY,
+                entry.getId(),
+                Map.of(
+                        "description", entry.getDescription() == null ? "" : entry.getDescription(),
+                        "startTime", entry.getStartTime().toString()
+                )
+        ));
         // JPA корректно удалит связи в join-таблице time_entry_tags
         timeEntryRepository.deleteAll(entries);
     }

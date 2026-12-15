@@ -18,8 +18,11 @@ import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Map;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
@@ -61,6 +65,7 @@ public class TimeEntryService {
     private final TimeEntryRules rules;
     private final TimeEntryAccess access;
     private final TimeEntryAuditService auditService;
+    private final WorkspaceActivityLogService activityLogService;
 
     @Transactional
     public TimeEntryResponse createManualEntry(Long userId, CreateTimeEntryRequest request) {
@@ -95,6 +100,10 @@ public class TimeEntryService {
 
         TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
         auditService.recordCreated(savedEntry, userId);
+        activityLogService.record(
+                workspaceId, userId, WorkspaceActivityEventType.TIME_ENTRY_CREATED,
+                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), null
+        );
         return TimeEntryResponse.fromEntity(savedEntry);
     }
 
@@ -210,6 +219,17 @@ public class TimeEntryService {
         TimeEntryEntity entry = access.findEntryOrThrow(workspaceId, userId, entryId);
         workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
         auditService.recordDeleted(entry, userId);
+        activityLogService.record(
+                workspaceId,
+                userId,
+                WorkspaceActivityEventType.TIME_ENTRY_DELETED,
+                WorkspaceActivitySubjectType.TIME_ENTRY,
+                entry.getId(),
+                Map.of(
+                        "description", entry.getDescription() == null ? "" : entry.getDescription(),
+                        "startTime", entry.getStartTime().toString()
+                )
+        );
         timeEntryRepository.delete(entry);
     }
 

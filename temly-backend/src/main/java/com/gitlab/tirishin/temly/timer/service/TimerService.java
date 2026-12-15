@@ -14,8 +14,11 @@ import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,6 +47,7 @@ public class TimerService {
     private final LimitsService limitsService;
     private final TimeEntryRules rules;
     private final TimeEntryAuditService auditService;
+    private final WorkspaceActivityLogService activityLogService;
 
     @Transactional
     public TimeEntryResponse startTimer(Long userId, StartTimerRequest request) {
@@ -81,6 +85,10 @@ public class TimerService {
 
         TimeEntryEntity savedEntry = timeEntryRepository.save(entry);
         auditService.recordTimerStarted(savedEntry, userId);
+        activityLogService.record(
+                workspaceId, userId, WorkspaceActivityEventType.TIME_ENTRY_CREATED,
+                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), null
+        );
         return TimeEntryResponse.fromEntity(savedEntry);
     }
 

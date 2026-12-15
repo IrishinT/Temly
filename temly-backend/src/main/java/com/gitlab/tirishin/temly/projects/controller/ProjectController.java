@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.projects.controller;
 
+import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.projects.dto.ProjectResponse;
 import com.gitlab.tirishin.temly.projects.dto.UpdateProjectRequest;
 import com.gitlab.tirishin.temly.projects.service.ProjectService;
@@ -12,6 +13,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -42,9 +44,10 @@ public class ProjectController {
     )
     @PostMapping
     public ResponseEntity<@NonNull ProjectResponse> createProject(
+            @AuthenticationPrincipal SecurityUser currentUser,
             @Valid @RequestBody UpdateProjectRequest request
     ) {
-        ProjectResponse response = projectService.createProject(request);
+        ProjectResponse response = projectService.createProject(currentUser.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -138,8 +141,11 @@ public class ProjectController {
             }
     )
     @DeleteMapping("/{id}")
-    public ResponseEntity<@NonNull Void> deleteProject(@PathVariable Long id) {
-        projectService.deleteProject(id);
+    public ResponseEntity<@NonNull Void> deleteProject(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @PathVariable Long id
+    ) {
+        projectService.deleteProject(id, currentUser.getId());
         return ResponseEntity.noContent().build();
     }
 

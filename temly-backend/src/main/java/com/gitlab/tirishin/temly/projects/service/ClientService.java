@@ -17,8 +17,11 @@ import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,9 +49,10 @@ public class ClientService {
     private final ProjectRepository projectRepository;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceActivityLogService activityLogService;
 
     @Transactional
-    public ClientResponse createClient(ClientRequest request) {
+    public ClientResponse createClient(Long actorUserId, ClientRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
@@ -76,6 +80,10 @@ public class ClientService {
                 .build();
 
         ClientEntity saved = clientRepository.save(client);
+        activityLogService.record(
+                workspaceId, actorUserId, WorkspaceActivityEventType.CLIENT_CREATED,
+                WorkspaceActivitySubjectType.CLIENT, saved.getId(), null
+        );
 
         return ClientResponse.of(saved, Collections.emptyList(), WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW));
     }
@@ -176,7 +184,7 @@ public class ClientService {
     }
 
     @Transactional
-    public ClientResponse deleteClient(Long id) {
+    public ClientResponse deleteClient(Long id, Long actorUserId) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.CLIENTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
@@ -186,6 +194,18 @@ public class ClientService {
         requireClientArchived(client);
 
         List<ProjectEntity> clientProjects = deleteAndGetAllProjectsByClientId(id);
+        clientProjects.forEach(project -> activityLogService.record(
+                workspaceId,
+                actorUserId,
+                WorkspaceActivityEventType.PROJECT_DELETED,
+                WorkspaceActivitySubjectType.PROJECT,
+                project.getId(),
+                Map.of("name", project.getName())
+        ));
+        activityLogService.record(
+                workspaceId, actorUserId, WorkspaceActivityEventType.CLIENT_DELETED,
+                WorkspaceActivitySubjectType.CLIENT, client.getId(), Map.of("name", client.getName())
+        );
 
         return ClientResponse.of(
                 client,
