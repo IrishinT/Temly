@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.workspace.entity;
 
+import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -25,8 +26,9 @@ public class WorkspaceActivityLogEntity {
     @JoinColumn(name = "workspace_id", nullable = false)
     private WorkspaceEntity workspace;
 
-    @Column(name = "actor_user_id")
-    private Long actorUserId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "actor_user_id")
+    private UserEntity actor;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "event_type", nullable = false, length = 40)

@@ -1,10 +1,11 @@
 package com.gitlab.tirishin.temly.workspace.service;
 
+import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
+import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityLogEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
-import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceActivityLogRepository;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class WorkspaceActivityLogService {
 
     private final WorkspaceActivityLogRepository activityLogRepository;
     private final WorkspaceRepository workspaceRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public Page<WorkspaceActivityLogEntity> getHistory(Pageable pageable) {
@@ -47,7 +49,7 @@ public class WorkspaceActivityLogService {
     ) {
         activityLogRepository.save(WorkspaceActivityLogEntity.builder()
                 .workspace(workspaceRepository.getReferenceById(workspaceId))
-                .actorUserId(actorUserId)
+                .actor(actorUserId == null ? null : userRepository.getReferenceById(actorUserId))
                 .eventType(eventType)
                 .subjectType(subjectType)
                 .subjectId(subjectId)
