@@ -197,7 +197,10 @@ public class WorkspaceMemberService {
                 WorkspaceActivityEventType.MEMBER_REMOVED,
                 WorkspaceActivitySubjectType.MEMBER,
                 targetUserId,
-                Map.of("name", targetMember.getUser().getFullName() == null ? "" : targetMember.getUser().getFullName())
+                Map.of(
+                        "name", targetMember.getUser().getFullName() == null ? "" : targetMember.getUser().getFullName(),
+                        "role", targetMember.getRole().name()
+                )
         );
         workspaceMemberRepository.delete(targetMember);
     }

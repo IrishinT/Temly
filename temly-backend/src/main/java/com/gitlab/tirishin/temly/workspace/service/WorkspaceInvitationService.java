@@ -262,7 +262,7 @@ public class WorkspaceInvitationService {
                 WorkspaceActivityEventType.MEMBER_ADDED,
                 WorkspaceActivitySubjectType.MEMBER,
                 currentUser.getId(),
-                Map.of("name", currentUser.getFullName() == null ? "" : currentUser.getFullName())
+                Map.of("name", currentUser.getFullName() == null ? "" : currentUser.getFullName(), "role", newMember.getRole().name())
         );
 
         invitation.setStatus(InvitationStatus.ACCEPTED);

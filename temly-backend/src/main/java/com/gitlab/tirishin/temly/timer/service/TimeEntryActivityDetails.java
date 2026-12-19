@@ -12,10 +12,12 @@ final class TimeEntryActivityDetails {
 
     static Map<String, Object> snapshot(TimeEntryEntity entry) {
         Map<String, Object> details = new HashMap<>();
-        details.put("startTime", entry.getStartTime().toString());
         String description = entry.getDescription();
         if (description != null && !description.isBlank()) {
             details.put("description", description);
+        }
+        if (entry.getDuration() != null) {
+            details.put("duration", entry.getDuration());
         }
         ProjectEntity project = entry.getProject();
         if (project != null) {

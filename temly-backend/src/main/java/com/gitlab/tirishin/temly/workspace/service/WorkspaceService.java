@@ -80,7 +80,7 @@ public class WorkspaceService {
                 WorkspaceActivityEventType.MEMBER_ADDED,
                 WorkspaceActivitySubjectType.MEMBER,
                 userId,
-                Map.of("name", owner.getFullName() == null ? "" : owner.getFullName())
+                Map.of("name", owner.getFullName() == null ? "" : owner.getFullName(), "role", membership.getRole().name())
         );
 
         return WorkspaceResponse.fromEntity(savedWorkspace);
