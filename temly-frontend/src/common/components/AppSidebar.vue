@@ -138,6 +138,13 @@ function changeLanguage(code: string) {
         :title="t('sidebar.settings')"
         color="primary"
       ></v-list-item>
+      <v-list-item
+        v-if="workspaceStore.canViewWorkspaceJournal"
+        :to="{ name: 'workspace-journal' }"
+        prepend-icon="mdi-history"
+        :title="t('workspaceJournal.title')"
+        color="primary"
+      />
     </v-list>
 
     <!-- Нижняя часть (Пользователь и выход) -->
