@@ -64,8 +64,12 @@ public class AccountClosureFinalizerRepository {
                 INSERT INTO workspace_activity_log
                     (workspace_id, actor_user_id, event_type, subject_type, subject_id, details)
                 SELECT m.workspace_id, ?, 'MEMBER_ROLE_CHANGED', 'MEMBER', m.user_id,
-                       jsonb_build_object('fromRole', m.role, 'toRole', 'OWNER')
+                       jsonb_build_object(
+                           'name', concat_ws(' ', u.first_name, u.last_name),
+                           'fromRole', m.role, 'toRole', 'OWNER'
+                       )
                 FROM workspace_members m
+                JOIN users u ON u.id = m.user_id
                 WHERE m.workspace_id = ? AND m.user_id = ?
                 """, formerOwnerId, workspaceId, successorUserId);
         jdbc.update("DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?",

@@ -87,7 +87,7 @@ public class TimerService {
         auditService.recordTimerStarted(savedEntry, userId);
         activityLogService.record(
                 workspaceId, userId, WorkspaceActivityEventType.TIME_ENTRY_CREATED,
-                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), null
+                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), TimeEntryActivityDetails.snapshot(savedEntry)
         );
         return TimeEntryResponse.fromEntity(savedEntry);
     }

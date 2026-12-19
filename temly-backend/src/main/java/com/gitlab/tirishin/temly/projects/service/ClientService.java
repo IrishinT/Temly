@@ -83,7 +83,7 @@ public class ClientService {
         ClientEntity saved = clientRepository.save(client);
         activityLogService.record(
                 workspaceId, actorUserId, WorkspaceActivityEventType.CLIENT_CREATED,
-                WorkspaceActivitySubjectType.CLIENT, saved.getId(), null
+                WorkspaceActivitySubjectType.CLIENT, saved.getId(), Map.of("name", saved.getName())
         );
 
         return ClientResponse.of(saved, Collections.emptyList(), WorkspaceContextHolder.hasPermission(WorkspacePermission.RATES_VIEW));

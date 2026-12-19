@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -78,10 +77,7 @@ public class TimeEntryBatchService {
                         WorkspaceActivityEventType.TIME_ENTRY_DELETED,
                         WorkspaceActivitySubjectType.TIME_ENTRY,
                         entry.getId(),
-                        Map.of(
-                                "description", entry.getDescription() == null ? "" : entry.getDescription(),
-                                "startTime", entry.getStartTime().toString()
-                        )
+                        TimeEntryActivityDetails.snapshot(entry)
                 ))
                 .toList());
         // JPA корректно удалит связи в join-таблице time_entry_tags

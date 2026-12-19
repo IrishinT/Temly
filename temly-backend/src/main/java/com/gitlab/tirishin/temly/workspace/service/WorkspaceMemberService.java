@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -101,7 +102,7 @@ public class WorkspaceMemberService {
                     WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
                     WorkspaceActivitySubjectType.MEMBER,
                     targetUserId,
-                    Map.of("fromRole", previousRole.name(), "toRole", request.role().name())
+                    roleChangeDetails(targetMember, previousRole, request.role())
             );
         }
         return WorkspaceMemberResponse.fromEntity(updated);
@@ -148,7 +149,7 @@ public class WorkspaceMemberService {
                         WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
                         WorkspaceActivitySubjectType.MEMBER,
                         currentUserId,
-                        Map.of("fromRole", WorkspaceRole.OWNER.name(), "toRole", WorkspaceRole.ADMIN.name())
+                        roleChangeDetails(currentOwner, WorkspaceRole.OWNER, WorkspaceRole.ADMIN)
                 ),
                 new WorkspaceActivityLogEvent(
                         workspaceId,
@@ -156,7 +157,7 @@ public class WorkspaceMemberService {
                         WorkspaceActivityEventType.MEMBER_ROLE_CHANGED,
                         WorkspaceActivitySubjectType.MEMBER,
                         newOwnerUserId,
-                        Map.of("fromRole", previousNewOwnerRole.name(), "toRole", WorkspaceRole.OWNER.name())
+                        roleChangeDetails(newOwner, previousNewOwnerRole, WorkspaceRole.OWNER)
                 )
         ));
 
@@ -199,6 +200,16 @@ public class WorkspaceMemberService {
                 Map.of("name", targetMember.getUser().getFullName() == null ? "" : targetMember.getUser().getFullName())
         );
         workspaceMemberRepository.delete(targetMember);
+    }
+
+    private static Map<String, Object> roleChangeDetails(
+            WorkspaceMemberEntity member, WorkspaceRole from, WorkspaceRole to
+    ) {
+        return Map.of(
+                "name", Objects.toString(member.getUser().getFullName(), ""),
+                "fromRole", from.name(),
+                "toRole", to.name()
+        );
     }
 
     private WorkspaceMemberEntity findMemberOrThrow(Long workspaceId, Long userId) {

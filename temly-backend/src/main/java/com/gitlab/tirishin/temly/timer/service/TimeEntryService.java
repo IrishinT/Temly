@@ -34,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Map;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
@@ -102,7 +101,7 @@ public class TimeEntryService {
         auditService.recordCreated(savedEntry, userId);
         activityLogService.record(
                 workspaceId, userId, WorkspaceActivityEventType.TIME_ENTRY_CREATED,
-                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), null
+                WorkspaceActivitySubjectType.TIME_ENTRY, savedEntry.getId(), TimeEntryActivityDetails.snapshot(savedEntry)
         );
         return TimeEntryResponse.fromEntity(savedEntry);
     }
@@ -225,10 +224,7 @@ public class TimeEntryService {
                 WorkspaceActivityEventType.TIME_ENTRY_DELETED,
                 WorkspaceActivitySubjectType.TIME_ENTRY,
                 entry.getId(),
-                Map.of(
-                        "description", entry.getDescription() == null ? "" : entry.getDescription(),
-                        "startTime", entry.getStartTime().toString()
-                )
+                TimeEntryActivityDetails.snapshot(entry)
         );
         timeEntryRepository.delete(entry);
     }

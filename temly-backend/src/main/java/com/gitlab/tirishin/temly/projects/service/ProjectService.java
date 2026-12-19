@@ -73,7 +73,7 @@ public class ProjectService {
         ProjectEntity saved = projectRepository.save(project);
         activityLogService.record(
                 workspaceId, actorUserId, WorkspaceActivityEventType.PROJECT_CREATED,
-                WorkspaceActivitySubjectType.PROJECT, saved.getId(), null
+                WorkspaceActivitySubjectType.PROJECT, saved.getId(), Map.of("name", saved.getName())
         );
         return ProjectResponse.fromEntity(saved);
     }

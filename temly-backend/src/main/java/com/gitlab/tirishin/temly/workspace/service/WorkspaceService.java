@@ -28,8 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -135,7 +135,7 @@ public class WorkspaceService {
                     WorkspaceActivityEventType.WORKSPACE_SETTINGS_CHANGED,
                     null,
                     null,
-                    Map.of("changedKeys", List.of("workspaceName"))
+                    Map.of("changedKeys", List.of("workspaceName"), "workspaceName", valueChange(oldName, newName))
             );
         }
 
@@ -211,26 +211,17 @@ public class WorkspaceService {
             throw new BadRequestException(TIME_ZONE_INVALID, "Unknown time zone: " + timeZone);
         }
 
-        List<String> changedKeys = new ArrayList<>();
-        addChanged(changedKeys, "companyName", workspace.getCompanyName(), companyName);
-        addChanged(changedKeys, "companyCountry", workspace.getCompanyCountry(), country.name());
-        addChanged(changedKeys, "companyTaxId", workspace.getCompanyTaxId(), taxId);
-        addChanged(changedKeys, "companyAddress", workspace.getCompanyAddress(), companyAddress);
-        addChanged(changedKeys, "currencyCode", workspace.getCurrencyCode(), request.currencyCode());
-        addChanged(changedKeys, "preventProjectDelete", workspace.isPreventProjectDelete(), preventProjectDelete);
-        addChanged(changedKeys, "preventClientDelete", workspace.isPreventClientDelete(), preventClientDelete);
-        addChanged(changedKeys, "editLockDays", workspace.getEditLockDays(), request.editLockDays());
-        addChanged(changedKeys, "timeZone", workspace.getTimeZone(), timeZone);
-        addChanged(changedKeys, "hourlyRate", workspace.getHourlyRate(), request.hourlyRate());
-
-        Map<String, Object> activityDetails = new HashMap<>();
-        activityDetails.put("changedKeys", changedKeys);
-        if (changedKeys.contains("currencyCode")) {
-            activityDetails.put("currencyCode", valueChange(workspace.getCurrencyCode(), request.currencyCode()));
-        }
-        if (changedKeys.contains("hourlyRate")) {
-            activityDetails.put("hourlyRate", valueChange(workspace.getHourlyRate(), request.hourlyRate()));
-        }
+        Map<String, Object> activityDetails = new LinkedHashMap<>();
+        addChanged(activityDetails, "companyName", workspace.getCompanyName(), companyName);
+        addChanged(activityDetails, "companyCountry", workspace.getCompanyCountry(), country.name());
+        addChanged(activityDetails, "companyTaxId", workspace.getCompanyTaxId(), taxId);
+        addChanged(activityDetails, "companyAddress", workspace.getCompanyAddress(), companyAddress);
+        addChanged(activityDetails, "currencyCode", workspace.getCurrencyCode(), request.currencyCode());
+        addChanged(activityDetails, "preventProjectDelete", workspace.isPreventProjectDelete(), preventProjectDelete);
+        addChanged(activityDetails, "preventClientDelete", workspace.isPreventClientDelete(), preventClientDelete);
+        addChanged(activityDetails, "editLockDays", workspace.getEditLockDays(), request.editLockDays());
+        addChanged(activityDetails, "timeZone", workspace.getTimeZone(), timeZone);
+        addChanged(activityDetails, "hourlyRate", workspace.getHourlyRate(), request.hourlyRate());
 
         workspace.setCompanyName(companyName);
         workspace.setCompanyCountry(country.name());
@@ -246,7 +237,8 @@ public class WorkspaceService {
         workspace.setHourlyRate(request.hourlyRate());
 
         WorkspaceEntity savedWorkspace = workspaceRepository.save(workspace);
-        if (!changedKeys.isEmpty()) {
+        if (!activityDetails.isEmpty()) {
+            activityDetails.put("changedKeys", List.copyOf(activityDetails.keySet()));
             activityLogService.record(
                     workspaceId,
                     userId,
@@ -298,13 +290,13 @@ public class WorkspaceService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    private static void addChanged(List<String> changedKeys, String key, Object oldValue, Object newValue) {
+    private static void addChanged(Map<String, Object> details, String key, Object oldValue, Object newValue) {
         boolean changed = oldValue instanceof java.math.BigDecimal oldRate
                 && newValue instanceof java.math.BigDecimal newRate
                 ? oldRate.compareTo(newRate) != 0
                 : !Objects.equals(oldValue, newValue);
         if (changed) {
-            changedKeys.add(key);
+            details.put(key, valueChange(oldValue, newValue));
         }
     }
 
