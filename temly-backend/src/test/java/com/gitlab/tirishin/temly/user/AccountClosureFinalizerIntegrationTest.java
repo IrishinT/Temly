@@ -128,6 +128,50 @@ class AccountClosureFinalizerIntegrationTest {
     }
 
     @Test
+    void closureRequestRequiresDecisionsForOwnedTeamWorkspacesAndTransfersOwnershipOnFinalization() throws Exception {
+        long userId = user("request-owner@example.com");
+        long personalId = workspaceFor(userId, true);
+        long teamId = workspaceFor(userId, false);
+        long nextUserId = user("request-next@example.com");
+        jdbc.update("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES (?,?,'MEMBER')", teamId, nextUserId);
+        String bearer = "Bearer " + jwt.generateToken(userId, "request-owner@example.com", 0);
+
+        mvc.perform(post("/api/v1/users/me/closure").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"workspaces\":[]}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/v1/users/me/closure").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"workspaces\":[{\"workspaceId\":" + teamId +
+                                ",\"action\":\"TRANSFER\",\"successorUserId\":" + nextUserId + "}]}"))
+                .andExpect(status().isAccepted());
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM account_closure_workspace_actions WHERE user_id=? AND workspace_id=?", Long.class, userId, teamId));
+        assertEquals(AccountStatus.DELETION_PENDING, users.findById(userId).orElseThrow().getAccountStatus());
+
+        jdbc.update("UPDATE users SET deletion_deadline=now()-interval '1 minute' WHERE id=?", userId);
+        assertTrue(finalizer.finish(userId).isEmpty());
+        assertEquals(nextUserId, jdbc.queryForObject("SELECT user_id FROM workspace_members WHERE workspace_id=? AND role='OWNER'", Long.class, teamId));
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM workspaces WHERE id=?", Long.class, personalId));
+    }
+
+    @Test
+    void expiredCancellationTokenCannotRestoreAccountOrDeleteWorkspaceDecisions() throws Exception {
+        String email = "expired@example.com";
+        long id = user(email);
+        long team = workspaceFor(id, false);
+        jdbc.update("INSERT INTO account_closure_workspace_actions VALUES (?,?,'DELETE',NULL)", id, team);
+        String rawToken = "expired-cancellation-token";
+        jdbc.update("UPDATE users SET account_status='DELETION_PENDING', deletion_deadline=now()-interval '1 second', cancellation_token_hash=? WHERE id=?",
+                org.apache.commons.codec.digest.DigestUtils.sha256Hex(rawToken), id);
+
+        mvc.perform(post("/api/v1/auth/closure/cancel").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"" + rawToken + "\"}"))
+                .andExpect(status().isBadRequest());
+        assertEquals(AccountStatus.DELETION_PENDING, users.findById(id).orElseThrow().getAccountStatus());
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM account_closure_workspace_actions WHERE user_id=?", Long.class, id));
+    }
+
+    @Test
     void schedulerCleansInvitationsAndAttemptsByEmailAndUserId() {
         jdbc.update("INSERT INTO login_attempts VALUES ('owner@example.com',1,now(),NULL)");
         jdbc.update("""
@@ -146,6 +190,12 @@ class AccountClosureFinalizerIntegrationTest {
         long id = jdbc.queryForObject("INSERT INTO workspaces(name,is_personal) VALUES ('Пространство',?) RETURNING id",
                 Long.class, isPersonal);
         jdbc.update("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES (?,?,'OWNER')", id, owner);
+        return id;
+    }
+
+    private long workspaceFor(long userId, boolean isPersonal) {
+        long id = jdbc.queryForObject("INSERT INTO workspaces(name,is_personal) VALUES ('Workspace',?) RETURNING id", Long.class, isPersonal);
+        jdbc.update("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES (?,?,'OWNER')", id, userId);
         return id;
     }
 }

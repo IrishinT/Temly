@@ -5,6 +5,9 @@ import com.gitlab.tirishin.temly.security.WorkspaceContextFilter;
 import com.gitlab.tirishin.temly.support.IntegrationTest;
 import com.gitlab.tirishin.temly.support.TestDatabase;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
+import com.gitlab.tirishin.temly.timer.entity.TimeEntryAuditAction;
+import com.gitlab.tirishin.temly.timer.entity.TimeEntryAuditLogEntity;
+import com.gitlab.tirishin.temly.timer.repo.TimeEntryAuditLogRepository;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
@@ -19,10 +22,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ACCESS_DENIED;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TIME_ENTRY_NOT_FOUND;
@@ -50,6 +55,8 @@ class TimeEntryManageAllIntegrationTest {
     private WorkspaceMemberRepository workspaceMemberRepository;
     @Autowired
     private TimeEntryRepository timeEntryRepository;
+    @Autowired
+    private TimeEntryAuditLogRepository auditLogRepository;
 
     private WorkspaceEntity workspace;
     private UserEntity admin;
@@ -173,6 +180,40 @@ class TimeEntryManageAllIntegrationTest {
     }
 
     @Test
+    void batchUpdateRecordsAuditForEachChangedEntry() throws Exception {
+        mockMvc.perform(patch("/api/v1/timer/batch-update")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspace.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[%d,%d],\"description\":\"Batch edit\"}"
+                                .formatted(memberEntryFirst.getId(), memberEntrySecond.getId())))
+                .andExpect(status().isOk());
+
+        assertThat(auditFor(memberEntryFirst.getId())).singleElement()
+                .extracting(TimeEntryAuditLogEntity::getAction).isEqualTo(TimeEntryAuditAction.UPDATED);
+        assertThat(auditFor(memberEntrySecond.getId())).singleElement()
+                .extracting(TimeEntryAuditLogEntity::getAction).isEqualTo(TimeEntryAuditAction.UPDATED);
+    }
+
+    @Test
+    void batchDeleteKeepsAuditAfterRemovingEntries() throws Exception {
+        mockMvc.perform(post("/api/v1/timer/batch-delete")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspace.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[%d,%d]}".formatted(
+                                memberEntryFirst.getId(), memberEntrySecond.getId())))
+                .andExpect(status().isNoContent());
+
+        assertThat(timeEntryRepository.findById(memberEntryFirst.getId())).isEmpty();
+        assertThat(timeEntryRepository.findById(memberEntrySecond.getId())).isEmpty();
+        assertThat(auditFor(memberEntryFirst.getId())).singleElement()
+                .extracting(TimeEntryAuditLogEntity::getAction).isEqualTo(TimeEntryAuditAction.DELETED);
+        assertThat(auditFor(memberEntrySecond.getId())).singleElement()
+                .extracting(TimeEntryAuditLogEntity::getAction).isEqualTo(TimeEntryAuditAction.DELETED);
+    }
+
+    @Test
     void entriesPage_isVisibleToReportViewersOnly() throws Exception {
         String body = """
                 {"from":"%s","to":"%s","page":0,"size":1}
@@ -225,5 +266,10 @@ class TimeEntryManageAllIntegrationTest {
                 .endTime(start.plus(1, ChronoUnit.HOURS))
                 .duration(3600L)
                 .build());
+    }
+
+    private List<TimeEntryAuditLogEntity> auditFor(Long entryId) {
+        return auditLogRepository.findAllByWorkspaceIdAndTimeEntryIdOrderByChangedAtDescIdDesc(
+                workspace.getId(), entryId, PageRequest.of(0, 10)).getContent();
     }
 }

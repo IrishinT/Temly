@@ -1,5 +1,5 @@
 # Jar собирается test-backend и передаётся артефактом.
-FROM eclipse-temurin:26-jre
+FROM eclipse-temurin:27-jre
 WORKDIR /app
 
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
