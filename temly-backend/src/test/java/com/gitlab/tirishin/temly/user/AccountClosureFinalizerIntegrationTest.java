@@ -155,6 +155,23 @@ class AccountClosureFinalizerIntegrationTest {
     }
 
     @Test
+    void expiredCancellationTokenCannotRestoreAccountOrDeleteWorkspaceDecisions() throws Exception {
+        String email = "expired@example.com";
+        long id = user(email);
+        long team = workspaceFor(id, false);
+        jdbc.update("INSERT INTO account_closure_workspace_actions VALUES (?,?,'DELETE',NULL)", id, team);
+        String rawToken = "expired-cancellation-token";
+        jdbc.update("UPDATE users SET account_status='DELETION_PENDING', deletion_deadline=now()-interval '1 second', cancellation_token_hash=? WHERE id=?",
+                org.apache.commons.codec.digest.DigestUtils.sha256Hex(rawToken), id);
+
+        mvc.perform(post("/api/v1/auth/closure/cancel").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"" + rawToken + "\"}"))
+                .andExpect(status().isBadRequest());
+        assertEquals(AccountStatus.DELETION_PENDING, users.findById(id).orElseThrow().getAccountStatus());
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM account_closure_workspace_actions WHERE user_id=?", Long.class, id));
+    }
+
+    @Test
     void schedulerCleansInvitationsAndAttemptsByEmailAndUserId() {
         jdbc.update("INSERT INTO login_attempts VALUES ('owner@example.com',1,now(),NULL)");
         jdbc.update("""

@@ -21,6 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -71,6 +73,20 @@ class WorkspaceMemberOwnershipIntegrationTest {
                         .header(WorkspaceContextFilter.WORKSPACE_HEADER, personal.getId()))
                 .andExpect(status().isBadRequest());
         assertThat(members.findByWorkspaceIdAndUserId(personal.getId(), owner.getId()).orElseThrow().getRole()).isEqualTo(WorkspaceRole.OWNER);
+    }
+
+    @Test
+    void memberCannotChangeRolesAndOwnerCannotBeRemoved() throws Exception {
+        mvc.perform(patch("/api/v1/members/{id}/role", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(member))
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, team.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"MEMBER\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/members/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(owner))
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, team.getId()))
+                .andExpect(status().isBadRequest());
+        assertThat(members.findByWorkspaceIdAndUserId(team.getId(), owner.getId()).orElseThrow().getRole()).isEqualTo(WorkspaceRole.OWNER);
     }
 
     private UserEntity user(String email) {
