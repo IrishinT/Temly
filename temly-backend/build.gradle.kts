@@ -12,7 +12,7 @@ version = providers.gradleProperty("releaseVersion").orElse("$releaseVersion-SNA
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(26)
+        languageVersion = JavaLanguageVersion.of(27)
     }
 }
 

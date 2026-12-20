@@ -125,7 +125,7 @@ class WorkspaceActivityLogIntegrationTest {
                         .param("size", "100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(50))
-                .andExpect(jsonPath("$.content[0].occurredAt").value(base.plusSeconds(54).toString()));
+                .andExpect(jsonPath("$.content[0].subjectId").value(base.plusSeconds(54).getEpochSecond()));
         mvc.perform(get("/api/v1/workspace-activity")
                         .header(HttpHeaders.AUTHORIZATION, token(owner))
                         .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspace.getId())
@@ -146,7 +146,7 @@ class WorkspaceActivityLogIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(11))
                 .andExpect(jsonPath("$.content[0].actorUserId").value(owner.getId()))
                 .andExpect(jsonPath("$.content[0].eventType").value("CLIENT_CREATED"))
-                .andExpect(jsonPath("$.content[0].occurredAt").value(base.plusSeconds(40).toString()));
+                .andExpect(jsonPath("$.content[0].subjectId").value(base.plusSeconds(40).getEpochSecond()));
 
         mvc.perform(get("/api/v1/workspace-activity")
                         .header(HttpHeaders.AUTHORIZATION, token(owner))
@@ -169,7 +169,7 @@ class WorkspaceActivityLogIntegrationTest {
 
     private void record(WorkspaceEntity target, UserEntity actor, WorkspaceActivityEventType type, Instant occurredAt) {
         logs.save(WorkspaceActivityLogEntity.builder().workspace(target).actor(actor).eventType(type)
-                .subjectType(WorkspaceActivitySubjectType.CLIENT).subjectId(1L).details(Map.of("test", true))
+                .subjectType(WorkspaceActivitySubjectType.CLIENT).subjectId(occurredAt.getEpochSecond()).details(Map.of("test", true))
                 .occurredAt(occurredAt).build());
     }
 

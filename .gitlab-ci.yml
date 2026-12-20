@@ -34,7 +34,7 @@ default:
 
 .test_base:
   extends: .gradle_setup
-  image: eclipse-temurin:26-jdk
+  image: eclipse-temurin:27-jdk
   stage: test
   tags:
     - ci-7k2x
@@ -215,7 +215,7 @@ build-frontend:
 # Релизные образы собираются только из тегов формата vX.Y.Z.
 release-backend-jar:
   extends: .gradle_setup
-  image: eclipse-temurin:26-jdk
+  image: eclipse-temurin:27-jdk
   stage: build
   tags:
     - ci-7k2x
