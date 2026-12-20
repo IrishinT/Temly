@@ -197,6 +197,27 @@ class ReportInvoiceEstimateIntegrationTest {
                 .andExpect(jsonPath("$.totalEntriesCount").value(1));
     }
 
+    @Test
+    void reportEntriesApplyUserAndSearchFiltersWithinWorkspace() throws Exception {
+        UserEntity secondAdmin = saveUser("second-admin@company.ru");
+        saveMembership(secondAdmin, WorkspaceRole.ADMIN);
+        saveEntryFor(admin, project, "needle task");
+        saveEntryFor(member, project, "needle task");
+        WorkspaceEntity foreignWorkspace = workspaceRepository.save(WorkspaceEntity.builder().name("Foreign").isPersonal(false).build());
+        ClientEntity foreignClient = clientRepository.save(ClientEntity.builder().workspace(foreignWorkspace).name("Foreign client").color(PaletteColor.values()[0]).build());
+        ProjectEntity foreignProject = projectRepository.save(ProjectEntity.builder().workspace(foreignWorkspace).client(foreignClient).name("Foreign project").build());
+        saveEntryFor(admin, foreignProject, "needle task");
+        mockMvc.perform(post("/api/v1/reports/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(admin))
+                        .header(WORKSPACE_HEADER, workspace.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"from":"%s","to":"%s","userIds":[%d],"searchQuery":"  needle  ","page":0,"size":10}
+                                """.formatted(periodStart(), periodEnd(), member.getId())))
+                .andExpect(status().isOk()) .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].userId").value(member.getId()))
+                .andExpect(jsonPath("$.content[0].description").value("needle task"));
+    }
     private String estimateJson(Long... clientIds) {
         return """
                 {"from": "%s", "to": "%s", "tz": "UTC", "includeWithoutProject": true, "clientIds": %s}
@@ -258,12 +279,16 @@ class ReportInvoiceEstimateIntegrationTest {
     }
 
     private void saveEntry(ProjectEntity entryProject) {
+        saveEntryFor(admin, entryProject, "default");
+    }
+
+    private void saveEntryFor(UserEntity user, ProjectEntity entryProject, String description) {
         Instant start = Instant.now().minus(1, ChronoUnit.DAYS);
         timeEntryRepository.save(TimeEntryEntity.builder()
                 .workspace(workspace)
-                .user(admin)
+                .user(user)
                 .project(entryProject)
-                .description("Работа")
+                .description(description)
                 .startTime(start)
                 .endTime(start.plus(1, ChronoUnit.HOURS))
                 .duration(3600L)

@@ -23,6 +23,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_IN_FUTURE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.INVALID_TIME_RANGE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_TOO_OLD;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -85,5 +87,28 @@ class TimeEntryFutureIntegrationTest {
                                 """.formatted(start, end)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ENTRY_IN_FUTURE));
+    }
+
+    @Test
+    void manualEntry_rejectsZeroLengthInterval() throws Exception {
+        Instant same = Instant.now().minus(1, ChronoUnit.HOURS);
+        mockMvc.perform(post("/api/v1/timer/create")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startTime\":\"%s\",\"endTime\":\"%s\"}".formatted(same, same)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(INVALID_TIME_RANGE));
+    }
+
+    @Test
+    void manualEntry_rejectsStartBeforeSupportedDate() throws Exception {
+        mockMvc.perform(post("/api/v1/timer/create")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startTime\":\"1999-12-31T23:59:59Z\",\"endTime\":\"2000-01-01T01:00:00Z\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ENTRY_TOO_OLD));
     }
 }
