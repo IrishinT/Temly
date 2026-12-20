@@ -51,6 +51,27 @@ public class AccountClosureFinalizerRepository {
     }
 
     public void transferWorkspaceOwnership(long workspaceId, long formerOwnerId, long successorUserId) {
+        jdbc.update("""
+                INSERT INTO workspace_activity_log
+                    (workspace_id, actor_user_id, event_type, subject_type, subject_id, details)
+                SELECT m.workspace_id, ?, 'MEMBER_REMOVED', 'MEMBER', m.user_id,
+                       jsonb_build_object('name', concat_ws(' ', u.first_name, u.last_name))
+                FROM workspace_members m
+                JOIN users u ON u.id = m.user_id
+                WHERE m.workspace_id = ? AND m.user_id = ?
+                """, formerOwnerId, workspaceId, formerOwnerId);
+        jdbc.update("""
+                INSERT INTO workspace_activity_log
+                    (workspace_id, actor_user_id, event_type, subject_type, subject_id, details)
+                SELECT m.workspace_id, ?, 'MEMBER_ROLE_CHANGED', 'MEMBER', m.user_id,
+                       jsonb_build_object(
+                           'name', concat_ws(' ', u.first_name, u.last_name),
+                           'fromRole', m.role, 'toRole', 'OWNER'
+                       )
+                FROM workspace_members m
+                JOIN users u ON u.id = m.user_id
+                WHERE m.workspace_id = ? AND m.user_id = ?
+                """, formerOwnerId, workspaceId, successorUserId);
         jdbc.update("DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?",
                 workspaceId, formerOwnerId);
         jdbc.update("UPDATE workspace_members SET role = 'OWNER' WHERE workspace_id = ? AND user_id = ?",
@@ -65,6 +86,15 @@ public class AccountClosureFinalizerRepository {
     }
 
     public void deleteMemberships(long userId) {
+        jdbc.update("""
+                INSERT INTO workspace_activity_log
+                    (workspace_id, actor_user_id, event_type, subject_type, subject_id, details)
+                SELECT m.workspace_id, ?, 'MEMBER_REMOVED', 'MEMBER', m.user_id,
+                       jsonb_build_object('name', concat_ws(' ', u.first_name, u.last_name))
+                FROM workspace_members m
+                JOIN users u ON u.id = m.user_id
+                WHERE m.user_id = ?
+                """, userId, userId);
         jdbc.update("DELETE FROM workspace_members WHERE user_id = ?", userId);
     }
 

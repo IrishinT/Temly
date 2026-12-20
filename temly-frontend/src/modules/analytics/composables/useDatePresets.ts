@@ -64,7 +64,7 @@ export function useDatePresets(
   })
 
   const dateRange = computed({
-    get: () => [new Date(props.from), new Date(props.to)],
+    get: (): [Date, Date] => [new Date(props.from), new Date(props.to)],
     set(val: [Date, Date] | null) {
       if (val && val.length === 2) {
         emit('update:from', dayjs(val[0]).startOf('day').toISOString())

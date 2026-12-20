@@ -14,6 +14,8 @@ import com.gitlab.tirishin.temly.user.entity.UserEntity;
 import com.gitlab.tirishin.temly.user.repo.UserRepository;
 import com.gitlab.tirishin.temly.workspace.entity.InvitationStatus;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceInvitationEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceMemberEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
@@ -33,6 +35,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -47,6 +50,7 @@ public class WorkspaceInvitationService {
     private final WorkspaceInvitationRepository workspaceInvitationRepository;
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final WorkspaceActivityLogService activityLogService;
     private final UserRepository userRepository;
     private final TokenService tokenService;
     private final SMTPService smtpService;
@@ -252,6 +256,14 @@ public class WorkspaceInvitationService {
                 .build();
 
         workspaceMemberRepository.save(newMember);
+        activityLogService.record(
+                workspace.getId(),
+                currentUserId,
+                WorkspaceActivityEventType.MEMBER_ADDED,
+                WorkspaceActivitySubjectType.MEMBER,
+                currentUser.getId(),
+                Map.of("name", currentUser.getFullName() == null ? "" : currentUser.getFullName(), "role", newMember.getRole().name())
+        );
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
         workspaceInvitationRepository.save(invitation);

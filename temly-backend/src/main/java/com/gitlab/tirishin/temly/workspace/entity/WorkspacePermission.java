@@ -27,6 +27,8 @@ public enum WorkspacePermission {
     TIME_ENTRIES_MANAGE_ALL,
     // Просмотр истории изменений записей времени
     TIME_ENTRY_AUDIT_VIEW,
+    // Просмотр журнала активности пространства
+    WORKSPACE_ACTIVITY_VIEW,
 
     // Почасовые ставки: просмотр и изменение
     RATES_VIEW,

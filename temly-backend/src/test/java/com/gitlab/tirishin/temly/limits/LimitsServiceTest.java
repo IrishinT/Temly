@@ -145,7 +145,7 @@ class LimitsServiceTest {
     private static LimitsProperties limits(boolean registrationEnabled, String domains,
                                            long reportRangeDays, long backdateDays, long durationHours) {
         return new LimitsProperties(registrationEnabled, domains, -1, 2, -1, 30,
-                reportRangeDays, 500_000, 500_000, 100, 4, durationHours, backdateDays,
-                -1, -1, -1, 500, -1, 2, 500, 20, 7);
+                reportRangeDays, 500_000, 500_000, 100, 4, durationHours, backdateDays, 30,
+                -1, -1, -1, 500, -1, 31, 2, 500, 20, 7);
     }
 }

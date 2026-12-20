@@ -1,5 +1,6 @@
 package com.gitlab.tirishin.temly.projects.controller;
 
+import com.gitlab.tirishin.temly.security.SecurityUser;
 import com.gitlab.tirishin.temly.projects.dto.ClientRequest;
 import com.gitlab.tirishin.temly.projects.dto.ClientResponse;
 import com.gitlab.tirishin.temly.projects.service.ClientService;
@@ -13,6 +14,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,8 +41,11 @@ public class ClientController {
             }
     )
     @PostMapping
-    public ResponseEntity<@NonNull ClientResponse> createClient(@Valid @RequestBody ClientRequest request) {
-        ClientResponse response = clientService.createClient(request);
+    public ResponseEntity<@NonNull ClientResponse> createClient(
+            @AuthenticationPrincipal SecurityUser currentUser,
+            @Valid @RequestBody ClientRequest request
+    ) {
+        ClientResponse response = clientService.createClient(currentUser.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -140,8 +145,9 @@ public class ClientController {
     )
     @DeleteMapping("/{id}/delete")
     public ResponseEntity<@NonNull ClientResponse> deleteClient(
+            @AuthenticationPrincipal SecurityUser currentUser,
             @PathVariable Long id
     ) {
-        return ResponseEntity.ok(clientService.deleteClient(id));
+        return ResponseEntity.ok(clientService.deleteClient(id, currentUser.getId()));
     }
 }

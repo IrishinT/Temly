@@ -37,6 +37,7 @@ const emit = defineEmits<{
 }>()
 
 const isExpanded = ref(false)
+const deleteGroupDialogOpen = ref(false)
 const auditOpen = ref(false)
 const auditedEntry = ref<TimeEntryResponse | null>(null)
 const isMultiple = computed(() => props.group.entries.length > 1)
@@ -110,8 +111,12 @@ function handleContinueGroup() {
 }
 
 function handleDeleteGroup() {
-  const desc = props.group.description || t('tracker.noDescription')
-  if (confirm(t('tracker.deleteGroupConfirm', { count: count.value, desc }))) emit('delete-group', props.group)
+  deleteGroupDialogOpen.value = true
+}
+
+function confirmDeleteGroup() {
+  deleteGroupDialogOpen.value = false
+  emit('delete-group', props.group)
 }
 
 function onGroupProjectChanged(projectId: number | null) { if (projectId !== props.group.projectId) emit('update-group-project', { group: props.group, projectId: projectId ?? null }) }
@@ -249,10 +254,56 @@ function onGroupDescriptionSave(newDesc: string) {
       :entry="auditedEntry"
       @update:model-value="setAuditOpen"
     />
+    <v-dialog v-model="deleteGroupDialogOpen" max-width="440">
+      <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
+        <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+          <v-icon icon="mdi-alert-octagon" size="24" color="error" />
+          {{ t('tracker.deleteGroup') }}
+        </v-card-title>
+        <v-card-text class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis">
+          {{ t('tracker.deleteGroupConfirm', {
+            count,
+            desc: props.group.description || t('tracker.noDescription')
+          }) }}
+        </v-card-text>
+        <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+          <v-btn
+            variant="tonal"
+            size="large"
+            class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+            @click="deleteGroupDialogOpen = false"
+          >
+            {{ t('common.cancel') }}
+          </v-btn>
+          <v-btn
+            color="error"
+            variant="flat"
+            size="large"
+            class="text-none font-weight-bold flex-1-1 rounded-lg"
+            @click="confirmDeleteGroup"
+          >
+            {{ t('common.delete') }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <style scoped>
+.bg-surface {
+  background: var(--code-bg) !important;
+}
+
+.danger-dialog {
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+.cancel-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-h) !important;
+}
+
 .group-header-card {
   display: grid;
   grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;

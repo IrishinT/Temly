@@ -14,6 +14,8 @@ import com.gitlab.tirishin.temly.workspace.dto.UpdateWorkspaceSettingsRequest;
 import com.gitlab.tirishin.temly.workspace.dto.UserWorkspaceResponse;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceResponse;
 import com.gitlab.tirishin.temly.workspace.dto.WorkspaceSettingsResponse;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.CompanyCountry;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceMemberEntity;
@@ -26,7 +28,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
@@ -40,6 +46,7 @@ public class WorkspaceService {
     private final UserRepository userRepository;
     private final LimitsService limitsService;
     private final LimitsProperties limits;
+    private final WorkspaceActivityLogService activityLogService;
 
     /**
      * Создать новое пространство
@@ -67,6 +74,14 @@ public class WorkspaceService {
                 .role(WorkspaceRole.OWNER)
                 .build();
         workspaceMemberRepository.save(membership);
+        activityLogService.record(
+                savedWorkspace.getId(),
+                userId,
+                WorkspaceActivityEventType.MEMBER_ADDED,
+                WorkspaceActivitySubjectType.MEMBER,
+                userId,
+                Map.of("name", owner.getFullName() == null ? "" : owner.getFullName(), "role", membership.getRole().name())
+        );
 
         return WorkspaceResponse.fromEntity(savedWorkspace);
     }
@@ -109,8 +124,20 @@ public class WorkspaceService {
             );
         }
 
-        workspace.setName(request.name().trim());
+        String oldName = workspace.getName();
+        String newName = request.name().trim();
+        workspace.setName(newName);
         WorkspaceEntity updated = workspaceRepository.save(workspace);
+        if (!Objects.equals(oldName, newName)) {
+            activityLogService.record(
+                    workspaceId,
+                    userId,
+                    WorkspaceActivityEventType.WORKSPACE_SETTINGS_CHANGED,
+                    null,
+                    null,
+                    Map.of("changedKeys", List.of("workspaceName"), "workspaceName", valueChange(oldName, newName))
+            );
+        }
 
         return WorkspaceResponse.fromEntity(updated);
     }
@@ -171,30 +198,59 @@ public class WorkspaceService {
             );
         }
 
-        workspace.setCompanyName(blankToNull(request.companyName()));
-        workspace.setCompanyCountry(country.name());
-        workspace.setCompanyTaxId(taxId);
-        workspace.setCompanyAddress(blankToNull(request.companyAddress()));
-        workspace.setCurrencyCode(request.currencyCode());
-        workspace.setPreventProjectDelete(Boolean.TRUE.equals(request.preventProjectDelete()));
+        String companyName = blankToNull(request.companyName());
+        String companyAddress = blankToNull(request.companyAddress());
+        boolean preventProjectDelete = Boolean.TRUE.equals(request.preventProjectDelete());
         // Не переданный флаг означает значение по умолчанию (true). В личном пространстве флаг всегда false
-        workspace.setPreventClientDelete(
-                !workspace.isPersonal() && (request.preventClientDelete() == null || request.preventClientDelete())
-        );
-        workspace.setEditLockDays(request.editLockDays());
+        boolean preventClientDelete = !workspace.isPersonal()
+                && (request.preventClientDelete() == null || request.preventClientDelete());
 
         // Часовой пояс пространства: null означает, что для отчётов используется пояс из запроса
         String timeZone = blankToNull(request.timeZone());
         if (timeZone != null && !ZoneId.getAvailableZoneIds().contains(timeZone)) {
             throw new BadRequestException(TIME_ZONE_INVALID, "Unknown time zone: " + timeZone);
         }
+
+        Map<String, Object> activityDetails = new LinkedHashMap<>();
+        addChanged(activityDetails, "companyName", workspace.getCompanyName(), companyName);
+        addChanged(activityDetails, "companyCountry", workspace.getCompanyCountry(), country.name());
+        addChanged(activityDetails, "companyTaxId", workspace.getCompanyTaxId(), taxId);
+        addChanged(activityDetails, "companyAddress", workspace.getCompanyAddress(), companyAddress);
+        addChanged(activityDetails, "currencyCode", workspace.getCurrencyCode(), request.currencyCode());
+        addChanged(activityDetails, "preventProjectDelete", workspace.isPreventProjectDelete(), preventProjectDelete);
+        addChanged(activityDetails, "preventClientDelete", workspace.isPreventClientDelete(), preventClientDelete);
+        addChanged(activityDetails, "editLockDays", workspace.getEditLockDays(), request.editLockDays());
+        addChanged(activityDetails, "timeZone", workspace.getTimeZone(), timeZone);
+        addChanged(activityDetails, "hourlyRate", workspace.getHourlyRate(), request.hourlyRate());
+
+        workspace.setCompanyName(companyName);
+        workspace.setCompanyCountry(country.name());
+        workspace.setCompanyTaxId(taxId);
+        workspace.setCompanyAddress(companyAddress);
+        workspace.setCurrencyCode(request.currencyCode());
+        workspace.setPreventProjectDelete(preventProjectDelete);
+        workspace.setPreventClientDelete(preventClientDelete);
+        workspace.setEditLockDays(request.editLockDays());
         workspace.setTimeZone(timeZone);
 
         // Ставка пространства: право RATES_MANAGE есть у ADMIN и OWNER, как и WORKSPACE_UPDATE выше
         workspace.setHourlyRate(request.hourlyRate());
 
+        WorkspaceEntity savedWorkspace = workspaceRepository.save(workspace);
+        if (!activityDetails.isEmpty()) {
+            activityDetails.put("changedKeys", List.copyOf(activityDetails.keySet()));
+            activityLogService.record(
+                    workspaceId,
+                    userId,
+                    WorkspaceActivityEventType.WORKSPACE_SETTINGS_CHANGED,
+                    null,
+                    null,
+                    activityDetails
+            );
+        }
+
         return WorkspaceSettingsResponse.fromEntity(
-                workspaceRepository.save(workspace),
+                savedWorkspace,
                 member.getRole().hasPermission(WorkspacePermission.RATES_VIEW)
         );
     }
@@ -232,6 +288,23 @@ public class WorkspaceService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static void addChanged(Map<String, Object> details, String key, Object oldValue, Object newValue) {
+        boolean changed = oldValue instanceof java.math.BigDecimal oldRate
+                && newValue instanceof java.math.BigDecimal newRate
+                ? oldRate.compareTo(newRate) != 0
+                : !Objects.equals(oldValue, newValue);
+        if (changed) {
+            details.put(key, valueChange(oldValue, newValue));
+        }
+    }
+
+    private static Map<String, Object> valueChange(Object oldValue, Object newValue) {
+        Map<String, Object> change = new HashMap<>();
+        change.put("from", oldValue);
+        change.put("to", newValue);
+        return change;
     }
 
     private WorkspaceMemberEntity findMemberOrThrow(Long workspaceId, Long userId) {

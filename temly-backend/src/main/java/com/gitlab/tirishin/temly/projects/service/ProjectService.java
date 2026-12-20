@@ -11,8 +11,11 @@ import com.gitlab.tirishin.temly.security.WorkspaceContextHolder;
 import com.gitlab.tirishin.temly.limits.LimitsProperties;
 import com.gitlab.tirishin.temly.limits.LimitsService;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceEntity;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.repo.WorkspaceRepository;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,12 +36,13 @@ public class ProjectService {
     private final LimitsService limitsService;
     private final LimitsProperties limits;
     private final WorkspaceLockPolicy workspaceLockPolicy;
+    private final WorkspaceActivityLogService activityLogService;
 
     /**
      * Создать новый проект в текущем пространстве
      */
     @Transactional
-    public ProjectResponse createProject(UpdateProjectRequest request) {
+    public ProjectResponse createProject(Long actorUserId, UpdateProjectRequest request) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
@@ -66,6 +71,10 @@ public class ProjectService {
                 .build();
 
         ProjectEntity saved = projectRepository.save(project);
+        activityLogService.record(
+                workspaceId, actorUserId, WorkspaceActivityEventType.PROJECT_CREATED,
+                WorkspaceActivitySubjectType.PROJECT, saved.getId(), Map.of("name", saved.getName())
+        );
         return ProjectResponse.fromEntity(saved);
     }
 
@@ -143,13 +152,17 @@ public class ProjectService {
      * Удалить проект в текущем пространстве
      */
     @Transactional
-    public void deleteProject(Long projectId) {
+    public void deleteProject(Long projectId, Long actorUserId) {
         WorkspaceContextHolder.requirePermission(WorkspacePermission.PROJECTS_MANAGE);
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         workspaceLockPolicy.requireProjectDeletionAllowed(workspaceId);
 
         ProjectEntity project = findProjectOrThrow(workspaceId, projectId);
+        activityLogService.record(
+                workspaceId, actorUserId, WorkspaceActivityEventType.PROJECT_DELETED,
+                WorkspaceActivitySubjectType.PROJECT, project.getId(), Map.of("name", project.getName())
+        );
         projectRepository.delete(project);
     }
 
