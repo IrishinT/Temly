@@ -31,6 +31,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const isManager = computed(() => currentRole.value === 'MANAGER')
   const hasPermission = (permission: string) => currentWorkspace.value?.permissions?.includes(permission) ?? false
   const canViewTimeEntryAudit = computed(() => hasPermission('TIME_ENTRY_AUDIT_VIEW'))
+  const canViewWorkspaceJournal = computed(() => hasPermission('WORKSPACE_ACTIVITY_VIEW'))
 
   // Легаси-флаг (оставлен для совместимости там, где еще не успели заменить)
   const canManageWorkspace = computed(() => isOwner.value || isAdmin.value)
@@ -138,6 +139,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     isManager,
     hasPermission,
     canViewTimeEntryAudit,
+    canViewWorkspaceJournal,
     canManageWorkspace,
     // RBAC
     canManageWorkspaceSettings,

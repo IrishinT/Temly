@@ -78,6 +78,12 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/workspace/journal',
+      name: 'workspace-journal',
+      component: () => import('@/modules/workspace/WorkspaceJournalView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/reports',
       name: 'reports',
       component: () => import('@/modules/analytics/views/ReportsView.vue'),

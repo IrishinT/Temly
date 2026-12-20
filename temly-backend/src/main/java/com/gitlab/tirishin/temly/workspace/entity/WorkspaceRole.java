@@ -28,6 +28,7 @@ public enum WorkspaceRole {
             TIME_LOCK_OVERRIDE,
             TIME_ENTRIES_MANAGE_ALL,
             TIME_ENTRY_AUDIT_VIEW,
+            WORKSPACE_ACTIVITY_VIEW,
             RATES_VIEW,
             RATES_MANAGE
     )),
