@@ -12,6 +12,10 @@ import com.gitlab.tirishin.temly.timer.dto.batch.BatchUpdateEntriesRequest;
 import com.gitlab.tirishin.temly.timer.entity.TimeEntryEntity;
 import com.gitlab.tirishin.temly.timer.repo.TimeEntryRepository;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
+import com.gitlab.tirishin.temly.workspace.dto.WorkspaceActivityLogEvent;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivityEventType;
+import com.gitlab.tirishin.temly.workspace.entity.WorkspaceActivitySubjectType;
+import com.gitlab.tirishin.temly.workspace.service.WorkspaceActivityLogService;
 import com.gitlab.tirishin.temly.workspace.service.WorkspaceLockPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,6 +46,7 @@ public class TimeEntryBatchService {
     private final TimeEntryRules rules;
     private final TimeEntryAccess access;
     private final TimeEntryAuditService auditService;
+    private final WorkspaceActivityLogService activityLogService;
 
     /**
      * Пакетное удаление записей времени. Чужие id без права TIME_ENTRIES_MANAGE_ALL молча пропускаются
@@ -65,6 +70,16 @@ public class TimeEntryBatchService {
         );
 
         entries.forEach(entry -> auditService.recordDeleted(entry, userId));
+        activityLogService.recordBatch(entries.stream()
+                .map(entry -> new WorkspaceActivityLogEvent(
+                        workspaceId,
+                        userId,
+                        WorkspaceActivityEventType.TIME_ENTRY_DELETED,
+                        WorkspaceActivitySubjectType.TIME_ENTRY,
+                        entry.getId(),
+                        TimeEntryActivityDetails.snapshot(entry)
+                ))
+                .toList());
         // JPA корректно удалит связи в join-таблице time_entry_tags
         timeEntryRepository.deleteAll(entries);
     }
