@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -50,6 +51,38 @@ class ReportExportCleanupSchedulerIntegrationTest {
         assertThat(expiredFile).doesNotExist();
         assertThat(orphanedFile).doesNotExist();
         assertThat(activeFile).isRegularFile();
+    }
+
+    @Test
+    void keepsMetadataWhenExpiredFileCannotBeDeleted(@TempDir Path directory) throws Exception {
+        var storage = new ReportExportStorageService(directory);
+        var scheduler = new ReportExportCleanupScheduler(exportRepository, storage);
+        WorkspaceEntity workspace = workspaceRepository.save(WorkspaceEntity.builder().name("Team").build());
+        ReportExportEntity expired = save(workspace, Instant.now().minusSeconds(1));
+        Path blockedDelete = storage.resolve(expired.getStorageKey());
+        Files.createDirectories(blockedDelete);
+        Files.writeString(blockedDelete.resolve("keep"), "file");
+
+        scheduler.deleteExpiredExports();
+
+        assertThat(exportRepository.findById(expired.getId())).isPresent();
+        assertThat(blockedDelete.resolve("keep")).isRegularFile();
+    }
+
+    @Test
+    void processesAtMostOneHundredExportsPerRun(@TempDir Path directory) {
+        var scheduler = new ReportExportCleanupScheduler(exportRepository, new ReportExportStorageService(directory));
+        WorkspaceEntity workspace = workspaceRepository.save(WorkspaceEntity.builder().name("Team").build());
+        Instant now = Instant.now();
+        ReportExportEntity last = null;
+        for (int i = 0; i < 101; i++) {
+            last = save(workspace, now.minusSeconds(101 - i));
+        }
+
+        scheduler.deleteExpiredExports();
+
+        assertThat(exportRepository.findAll()).extracting(ReportExportEntity::getId)
+                .containsExactly(last.getId());
     }
 
     private ReportExportEntity save(WorkspaceEntity workspace, Instant expiresAt) {
