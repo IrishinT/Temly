@@ -62,11 +62,12 @@ test-backend:
     policy: pull-push
   script:
     - cd temly-backend
-    - ./gradlew test bootJar --no-daemon
+    - ./gradlew test jacocoTestReport bootJar --no-daemon
   artifacts:
     expire_in: 1 day
     paths:
       - temly-backend/build/libs/temly-*-SNAPSHOT.jar
+      - temly-backend/build/reports/jacoco/test/html/
 
 # Тесты MR: только читают кэш, jar не нужен
 # MR из ветки проекта запускаются автоматически, MR из форка ждут кнопки Run от ревьюера
@@ -82,7 +83,11 @@ test-backend-mr:
     policy: pull
   script:
     - cd temly-backend
-    - ./gradlew test --no-daemon
+    - ./gradlew test jacocoTestReport --no-daemon
+  artifacts:
+    when: always
+    paths:
+      - temly-backend/build/reports/jacoco/test/html/
 
 # Фронтенд: npm ci с кэшем npm.
 # Джобы фронтенда запускаются только при изменении temly-frontend/ или CI-файла.
