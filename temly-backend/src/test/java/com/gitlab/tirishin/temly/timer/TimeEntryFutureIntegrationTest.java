@@ -18,16 +18,24 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.TestPropertySource;
 
 import java.time.Instant;
+import java.sql.Timestamp;
 import java.time.temporal.ChronoUnit;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_IN_FUTURE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.INVALID_TIME_RANGE;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_TOO_OLD;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.PROJECT_ARCHIVED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.PROJECT_NOT_FOUND;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.DAILY_ENTRIES_LIMIT_REACHED;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
+@TestPropertySource(properties = "application.limits.max-entries-per-user-per-day=1")
 class TimeEntryFutureIntegrationTest {
 
     @Autowired
@@ -45,6 +53,7 @@ class TimeEntryFutureIntegrationTest {
 
     private String token;
     private Long workspaceId;
+    private Long userId;
 
     @BeforeEach
     void setUp() {
@@ -68,6 +77,7 @@ class TimeEntryFutureIntegrationTest {
                 .build());
 
         workspaceId = workspace.getId();
+        userId = user.getId();
         token = jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
     }
 
@@ -85,5 +95,60 @@ class TimeEntryFutureIntegrationTest {
                                 """.formatted(start, end)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ENTRY_IN_FUTURE));
+    }
+
+    @Test
+    void manualEntry_rejectsZeroLengthInterval() throws Exception {
+        Instant same = Instant.now().minus(1, ChronoUnit.HOURS);
+        mockMvc.perform(post("/api/v1/timer/create")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startTime\":\"%s\",\"endTime\":\"%s\"}".formatted(same, same)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(INVALID_TIME_RANGE));
+    }
+
+    @Test
+    void manualEntry_rejectsStartBeforeSupportedDate() throws Exception {
+        mockMvc.perform(post("/api/v1/timer/create")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"startTime\":\"1999-12-31T23:59:59Z\",\"endTime\":\"2000-01-01T01:00:00Z\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ENTRY_TOO_OLD));
+    }
+
+    @Test
+    void manualEntry_rejectsArchivedAndForeignWorkspaceProjects() throws Exception {
+        Long localClient = jdbc.queryForObject("INSERT INTO clients(workspace_id,name,color_id) VALUES (?, 'Local', 'COLOR_01') RETURNING id", Long.class, workspaceId);
+        Long archivedProject = jdbc.queryForObject("INSERT INTO projects(workspace_id,client_id,name,is_archived) VALUES (?, ?, 'Archived', true) RETURNING id", Long.class, workspaceId, localClient);
+        Long foreignWorkspace = jdbc.queryForObject("INSERT INTO workspaces(name,is_personal) VALUES ('Foreign', true) RETURNING id", Long.class);
+        Long foreignClient = jdbc.queryForObject("INSERT INTO clients(workspace_id,name,color_id) VALUES (?, 'Foreign client', 'COLOR_01') RETURNING id", Long.class, foreignWorkspace);
+        Long foreignProject = jdbc.queryForObject("INSERT INTO projects(workspace_id,client_id,name,is_archived) VALUES (?, ?, 'Foreign project', false) RETURNING id", Long.class, foreignWorkspace, foreignClient);
+        Instant start = Instant.now().minus(1, ChronoUnit.HOURS);
+        Instant end = start.plus(30, ChronoUnit.MINUTES);
+
+        createEntry(archivedProject, start, end).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(PROJECT_ARCHIVED));
+        createEntry(foreignProject, start, end).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(PROJECT_NOT_FOUND));
+    }
+
+    @Test
+    void manualEntryEnforcesDailyLimitAtUtcDayBoundary() throws Exception {
+        Instant start = Instant.now().truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
+        jdbc.update("INSERT INTO time_entries(workspace_id,user_id,start_time,end_time,duration,updated_by) VALUES (?,?,?,?,?,?)",
+                workspaceId, userId, Timestamp.from(start.minus(1, ChronoUnit.HOURS)), Timestamp.from(start.minus(30, ChronoUnit.MINUTES)), 1800L, userId);
+        createEntry(null, start, start.plus(30, ChronoUnit.MINUTES))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(DAILY_ENTRIES_LIMIT_REACHED));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions createEntry(Long projectId, Instant start, Instant end) throws Exception {
+        return mockMvc.perform(post("/api/v1/timer/create")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspaceId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"projectId\":%s,\"startTime\":\"%s\",\"endTime\":\"%s\"}"
+                        .formatted(projectId == null ? "null" : projectId, start, end)));
     }
 }
