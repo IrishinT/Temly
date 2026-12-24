@@ -9,6 +9,8 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
 import type { TimeEntryResponse, CreateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
+import type { ProjectResponse } from '@/modules/projects/types'
+import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
@@ -24,6 +26,11 @@ const props = withDefaults(
     description?: string
     projectId?: number | null
     tagIds?: number[]
+    projects?: ProjectResponse[]
+    tags?: TagResponse[]
+    maxTags?: number
+    createTag?: (tag: CreateTagRequest) => TagResponse
+    createEntry?: (entry: CreateTimeEntryRequest) => void
   }>(),
   {
     allEntries: () => [],
@@ -82,7 +89,8 @@ async function handleSubmit() {
       endTime: endTime.value
     }
 
-    await api.post<TimeEntryResponse>('/timer/create', payload)
+    if (props.createEntry) props.createEntry(payload)
+    else await api.post<TimeEntryResponse>('/timer/create', payload)
 
     emit('update:description', '')
     notify.success(t('tracker.entryAdded'))
@@ -113,6 +121,7 @@ async function handleSubmit() {
       <!-- Проект -->
       <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
         <ClientProjectSelector
+          :projects="props.projects"
           :model-value="props.projectId"
           density="comfortable"
           @update:model-value="emit('update:projectId', $event)"
@@ -122,10 +131,13 @@ async function handleSubmit() {
       <!-- Теги -->
       <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
         <TagSelector
+          :tags="props.tags"
+          :max-tags="props.maxTags"
+          :create-tag="props.createTag"
           :model-value="props.tagIds"
           density="comfortable"
           limit-entry-tags
-          :allow-create="workspaceStore.canManageEntities"
+          :allow-create="props.tags === undefined ? workspaceStore.canManageEntities : !!props.createTag"
           @update:model-value="emit('update:tagIds', $event)"
         />
       </v-col>

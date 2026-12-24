@@ -19,6 +19,9 @@ const props = withDefaults(
     hideSearch?: boolean
     // Ограничивает число тегов по лимиту на запись (для фильтров отчётов не нужно)
     limitEntryTags?: boolean
+    tags?: TagResponse[]
+    maxTags?: number
+    createTag?: (tag: CreateTagRequest) => TagResponse
   }>(),
   {
     modelValue: () => [],
@@ -39,15 +42,19 @@ const queryClient = useQueryClient()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-const { data: tags, isLoading } = useQuery({
+const { data: loadedTags, isLoading } = useQuery({
   queryKey: ['tags'],
   queryFn: async () => {
     const res = await api.get<TagResponse[]>('/tags')
     return res.data
-  }
+  },
+  enabled: computed(() => props.tags === undefined)
 })
 
-const { maxTagsPerEntry } = useUserLimits()
+const tags = computed(() => props.tags ?? loadedTags.value)
+const { maxTagsPerEntry: userTagLimit } = useUserLimits(() => props.tags === undefined)
+const maxTagsPerEntry = computed(() => props.tags === undefined ? userTagLimit.value : props.maxTags ?? null)
+const canCreate = computed(() => props.allowCreate && (props.tags === undefined || !!props.createTag))
 
 const isLimitReached = computed(() =>
   props.limitEntryTags && maxTagsPerEntry.value !== null && props.modelValue.length >= maxTagsPerEntry.value
@@ -78,11 +85,12 @@ const hasExactMatch = computed(() => {
 const createMutation = useMutation({
   mutationFn: async (name: string) => {
     const payload: CreateTagRequest = { name, color: pickColorForName(name) }
+    if (props.createTag) return props.createTag(payload)
     const res = await api.post<TagResponse>('/tags', payload)
     return res.data
   },
   onSuccess: (newTag) => {
-    queryClient.invalidateQueries({ queryKey: ['tags'] })
+    if (!props.createTag) queryClient.invalidateQueries({ queryKey: ['tags'] })
     emit('update:modelValue', [...props.modelValue, newTag.id])
     search.value = ''
   },
@@ -100,7 +108,7 @@ function toggleTag(id: number) {
 }
 
 function handleCreate() {
-  if (!props.allowCreate || isLimitReached.value) return
+  if (!canCreate.value || isLimitReached.value) return
   if (!searchQuery.value || hasExactMatch.value || createMutation.isPending.value) return
   createMutation.mutate(searchQuery.value)
 }
@@ -160,7 +168,7 @@ function handleCreate() {
         <input
           v-model="search"
           type="text"
-          :placeholder="allowCreate ? t('tags.selector.searchOrCreate') : t('tags.selector.searchOnly')"
+          :placeholder="canCreate ? t('tags.selector.searchOrCreate') : t('tags.selector.searchOnly')"
           class="custom-search-input"
           autofocus
           @keydown.enter.prevent="handleCreate"
@@ -176,13 +184,13 @@ function handleCreate() {
       </div>
 
       <div class="overflow-y-auto py-2">
-        <div v-if="isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
+        <div v-if="!props.tags && isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
           <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
           <span class="text-caption">{{ t('common.loading') }}</span>
         </div>
 
         <template v-else>
-          <div v-if="allowCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
+          <div v-if="canCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
             <span class="text-truncate">{{ t('tags.selector.createAction', { name: searchQuery }) }}</span>
           </div>

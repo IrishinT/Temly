@@ -49,6 +49,11 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/ui-kit',
+      name: 'ui-kit',
+      component: () => import('@/modules/ui-kit/UiKitView.vue')
+    },
+    {
       path: '/cancel-account-closure',
       name: 'cancel-account-closure',
       component: () => import('@/modules/profile/CancelAccountClosureView.vue')

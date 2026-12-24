@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   tags: TagResponse[]
+  canManage?: boolean
   limitReached?: boolean
-}>()
+}>(), { canManage: undefined })
 
 const emit = defineEmits<{
   (e: 'edit-tag', tag: TagResponse): void
@@ -17,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const workspaceStore = useWorkspaceStore()
+const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
 const newTagName = ref('')
 
@@ -31,7 +33,7 @@ function handleAddTag() {
 
 <template>
   <div class="d-flex flex-column ga-4">
-    <v-card v-if="workspaceStore.canManageEntities" class="pa-4 rounded-xl border bg-surface" elevation="0">
+    <v-card v-if="canManage" class="pa-4 rounded-xl border bg-surface" elevation="0">
       <form class="d-flex ga-2 align-center" @submit.prevent="handleAddTag">
         <input
           v-model="newTagName"
@@ -71,7 +73,7 @@ function handleAddTag() {
           {{ tag.name }}
         </div>
 
-        <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-1">
+        <div v-if="canManage" class="d-flex align-center ga-1">
           <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-tag', tag)" />
           <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-tag', tag.id)" />
         </div>

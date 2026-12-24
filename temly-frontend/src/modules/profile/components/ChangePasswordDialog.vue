@@ -12,6 +12,7 @@ import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
   modelValue: boolean
+  changePassword?: () => void
 }>()
 
 const emit = defineEmits<{
@@ -98,8 +99,11 @@ async function handleSubmit() {
       newPassword: newPassword.value
     }
 
-    const res = await api.post<AuthResponse>('/users/me/password', payload)
-    auth.setAccessToken(res.data.token)
+    if (props.changePassword) props.changePassword()
+    else {
+      const res = await api.post<AuthResponse>('/users/me/password', payload)
+      auth.setAccessToken(res.data.token)
+    }
     notify.success(t('profile.passwordUpdated'))
     close()
   } catch (err: unknown) {

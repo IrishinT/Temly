@@ -11,7 +11,12 @@ import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 import type { TagResponse } from '@/modules/tags/types'
 import type { ReportColumn, ReportDurationFormatter, ReportExportSettings, ReportFilterState } from '../../types'
 
-const props = defineProps<{ modelValue: boolean; filters: ReportFilterState; isExporting: boolean }>()
+const props = defineProps<{
+  modelValue: boolean
+  filters: ReportFilterState
+  isExporting: boolean
+  options?: { clients: ClientResponse[]; projects: ProjectResponse[]; tags: TagResponse[]; members: WorkspaceMemberResponse[] }
+}>()
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'export', settings: ReportExportSettings): void
@@ -28,27 +33,33 @@ const settings = ref<ReportExportSettings>({
 
 const { data: clients } = useQuery({
   queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
-  queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data
+  queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
+  enabled: computed(() => !props.options)
 })
 const { data: projects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
-  queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data
+  queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
+  enabled: computed(() => !props.options)
 })
-const { data: tags } = useQuery({ queryKey: ['tags'], queryFn: async () => (await api.get<TagResponse[]>('/tags')).data })
+const { data: tags } = useQuery({
+  queryKey: ['tags'],
+  queryFn: async () => (await api.get<TagResponse[]>('/tags')).data,
+  enabled: computed(() => !props.options)
+})
 const { data: members } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<WorkspaceMemberResponse[]>('/members')).data,
-  enabled: computed(() => workspaceStore.canViewTeamAnalytics)
+  enabled: computed(() => !props.options && workspaceStore.canViewTeamAnalytics)
 })
 
-const memberNames = computed(() => buildDisplayNames((members.value || []).map(m => ({ userId: m.userId, userName: m.userName, email: m.email }))))
+const memberNames = computed(() => buildDisplayNames((props.options?.members ?? members.value ?? []).map(m => ({ userId: m.userId, userName: m.userName, email: m.email }))))
 function selectedNames(ids: number[], items: Array<{ id: number; name: string }> | undefined) {
   return ids.map(id => items?.find(item => item.id === id)?.name || `#${id}`)
     .sort((a, b) => a.localeCompare(b, locale.value, { sensitivity: 'base' }))
 }
-const selectedClients = computed(() => selectedNames(props.filters.clientIds, clients.value))
-const selectedProjects = computed(() => selectedNames(props.filters.projectIds, projects.value))
-const selectedTags = computed(() => selectedNames(props.filters.tagIds, tags.value))
+const selectedClients = computed(() => selectedNames(props.filters.clientIds, props.options?.clients ?? clients.value))
+const selectedProjects = computed(() => selectedNames(props.filters.projectIds, props.options?.projects ?? projects.value))
+const selectedTags = computed(() => selectedNames(props.filters.tagIds, props.options?.tags ?? tags.value))
 const selectedUsers = computed(() => props.filters.userIds.map(id => memberNames.value.get(id) || `#${id}`))
 const basicColumnKeys: ReportColumn[] = ['DATE', 'USER', 'CLIENT', 'PROJECT', 'TAGS', 'DESCRIPTION']
 const timeColumnKeys: ReportColumn[] = ['START_TIME', 'END_TIME', 'DURATION_TIME', 'DURATION_DEC']

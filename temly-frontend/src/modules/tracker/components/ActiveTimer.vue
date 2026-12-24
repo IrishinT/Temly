@@ -11,14 +11,22 @@ import ClientProjectSelector from '@/modules/projects/components/ClientProjectSe
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import ManualTimer from './ManualTimer.vue'
-import type { TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
+import type { CreateTimeEntryRequest, TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
+import type { ProjectResponse } from '@/modules/projects/types'
+import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-defineProps<{
+const props = defineProps<{
   allEntries?: TimeEntryResponse[]
+  timer?: Pick<ReturnType<typeof useTimerStore>, 'activeEntry' | 'isRunning' | 'elapsedSeconds' | 'start' | 'stop' | 'updateActive'>
+  projects?: ProjectResponse[]
+  tags?: TagResponse[]
+  maxTags?: number
+  createTag?: (tag: CreateTagRequest) => TagResponse
+  createEntry?: (entry: CreateTimeEntryRequest) => void
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +35,7 @@ const emit = defineEmits<{
   (e: 'entry-created'): void
 }>()
 
-const timer = useTimerStore()
+const timer = props.timer ?? useTimerStore()
 const notify = useNotificationStore()
 const queryClient = useQueryClient()
 
@@ -164,6 +172,11 @@ async function toggleTimer() {
           v-model:project-id="selectedProjectId"
           v-model:tag-ids="selectedTagIds"
           :all-entries="allEntries"
+          :projects="props.projects"
+          :tags="props.tags"
+          :max-tags="props.maxTags"
+          :create-tag="props.createTag"
+          :create-entry="props.createEntry"
           @created="emit('entry-created')"
         />
 
@@ -184,6 +197,7 @@ async function toggleTimer() {
           <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
             <ClientProjectSelector
               v-model="selectedProjectId"
+              :projects="props.projects"
               density="comfortable"
               @change="onProjectChange"
             />
@@ -193,9 +207,12 @@ async function toggleTimer() {
           <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
             <TagSelector
               v-model="selectedTagIds"
+              :tags="props.tags"
+              :max-tags="props.maxTags"
+              :create-tag="props.createTag"
               density="comfortable"
               limit-entry-tags
-              :allow-create="workspaceStore.canManageEntities"
+              :allow-create="props.tags === undefined ? workspaceStore.canManageEntities : !!props.createTag"
               @update:model-value="onTagsChange"
             />
           </v-col>

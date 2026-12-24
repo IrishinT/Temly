@@ -66,7 +66,7 @@ function removeDimension(index: number) {
 
 <template>
   <v-card class="pipeline-panel pa-3 px-4 rounded-xl border d-flex align-center justify-space-between flex-wrap ga-3" elevation="0">
-    <div class="d-flex align-center flex-wrap ga-2 min-w-0">
+    <div class="ui-kit-pipeline-dimensions d-flex align-center flex-wrap ga-2 min-w-0">
       <template v-for="(dim, index) in modelValue" :key="dim + '-' + index">
         <v-icon v-if="index > 0" icon="mdi-arrow-right" size="16" class="text-medium-emphasis opacity-60 flex-shrink-0" />
 
@@ -95,7 +95,9 @@ function removeDimension(index: number) {
 
       <v-menu v-if="unusedDimensions.length > 0" location="bottom start" offset="6">
         <template #activator="{ props: addMenuProps }">
-          <v-btn v-bind="addMenuProps" icon="mdi-plus" size="small" variant="tonal" color="primary" class="add-btn rounded-lg ml-1" :title="t('reports.addLevel')" />
+          <v-btn v-bind="addMenuProps" size="small" variant="outlined" class="add-btn rounded-lg ml-1" :title="t('reports.addLevel')">
+            <v-icon icon="mdi-plus" color="primary" />
+          </v-btn>
         </template>
 
         <v-list density="compact" class="bg-surface border rounded-lg py-1" min-width="160">
@@ -106,7 +108,7 @@ function removeDimension(index: number) {
       </v-menu>
     </div>
 
-    <div class="d-flex align-center ga-3 flex-shrink-0 ml-auto">
+    <div class="ui-kit-pipeline-controls d-flex align-center ga-3 flex-shrink-0 ml-auto">
       <div class="expand-controls-group d-flex align-center border rounded-lg">
         <v-btn
           icon="mdi-unfold-more-horizontal"
@@ -114,7 +116,7 @@ function removeDimension(index: number) {
           size="small"
           color="medium-emphasis"
           :title="t('reports.summary.expandAll')"
-          class="compact-action-btn"
+          class="compact-action-btn ui-kit-ghost-action ui-kit-compact-action"
           @click="emit('expand-all')"
         />
 
@@ -126,7 +128,7 @@ function removeDimension(index: number) {
           size="small"
           color="medium-emphasis"
           :title="t('reports.summary.collapseAll')"
-          class="compact-action-btn"
+          class="compact-action-btn ui-kit-ghost-action ui-kit-compact-action"
           @click="emit('collapse-all')"
         />
       </div>
@@ -149,7 +151,8 @@ function removeDimension(index: number) {
 .delete-btn { height: 100%; background: transparent; border: none; border-left: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
 .delete-btn:hover { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
 
-.add-btn { width: 36px !important; height: 36px !important; }
+.add-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 1px solid var(--border) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--text) !important; transition: background-color 0.15s ease, border-color 0.15s ease; }
+.add-btn:hover { border-color: rgba(255, 255, 255, 0.35) !important; background: rgba(255, 255, 255, 0.04) !important; }
 .cursor-pointer { cursor: pointer; }
 
 .expand-controls-group {

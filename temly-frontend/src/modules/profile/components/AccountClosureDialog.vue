@@ -7,16 +7,19 @@ import { getApiErrorMessage } from '@/common/api/errors'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
-import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
+import type { WorkspaceMemberResponse, WorkspaceResponse } from '@/modules/workspace/types'
 
-const props = defineProps<{ modelValue: boolean }>()
+const props = defineProps<{
+  modelValue: boolean
+  scenario?: { owners: WorkspaceResponse[]; members: Record<number, WorkspaceMemberResponse[]>; deadline: string }
+}>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const { t, d } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const workspaces = useWorkspaceStore()
 const notify = useNotificationStore()
-const owners = computed(() => workspaces.workspaces.filter(w => !w.isPersonal && w.role === 'OWNER'))
+const owners = computed(() => props.scenario?.owners ?? workspaces.workspaces.filter(w => !w.isPersonal && w.role === 'OWNER'))
 const actions = ref<Record<number, 'DELETE' | 'TRANSFER' | null>>({})
 const successors = ref<Record<number, number | null>>({})
 const members = ref<Record<number, WorkspaceMemberResponse[]>>({})
@@ -46,6 +49,10 @@ watch(() => props.modelValue, async open => {
   loading.value = true
 
   try {
+    if (props.scenario) {
+      members.value = props.scenario.members
+      return
+    }
     const result = await Promise.all(owners.value.map(async w => {
       const response = await api.get<WorkspaceMemberResponse[]>('/members', {
         headers: { 'X-Workspace-Id': String(w.id) }
@@ -69,6 +76,10 @@ async function submit() {
   submitting.value = true
   error.value = ''
   try {
+    if (props.scenario) {
+      deadline.value = props.scenario.deadline
+      return
+    }
     const response = await api.post<{ deletionDeadline: string }>('/users/me/closure', {
       workspaces: owners.value.map(w => actions.value[w.id] === 'DELETE'
         ? { workspaceId: w.id, action: 'DELETE' }
@@ -144,6 +155,10 @@ onUnmounted(cancelHold)
 
 function finish() {
   deadline.value = null
+  if (props.scenario) {
+    emit('update:modelValue', false)
+    return
+  }
   auth.clearSession()
   workspaces.clear()
   emit('update:modelValue', false)
@@ -162,12 +177,12 @@ function handleDialogUpdate(open: boolean) {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="680" @update:model-value="handleDialogUpdate">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger" elevation="6">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         <span>{{ t(deadline ? 'accountClosure.sentTitle' : 'accountClosure.dialogTitle') }}</span>
         <v-spacer />
-        <v-btn icon="mdi-close" variant="text" density="compact" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" />
+        <v-btn icon="mdi-close" variant="text" density="compact" class="ui-kit-ghost-action" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" />
       </v-card-title>
 
       <v-card-text class="px-5 pt-2 pb-3 d-flex flex-column ga-4">
@@ -219,16 +234,16 @@ function handleDialogUpdate(open: boolean) {
       <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
         <template v-if="deadline">
           <v-spacer />
-          <v-btn color="error" variant="flat" size="large" class="text-none font-weight-bold rounded-lg delete-btn" @click="finish">
+          <v-btn color="error" variant="flat" size="large" class="text-none font-weight-bold rounded-lg delete-btn ui-kit-confirm-result ui-kit-secondary-action ui-kit-secondary-neutral" @click="finish">
             {{ t('accountClosure.close') }}
           </v-btn>
         </template>
         <template v-else>
-          <v-btn variant="tonal" size="large" class="text-none font-weight-bold rounded-lg cancel-btn"
+          <v-btn variant="tonal" size="large" class="text-none font-weight-bold rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
             :disabled="submitting" @click="handleDialogUpdate(false)">
             {{ t('accountClosure.cancelDialog') }}
           </v-btn>
-          <v-btn color="error" variant="flat" size="large" class="text-none font-weight-bold rounded-lg delete-btn"
+          <v-btn color="error" variant="flat" size="large" class="text-none font-weight-bold rounded-lg delete-btn ui-kit-confirm-action ui-kit-hold-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-danger"
             :disabled="!canSubmit || submitting" :loading="submitting"
             @pointerdown="startPointerHold" @pointerup="finishHold" @pointercancel="cancelHold"
             @keydown.space.prevent="startHold" @keyup.space.prevent="finishHold">

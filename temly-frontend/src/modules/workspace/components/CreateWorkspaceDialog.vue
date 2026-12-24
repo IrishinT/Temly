@@ -6,6 +6,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const props = defineProps<{
   modelValue: boolean
+  createWorkspace?: (name: string) => void
 }>()
 
 const emit = defineEmits<{
@@ -42,6 +43,11 @@ async function handleCreate() {
   errorMessage.value = ''
 
   try {
+    if (props.createWorkspace) {
+      props.createWorkspace(name)
+      closeDialog()
+      return
+    }
     const newWs = await workspaceStore.createWorkspace(name)
     closeDialog()
     emit('created', newWs.id)

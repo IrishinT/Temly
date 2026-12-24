@@ -68,8 +68,8 @@ onUnmounted(() => {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger" elevation="6">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         {{ t(`${i18nPrefix}.title`) }}
       </v-card-title>
@@ -87,7 +87,7 @@ onUnmounted(() => {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
           :disabled="loading"
           @click="emit('update:modelValue', false)"
         >
@@ -95,7 +95,7 @@ onUnmounted(() => {
         </v-btn>
 
         <div
-          class="hold-button-wrapper flex-1-1"
+          class="hold-button-wrapper flex-1-1 ui-kit-confirm-action ui-kit-hold-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-danger"
           :class="{ 'is-loading': loading }"
           @pointerdown="startHold"
           @pointerup="cancelHold"

@@ -15,6 +15,7 @@ const props = defineProps<{
   isLoading: boolean
   isError: boolean
   downloadingId: number | null
+  options?: { clients: ClientResponse[]; projects: ProjectResponse[]; tags: TagResponse[] }
 }>()
 const emit = defineEmits<{
   (e: 'retry'): void
@@ -37,21 +38,21 @@ const inlineFilterLimit = 4
 const { data: clients } = useQuery({
   queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.clients.length))
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.clients.length))
 })
 const { data: projects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.projects.length))
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.projects.length))
 })
 const { data: tags } = useQuery({
   queryKey: ['tags', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<TagResponse[]>('/tags')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.tags.length))
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && props.items.some(item => item.filterSnapshot?.tags.length))
 })
-const clientColors = computed(() => new Map(clients.value?.map(client => [client.id, client.color])))
-const projectColors = computed(() => new Map(projects.value?.map(project => [project.id, project.clientColor])))
-const tagColors = computed(() => new Map(tags.value?.map(tag => [tag.id, tag.color])))
+const clientColors = computed(() => new Map((props.options?.clients ?? clients.value)?.map(client => [client.id, client.color])))
+const projectColors = computed(() => new Map((props.options?.projects ?? projects.value)?.map(project => [project.id, project.clientColor])))
+const tagColors = computed(() => new Map((props.options?.tags ?? tags.value)?.map(tag => [tag.id, tag.color])))
 
 interface FilterItem {
   key: string

@@ -14,7 +14,7 @@ import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
-import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey } from '@/modules/tracker/utils/entryContext'
+import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey, timeEntryOptionsKey } from '@/modules/tracker/utils/entryContext'
 
 const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
@@ -23,6 +23,7 @@ const props = defineProps<{ group: TimerEntryGroupDto }>()
 
 // Контекст списка: в отчётах показываем участника группы и не даём запускать чужие записи
 const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
+const options = inject(timeEntryOptionsKey, undefined)
 const isReportContext = computed(() => entryContext.value.mode === 'report')
 
 const emit = defineEmits<{
@@ -57,11 +58,11 @@ const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.group.isProjectArchived))
 
 // Групповые действия уходят одним batch-запросом, который бэкенд принимает не больше maxBatchSize записей
-const { maxBatchSize } = useUserLimits()
-const isBatchLocked = computed(() => maxBatchSize.value !== null && count.value > maxBatchSize.value)
+const { maxBatchSize } = useUserLimits(() => !options)
+const isBatchLocked = computed(() => !options && maxBatchSize.value !== null && count.value > maxBatchSize.value)
 
 // Групповые правки уходят одним batch-запросом: если заблокирована хоть одна запись, бэкенд отклоняет всю группу
-const { isStartLocked } = useTimeLock()
+const { isStartLocked } = useTimeLock(() => !options)
 const isGroupLocked = computed(() => props.group.entries.some(e => isStartLocked(e.startTime)))
 // Чужая группа в отчётах: поля только для просмотра, разворачивание остаётся доступным
 const isReadOnly = computed(() => isReadOnlyEntry(entryContext.value, props.group.userId))
@@ -175,6 +176,7 @@ function onGroupDescriptionSave(newDesc: string) {
           />
         <div class="field-project-wrapper min-w-0" @click.stop>
           <ClientProjectSelector
+            :projects="options?.projects"
             :model-value="group.projectId"
             :project-name="group.projectName"
             :client-name="group.clientName"
@@ -188,6 +190,8 @@ function onGroupDescriptionSave(newDesc: string) {
 
         <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
           <TagSelector
+            :tags="options?.tags"
+            :max-tags="options ? 4 : undefined"
             :model-value="tagIds"
             density="compact"
             limit-entry-tags

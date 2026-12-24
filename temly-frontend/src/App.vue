@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import AppSidebar from '@/common/components/AppSidebar.vue'
 import AppSnackbar from '@/common/components/AppSnackbar.vue'
 import PendingInviteDialog from '@/modules/workspace/components/PendingInviteDialog.vue'
 
 const auth = useAuthStore()
+const route = useRoute()
 </script>
 
 <template>
@@ -16,15 +17,22 @@ const auth = useAuthStore()
     </div>
 
     <!-- Основной интерфейс приложения -->
-    <v-layout v-else class="fill-height">
-      <AppSidebar v-if="auth.isAuthenticated" />
+    <v-theme-provider
+      v-else
+      :theme="route.name === 'ui-kit' ? 'uiKitManrope' : undefined"
+      :with-background="route.name === 'ui-kit'"
+      :class="{ 'ui-kit-theme-shell': route.name === 'ui-kit' }"
+    >
+      <v-layout class="fill-height">
+        <AppSidebar v-if="auth.isAuthenticated" />
 
-      <v-main>
-        <div class="content" :class="{ 'auth-page': !auth.isAuthenticated }">
-          <RouterView />
-        </div>
-      </v-main>
-    </v-layout>
+        <v-main>
+          <div class="content" :class="{ 'auth-page': !auth.isAuthenticated }">
+            <RouterView />
+          </div>
+        </v-main>
+      </v-layout>
+    </v-theme-provider>
 
     <PendingInviteDialog />
     <AppSnackbar />
@@ -62,5 +70,12 @@ const auth = useAuthStore()
 .content.auth-page {
   max-width: 100%;
   padding: 1rem;
+}
+
+.ui-kit-theme-shell {
+  display: flex;
+  flex: 1;
+  min-height: 100vh;
+  width: 100%;
 }
 </style>

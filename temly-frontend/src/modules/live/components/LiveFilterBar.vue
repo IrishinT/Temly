@@ -12,6 +12,7 @@ import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 const props = defineProps<{
   filters: LiveFilterState
   summary: LiveSummaryDto
+  options?: { clients: ClientResponse[]; projects: ProjectResponse[] }
 }>()
 const emit = defineEmits<{ (e: 'update:filters', value: LiveFilterState): void }>()
 
@@ -24,24 +25,26 @@ const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
 // 1. Загрузка клиентов
-const { data: clients } = useQuery({
+const { data: loadedClients } = useQuery({
   queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ClientResponse[]>('/clients?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
 })
 
 // 2. Загрузка проектов
-const { data: projects } = useQuery({
+const { data: loadedProjects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive)
 })
+const clients = computed(() => props.options?.clients ?? loadedClients.value)
+const projects = computed(() => props.options?.projects ?? loadedProjects.value)
 
 // Проекты, доступные с учетом выбранного клиента
 const availableProjects = computed(() => {

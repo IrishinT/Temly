@@ -7,11 +7,12 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { RoleChange, WorkspaceMemberResponse, WorkspaceRole } from '@/modules/workspace/types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   member: WorkspaceMemberResponse
   // Идет ли сейчас смена роли именно этого участника
   updating?: boolean
-}>()
+  canManageMembers?: boolean
+}>(), { canManageMembers: undefined })
 
 const emit = defineEmits<{
   (e: 'change-role', change: RoleChange): void
@@ -29,7 +30,7 @@ const canManage = computed(() => {
   // Нельзя управлять собой и Владельцем
   if (isCurrentUser.value || props.member.role === 'OWNER') return false
   // Нет базовых прав на управление командой?
-  if (!workspaceStore.canManageMembers) return false
+  if (!(props.canManageMembers ?? workspaceStore.canManageMembers)) return false
   // Админ не может управлять другими Админами
   if (workspaceStore.currentRole === 'ADMIN' && props.member.role === 'ADMIN') return false
 

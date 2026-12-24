@@ -23,6 +23,7 @@ const props = defineProps<{
   shares: LiveProjectShareDto[]
   summaryTotal: number
   members: LiveMemberDto[]
+  projects?: ProjectResponse[]
 }>()
 
 const { t } = useI18n()
@@ -31,14 +32,15 @@ const workspaceStore = useWorkspaceStore()
 const chartRef = ref<InstanceType<typeof VChart> | null>(null)
 
 // Загружаем проекты воркспейса для получения реальных клиентов и их цветов
-const { data: projects } = useQuery({
+const { data: loadedProjects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => props.projects === undefined && !!workspaceStore.activeWorkspaceId)
 })
+const projects = computed(() => props.projects ?? loadedProjects.value)
 
 interface ClientGroup {
   clientId: number | null

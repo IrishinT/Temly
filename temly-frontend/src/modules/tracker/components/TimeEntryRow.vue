@@ -12,7 +12,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { externalEdit } from '@/modules/tracker/utils/entryEdit'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
-import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey } from '@/modules/tracker/utils/entryContext'
+import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey, timeEntryOptionsKey } from '@/modules/tracker/utils/entryContext'
 import DescriptionInput from './DescriptionInput.vue'
 
 const workspaceStore = useWorkspaceStore()
@@ -41,6 +41,7 @@ const isArchived = computed(() => Boolean(props.entry.isProjectArchived))
 
 // Контекст списка: в отчётах показываем участника и не даём запускать чужую запись
 const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
+const options = inject(timeEntryOptionsKey, undefined)
 const isReportContext = computed(() => entryContext.value.mode === 'report')
 const hasStatus = computed(() => isReportContext.value && (props.entry.isManual === true || edit.value !== null))
 const externalEditLabel = computed(() => {
@@ -49,15 +50,15 @@ const externalEditLabel = computed(() => {
   return t('tracker.editedBy', { name: edit.value.name, date })
 })
 
-const { maxBackdateDays } = useUserLimits()
+const { maxBackdateDays } = useUserLimits(() => !options)
 // Бэкенд не даёт менять время и проект записи, которая начата раньше «сейчас минус N суток» (ENTRY_LOCKED)
 const isEntryLocked = computed(() =>
-  maxBackdateDays.value !== null &&
+  !options && maxBackdateDays.value !== null &&
   dayjs(props.entry.startTime).isBefore(dayjs().subtract(maxBackdateDays.value * 24, 'hour'))
 )
 
 // Блокировка пространства закрывает все поля записи и удаление (бэкенд: WorkspaceLockPolicy)
-const { isStartLocked } = useTimeLock()
+const { isStartLocked } = useTimeLock(() => !options)
 const isWorkspaceLocked = computed(() => isStartLocked(props.entry.startTime))
 // Поля блокируются и при блокировке пространства, и если запись чужая для текущего пользователя
 const isReadOnly = computed(() => isReadOnlyEntry(entryContext.value, props.entry.userId))
@@ -152,6 +153,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
       :title="lockedTitle"
     >
       <ClientProjectSelector
+        :projects="options?.projects"
         :model-value="entry.projectId"
         :project-name="entry.projectName"
         :client-name="entry.clientName"
@@ -165,6 +167,8 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
     <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
       <TagSelector
+        :tags="options?.tags"
+        :max-tags="options ? 4 : undefined"
         :model-value="tagIds"
         density="compact"
         limit-entry-tags
@@ -206,7 +210,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
       <v-btn
-        v-if="isReportContext && workspaceStore.canViewTimeEntryAudit"
+        v-if="!options && isReportContext && workspaceStore.canViewTimeEntryAudit"
         icon="mdi-history"
         size="small"
         variant="text"

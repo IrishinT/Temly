@@ -1,15 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   archivedProjects: ProjectResponse[]
+  canManage?: boolean
   archivedClients: ClientResponse[]
   preventProjectDelete?: boolean
   preventClientDelete?: boolean
-}>()
+}>(), { canManage: undefined })
 
 const emit = defineEmits<{
   (e: 'restore-project', id: number): void
@@ -20,6 +22,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 </script>
 
 <template>
@@ -44,7 +47,7 @@ const workspaceStore = useWorkspaceStore()
             <span class="text-body-2 font-weight-medium text-truncate">{{ project.name }}</span>
           </div>
 
-          <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-2">
+          <div v-if="canManage" class="d-flex align-center ga-2">
             <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
@@ -66,7 +69,7 @@ const workspaceStore = useWorkspaceStore()
             <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
-          <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-2">
+          <div v-if="canManage" class="d-flex align-center ga-2">
             <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>

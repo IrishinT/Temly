@@ -1,0 +1,201 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useNotificationStore } from '@/common/stores/notification'
+import { pickColorForName } from '@/common/utils/colors'
+import UsageChips from '@/modules/limits/components/UsageChips.vue'
+import ActiveTab from '@/modules/projects/components/ActiveTab.vue'
+import ArchiveTab from '@/modules/projects/components/ArchiveTab.vue'
+import ClientDialog from '@/modules/projects/components/ClientDialog.vue'
+import DeleteProjectDialog from '@/modules/projects/components/DeleteProjectDialog.vue'
+import ProjectDialog from '@/modules/projects/components/ProjectDialog.vue'
+import TagsTab from '@/modules/projects/components/TagsTab.vue'
+import type { ClientResponse, CreateClientRequest, ProjectResponse, UpdateProjectRequest } from '@/modules/projects/types'
+import TagDialog from '@/modules/tags/components/TagDialog.vue'
+import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
+import ChangeRoleDialog from '@/modules/workspace/components/ChangeRoleDialog.vue'
+import CreateWorkspaceDialog from '@/modules/workspace/components/CreateWorkspaceDialog.vue'
+import DeleteWorkspaceDialog from '@/modules/workspace/components/DeleteWorkspaceDialog.vue'
+import InviteMemberDialog from '@/modules/workspace/components/InviteMemberDialog.vue'
+import LeaveWorkspaceDialog from '@/modules/workspace/components/LeaveWorkspaceDialog.vue'
+import ReissueInvitationDialog from '@/modules/workspace/components/ReissueInvitationDialog.vue'
+import RemoveMemberDialog from '@/modules/workspace/components/RemoveMemberDialog.vue'
+import RevokeInvitationDialog from '@/modules/workspace/components/RevokeInvitationDialog.vue'
+import TeamMemberRow from '@/modules/workspace/components/TeamMemberRow.vue'
+import TransferOwnershipDialog from '@/modules/workspace/components/TransferOwnershipDialog.vue'
+import type { CreateInvitationResponse, InvitationResponse, RoleChange, WorkspaceMemberResponse } from '@/modules/workspace/types'
+import { demoClients, demoMembers, demoProjects, demoTags, today } from './demoData'
+
+const notify = useNotificationStore()
+const clients = ref(demoClients.map(client => ({ ...client })))
+const projects = ref(demoProjects.map(project => ({ ...project })))
+const tags = ref(demoTags.map(tag => ({ ...tag })))
+const members = ref(demoMembers.map(member => ({ ...member })))
+let nextProjectId = demoProjects.length + 1
+let nextTagId = demoTags.length + 1
+const view = ref('active')
+const activeClients = computed(() => clients.value.filter(client => !client.isArchived).map(client => ({
+  ...client, projects: projects.value.filter(project => !project.isArchived && project.clientId === client.id)
+})))
+const archivedClients = computed(() => clients.value.filter(client => client.isArchived))
+const archivedProjects = computed(() => projects.value.filter(project => project.isArchived))
+const selectedProject = ref<ProjectResponse | null>(null)
+const selectedClient = ref<ClientResponse | null>(null)
+const selectedTag = ref<TagResponse | null>(null)
+const deleteTarget = ref<{ kind: 'project' | 'client'; id: number; name: string } | null>(null)
+const removeTarget = ref<WorkspaceMemberResponse | null>(null)
+const roleTarget = ref<RoleChange | null>(null)
+const tagDialogOpen = ref(false)
+const inviteOpen = ref(false)
+const reissueOpen = ref(false)
+const revokeOpen = ref(false)
+const workspaceDialog = ref<'create' | 'leave' | 'transfer' | 'delete' | null>(null)
+const workspaceName = ref('Демонстрационное пространство')
+const issued = ref<CreateInvitationResponse | null>(null)
+const reissued = ref(false)
+const invitation: InvitationResponse = {
+  id: 1, email: 'maria@example.invalid', role: 'MEMBER', invitedByUserId: 2, invitedByUserName: 'Анна Орлова',
+  createdAt: today.toISOString(), expiresAt: today.add(7, 'day').toISOString()
+}
+const demoLink = { inviteUrl: 'https://example.invalid/invite', expiresAt: invitation.expiresAt }
+
+function addProject(clientId: number, name: string) {
+  const client = clients.value.find(item => item.id === clientId)
+  if (!client) return
+  projects.value.push({ id: nextProjectId++, name, clientId, clientName: client.name, clientColor: client.color, isArchived: false })
+}
+
+function saveProject(payload: UpdateProjectRequest) {
+  const project = projects.value.find(item => item.id === selectedProject.value?.id)
+  if (project) project.name = payload.name
+  selectedProject.value = null
+}
+
+function saveClient(payload: CreateClientRequest) {
+  const client = clients.value.find(item => item.id === selectedClient.value?.id)
+  if (!client) return
+  Object.assign(client, payload, { notes: payload.notes ?? null })
+  projects.value.filter(project => project.clientId === client.id).forEach(project => {
+    project.clientName = client.name
+    project.clientColor = client.color
+  })
+  selectedClient.value = null
+}
+
+function setArchived(kind: 'project' | 'client', id: number, isArchived: boolean) {
+  const entity = (kind === 'project' ? projects.value : clients.value).find(item => item.id === id)
+  if (entity) entity.isArchived = isArchived
+}
+
+function removeEntity() {
+  const target = deleteTarget.value
+  if (!target) return
+  if (target.kind === 'project') projects.value = projects.value.filter(project => project.id !== target.id)
+  else {
+    clients.value = clients.value.filter(client => client.id !== target.id)
+    projects.value = projects.value.filter(project => project.clientId !== target.id)
+  }
+  deleteTarget.value = null
+}
+
+function saveTag(payload: CreateTagRequest) {
+  const tag = tags.value.find(item => item.id === selectedTag.value?.id)
+  if (tag) Object.assign(tag, payload)
+  else tags.value.push({ ...payload, id: nextTagId++ })
+  tagDialogOpen.value = false
+}
+
+function saveRole(change: RoleChange) {
+  change.member.role = change.role
+  roleTarget.value = null
+}
+
+function finishWorkspaceAction() {
+  workspaceDialog.value = null
+}
+</script>
+
+<template>
+  <div class="d-flex flex-column ga-4">
+    <UsageChips :items="[{ label: 'Проекты', item: { used: projects.length, limit: 10 } }, { label: 'Теги', item: { used: tags.length, limit: 10 } }]" />
+    <v-tabs v-model="view" color="primary" density="comfortable">
+      <v-tab value="active">Активные</v-tab>
+      <v-tab value="tags">Теги</v-tab>
+      <v-tab value="archive">Архив</v-tab>
+    </v-tabs>
+    <ActiveTab
+      v-if="view === 'active'"
+      :clients="activeClients"
+      can-manage
+      @edit-client="selectedClient = $event"
+      @edit-project="selectedProject = $event"
+      @archive-client="setArchived('client', $event, true)"
+      @archive-project="setArchived('project', $event, true)"
+      @add-project="addProject"
+    />
+    <TagsTab
+      v-else-if="view === 'tags'"
+      :tags="tags"
+      can-manage
+      @edit-tag="selectedTag = $event; tagDialogOpen = true"
+      @delete-tag="tags = tags.filter(tag => tag.id !== $event)"
+      @add-tag="selectedTag = null; saveTag({ name: $event, color: pickColorForName($event) })"
+    />
+    <ArchiveTab
+      v-else
+      :archived-projects="archivedProjects"
+      :archived-clients="archivedClients"
+      can-manage
+      @restore-project="setArchived('project', $event, false)"
+      @restore-client="setArchived('client', $event, false)"
+      @delete-project="deleteTarget = { kind: 'project', id: $event.id, name: $event.name }"
+      @delete-client="deleteTarget = { kind: 'client', id: $event.id, name: $event.name }"
+    />
+
+    <h3 class="text-subtitle-1 font-weight-bold">Команда и приглашения</h3>
+    <v-table class="border rounded-xl">
+      <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col">Действия</th></tr></thead>
+      <tbody>
+        <TeamMemberRow v-for="member in members" :key="member.userId" :member="member" can-manage-members @change-role="roleTarget = $event" @remove="removeTarget = $event" />
+      </tbody>
+    </v-table>
+    <div class="d-flex flex-wrap ga-3">
+      <v-btn variant="flat" color="primary" class="text-none ui-kit-primary-action" @click="inviteOpen = true">Пригласить участника</v-btn>
+      <v-btn variant="outlined" class="text-none ui-kit-outlined-action" @click="reissued = false; reissueOpen = true">Перевыпустить ссылку</v-btn>
+      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="revokeOpen = true">Отозвать приглашение</v-btn>
+    </div>
+    <h3 class="text-subtitle-1 font-weight-bold">{{ workspaceName }}</h3>
+    <div class="d-flex flex-wrap ga-3">
+      <v-btn variant="flat" color="primary" class="text-none ui-kit-primary-action" @click="workspaceDialog = 'create'">Создать пространство</v-btn>
+      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="workspaceDialog = 'leave'">Покинуть пространство</v-btn>
+      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="workspaceDialog = 'transfer'">Передать права владельца</v-btn>
+      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="workspaceDialog = 'delete'">Удалить пространство</v-btn>
+    </div>
+    <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" @update:model-value="finishWorkspaceAction" />
+    <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+    <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+    <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+
+    <ClientDialog :model-value="!!selectedClient" :client="selectedClient" @update:model-value="selectedClient = null" @save="saveClient" />
+    <ProjectDialog :model-value="!!selectedProject" :project="selectedProject" @update:model-value="selectedProject = null" @save="saveProject" />
+    <TagDialog v-model="tagDialogOpen" :tag="selectedTag" @save="saveTag" />
+    <DeleteProjectDialog
+      v-if="deleteTarget"
+      :model-value="true"
+      :item-name="deleteTarget.name"
+      :i18n-prefix="deleteTarget.kind === 'client' ? 'projects.deleteClientDialog' : 'projects.deleteDialog'"
+      @update:model-value="deleteTarget = null"
+      @confirm="removeEntity"
+    />
+    <RemoveMemberDialog :target="removeTarget" :loading="false" @close="removeTarget = null" @confirm="members = members.filter(member => member.userId !== $event); removeTarget = null" />
+    <ChangeRoleDialog :target="roleTarget" :loading="false" cancel-variant="outlined" @close="roleTarget = null" @confirm="saveRole" />
+    <InviteMemberDialog
+      v-model="inviteOpen"
+      :loading="false"
+      :created-invitation="issued"
+      @reset="issued = null"
+      @submit="issued = { ...demoLink, id: invitation.id, email: $event.email }"
+    />
+    <ReissueInvitationDialog :target="reissueOpen ? invitation : null" :loading="false" :result="reissued ? demoLink : null" @close="reissueOpen = false" @confirm="reissued = true" />
+    <RevokeInvitationDialog :target="revokeOpen ? invitation : null" :loading="false" @close="revokeOpen = false" @confirm="revokeOpen = false; notify.success('Демонстрационное приглашение отозвано')" />
+  </div>
+</template>

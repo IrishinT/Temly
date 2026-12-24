@@ -13,6 +13,8 @@ const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: boolean
+  members?: WorkspaceMemberResponse[]
+  transferOwnership?: (userId: number) => void
 }>()
 
 const emit = defineEmits<{
@@ -32,11 +34,11 @@ const { data: members, isLoading } = useQuery({
     const res = await api.get<WorkspaceMemberResponse[]>('/members')
     return res.data
   },
-  enabled: computed(() => props.modelValue)
+  enabled: computed(() => props.modelValue && props.members === undefined)
 })
 
 const eligibleMembers = computed(() => {
-  return (members.value || []).filter((m) => m.userId !== authStore.user?.id)
+  return props.members ?? (members.value || []).filter((m) => m.userId !== authStore.user?.id)
 })
 
 watch(
@@ -47,10 +49,14 @@ watch(
 )
 
 const transferMutation = useMutation({
-  mutationFn: (userId: number) => api.post(`/members/${userId}/transfer-ownership`),
+  mutationFn: async (userId: number) => {
+    if (props.transferOwnership) props.transferOwnership(userId)
+    else await api.post(`/members/${userId}/transfer-ownership`)
+  },
   onSuccess: async () => {
     notify.success(t('settings.transferSuccess'))
     emit('update:modelValue', false)
+    if (props.transferOwnership) return
     await workspaceStore.fetchWorkspaces()
     queryClient.invalidateQueries({ queryKey: ['members', workspaceStore.activeWorkspaceId] })
   },
@@ -66,9 +72,9 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
-        <v-icon icon="mdi-crown-outline" size="22" color="error" />
+    <v-card class="bg-surface rounded-xl border pa-2 ui-kit-confirmation-dialog ui-kit-confirmation-warning">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
+        <v-icon class="ui-kit-confirmation-icon" icon="mdi-crown-outline" size="22" color="error" />
         {{ t('settings.transferDialogTitle') }}
       </v-card-title>
 
@@ -112,7 +118,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
           :disabled="transferMutation.isPending.value"
           @click="close"
         >
@@ -124,7 +130,7 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg"
+          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning"
           :loading="transferMutation.isPending.value"
           :disabled="!selectedUserId"
           @click="selectedUserId && transferMutation.mutate(selectedUserId)"

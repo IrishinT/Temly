@@ -12,6 +12,7 @@ const { t } = useI18n()
 const props = defineProps<{
   modelValue: boolean
   workspaceName?: string
+  deleteWorkspace?: () => void
 }>()
 
 const emit = defineEmits<{
@@ -41,10 +42,14 @@ const isNameMatched = computed(() => {
 const isDeleteAllowed = computed(() => isNameMatched.value && isConfirmed.value)
 
 const deleteMutation = useMutation({
-  mutationFn: () => api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`),
+  mutationFn: async () => {
+    if (props.deleteWorkspace) props.deleteWorkspace()
+    else await api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`)
+  },
   onSuccess: async () => {
     notify.success(t('settings.deleteSuccess'))
     emit('update:modelValue', false)
+    if (props.deleteWorkspace) return
 
     const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
     if (personal) {
@@ -64,8 +69,8 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="480" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         {{ t('settings.deleteDialogTitle') }}
       </v-card-title>
@@ -112,7 +117,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
           :disabled="deleteMutation.isPending.value"
           @click="close"
         >
@@ -124,7 +129,7 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg"
+          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-danger"
           :loading="deleteMutation.isPending.value"
           :disabled="!isDeleteAllowed"
           @click="deleteMutation.mutate()"

@@ -11,7 +11,7 @@ import { useReportEntryMutations } from '../../composables/useReportEntryMutatio
 import type { TimeEntryResponse, TimerEntryGroupDto, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import type { ReportEntriesPage } from '../../types'
 
-const props = defineProps<{ data?: ReportEntriesPage; isLoading: boolean; isError: boolean }>()
+const props = defineProps<{ data?: ReportEntriesPage; isLoading: boolean; isError: boolean; readOnly?: boolean }>()
 const page = defineModel<number>('page', { required: true })
 
 const { t } = useI18n()
@@ -27,8 +27,8 @@ const days = computed(() => groupEntriesByDay(props.data?.content ?? []))
 const authStore = useAuthStore()
 provide(timeEntryContextKey, computed<TimeEntryContext>(() => ({
   mode: 'report',
-  canDelete: true,
-  canEditUser: ownerId => canEditReportEntry(workspaceStore.canManageAllEntries, authStore.user?.id, ownerId)
+  canDelete: !props.readOnly,
+  canEditUser: ownerId => !props.readOnly && canEditReportEntry(workspaceStore.canManageAllEntries, authStore.user?.id, ownerId)
 })))
 
 const mutations = useReportEntryMutations()
@@ -86,12 +86,14 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
         v-for="day in days"
         :key="day.date"
         :day="day"
-        @update="onUpdateEntry"
-        @delete-entry="onDeleteEntry"
-        @delete-group="onDeleteGroup"
-        @update-group-project="onGroupProject"
-        @update-group-description="onGroupDescription"
-        @update-group-tags="onGroupTags"
+        v-on="readOnly ? {} : {
+          update: onUpdateEntry,
+          'delete-entry': onDeleteEntry,
+          'delete-group': onDeleteGroup,
+          'update-group-project': onGroupProject,
+          'update-group-description': onGroupDescription,
+          'update-group-tags': onGroupTags
+        }"
       />
     </div>
 

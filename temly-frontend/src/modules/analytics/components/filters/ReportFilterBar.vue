@@ -11,11 +11,15 @@ import { getVuetifyRaw, type SelectOption } from '@/common/utils/vuetifyItems'
 import type { ReportFilterState } from '../../types'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
+import type { TagResponse } from '@/modules/tags/types'
 
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
 
-const props = defineProps<{ filters: ReportFilterState }>()
+const props = defineProps<{
+  filters: ReportFilterState
+  options?: { clients: ClientResponse[]; projects: ProjectResponse[]; members: WorkspaceMemberResponse[]; tags: TagResponse[] }
+}>()
 const emit = defineEmits<{ (e: 'update:filters', value: ReportFilterState): void }>()
 
 // Фильтры принадлежат родителю: компонент отправляет новое состояние, а не меняет props
@@ -27,25 +31,28 @@ const workspaceStore = useWorkspaceStore()
 
 const canAccess = computed(() => workspaceStore.canViewReports)
 
-const { data: clients } = useQuery({
+const { data: loadedClients } = useQuery({
   queryKey: ['clients', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ClientResponse[]>('/clients?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
 
-const { data: projects } = useQuery({
+const { data: loadedProjects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects?includeArchived=true')).data,
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId && canAccess.value)
+  enabled: computed(() => !props.options && !!workspaceStore.activeWorkspaceId && canAccess.value)
 })
 
-const canFilterUsers = computed(() => workspaceStore.canViewTeamAnalytics)
+const canFilterUsers = computed(() => props.options !== undefined || workspaceStore.canViewTeamAnalytics)
 
-const { data: members } = useQuery({
+const { data: loadedMembers } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => (await api.get<WorkspaceMemberResponse[]>('/members')).data,
-  enabled: computed(() => canFilterUsers.value && canAccess.value)
+  enabled: computed(() => !props.options && canFilterUsers.value && canAccess.value)
 })
+const clients = computed(() => props.options?.clients ?? loadedClients.value)
+const projects = computed(() => props.options?.projects ?? loadedProjects.value)
+const members = computed(() => props.options?.members ?? loadedMembers.value)
 
 // Пункты фильтра участников: значение — userId, подпись — имя (с почтой при совпадении имён)
 const memberItems = computed(() => {
@@ -197,6 +204,7 @@ function toggleIncludeWithoutProject() {
 
       <div class="multiselect">
         <TagSelector
+          :tags="props.options?.tags"
           :model-value="filters.tagIds"
           @update:model-value="patch({ tagIds: $event })"
           density="compact"

@@ -4,14 +4,15 @@ import { api } from '@/common/api/client'
 import type { UserLimitsResponse } from '../types'
 
 // Ограничения для текущего пользователя (нужен авторизации)
-export function useUserLimits() {
+export function useUserLimits(enabled: () => boolean = () => true) {
   const { data } = useQuery({
     queryKey: ['user-limits'],
     queryFn: async () => {
       const res = await api.get<UserLimitsResponse>('/limits')
       return res.data
     },
-    staleTime: 5 * 60 * 1000
+    staleTime: 5 * 60 * 1000,
+    enabled: computed(enabled)
   })
 
   // -1 означает «без ограничения», пока ограничения не получены, ничего не запрещаем: решение всё равно за бэкендом

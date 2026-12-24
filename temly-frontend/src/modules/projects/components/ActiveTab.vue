@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   clients: ClientResponse[]
+  canManage?: boolean
   projectsLimitReached?: boolean
-}>()
+}>(), { canManage: undefined })
 
 const emit = defineEmits<{
   (e: 'edit-client', client: ClientResponse): void
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const workspaceStore = useWorkspaceStore()
+const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
 const newProjectNames = ref<Record<string, string>>({})
 
@@ -52,7 +54,7 @@ function handleAddProject(clientId: number) {
             </div>
           </div>
         </div>
-        <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-1">
+        <div v-if="canManage" class="d-flex align-center ga-1">
           <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-client', client)" />
           <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" color="medium-emphasis" @click="emit('archive-client', client.id)" />
         </div>
@@ -64,7 +66,7 @@ function handleAddProject(clientId: number) {
             <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
             <span class="text-body-2 font-weight-medium text-h text-truncate">{{ project.name }}</span>
           </div>
-          <div v-if="workspaceStore.canManageEntities" class="d-flex align-center ga-1">
+          <div v-if="canManage" class="d-flex align-center ga-1">
             <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-project', project)" />
             <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" color="medium-emphasis" @click="emit('archive-project', project.id)" />
           </div>
@@ -74,7 +76,7 @@ function handleAddProject(clientId: number) {
         </div>
       </div>
 
-      <form v-if="workspaceStore.canManageEntities" class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
+      <form v-if="canManage" class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
         <input
           v-model="newProjectNames[String(client.id)]"
           type="text"

@@ -1,0 +1,176 @@
+/* Центральные значения UI-kit. Цвета палитры берутся из темы Vuetify. */
+.v-theme--uiKitManrope {
+  --ui-kit-surface: rgb(var(--v-theme-surface));
+  --ui-kit-surface-elevated: rgb(var(--v-theme-surface-elevated));
+  --ui-kit-border: rgb(var(--v-theme-border));
+  --ui-kit-control-border: rgb(var(--v-theme-control-border));
+  --ui-kit-primary: rgb(var(--v-theme-primary));
+  --ui-kit-primary-hover: rgb(var(--v-theme-primary-hover));
+  --ui-kit-primary-pressed: rgb(var(--v-theme-primary-pressed));
+  --ui-kit-text-primary: rgb(var(--v-theme-text-primary));
+  --ui-kit-text-secondary: rgb(var(--v-theme-text-secondary));
+  --ui-kit-semantic-success: rgb(var(--v-theme-semantic-success));
+  --ui-kit-semantic-warning: rgb(var(--v-theme-semantic-warning));
+  --ui-kit-semantic-danger: rgb(var(--v-theme-semantic-danger));
+  --ui-kit-semantic-success-border: #56866F;
+  --ui-kit-semantic-danger-border: #9D5E62;
+  --ui-kit-semantic-warning-border: #91794F;
+  --ui-kit-overlay-surface: var(--ui-kit-surface-elevated);
+  --ui-kit-popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --ui-kit-popup-item-height: 38px;
+  --ui-kit-selector-hover: rgba(var(--v-theme-on-surface), 0.09);
+  --ui-kit-selector-selected: rgba(var(--v-theme-primary), 0.17);
+  --ui-kit-selector-selected-hover: rgba(var(--v-theme-primary), 0.23);
+  --ui-kit-selector-inset: 8px;
+  --ui-kit-selector-row-radius: 8px;
+
+  --ui-kit-field-fill-dark: #20252C;
+  --ui-kit-field-fill-light: #2C323A;
+  --ui-kit-field-border: #566170;
+  --ui-kit-field-placeholder: #C0CAD6;
+  --ui-kit-field-label: #D1D8E2;
+  --ui-kit-field-font-size: 0.9rem;
+
+  --ui-kit-secondary-gradient-deep: linear-gradient(135deg, #394452 0%, #2A323D 100%);
+  --ui-kit-secondary-gradient-deep-hover: linear-gradient(135deg, #434E5C 0%, #343D48 100%);
+  --ui-kit-secondary-gradient-deep-pressed: linear-gradient(135deg, #303A46 0%, #252D37 100%);
+  --ui-kit-secondary-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  --ui-kit-secondary-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  --ui-kit-secondary-shadow-deep: 0 4px 10px rgba(0, 0, 0, 0.26);
+  --ui-kit-secondary-shadow-deep-hover: 0 6px 15px rgba(0, 0, 0, 0.34);
+  --ui-kit-secondary-disabled-bg: #2D3540;
+  --ui-kit-secondary-disabled-text: #8D9AA9;
+  --ui-kit-primary-disabled-bg: #3A4048;
+  --ui-kit-primary-button-fill: linear-gradient(135deg, #5BB4F1 0%, #397FC3 100%);
+  --ui-kit-primary-button-hover: linear-gradient(135deg, #73C1F4 0%, #478FD0 100%);
+  --ui-kit-primary-button-pressed: linear-gradient(135deg, #438FCB 0%, #2F6EA9 100%);
+  --ui-kit-primary-button-text: #F7FBFF;
+  --ui-kit-primary-button-height: 42px;
+  --ui-kit-primary-button-padding: 20px;
+  --ui-kit-primary-button-radius: 12px;
+  --ui-kit-primary-button-shadow: 0 4px 12px rgba(41, 111, 172, 0.34);
+  --ui-kit-primary-button-shadow-hover: 0 7px 18px rgba(41, 111, 172, 0.44);
+  --ui-kit-primary-button-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  --ui-kit-primary-button-focus: #90CDF5;
+  --ui-kit-secondary-text: #DDE5EE;
+  --ui-kit-disabled-text: #929AA5;
+  --ui-kit-outlined-border: #657181;
+  --ui-kit-outlined-hover-border: #7A899B;
+  --ui-kit-outlined-disabled-border: #46515E;
+  --ui-kit-outlined-disabled-text: #8D99A8;
+  --ui-kit-ghost-text: #B5C0CD;
+  --ui-kit-ghost-disabled-text: #7E8997;
+  --ui-kit-chip-bg: #303743;
+  --ui-kit-chip-border: #46515E;
+  --ui-kit-chip-text: #DDE5EE;
+  --ui-kit-primary-hover-overlay: rgba(var(--v-theme-primary), 0.08);
+  --ui-kit-primary-pressed-overlay: rgba(var(--v-theme-primary), 0.14);
+  --ui-kit-selection-bg: rgba(var(--v-theme-primary), 0.14);
+  --ui-kit-selection-hover: rgba(var(--v-theme-primary), 0.06);
+  --ui-kit-selection-focus: rgba(var(--v-theme-primary), 0.55);
+  --ui-kit-surface-hover-overlay: rgba(var(--v-theme-on-surface), 0.06);
+  --ui-kit-surface-pressed-overlay: rgba(var(--v-theme-on-surface), 0.1);
+
+  --ui-kit-radius-card: 24px;
+  --ui-kit-radius-subcard: 12px;
+  --ui-kit-radius-control: 8px;
+  --ui-kit-radius-menu: 8px;
+  --ui-kit-radius-list-item: 4px;
+  --ui-kit-radius-chip: 6px;
+  --ui-kit-radius-demo-panel: 10px;
+  --ui-kit-project-selector-width: 400px;
+  --ui-kit-tag-selector-width: 290px;
+  --ui-kit-selector-list-height: 246px;
+  --ui-kit-selector-scrollbar-width: 8px;
+  --ui-kit-selector-row-padding: 9px;
+  --ui-kit-selector-row-gap: 3px;
+  --ui-kit-switch-track: #424B57;
+  --ui-kit-list-row-height: 40px;
+  --ui-kit-choice-row-height: 48px;
+
+  --ui-kit-space-1: 4px;
+  --ui-kit-space-2: 8px;
+  --ui-kit-space-3: 12px;
+  --ui-kit-space-4: 16px;
+  --ui-kit-space-5: 20px;
+  --ui-kit-space-6: 24px;
+  --ui-kit-space-tight: 3px;
+  --ui-kit-space-1-5: 6px;
+  --ui-kit-space-2-5: 10px;
+
+  --ui-kit-type-display-size: 40px;
+  --ui-kit-type-page-size: 28px;
+  --ui-kit-type-section-size: 20px;
+  --ui-kit-type-card-size: 16px;
+  --ui-kit-type-body-size: 14px;
+  --ui-kit-type-long-size: 16px;
+  --ui-kit-type-secondary-size: 13px;
+  --ui-kit-type-caption-size: 13px;
+  --ui-kit-type-control-size: 14px;
+  --ui-kit-type-kpi-size: 24px;
+  --ui-kit-type-timer-size: 32px;
+  --ui-kit-type-metadata-size: 12px;
+  --ui-kit-space-scenario: 18px;
+
+  --ui-kit-motion-fast: 80ms;
+  --ui-kit-motion-standard: 150ms;
+  --ui-kit-motion-selection: 160ms;
+  --ui-kit-motion-radio: 180ms;
+}
+
+/* VueDatePicker выносит календарь в body, поэтому токены нужны только при открытой демонстрации. */
+body:has(.ui-kit-popup-examples) {
+  --ui-kit-portal-surface: #303743;
+  --ui-kit-portal-text-primary: #E5EAF0;
+  --ui-kit-portal-text-secondary: #A6B0BE;
+  --ui-kit-portal-primary: #8FB8E0;
+  --ui-kit-portal-border: #363E49;
+  --ui-kit-portal-control-border: #48525F;
+  --ui-kit-portal-hover: rgba(143, 184, 224, 0.06);
+  --ui-kit-portal-radius: 8px;
+  --ui-kit-portal-font: Manrope, sans-serif;
+  --ui-kit-portal-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --ui-kit-notification-info: #8FB8E0;
+  --ui-kit-notification-success: #80C5A3;
+  --ui-kit-notification-warning: #DDB77B;
+  --ui-kit-notification-error: #E58787;
+  --ui-kit-notification-tint: 16%;
+  --ui-kit-notification-border-mix: 58%;
+  --ui-kit-notification-radius: 14px;
+  --ui-kit-notification-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --ui-kit-calendar-range-start: #3476AF;
+  --ui-kit-calendar-range-end: #2F6EA9;
+  --ui-kit-calendar-range-text: #F7FBFF;
+  --ui-kit-calendar-range-fill: rgba(143, 184, 224, 0.12);
+  --ui-kit-calendar-today: #8FB8E0;
+}
+
+.v-theme--uiKitManrope .ui-type-display { font-size: var(--ui-kit-type-display-size); font-weight: 600; line-height: 1.15; }
+.v-theme--uiKitManrope .ui-type-page-title { font-size: var(--ui-kit-type-page-size); font-weight: 600; line-height: 1.25; }
+.v-theme--uiKitManrope .ui-type-section-heading { font-size: var(--ui-kit-type-section-size); font-weight: 600; line-height: 1.35; }
+.v-theme--uiKitManrope .ui-type-card-title,
+.v-theme--uiKitManrope .ui-type-section-title { font-size: var(--ui-kit-type-card-size); font-weight: 600; line-height: 1.4; }
+.v-theme--uiKitManrope .ui-type-heading { font-weight: 600; line-height: 1.3; }
+.v-theme--uiKitManrope .ui-type-work-body { font-size: var(--ui-kit-type-body-size); font-weight: 400; line-height: 1.5; }
+.v-theme--uiKitManrope .ui-type-long-body { font-size: var(--ui-kit-type-long-size); font-weight: 400; line-height: 1.6; }
+.v-theme--uiKitManrope .ui-type-secondary { font-size: var(--ui-kit-type-secondary-size); font-weight: 400; line-height: 1.45; }
+.v-theme--uiKitManrope .ui-type-caption { font-size: var(--ui-kit-type-caption-size); font-weight: 500; line-height: 1.4; }
+.v-theme--uiKitManrope .ui-type-control { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
+.v-theme--uiKitManrope .ui-type-kpi { font-size: var(--ui-kit-type-kpi-size); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.v-theme--uiKitManrope .ui-type-table-number { font-size: var(--ui-kit-type-control-size); font-weight: 400; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.v-theme--uiKitManrope .ui-type-nav,
+.v-theme--uiKitManrope .ui-type-nav-active { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
+.v-theme--uiKitManrope .ui-type-nav { color: var(--ui-kit-text-secondary); }
+.v-theme--uiKitManrope .ui-type-nav-active { color: var(--ui-kit-primary); }
+.v-theme--uiKitManrope .ui-type-timer { margin: 20px 0; font-size: var(--ui-kit-type-timer-size); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.v-theme--uiKitManrope .ui-type-number-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ui-kit-border); font-size: var(--ui-kit-type-control-size); line-height: 1.5; }
+.v-theme--uiKitManrope .ui-type-number-row strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.v-theme--uiKitManrope .ui-type-table { font-size: var(--ui-kit-type-control-size); }
+.v-theme--uiKitManrope .ui-type-table td:last-child,
+.v-theme--uiKitManrope .ui-type-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.v-theme--uiKitManrope .ui-type-example { min-width: 0; padding: var(--ui-kit-space-5); border: 1px solid var(--ui-kit-border); border-radius: var(--ui-kit-radius-subcard); }
+.v-theme--uiKitManrope .ui-type-example > :is(.ui-type-work-body, .ui-type-long-body) { margin-top: var(--ui-kit-space-2); }
+
+@media (max-width: 600px) {
+  .v-theme--uiKitManrope .ui-type-display { font-size: 32px; }
+}

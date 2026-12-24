@@ -9,9 +9,10 @@ import { useNotificationStore } from '@/common/stores/notification'
 
 const { t } = useI18n()
 
-defineProps<{
+const props = defineProps<{
   modelValue: boolean
   workspaceName?: string
+  leaveWorkspace?: () => void
 }>()
 
 const emit = defineEmits<{
@@ -23,10 +24,14 @@ const workspaceStore = useWorkspaceStore()
 const notify = useNotificationStore()
 
 const leaveMutation = useMutation({
-  mutationFn: () => api.delete(`/members/${authStore.user?.id}`),
+  mutationFn: async () => {
+    if (props.leaveWorkspace) props.leaveWorkspace()
+    else await api.delete(`/members/${authStore.user?.id}`)
+  },
   onSuccess: async () => {
     notify.success(t('settings.leaveSuccess'))
     emit('update:modelValue', false)
+    if (props.leaveWorkspace) return
 
     // Переключаемся на Personal-пространство
     const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
@@ -47,9 +52,9 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
-        <v-icon icon="mdi-exit-to-app" size="24" color="error" />
+    <v-card class="bg-surface rounded-xl border pa-2 ui-kit-confirmation-dialog ui-kit-confirmation-warning">
+      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
+        <v-icon class="ui-kit-confirmation-icon" icon="mdi-exit-to-app" size="24" color="error" />
         {{ t('settings.leaveDialogTitle') }}
       </v-card-title>
 
@@ -62,7 +67,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
           :disabled="leaveMutation.isPending.value"
           @click="close"
         >
@@ -74,7 +79,7 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg"
+          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning"
           :loading="leaveMutation.isPending.value"
           @click="leaveMutation.mutate()"
         >

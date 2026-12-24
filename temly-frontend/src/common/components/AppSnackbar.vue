@@ -1,33 +1,40 @@
 <script setup lang="ts">
+import { VSnackbarQueue } from 'vuetify/components'
 import { useNotificationStore } from '@/common/stores/notification'
 
 const notify = useNotificationStore()
+const notificationIcons = {
+  info: 'mdi-information-outline',
+  success: 'mdi-check-circle-outline',
+  warning: 'mdi-alert-outline',
+  error: 'mdi-alert-circle-outline'
+} as const
 </script>
 
 <template>
-  <v-snackbar
-    v-model="notify.isOpen"
-    :color="notify.color"
-    :timeout="notify.timeout"
+  <VSnackbarQueue
+    :model-value="notify.queue"
+    :total-visible="3"
+    :gap="8"
+    display-strategy="hold"
     location="bottom right"
     elevation="6"
-    class="mb-2 mr-2"
+    @update:model-value="notify.updateQueue"
   >
-    <div class="d-flex align-center ga-2">
-      <v-icon
-        :icon="notify.color === 'error' ? 'mdi-alert-circle-outline' : 'mdi-check-circle-outline'"
-        size="22"
-      />
-      <span class="text-body-2 font-weight-medium">{{ notify.message }}</span>
-    </div>
+    <template #text="{ item }">
+      <div class="d-flex align-center ga-2" :class="`ui-kit-notification-${item.color}`">
+        <v-icon :icon="notificationIcons[item.color]" size="22" />
+        <span class="text-body-2 font-weight-medium">{{ item.message }}</span>
+      </div>
+    </template>
 
-    <template #actions>
+    <template #actions="{ props }">
       <v-btn
         variant="text"
         icon="mdi-close"
         size="small"
-        @click="notify.isOpen = false"
+        @click="props.onClick"
       />
     </template>
-  </v-snackbar>
+  </VSnackbarQueue>
 </template>

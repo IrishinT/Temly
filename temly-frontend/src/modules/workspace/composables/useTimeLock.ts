@@ -5,11 +5,11 @@ import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspa
 
 // Блокировка правок пространства: запись старше N суток нельзя менять и удалять.
 // Право на обход есть у OWNER и ADMIN. Та же логика, что в WorkspaceLockPolicy на бэкенде
-export function useTimeLock() {
+export function useTimeLock(enabled: () => boolean = () => true) {
   const workspaceStore = useWorkspaceStore()
-  const { data: settings } = useWorkspaceSettings()
+  const { data: settings } = useWorkspaceSettings(enabled)
 
-  const editLockDays = computed(() => settings.value?.editLockDays ?? null)
+  const editLockDays = computed(() => enabled() ? settings.value?.editLockDays ?? null : null)
 
   function isStartLocked(startTime: string): boolean {
     if (editLockDays.value === null || workspaceStore.canOverrideTimeLock) return false

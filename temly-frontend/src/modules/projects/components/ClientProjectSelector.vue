@@ -18,6 +18,7 @@ const props = withDefaults(
     clientColor?: PaletteColor | null
     isArchived?: boolean
     disabled?: boolean
+    projects?: ProjectResponse[]
   }>(),
   {
     density: 'compact',
@@ -36,14 +37,15 @@ const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-const { data: projects, isLoading } = useQuery({
+const { data: loadedProjects, isLoading } = useQuery({
   queryKey: ['projects', 'active', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=false')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => props.projects === undefined && !!workspaceStore.activeWorkspaceId)
 })
+const projects = computed(() => props.projects ?? loadedProjects.value)
 
 const selectedProject = computed(() => {
   if (!props.modelValue) return null

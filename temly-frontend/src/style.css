@@ -26,6 +26,57 @@
   -webkit-font-smoothing: antialiased;
 }
 
+:is(
+  .v-theme--uiKitDustyBlue,
+  .v-theme--uiKitColdGraphite,
+  .v-theme--uiKitManrope
+) {
+  --bg: rgb(var(--v-theme-background));
+  --sidebar-bg: rgb(var(--v-theme-sidebar));
+  --code-bg: rgb(var(--v-theme-surface));
+  --card-bg: rgb(var(--v-theme-surface));
+  --surface-raised: rgb(var(--v-theme-surface-elevated));
+  --border: rgb(var(--v-theme-border));
+  --control-border: rgb(var(--v-theme-control-border));
+  --text: rgb(var(--v-theme-text-secondary));
+  --text-h: rgb(var(--v-theme-text-primary));
+  --accent: rgb(var(--v-theme-primary));
+  --accent-bg: rgba(var(--v-theme-primary), 0.15);
+  --accent-border: rgba(var(--v-theme-primary), 0.5);
+}
+
+:is(.v-theme--uiKitManrope) {
+  --sans: var(--v-font-family);
+  --mono: var(--v-font-family);
+  font-family: var(--v-font-family) !important;
+}
+
+:is(.v-theme--uiKitManrope) :not(.mdi):not(.v-icon) {
+  font-family: var(--v-font-family) !important;
+}
+
+.ui-kit-theme-shell .sidebar-drawer {
+  background: rgb(var(--v-theme-sidebar)) !important;
+  border-right-color: var(--border) !important;
+}
+
+.ui-kit-theme-shell .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-kit-theme-shell .v-field:not(.v-field--focused):not(.v-field--error) .v-field__outline {
+  color: var(--control-border);
+  --v-field-border-opacity: 1;
+}
+
+:is(
+  .v-overlay.v-theme--uiKitDustyBlue,
+  .v-overlay.v-theme--uiKitColdGraphite,
+  .v-overlay.v-theme--uiKitManrope
+) .v-overlay__content > :is(.v-list, .v-card) {
+  background-color: var(--ui-kit-overlay-surface, rgb(var(--v-theme-surface-elevated))) !important;
+}
+
 body {
   margin: 0;
   /* Фон теперь автоматически задается Vuetify */

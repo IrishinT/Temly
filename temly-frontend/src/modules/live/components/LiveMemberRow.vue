@@ -18,6 +18,7 @@ dayjs.extend(isYesterday)
 const props = defineProps<{
   member: LiveMemberDto
   displayName: string
+  projects?: ProjectResponse[]
 }>()
 
 const { t } = useI18n()
@@ -25,14 +26,15 @@ const ticker = useLiveTicker()
 const workspaceStore = useWorkspaceStore()
 
 // Получаем кэшированный список проектов для извлечения цвета клиента
-const { data: projects } = useQuery({
+const { data: loadedProjects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => props.projects === undefined && !!workspaceStore.activeWorkspaceId)
 })
+const projects = computed(() => props.projects ?? loadedProjects.value)
 
 function getProjectClientColor(projectId: number | null | undefined): string {
   if (!projectId) return NO_ENTITY_COLOR
