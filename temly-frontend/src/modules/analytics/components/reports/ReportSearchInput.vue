@@ -56,9 +56,9 @@ watch(
 
 <style scoped>
 .report-search-field :deep(.v-field) {
-  background-color: var(--code-bg) !important;
+  background-color: var(--ui-kit-surface) !important;
   border-radius: 12px;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   font-size: 0.9rem;
 }
 .report-search-field :deep(.v-field__outline) {

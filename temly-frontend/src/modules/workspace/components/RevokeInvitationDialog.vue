@@ -58,9 +58,9 @@ const { t } = useI18n()
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 </style>

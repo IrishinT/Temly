@@ -14,7 +14,7 @@ const { t } = useI18n()
     <!-- 1. Всего времени -->
     <v-col cols="12" sm="6">
       <v-card :class="['kpi-card pa-4 rounded-xl border d-flex align-center ga-4', uiKitDemo && 'ui-kit-kpi-card']" elevation="0">
-        <v-avatar :color="uiKitDemo ? hexToRgba(UI_KIT_CHART_ACCENTS.total, 0.14) : 'var(--accent-bg)'" size="48" class="rounded-lg flex-shrink-0">
+        <v-avatar :color="uiKitDemo ? hexToRgba(UI_KIT_CHART_ACCENTS.total, 0.14) : 'var(--ui-kit-selection-bg)'" size="48" class="rounded-lg flex-shrink-0">
           <v-icon icon="mdi-timer-outline" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.total : 'primary'" size="28" />
         </v-avatar>
         <div class="min-w-0">
@@ -48,7 +48,7 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.kpi-card { background: var(--code-bg) !important; border-color: var(--border) !important; transition: border-color 0.2s ease; }
+.kpi-card { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; transition: border-color 0.2s ease; }
 .kpi-card:hover { border-color: rgba(255, 255, 255, 0.3) !important; }
-.kpi-value { color: var(--text-h); font-family: var(--sans); letter-spacing: 0.02em; }
+.kpi-value { color: var(--ui-kit-text-primary); font-family: var(--v-font-body); letter-spacing: 0.02em; }
 </style>

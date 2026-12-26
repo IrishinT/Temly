@@ -225,17 +225,17 @@ function selectProject(id: number | null) {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--card-bg) !important; }
-.text-h { color: var(--text-h); }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
 .min-w-0 { min-width: 0; }
-.border-b { border-bottom: 1px solid var(--border); }
+.border-b { border-bottom: 1px solid var(--ui-kit-border); }
 
 .client-project-selector.is-disabled { opacity: 0.5; cursor: not-allowed; }
 
 .client-project-selector {
   display: flex;
   align-items: center;
-  background-color: var(--card-bg);
+  background-color: var(--ui-kit-surface);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
   padding: 0 8px 0 12px;
@@ -245,7 +245,7 @@ function selectProject(id: number | null) {
   width: 100%;
 }
 .client-project-selector:hover { border-color: rgba(255, 255, 255, 0.5); }
-.client-project-selector.is-active { border-color: var(--accent); }
+.client-project-selector.is-active { border-color: var(--ui-kit-primary); }
 
 .density-compact { height: 40px; }
 .density-comfortable { height: 48px; }
@@ -255,8 +255,8 @@ function selectProject(id: number | null) {
   opacity: 0.55;
 }
 
-.clear-btn { color: var(--text); width: 24px !important; height: 24px !important; }
-.clear-btn:hover { color: var(--text-h); }
+.clear-btn { color: var(--ui-kit-text-secondary); width: 24px !important; height: 24px !important; }
+.clear-btn:hover { color: var(--ui-kit-text-primary); }
 
 .custom-search-wrapper {
   display: flex;
@@ -270,7 +270,7 @@ function selectProject(id: number | null) {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   flex: 1;
   min-width: 0;
   font-size: 0.9rem;
@@ -284,5 +284,5 @@ function selectProject(id: number | null) {
 .project-item { transition: background 0.15s; padding-left: 20px !important; }
 .project-item:hover { background: rgba(255, 255, 255, 0.05); }
 .project-item.is-selected { background: rgba(var(--v-theme-primary), 0.15); }
-.project-item.is-selected .text-h { color: var(--accent); }
+.project-item.is-selected .text-h { color: var(--ui-kit-primary); }
 </style>

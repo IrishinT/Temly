@@ -156,7 +156,7 @@ const currentDescription = computed(() => {
     <!-- 2. Пользователь -->
     <div class="user-info d-flex align-center ga-3 min-w-0">
       <!--
-      <v-avatar :color="member.isActive || member.lastCompletedEntry ? 'var(--accent-bg)' : 'rgba(255,255,255,0.05)'" size="36" class="flex-shrink-0">
+      <v-avatar :color="member.isActive || member.lastCompletedEntry ? 'var(--ui-kit-selection-bg)' : 'rgba(255,255,255,0.05)'" size="36" class="flex-shrink-0">
         <span class="text-caption font-weight-bold" :class="member.isActive || member.lastCompletedEntry ? 'text-primary' : 'text-medium-emphasis'">
           {{ getInitials(member.email) }}
         </span>
@@ -254,8 +254,8 @@ const currentDescription = computed(() => {
   grid-template-columns: 14px 180px 240px 1fr 190px 90px;
   align-items: center;
   gap: 1rem;
-  background: var(--card-bg) !important;
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface) !important;
+  border: 1px solid var(--ui-kit-border);
   transition: border-color 0.2s ease;
 }
 
@@ -264,10 +264,10 @@ const currentDescription = computed(() => {
 }
 
 .min-w-0 { min-width: 0; }
-.text-h { color: var(--text-h); }
-.text-primary { color: var(--accent); }
+.text-h { color: var(--ui-kit-text-primary); }
+.text-primary { color: var(--ui-kit-primary); }
 .text-active { color: #22c55e; }
-.font-mono { font-family: var(--mono); }
+.font-mono { font-family: var(--v-font-body); }
 .opacity-70 { opacity: 0.7; }
 .opacity-50 { opacity: 0.5; }
 

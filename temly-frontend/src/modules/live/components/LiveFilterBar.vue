@@ -236,9 +236,9 @@ function getRaw(item: unknown): SelectOption {
 }
 
 :deep(.v-field) {
-  background-color: var(--code-bg) !important;
+  background-color: var(--ui-kit-surface) !important;
   border-radius: 8px;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   font-size: 0.9rem;
 }
 :deep(.v-field__outline) {

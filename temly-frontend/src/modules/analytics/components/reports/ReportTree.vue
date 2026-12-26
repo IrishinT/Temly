@@ -46,5 +46,5 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.bg-surface { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
 </style>

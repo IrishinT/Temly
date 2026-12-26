@@ -225,7 +225,7 @@ async function handleSave() {
 }
 
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .profile-form {
@@ -239,16 +239,16 @@ async function handleSave() {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
   transition: border-color 0.2s;
 }
 
 .custom-input:focus {
-  border-color: var(--accent);
+  border-color: var(--ui-kit-primary);
 }
 
 .custom-input:disabled {

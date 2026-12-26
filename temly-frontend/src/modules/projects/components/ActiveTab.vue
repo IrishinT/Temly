@@ -133,13 +133,13 @@ function saveInlineProject(clientId: number, name: string) {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.text-h { color: var(--text-h); }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
 .min-w-0 { min-width: 0; }
-.border-b { border-bottom: 1px solid var(--border); }
+.border-b { border-bottom: 1px solid var(--ui-kit-border); }
 .color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.project-item { background: var(--card-bg); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
+.project-item { background: var(--ui-kit-surface); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
 .project-item:hover { background: rgba(255, 255, 255, 0.03); }
-.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-h); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
-.quick-input:focus { border-color: var(--accent); }
+.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--ui-kit-border); background: var(--ui-kit-surface); color: var(--ui-kit-text-primary); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.quick-input:focus { border-color: var(--ui-kit-primary); }
 </style>

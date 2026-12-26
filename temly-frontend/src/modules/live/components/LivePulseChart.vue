@@ -163,7 +163,7 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.text-h { color: var(--text-h); }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
 .chart-container { height: 260px; width: 100%; }
 </style>

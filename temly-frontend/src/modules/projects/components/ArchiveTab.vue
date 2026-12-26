@@ -86,8 +86,8 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.text-h { color: var(--text-h); }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
 .min-w-0 { min-width: 0; }
 .color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .archive-item { border-color: rgba(255, 255, 255, 0.05) !important; }

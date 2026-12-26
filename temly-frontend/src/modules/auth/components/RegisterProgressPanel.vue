@@ -273,7 +273,7 @@ const strengthLabel = computed(() => {
 <style scoped>
 .progress-panel {
   background: rgba(0, 0, 0, 0.15);
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--ui-kit-border);
 }
 
 .tracking-wider {
@@ -281,11 +281,11 @@ const strengthLabel = computed(() => {
 }
 
 .text-primary {
-  color: var(--accent);
+  color: var(--ui-kit-primary);
 }
 
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 .progress-track {
@@ -298,7 +298,7 @@ const strengthLabel = computed(() => {
 
 .progress-fill {
   height: 100%;
-  background: var(--accent);
+  background: var(--ui-kit-primary);
   border-radius: 999px;
   transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -307,8 +307,8 @@ const strengthLabel = computed(() => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--code-bg);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -332,8 +332,8 @@ const strengthLabel = computed(() => {
 }
 
 .password-meter-box {
-  background: var(--code-bg);
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface);
+  border: 1px solid var(--ui-kit-border);
 }
 
 .meter-segments {

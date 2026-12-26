@@ -119,7 +119,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
 </script>
 
 <template>
-  <div class="ui-kit-report-examples d-flex flex-column ga-4">
+  <div class="d-flex flex-column ga-4">
     <h3 class="text-subtitle-1 font-weight-bold">Отчёты</h3>
     <div class="ui-kit-tracker-demo d-flex flex-column ga-4">
       <UiKitFormControls fill="light" typography="control" menu-typography="menu">
@@ -136,7 +136,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="empty" class="text-none">Пусто</v-btn>
       <v-btn value="error" class="text-none">Ошибка</v-btn>
     </v-btn-toggle>
-    <div class="ui-kit-tracker-demo">
+    <div class="ui-kit-tracker-demo ui-kit-report-entries">
       <ReportEntriesTable
         v-model:page="entryPage"
         :data="displayedReportEntries"

@@ -25,8 +25,8 @@ function patch(values: Partial<DashboardFilterState>) {
 
 <style scoped>
 .filter-panel {
-  background: var(--code-bg) !important;
-  border-color: var(--border) !important;
+  background: var(--ui-kit-surface) !important;
+  border-color: var(--ui-kit-border) !important;
   display: inline-flex;
   align-items: center;
 }

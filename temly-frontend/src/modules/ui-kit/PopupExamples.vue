@@ -55,7 +55,7 @@ function showNotificationStack() {
 </script>
 
 <template>
-  <div class="ui-kit-popup-examples d-flex flex-column ga-6">
+  <div class="d-flex flex-column ga-6">
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
       <h2 class="ui-kit-popup-section-title mb-2">Меню действий и экспорт</h2>
       <p class="ui-kit-popup-description ui-kit-secondary-copy mb-5">

@@ -92,8 +92,8 @@ onMounted(async () => {
   width: 100%;
   max-width: 420px;
   padding: 2.5rem;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface);
+  border: 1px solid var(--ui-kit-border);
   border-radius: 16px;
 }
 

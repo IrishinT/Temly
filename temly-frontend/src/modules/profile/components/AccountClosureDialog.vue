@@ -274,7 +274,7 @@ function handleDialogUpdate(open: boolean) {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .danger-dialog {
@@ -294,18 +294,18 @@ function handleDialogUpdate(open: boolean) {
 }
 
 .workspace-choice {
-  border-color: var(--border) !important;
+  border-color: var(--ui-kit-border) !important;
 }
 
 .confirm-block {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-kit-border);
 }
 
 .cancel-btn {
   flex: 1.4 1 0 !important;
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .delete-btn {

@@ -22,6 +22,6 @@ const props = defineProps<{
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.bg-surface { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
 .empty-state--bare { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 </style>

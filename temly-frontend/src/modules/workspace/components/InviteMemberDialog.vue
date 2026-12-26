@@ -199,22 +199,22 @@ async function copyUrl() {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .custom-input {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 .custom-input:focus {
-  border-color: var(--accent);
+  border-color: var(--ui-kit-primary);
 }
 
 .custom-input.is-invalid {
@@ -225,7 +225,7 @@ async function copyUrl() {
   height: 44px;
   min-width: 0;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-kit-border);
 }
 
 .copy-btn {
@@ -238,8 +238,8 @@ async function copyUrl() {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--text-h);
-  font-family: var(--mono);
+  color: var(--ui-kit-text-primary);
+  font-family: var(--v-font-body);
   font-size: 0.85rem;
   text-overflow: ellipsis;
 }

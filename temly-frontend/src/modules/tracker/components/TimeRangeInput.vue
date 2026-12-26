@@ -198,9 +198,9 @@ const displayDaysOffset = computed(() => {
   align-self: flex-start;
   font-size: 0.75rem;
   line-height: 1;
-  font-family: var(--mono);
+  font-family: var(--v-font-body);
   font-weight: bold;
-  color: var(--accent);
+  color: var(--ui-kit-primary);
   user-select: none;
   white-space: nowrap;
 }
@@ -212,14 +212,14 @@ const displayDaysOffset = computed(() => {
 .time-cell {
   width: 42px; height: 38px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border); border-radius: 5px;
-  color: var(--text-h); font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
+  border: 1px solid var(--ui-kit-border); border-radius: 5px;
+  color: var(--ui-kit-text-primary); font-family: var(--v-font-body); font-size: 1.15rem; font-weight: 600;
   text-align: center; outline: none; padding: 0; margin: 0; transition: all 0.15s ease;
 }
-.time-cell:hover { border-color: var(--text); background: rgba(255, 255, 255, 0.07); }
+.time-cell:hover { border-color: var(--ui-kit-text-secondary); background: rgba(255, 255, 255, 0.07); }
 .time-cell:disabled { opacity: 0.5; cursor: not-allowed; }
 .time-cell:disabled:hover { border-color: inherit; background: transparent; }
-.time-cell:focus { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent); }
-.colon { color: var(--text); font-family: var(--mono); font-size: 1.1rem; font-weight: bold; user-select: none; }
-.dash { color: var(--text); font-size: 1.1rem; margin: 0 4px; user-select: none; }
+.time-cell:focus { border-color: var(--ui-kit-primary); background: var(--ui-kit-selection-bg); box-shadow: 0 0 0 1px var(--ui-kit-primary); }
+.colon { color: var(--ui-kit-text-secondary); font-family: var(--v-font-body); font-size: 1.1rem; font-weight: bold; user-select: none; }
+.dash { color: var(--ui-kit-text-secondary); font-size: 1.1rem; margin: 0 4px; user-select: none; }
 </style>

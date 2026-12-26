@@ -28,7 +28,7 @@ function showState(value: typeof state.value) {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-4 ui-kit-report-examples ui-kit-journal-demo">
+  <div class="d-flex flex-column ga-4 ui-kit-journal-demo">
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
       <div class="d-flex flex-wrap justify-space-between align-center ga-3 mb-4">
         <div>

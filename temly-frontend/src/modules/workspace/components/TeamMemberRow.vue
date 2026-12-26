@@ -81,7 +81,7 @@ const ROLE_COLORS: Record<WorkspaceRole, string> = {
   OWNER: getPaletteColorHex('COLOR_14'),
   ADMIN: getPaletteColorHex('COLOR_13'),
   MANAGER: getPaletteColorHex('COLOR_12'),
-  MEMBER: 'var(--text-h)'
+  MEMBER: 'var(--ui-kit-text-primary)'
 }
 
 function roleIcon(value: unknown) {
@@ -118,7 +118,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
     <!-- Аватар и имя -->
     <td class="py-3">
       <div class="d-flex align-center ga-3 text-truncate">
-        <v-avatar color="var(--accent-bg)" size="36" class="flex-shrink-0">
+        <v-avatar color="var(--ui-kit-selection-bg)" size="36" class="flex-shrink-0">
           <span class="text-primary font-weight-bold text-caption">
             {{ getInitials(member.userName, member.email) }}
           </span>
@@ -197,8 +197,8 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
 <style scoped>
 .member-row td {
-  border-bottom: 1px solid var(--border) !important;
-  color: var(--text-h);
+  border-bottom: 1px solid var(--ui-kit-border) !important;
+  color: var(--ui-kit-text-primary);
 }
 
 /* min-width: 0 нужен, чтобы имя в flex-контейнере могло сжиматься и обрезаться */
@@ -211,7 +211,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 }
 
 .text-primary {
-  color: var(--accent);
+  color: var(--ui-kit-primary);
 }
 
 .role-select-field {
@@ -221,10 +221,10 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
 /* Поле селекта и поле только для чтения выглядят одинаково */
 .role-select-field :deep(.v-field) {
-  background-color: var(--card-bg) !important;
+  background-color: var(--ui-kit-surface) !important;
   border-radius: 8px;
   font-size: 0.85rem;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 

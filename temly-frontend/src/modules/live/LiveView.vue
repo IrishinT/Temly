@@ -89,7 +89,7 @@ const { activityData, filteredMembers, filters, isLoading, displayNames } = useL
 }
 
 .bg-surface {
-  background: var(--code-bg) !important;
-  border-color: var(--border) !important;
+  background: var(--ui-kit-surface) !important;
+  border-color: var(--ui-kit-border) !important;
 }
 </style>

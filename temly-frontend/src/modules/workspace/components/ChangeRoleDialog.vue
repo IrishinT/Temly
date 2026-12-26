@@ -65,6 +65,6 @@ const roleLabel = computed(() => (props.target ? t(ROLE_LABEL_KEYS[props.target.
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 </style>

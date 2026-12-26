@@ -276,9 +276,9 @@ async function toggleTimer() {
 
 <style scoped>
 .timer-card {
-  background: var(--code-bg) !important;
-  border: 1px solid var(--border) !important;
-  color: var(--text-h) !important;
+  background: var(--ui-kit-surface) !important;
+  border: 1px solid var(--ui-kit-border) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .actions-wrapper {
@@ -287,17 +287,17 @@ async function toggleTimer() {
 }
 
 .time-display {
-  font-family: var(--mono);
+  font-family: var(--v-font-body);
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   letter-spacing: 0.06em;
   white-space: nowrap;
   transition: color 0.2s ease;
 }
 
 .time-running {
-  color: var(--accent) !important;
+  color: var(--ui-kit-primary) !important;
 }
 
 .btn-toggle {
@@ -311,7 +311,7 @@ async function toggleTimer() {
 }
 
 .mode-switchers {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--ui-kit-border);
   padding-left: 0.75rem;
   align-self: stretch;
 }

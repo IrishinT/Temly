@@ -129,24 +129,24 @@ async function copyUrl() {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 .link-box {
   height: 44px;
   min-width: 0;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-kit-border);
 }
 .link-input {
   width: 100%;
   background: transparent;
   border: none;
   outline: none;
-  color: var(--text-h);
-  font-family: var(--mono);
+  color: var(--ui-kit-text-primary);
+  font-family: var(--v-font-body);
   font-size: 0.85rem;
   text-overflow: ellipsis;
 }

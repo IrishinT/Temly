@@ -116,8 +116,8 @@ async function handleSubmit() {
   width: 100%;
   max-width: 400px;
   padding: 2.25rem;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface);
+  border: 1px solid var(--ui-kit-border);
   border-radius: 16px;
 }
 
@@ -131,15 +131,15 @@ input {
   width: 100%;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 input:focus {
-  border-color: var(--accent);
+  border-color: var(--ui-kit-primary);
 }
 
 .icon-circle {

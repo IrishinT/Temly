@@ -248,13 +248,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;
   align-items: center;
   gap: 1.25rem;
-  background: var(--card-bg) !important;
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface) !important;
+  border: 1px solid var(--ui-kit-border);
   transition: all 0.2s ease;
 }
 
-.entry-row:hover { border-color: var(--accent-border); }
-.entry-row.is-sub-row { background: var(--card-bg) !important; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; margin-left: 2rem; }
+.entry-row:hover { border-color: var(--ui-kit-primary-border); }
+.entry-row.is-sub-row { background: var(--ui-kit-surface) !important; border-left: 3px solid var(--ui-kit-primary); border-radius: 0 8px 8px 0; margin-left: 2rem; }
 .entry-row.has-error { border-color: #ef4444 !important; }
 
 /* Контейнеры строки: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
@@ -268,7 +268,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   align-items: center;
   gap: 6px 24px;
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ui-kit-border);
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
@@ -297,7 +297,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   .entry-row.with-member .field-actions-wrapper { grid-area: actions; }
 }
 
-.duration-text { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }
+.duration-text { font-family: var(--v-font-body); font-weight: 700; font-size: 1.2rem; color: var(--ui-kit-text-primary); min-width: 75px; text-align: right; }
 .min-w-0 { min-width: 0; }
 .is-locked { opacity: 0.5; }
 

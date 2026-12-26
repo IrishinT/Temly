@@ -311,7 +311,7 @@ const readonlyRows = computed(() => {
           <v-icon
             :icon="isPersonal ? 'mdi-account' : 'mdi-domain'"
             size="24"
-            color="var(--accent)"
+            color="var(--ui-kit-primary)"
           />
           {{ displayWorkspaceName }}
         </span>
@@ -739,11 +739,11 @@ const readonlyRows = computed(() => {
 }
 
 .text-primary {
-  color: var(--accent);
+  color: var(--ui-kit-primary);
 }
 
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .custom-input {
@@ -751,16 +751,16 @@ const readonlyRows = computed(() => {
   max-width: 420px;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   transition: border-color 0.2s;
   font-size: 0.95rem;
 }
 
 .custom-input:focus {
-  border-color: var(--accent);
+  border-color: var(--ui-kit-primary);
 }
 
 .custom-input:disabled {
@@ -777,22 +777,22 @@ const readonlyRows = computed(() => {
   --v-field-padding-start: 0.85rem;
   --v-field-padding-end: 0.85rem;
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--ui-kit-background);
   font-size: 0.95rem;
 }
 
 .custom-select-field :deep(.v-field__outline) {
-  color: var(--border);
+  color: var(--ui-kit-border);
 }
 
 .custom-select-field :deep(.v-field--focused .v-field__outline) {
-  color: var(--accent);
+  color: var(--ui-kit-primary);
 }
 
 .custom-select-field :deep(.v-field__input) {
   min-height: 44px;
   padding-inline: 0.85rem;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 /* Стрелка прижата к отступу поля, как текст внутри текстовых полей */

@@ -66,7 +66,7 @@ function usageProgressColor(item: UsageItem): string {
 </template>
 
 <style scoped>
-.usage-card { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.usage-card { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
 
 .usage-meter {
   flex: 1 1 180px;

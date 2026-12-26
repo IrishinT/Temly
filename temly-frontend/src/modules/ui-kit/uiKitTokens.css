@@ -1,5 +1,7 @@
 /* Центральные значения UI-kit. Цвета палитры берутся из темы Vuetify. */
-.v-theme--uiKitManrope {
+:root {
+  --ui-kit-background: rgb(var(--v-theme-background));
+  --ui-kit-primary-border: rgba(var(--v-theme-primary), 0.5);
   --ui-kit-surface: rgb(var(--v-theme-surface));
   --ui-kit-surface-elevated: rgb(var(--v-theme-surface-elevated));
   --ui-kit-border: rgb(var(--v-theme-border));
@@ -125,24 +127,6 @@
   --ui-kit-motion-standard: 150ms;
   --ui-kit-motion-selection: 160ms;
   --ui-kit-motion-radio: 180ms;
-}
-
-/* VueDatePicker выносит календарь в body, поэтому токены нужны только при открытой демонстрации. */
-body:has(.ui-kit-popup-examples, .ui-kit-report-examples) {
-  --ui-kit-portal-surface: #303743;
-  --ui-kit-portal-text-primary: #E5EAF0;
-  --ui-kit-portal-text-secondary: #A6B0BE;
-  --ui-kit-portal-primary: #8FB8E0;
-  --ui-kit-portal-border: #363E49;
-  --ui-kit-portal-control-border: #48525F;
-  --ui-kit-portal-hover: rgba(143, 184, 224, 0.06);
-  --ui-kit-portal-radius: 8px;
-  --ui-kit-portal-font: Manrope, sans-serif;
-  --ui-kit-portal-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-  --ui-kit-notification-info: #8FB8E0;
-  --ui-kit-notification-success: #80C5A3;
-  --ui-kit-notification-warning: #DDB77B;
-  --ui-kit-notification-error: #E58787;
   --ui-kit-notification-tint: 16%;
   --ui-kit-notification-border-mix: 58%;
   --ui-kit-notification-radius: 14px;
@@ -150,37 +134,37 @@ body:has(.ui-kit-popup-examples, .ui-kit-report-examples) {
   --ui-kit-calendar-range-start: #3476AF;
   --ui-kit-calendar-range-end: #2F6EA9;
   --ui-kit-calendar-range-text: #F7FBFF;
-  --ui-kit-calendar-range-fill: rgba(143, 184, 224, 0.12);
-  --ui-kit-calendar-today: #8FB8E0;
+  --ui-kit-calendar-range-fill: rgba(var(--v-theme-primary), 0.12);
+  --ui-kit-calendar-today: var(--ui-kit-primary);
 }
 
-.v-theme--uiKitManrope .ui-type-display { font-size: var(--ui-kit-type-display-size); font-weight: 600; line-height: 1.15; }
-.v-theme--uiKitManrope .ui-type-page-title { font-size: var(--ui-kit-type-page-size); font-weight: 600; line-height: 1.25; }
-.v-theme--uiKitManrope .ui-type-section-heading { font-size: var(--ui-kit-type-section-size); font-weight: 600; line-height: 1.35; }
-.v-theme--uiKitManrope .ui-type-card-title,
-.v-theme--uiKitManrope .ui-type-section-title { font-size: var(--ui-kit-type-card-size); font-weight: 600; line-height: 1.4; }
-.v-theme--uiKitManrope .ui-type-heading { font-weight: 600; line-height: 1.3; }
-.v-theme--uiKitManrope .ui-type-work-body { font-size: var(--ui-kit-type-body-size); font-weight: 400; line-height: 1.5; }
-.v-theme--uiKitManrope .ui-type-long-body { font-size: var(--ui-kit-type-long-size); font-weight: 400; line-height: 1.6; }
-.v-theme--uiKitManrope .ui-type-secondary { font-size: var(--ui-kit-type-secondary-size); font-weight: 400; line-height: 1.45; }
-.v-theme--uiKitManrope .ui-type-caption { font-size: var(--ui-kit-type-caption-size); font-weight: 500; line-height: 1.4; }
-.v-theme--uiKitManrope .ui-type-control { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
-.v-theme--uiKitManrope .ui-type-menu { font-size: var(--ui-kit-type-long-size); font-weight: 400; line-height: 1.5; }
-.v-theme--uiKitManrope .ui-type-kpi { font-size: var(--ui-kit-type-kpi-size); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.v-theme--uiKitManrope .ui-type-table-number { font-size: var(--ui-kit-type-control-size); font-weight: 400; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.v-theme--uiKitManrope .ui-type-nav,
-.v-theme--uiKitManrope .ui-type-nav-active { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
-.v-theme--uiKitManrope .ui-type-nav { color: var(--ui-kit-text-secondary); }
-.v-theme--uiKitManrope .ui-type-nav-active { color: var(--ui-kit-primary); }
-.v-theme--uiKitManrope .ui-type-timer { margin: 20px 0; font-size: var(--ui-kit-type-timer-size); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.v-theme--uiKitManrope .ui-type-number-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ui-kit-border); font-size: var(--ui-kit-type-control-size); line-height: 1.5; }
-.v-theme--uiKitManrope .ui-type-number-row strong { font-weight: 500; font-variant-numeric: tabular-nums; }
-.v-theme--uiKitManrope .ui-type-table { font-size: var(--ui-kit-type-control-size); }
-.v-theme--uiKitManrope .ui-type-table td:last-child,
-.v-theme--uiKitManrope .ui-type-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.v-theme--uiKitManrope .ui-type-example { min-width: 0; padding: var(--ui-kit-space-5); border: 1px solid var(--ui-kit-border); border-radius: var(--ui-kit-radius-subcard); }
-.v-theme--uiKitManrope .ui-type-example > :is(.ui-type-work-body, .ui-type-long-body) { margin-top: var(--ui-kit-space-2); }
+.ui-type-display { font-size: var(--ui-kit-type-display-size); font-weight: 600; line-height: 1.15; }
+.ui-type-page-title { font-size: var(--ui-kit-type-page-size); font-weight: 600; line-height: 1.25; }
+.ui-type-section-heading { font-size: var(--ui-kit-type-section-size); font-weight: 600; line-height: 1.35; }
+.ui-type-card-title,
+.ui-type-section-title { font-size: var(--ui-kit-type-card-size); font-weight: 600; line-height: 1.4; }
+.ui-type-heading { font-weight: 600; line-height: 1.3; }
+.ui-type-work-body { font-size: var(--ui-kit-type-body-size); font-weight: 400; line-height: 1.5; }
+.ui-type-long-body { font-size: var(--ui-kit-type-long-size); font-weight: 400; line-height: 1.6; }
+.ui-type-secondary { font-size: var(--ui-kit-type-secondary-size); font-weight: 400; line-height: 1.45; }
+.ui-type-caption { font-size: var(--ui-kit-type-caption-size); font-weight: 500; line-height: 1.4; }
+.ui-type-control { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
+.ui-type-menu { font-size: var(--ui-kit-type-long-size); font-weight: 400; line-height: 1.5; }
+.ui-type-kpi { font-size: var(--ui-kit-type-kpi-size); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ui-type-table-number { font-size: var(--ui-kit-type-control-size); font-weight: 400; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ui-type-nav,
+.ui-type-nav-active { font-size: var(--ui-kit-type-control-size); font-weight: 500; line-height: 1.4; }
+.ui-type-nav { color: var(--ui-kit-text-secondary); }
+.ui-type-nav-active { color: var(--ui-kit-primary); }
+.ui-type-timer { margin: 20px 0; font-size: var(--ui-kit-type-timer-size); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ui-type-number-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ui-kit-border); font-size: var(--ui-kit-type-control-size); line-height: 1.5; }
+.ui-type-number-row strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ui-type-table { font-size: var(--ui-kit-type-control-size); }
+.ui-type-table td:last-child,
+.ui-type-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.ui-type-example { min-width: 0; padding: var(--ui-kit-space-5); border: 1px solid var(--ui-kit-border); border-radius: var(--ui-kit-radius-subcard); }
+.ui-type-example > :is(.ui-type-work-body, .ui-type-long-body) { margin-top: var(--ui-kit-space-2); }
 
 @media (max-width: 600px) {
-  .v-theme--uiKitManrope .ui-type-display { font-size: 32px; }
+  .ui-type-display { font-size: 32px; }
 }

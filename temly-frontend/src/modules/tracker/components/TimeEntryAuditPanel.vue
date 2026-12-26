@@ -272,8 +272,8 @@ function fieldValue(field: keyof TimeEntryAuditChanges, value: unknown): string 
 .audit-drawer {
   --audit-muted: rgba(var(--v-theme-on-surface), 0.7);
   max-width: 100vw;
-  background: var(--card-bg);
-  border-left: 1px solid var(--border);
+  background: var(--ui-kit-surface);
+  border-left: 1px solid var(--ui-kit-border);
 }
 
 .audit-layout {
@@ -308,8 +308,8 @@ function fieldValue(field: keyof TimeEntryAuditChanges, value: unknown): string 
 
 .audit-entry,
 .event-card {
-  background: color-mix(in srgb, var(--card-bg) 97%, var(--text-h) 3%);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--ui-kit-surface) 97%, var(--ui-kit-text-primary) 3%);
+  border: 1px solid var(--ui-kit-border);
   border-radius: 10px;
 }
 
@@ -374,7 +374,7 @@ function fieldValue(field: keyof TimeEntryAuditChanges, value: unknown): string 
   inset-block: var(--marker-offset) calc(-1 * (var(--timeline-gap) + var(--marker-offset)));
   inset-inline-start: calc(var(--marker-size) / 2);
   width: 1px;
-  background: var(--border);
+  background: var(--ui-kit-border);
   content: '';
 }
 
@@ -385,9 +385,9 @@ function fieldValue(field: keyof TimeEntryAuditChanges, value: unknown): string 
   width: var(--marker-size);
   height: var(--marker-size);
   margin-top: var(--marker-offset);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--card-bg) 92%, var(--accent) 8%);
-  border: 1px solid color-mix(in srgb, var(--border), var(--accent) 32%);
+  color: var(--ui-kit-primary);
+  background: color-mix(in srgb, var(--ui-kit-surface) 92%, var(--ui-kit-primary) 8%);
+  border: 1px solid color-mix(in srgb, var(--ui-kit-border), var(--ui-kit-primary) 32%);
   border-radius: 50%;
 }
 
@@ -455,7 +455,7 @@ function fieldValue(field: keyof TimeEntryAuditChanges, value: unknown): string 
   align-items: baseline;
   gap: 10px;
   padding: 6px 9px;
-  background: var(--card-bg);
+  background: var(--ui-kit-surface);
   border-radius: 5px;
 }
 

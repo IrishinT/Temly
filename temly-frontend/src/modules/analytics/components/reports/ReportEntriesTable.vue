@@ -115,9 +115,9 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
 .empty-state:not(.ui-kit-empty-state) {
   text-align: center;
   padding: 3rem 2rem;
-  color: var(--text);
-  background: var(--code-bg);
-  border: 1px dashed var(--border);
+  color: var(--ui-kit-text-secondary);
+  background: var(--ui-kit-surface);
+  border: 1px dashed var(--ui-kit-border);
   border-radius: 12px;
 }
 </style>

@@ -166,32 +166,32 @@ function handleSave() {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
+.bg-surface { background: var(--ui-kit-surface) !important; }
 .custom-input {
   width: 100%;
   padding: 0.75rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
 }
-.custom-input:focus { border-color: var(--accent); }
+.custom-input:focus { border-color: var(--ui-kit-primary); }
 
 .custom-textarea {
   width: 100%;
   padding: 0.75rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
   resize: none;
   height: 120px;
   overflow-y: auto;
 }
-.custom-textarea:focus { border-color: var(--accent); }
+.custom-textarea:focus { border-color: var(--ui-kit-primary); }
 .text-error { color: #ef4444 !important; }
 </style>

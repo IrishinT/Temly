@@ -104,12 +104,12 @@ function handleAddTag() {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.text-h { color: var(--text-h); }
-.tag-item { background: var(--card-bg); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
+.tag-item { background: var(--ui-kit-surface); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
 .tag-item:hover { background: rgba(255, 255, 255, 0.03); }
-.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-h); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
-.quick-input:focus { border-color: var(--accent); }
+.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--ui-kit-border); background: var(--ui-kit-background); color: var(--ui-kit-text-primary); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.quick-input:focus { border-color: var(--ui-kit-primary); }
 
 .tag-badge {
   border-radius: 6px;

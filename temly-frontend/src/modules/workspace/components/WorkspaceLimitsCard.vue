@@ -53,6 +53,6 @@ function formatUsage(item: UsageItem) {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 </style>

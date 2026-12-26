@@ -34,9 +34,9 @@ const range = defineModel<[Date, Date] | null>({ required: true })
 
 <style scoped>
 .date-range-trigger :deep(.v-field) {
-  background-color: var(--card-bg);
+  background-color: var(--ui-kit-surface);
   border-radius: 8px;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   cursor: pointer;
   font-size: 0.9rem;
 }
@@ -45,14 +45,4 @@ const range = defineModel<[Date, Date] | null>({ required: true })
   --v-field-border-opacity: 0.2;
 }
 
-:global(.dp--menu.temly-date-range-menu) {
-  --dp-background-color: var(--card-bg);
-  --dp-text-color: var(--text-h);
-  --dp-border-color: rgba(255, 255, 255, 0.2);
-  --dp-menu-border-color: var(--dp-border-color);
-  --dp-border-color-hover: rgba(255, 255, 255, 0.5);
-  --dp-primary-color: var(--accent);
-  --dp-border-radius: 8px;
-  font-family: var(--sans);
-}
 </style>

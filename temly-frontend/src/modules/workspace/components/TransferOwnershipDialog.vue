@@ -155,14 +155,14 @@ function close() {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .member-select :deep(.v-field) {
-  background-color: var(--bg) !important;
+  background-color: var(--ui-kit-background) !important;
   border-radius: 8px;
   font-size: 0.9rem;
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 .member-select :deep(.v-field__outline) {
@@ -171,6 +171,6 @@ function close() {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 </style>

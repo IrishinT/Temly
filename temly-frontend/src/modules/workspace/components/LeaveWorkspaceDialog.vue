@@ -101,15 +101,15 @@ function close() {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 </style>

@@ -143,27 +143,27 @@ function removeDimension(index: number) {
 </template>
 
 <style scoped>
-.pipeline-panel { background: var(--code-bg) !important; border-color: var(--border) !important; min-height: 58px; }
-.bg-surface { background: var(--card-bg) !important; }
-.text-primary { color: var(--accent) !important; }
-.text-h { color: var(--text-h); }
+.pipeline-panel { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; min-height: 58px; }
+.bg-surface { background: var(--ui-kit-surface) !important; }
+.text-primary { color: var(--ui-kit-primary) !important; }
+.text-h { color: var(--ui-kit-text-primary); }
 
-.dimension-chip { background: var(--card-bg); border-color: var(--border) !important; height: 36px; transition: all 0.2s ease; }
+.dimension-chip { background: var(--ui-kit-surface); border-color: var(--ui-kit-border) !important; height: 36px; transition: all 0.2s ease; }
 .dimension-chip:hover { border-color: rgba(255, 255, 255, 0.35) !important; }
 
 .chip-content { height: 100%; transition: background 0.15s; }
 .chip-content:hover { background: rgba(255, 255, 255, 0.04); }
 
-.delete-btn { height: 100%; background: transparent; border: none; border-left: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.delete-btn { height: 100%; background: transparent; border: none; border-left: 1px solid var(--ui-kit-border); color: var(--ui-kit-text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
 .delete-btn:hover { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
 
-.add-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 1px solid var(--border) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--text) !important; transition: background-color 0.15s ease, border-color 0.15s ease; }
+.add-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 1px solid var(--ui-kit-border) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ui-kit-text-secondary) !important; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .add-btn:hover { border-color: rgba(255, 255, 255, 0.35) !important; background: rgba(255, 255, 255, 0.04) !important; }
 .cursor-pointer { cursor: pointer; }
 
 .expand-controls-group {
-  background: var(--card-bg);
-  border-color: var(--border) !important;
+  background: var(--ui-kit-surface);
+  border-color: var(--ui-kit-border) !important;
   height: 38px;
   padding: 0 2px;
 }
@@ -176,13 +176,13 @@ function removeDimension(index: number) {
 
 .compact-action-btn:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .group-divider {
   width: 1px;
   height: 16px;
-  background: var(--border);
+  background: var(--ui-kit-border);
   opacity: 0.6;
 }
 

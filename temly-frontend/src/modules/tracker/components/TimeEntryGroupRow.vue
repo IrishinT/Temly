@@ -299,7 +299,7 @@ function onGroupDescriptionSave(newDesc: string) {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .danger-dialog {
@@ -308,7 +308,7 @@ function onGroupDescriptionSave(newDesc: string) {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .group-header-card {
@@ -316,12 +316,12 @@ function onGroupDescriptionSave(newDesc: string) {
   grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;
   align-items: center;
   gap: 1.25rem;
-  background: var(--code-bg) !important;
-  border: 1px solid var(--border);
+  background: var(--ui-kit-surface) !important;
+  border: 1px solid var(--ui-kit-border);
   transition: all 0.2s ease;
 }
 
-.group-header-card:hover { border-color: var(--accent-border); }
+.group-header-card:hover { border-color: var(--ui-kit-primary-border); }
 
 /* Контейнеры группы: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
 .group-meta, .group-time { display: contents; }
@@ -334,7 +334,7 @@ function onGroupDescriptionSave(newDesc: string) {
   align-items: center;
   gap: 6px 24px;
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ui-kit-border);
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
@@ -364,14 +364,14 @@ function onGroupDescriptionSave(newDesc: string) {
 .group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
-.group-total-time { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }
+.group-total-time { font-family: var(--v-font-body); font-weight: 700; font-size: 1.2rem; color: var(--ui-kit-text-primary); min-width: 75px; text-align: right; }
 .min-w-0 { min-width: 0; }
 .cursor-pointer { cursor: pointer; }
 
-.group-expand-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 6px; color: var(--text-h); font-family: var(--mono); font-size: 0.9rem; font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
-.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
-.group-expand-icon { color: var(--text); transition: transform 0.2s ease, color 0.2s ease; }
-.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--accent); }
+.group-expand-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--ui-kit-border); border-radius: 6px; color: var(--ui-kit-text-primary); font-family: var(--v-font-body); font-size: 0.9rem; font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
+.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--ui-kit-primary); background: var(--ui-kit-selection-bg); color: var(--ui-kit-primary); }
+.group-expand-icon { color: var(--ui-kit-text-secondary); transition: transform 0.2s ease, color 0.2s ease; }
+.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--ui-kit-primary); }
 
 @media (max-width: 1024px) {
   .group-header-card { grid-template-columns: 1fr; gap: 0.5rem; }

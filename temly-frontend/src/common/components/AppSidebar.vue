@@ -198,7 +198,7 @@ function changeLanguage(code: string) {
           link
         >
           <template #prepend>
-            <v-avatar color="var(--accent-bg)" size="26" class="mr-3">
+            <v-avatar color="var(--ui-kit-selection-bg)" size="26" class="mr-3">
               <span class="text-primary font-weight-bold" style="font-size: 0.75rem;">
                 {{ auth.initials }}
               </span>
@@ -228,8 +228,8 @@ function changeLanguage(code: string) {
 }
 
 .sidebar-drawer {
-  background: var(--code-bg) !important;
-  border-right: 1px solid var(--border) !important;
+  background: var(--ui-kit-surface) !important;
+  border-right: 1px solid var(--ui-kit-border) !important;
 }
 
 .sidebar-drawer :deep(.v-list-item-title),

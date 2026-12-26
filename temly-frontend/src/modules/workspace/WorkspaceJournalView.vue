@@ -352,7 +352,7 @@ const rows = computed(() => events.value.map(event => ({
 }
 
 .journal-filters :deep(.v-field) {
-  background-color: var(--card-bg);
+  background-color: var(--ui-kit-surface);
   border-radius: 8px;
   font-size: 0.9rem;
 }
@@ -375,7 +375,7 @@ const rows = computed(() => events.value.map(event => ({
 
 .journal-table :deep(th) {
   --v-table-header-height: 42px;
-  color: var(--text);
+  color: var(--ui-kit-text-secondary);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -397,12 +397,12 @@ const rows = computed(() => events.value.map(event => ({
   height: 34px;
   place-items: center;
   border-radius: 8px;
-  background: var(--accent-bg);
-  color: var(--accent);
+  background: var(--ui-kit-selection-bg);
+  color: var(--ui-kit-primary);
 }
 
 .journal-event-title {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -411,7 +411,7 @@ const rows = computed(() => events.value.map(event => ({
 .journal-author,
 .journal-date,
 .journal-empty {
-  color: var(--text);
+  color: var(--ui-kit-text-secondary);
 }
 
 .journal-event-detail {
@@ -456,7 +456,7 @@ const rows = computed(() => events.value.map(event => ({
 }
 
 .journal-change-old {
-  color: var(--text);
+  color: var(--ui-kit-text-secondary);
   opacity: 0.72;
 }
 
@@ -471,7 +471,7 @@ const rows = computed(() => events.value.map(event => ({
 }
 
 .journal-pagination {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ui-kit-border);
 }
 
 @media (max-width: 760px) {

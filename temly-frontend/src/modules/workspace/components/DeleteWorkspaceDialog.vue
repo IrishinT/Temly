@@ -164,7 +164,7 @@ function close() {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .danger-dialog {
@@ -172,27 +172,27 @@ function close() {
 }
 
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 .custom-input {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
+  border: 1px solid var(--ui-kit-border);
+  background: var(--ui-kit-background);
+  color: var(--ui-kit-text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 .custom-input:focus {
-  border-color: var(--accent);
+  border-color: var(--ui-kit-primary);
 }
 
 .confirm-block {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-kit-border);
   transition: all 0.2s ease;
 }
 
@@ -207,7 +207,7 @@ function close() {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .user-select-none {

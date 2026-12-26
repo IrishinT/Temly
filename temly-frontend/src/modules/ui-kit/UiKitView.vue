@@ -17,7 +17,6 @@ import { UI_KIT_ENTITY_PALETTE } from './uiKitEntityPalette'
 
 const section = ref('buttons')
 provide(entityColorPaletteKey, UI_KIT_ENTITY_PALETTE)
-const uiKitDefaults = { VBtn: { class: 'ui-kit-default-button' } }
 const typographyStyles = [
   { name: 'Display', spec: '40 px · 600 · 1.15', tag: 'div', class: 'ui-type-display', sample: 'Время для важного' },
   { name: 'Заголовок страницы', spec: '28 px · 600 · 1.25', tag: 'div', class: 'ui-type-page-title', sample: 'Рабочее пространство' },
@@ -35,8 +34,7 @@ const typographyStyles = [
 </script>
 
 <template>
-  <v-defaults-provider :defaults="uiKitDefaults">
-    <div class="d-flex flex-column ga-6">
+  <div class="d-flex flex-column ga-6">
     <header class="d-flex flex-wrap justify-space-between align-center ga-4">
       <div>
         <h1 class="text-h4 font-weight-bold">UI-кит Temly</h1>
@@ -105,8 +103,7 @@ const typographyStyles = [
     <AnalyticsExamples v-else-if="section === 'analytics'" />
     <WorkspaceExamples v-else-if="section === 'workspace'" />
     <AuthExamples v-else-if="section === 'auth'" />
-    </div>
-  </v-defaults-provider>
+  </div>
 </template>
 
 <style scoped>

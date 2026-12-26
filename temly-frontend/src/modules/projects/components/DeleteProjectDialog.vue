@@ -140,7 +140,7 @@ onUnmounted(() => {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 
 .danger-dialog {
@@ -149,7 +149,7 @@ onUnmounted(() => {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  color: var(--ui-kit-text-primary) !important;
 }
 
 .hold-button-wrapper {

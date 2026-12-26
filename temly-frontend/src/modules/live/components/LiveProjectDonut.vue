@@ -338,10 +338,10 @@ const chartOption = computed(() => {
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--ui-kit-surface) !important;
 }
 .text-h {
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 .min-w-0 {
   min-width: 0;
@@ -350,7 +350,7 @@ const chartOption = computed(() => {
   cursor: pointer;
 }
 .font-mono {
-  font-family: var(--mono);
+  font-family: var(--v-font-body);
 }
 
 .donut-with-legend {
@@ -412,7 +412,7 @@ const chartOption = computed(() => {
 }
 .client-subtext {
   font-size: 0.72rem !important;
-  color: var(--text);
+  color: var(--ui-kit-text-secondary);
   opacity: 0.65;
   line-height: 1.2;
 }
@@ -434,9 +434,9 @@ const chartOption = computed(() => {
 
 /* Бейдж процента */
 .percentage-badge {
-  font-family: var(--mono);
+  font-family: var(--v-font-body);
   font-size: 0.72rem;
-  color: var(--text);
+  color: var(--ui-kit-text-secondary);
   background: rgba(255, 255, 255, 0.05);
   border-radius: 4px;
   padding: 1px 5px;
@@ -444,7 +444,7 @@ const chartOption = computed(() => {
 }
 .legend-item:hover .percentage-badge {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--text-h);
+  color: var(--ui-kit-text-primary);
 }
 
 .duration-col {

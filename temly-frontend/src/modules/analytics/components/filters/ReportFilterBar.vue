@@ -327,8 +327,8 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
 </template>
 
 <style scoped>
-.filter-panel { background: var(--code-bg) !important; border-color: var(--border) !important; display: block; }
-.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
+.filter-panel { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; display: block; }
+.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field) { background-color: var(--ui-kit-surface) !important; border-radius: 8px; color: var(--ui-kit-text-primary); font-size: 0.9rem; }
 .filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 .multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
 .multiselect-expanded { width: 270px; max-width: 270px; flex-basis: 270px; }
@@ -341,10 +341,10 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-kit-border);
   border-radius: 8px;
-  background: var(--card-bg);
-  color: var(--text-h);
+  background: var(--ui-kit-surface);
+  color: var(--ui-kit-text-primary);
   font-size: 0.9rem;
   white-space: nowrap;
   cursor: pointer;
@@ -352,18 +352,18 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
   transition: border-color 0.15s;
 }
 .include-toggle:hover { border-color: rgba(255, 255, 255, 0.3); }
-.include-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.include-toggle.is-on { border-color: var(--accent); }
+.include-toggle:focus-visible { outline: 2px solid var(--ui-kit-primary); outline-offset: 2px; }
+.include-toggle.is-on { border-color: var(--ui-kit-primary); }
 .include-toggle.is-disabled { opacity: 0.45; cursor: not-allowed; }
 .include-toggle .track {
   position: relative;
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: var(--border);
+  background: var(--ui-kit-border);
   transition: background 0.15s;
 }
-.include-toggle.is-on .track { background: var(--accent); }
+.include-toggle.is-on .track { background: var(--ui-kit-primary); }
 .include-toggle .thumb {
   position: absolute;
   top: 2px;
