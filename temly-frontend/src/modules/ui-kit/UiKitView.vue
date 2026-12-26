@@ -1,21 +1,12 @@
 <script setup lang="ts">
 import { provide, ref } from 'vue'
 import UiKitButton from '@/common/components/UiKitButton.vue'
-import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
-import EmptyState from '@/common/components/EmptyState.vue'
-import PasswordInput from '@/common/components/PasswordInput.vue'
-import { useNotificationStore } from '@/common/stores/notification'
 import { entityColorPaletteKey } from '@/common/composables/useEntityColor'
-import type { PaletteColor } from '@/common/types/colors'
-import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
-import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
-import AccountClosureDialog from '@/modules/profile/components/AccountClosureDialog.vue'
 import ButtonExamples from './ButtonExamples.vue'
 import InputExamples from './InputExamples.vue'
 import SelectionExamples from './SelectionExamples.vue'
 import CompositeExamples from './CompositeExamples.vue'
 import PopupExamples from './PopupExamples.vue'
-import ChangePasswordDialog from '@/modules/profile/components/ChangePasswordDialog.vue'
 import AnalyticsExamples from './AnalyticsExamples.vue'
 import ManagementExamples from './ManagementExamples.vue'
 import TrackerExamples from './TrackerExamples.vue'
@@ -23,16 +14,9 @@ import WorkspaceExamples from './WorkspaceExamples.vue'
 import AuthExamples from './AuthExamples.vue'
 import CategoricalPaletteExamples from './CategoricalPaletteExamples.vue'
 import { UI_KIT_ENTITY_PALETTE } from './uiKitEntityPalette'
-import { demoMembers, today } from './demoData'
 
 const section = ref('buttons')
 provide(entityColorPaletteKey, UI_KIT_ENTITY_PALETTE)
-const color = ref<PaletteColor>('COLOR_01')
-const password = ref('')
-const passwordDialog = ref(false)
-const closureDialog = ref(false)
-const { strength, diversityScore } = usePasswordStrength(password)
-const notify = useNotificationStore()
 const uiKitDefaults = { VBtn: { class: 'ui-kit-default-button' } }
 const typographyStyles = [
   { name: 'Display', spec: '40 px · 600 · 1.15', tag: 'div', class: 'ui-type-display', sample: 'Время для важного' },
@@ -72,7 +56,6 @@ const typographyStyles = [
       <v-tab value="analytics">Отчёты и обзор</v-tab>
       <v-tab value="workspace">Настройки и журнал</v-tab>
       <v-tab value="auth">Авторизация</v-tab>
-      <v-tab value="shared">Общие элементы</v-tab>
     </v-tabs>
     <ButtonExamples v-if="section === 'buttons'" />
     <InputExamples v-else-if="section === 'inputs'" />
@@ -122,35 +105,6 @@ const typographyStyles = [
     <AnalyticsExamples v-else-if="section === 'analytics'" />
     <WorkspaceExamples v-else-if="section === 'workspace'" />
     <AuthExamples v-else-if="section === 'auth'" />
-    <div v-else class="d-flex flex-column ga-4">
-      <v-card class="bg-surface rounded-xl border pa-4" elevation="0">
-        <h2 class="text-subtitle-1 font-weight-bold mb-3">Пароль</h2>
-        <label for="ui-kit-password" class="d-block text-caption mb-1">Демонстрационный пароль</label>
-        <PasswordInput id="ui-kit-password" v-model="password" autocomplete="off" />
-        <PasswordMeterCompact :strength="strength" :score="diversityScore" />
-        <UiKitButton kind="outlined" class="mt-4" @click="passwordDialog = true">Открыть форму смены пароля</UiKitButton>
-        <ChangePasswordDialog v-model="passwordDialog" :change-password="() => { passwordDialog = false }" ui-kit-demo />
-        <UiKitButton kind="semantic-soft" semantic="error" class="mt-4 ms-3" @click="closureDialog = true">Закрытие аккаунта</UiKitButton>
-        <AccountClosureDialog
-          v-model="closureDialog"
-          ui-kit-demo
-          :scenario="{
-            owners: [{ id: 1, name: 'Демонстрационное пространство', isPersonal: false, role: 'OWNER' }],
-            members: { 1: demoMembers },
-            deadline: today.add(7, 'day').toISOString()
-          }"
-        />
-      </v-card>
-      <v-card class="bg-surface rounded-xl border pa-4" elevation="0">
-        <h2 class="text-subtitle-1 font-weight-bold mb-3">Палитра цветов</h2>
-        <ColorPickerPalette v-model="color" />
-      </v-card>
-      <EmptyState title="Нет данных за этот период" subtitle="Попробуйте изменить период или фильтры." />
-      <div class="d-flex flex-wrap ga-3">
-        <UiKitButton kind="semantic-soft" semantic="success" @click="notify.success('Изменения сохранены')">Уведомление об успехе</UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="error" @click="notify.error('Не удалось сохранить изменения')">Уведомление об ошибке</UiKitButton>
-      </div>
-    </div>
     </div>
   </v-defaults-provider>
 </template>

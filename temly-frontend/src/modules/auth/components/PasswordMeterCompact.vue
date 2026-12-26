@@ -6,11 +6,21 @@ import type { PasswordStrength } from '../composables/usePasswordStrength'
 const props = defineProps<{
   strength: PasswordStrength
   score: number
+  uiKitDemo?: boolean
 }>()
 
 const { t } = useI18n()
 
 const strengthColor = computed(() => {
+  if (props.uiKitDemo) {
+    switch (props.strength) {
+      case 'weak': return 'var(--ui-kit-semantic-danger)'
+      case 'medium': return 'var(--ui-kit-semantic-warning)'
+      case 'strong': return 'var(--ui-kit-semantic-success)'
+      default: return 'var(--ui-kit-text-secondary)'
+    }
+  }
+
   switch (props.strength) {
     case 'weak': return '#ef4444'
     case 'medium': return '#f59e0b'
@@ -18,6 +28,8 @@ const strengthColor = computed(() => {
     default: return 'rgba(255, 255, 255, 0.12)'
   }
 })
+
+const trackColor = computed(() => props.uiKitDemo ? 'var(--ui-kit-primary-hover-overlay)' : 'rgba(255, 255, 255, 0.12)')
 
 const strengthLabel = computed(() => {
   switch (props.strength) {
@@ -41,7 +53,7 @@ const strengthLabel = computed(() => {
             ? strengthColor
             : idx === 1 && strength === 'weak'
               ? strengthColor
-              : 'rgba(255, 255, 255, 0.12)'
+              : trackColor
         }"
       ></div>
     </div>

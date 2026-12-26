@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PasswordMeterCompact from './PasswordMeterCompact.vue'
 import type { PasswordStrength } from '../composables/usePasswordStrength'
 
 const props = defineProps<{
@@ -16,9 +17,17 @@ const props = defineProps<{
   hasDigit: boolean
   hasSpecial: boolean
   isPasswordMatch: boolean
+  uiKitDemo?: boolean
 }>()
 
 const { t } = useI18n()
+
+const currentStep = computed(() => {
+  if (!props.isNameValid) return 'name'
+  if (!props.isEmailValid) return 'email'
+  if (!props.isPasswordValid || !props.isPasswordMatch) return 'security'
+  return 'security'
+})
 
 const strengthColor = computed(() => {
   switch (props.passwordStrength) {
@@ -40,7 +49,52 @@ const strengthLabel = computed(() => {
 </script>
 
 <template>
-  <div class="progress-panel pa-6 pa-sm-8 d-flex flex-column justify-space-between h-100">
+  <div :class="['progress-panel pa-6 pa-sm-8 d-flex flex-column justify-space-between h-100', { 'ui-kit-auth-progress-panel': uiKitDemo }]">
+    <template v-if="uiKitDemo">
+      <div class="ui-kit-auth-onboarding">
+        <div class="ui-kit-auth-onboarding-progress">
+          <div class="d-flex justify-space-between align-center mb-2">
+            <span class="text-caption font-weight-bold text-medium-emphasis text-uppercase tracking-wider">{{ t('auth.progressTitle') }}</span>
+            <span class="text-caption font-weight-bold text-primary">{{ progressPercent }}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" :style="{ width: `${progressPercent}%` }" /></div>
+        </div>
+
+        <div class="ui-kit-auth-onboarding-steps">
+          <div v-for="step in [
+            { id: 'name', title: t('auth.stepNameTitle'), description: t('auth.stepNameDesc'), done: isNameValid },
+            { id: 'email', title: t('auth.stepEmailTitle'), description: t('auth.stepEmailDesc'), done: isEmailValid },
+            { id: 'security', title: t('auth.stepSecurityTitle'), description: '', done: isPasswordValid && isPasswordMatch },
+          ]" :key="step.id" :class="['ui-kit-auth-onboarding-step', { 'is-done': step.done, 'is-current': currentStep === step.id && !step.done }]">
+            <div class="ui-kit-auth-step-marker">
+              <v-icon :icon="step.done ? 'mdi-check' : 'mdi-circle-small'" size="17" />
+            </div>
+            <div class="ui-kit-auth-step-content">
+              <div class="ui-kit-auth-step-title">{{ step.title }}</div>
+              <div v-if="step.description" class="ui-kit-auth-step-description">{{ step.description }}</div>
+
+              <template v-if="step.id === 'security'">
+                <PasswordMeterCompact :strength="passwordStrength" :score="strengthScore" ui-kit-demo />
+                <div class="ui-kit-auth-criteria">
+                  <div v-for="criterion in [
+                    { id: 'length', label: t('auth.reqMinLength'), done: hasMinLength },
+                    { id: 'letter', label: t('auth.reqHasLetter'), done: hasLetter },
+                    { id: 'case', label: t('auth.reqMixedCase'), done: hasMixedCase },
+                    { id: 'digit', label: t('auth.reqDigit'), done: hasDigit },
+                    { id: 'special', label: t('auth.reqSpecial'), done: hasSpecial },
+                  ]" :key="criterion.id" :class="['ui-kit-auth-criterion', { 'is-done': criterion.done }]">
+                    <v-icon :icon="criterion.done ? 'mdi-check' : 'mdi-circle-small'" size="15" />
+                    <span>{{ criterion.label }}</span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
     <div>
       <!-- 1. Процент готовности и полоска -->
       <div class="mb-8">
@@ -212,6 +266,7 @@ const strengthLabel = computed(() => {
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
 

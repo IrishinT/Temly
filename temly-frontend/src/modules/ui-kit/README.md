@@ -1,5 +1,25 @@
 # UI-kit Temly
 
+## Авторизация и безопасность
+
+Демонстрация авторизации собирает формы из `UiKitFormControls`, `UiKitPasswordField` и `UiKitButton`. Их размеры, заливки, состояния, типографика и семантические цвета берутся из общих токенов и `uiKitComponentStyles.css`; не задавайте их заново в демонстрации.
+
+| Компонент | Публичный контракт и назначение |
+| --- | --- |
+| `UiKitPasswordField` | `v-model`, `v-model:visible`, `invalid`, `errorMessages`, `disabled`, `readonly`; остальные штатные атрибуты передаются в `VTextField`. Для заливки и формы подключать через `UiKitFormControls`. |
+| `UiKitAuthStatusIcon` | `tone` (`info`, `success`, `warning`, `error`) и `icon`; общая иконка состояния результата для подтверждения почты и ошибок ссылки. |
+| `PasswordMeterCompact` | `strength`, `score`; `uiKitDemo` включает семантические токены UI-kit, без него остаётся совместимое оформление рабочих экранов. |
+| `RegisterProgressPanel` | Данные этапов регистрации через props; `uiKitDemo` включает композицию и токены демонстрации. |
+| `UiKitDialogFrame` / `UiKitDialogActions` | Общая основа диалогов, семантический вариант и стандартная раскладка действий. Содержимое и сценарии остаются в вызывающем компоненте. |
+
+Карточки подтверждения и результата используют стандартные Vuetify-контейнеры с централизованным классом `ui-kit-auth-confirmation-card`; цветные маркеры состояний нужно собирать через `UiKitAuthStatusIcon`. Состояния ошибок формы выводить через error-состояние поля, а не дублировать рядом локальные подписи. Демонстрационные данные и переключатели остаются в `AuthExamples.vue`; рабочие маршруты не должны зависеть от демо-данных.
+
+## Технический долг: Snackbar перед переносом UI-kit
+
+До переноса UI-kit в рабочее приложение необходимо отдельно от визуальных задач переработать интеграцию `AppSnackbar` и его стилей. Сейчас оформление зависит от DOM-структуры страницы и селекторов родителей/соседних элементов, поэтому Snackbar из `VSnackbarQueue` в разных вкладках теряет согласованные поверхность и семантические акценты.
+
+В рамках рефакторинга следует определить единый контракт темы и токенов для `AppSnackbar`, который работает независимо от вызывающего экрана и Teleport; удалить зависимость от `body:has(...)`; проверить все вызовы notification store и состояния info/success/warning/error; подтвердить сохранение согласованного внешнего вида на всех местах использования. До выполнения этой проверки перенос Snackbar в рабочие экраны не считать завершённым.
+
 ## Архитектура
 
 - `main.ts` задаёт Vuetify-темы Cold Graphite и Manrope. Все базовые цвета интерфейса UI-kit берутся из темы Vuetify.
@@ -10,6 +30,8 @@
 - Диалоги UI-kit используют `UiKitDialogFrame`: общий каркас Vuetify с областями header, content и actions. Вариант задаёт семантику `form`, `confirmation`, `warning` или `danger`; ширину по сценарию задаёт содержащий `VDialog`, а слоты сохраняют возможность произвольного содержимого и собственной механики подтверждения. Оболочка подключена к диалогам управления, приглашений и членства, профиля, экспорта и подтверждения удаления записей.
 - В «Проектах и команде» `ClientDialog` использует `uiKitDemo` для согласованных полей и действий, а `ActiveTab` — `inlineProjectCreation` для демонстрации inline-сценария. Оба режима по умолчанию выключены и не меняют рабочие экраны.
 - В «Настройках и журнале» демонстрационные состояния управляются в `WorkspaceExamples.vue` и `JournalExamples.vue`. Отображение вынесено в `components/WorkspaceSwitcherControl.vue`, `WorkspaceSettingsFields.vue`, `WorkspaceLimitsContent.vue`, `WorkspaceInvitationPreview.vue` и `WorkspaceJournalEventRow.vue`; они получают данные через props/`v-model` и отправляют действия событиями. Демо-фикстуры собраны в `workspaceUiKitDemoData.ts`, общие типы — в `workspaceUiKitTypes.ts`.
+- Формы вкладки «Авторизация» используют `UiKitFormControls` с `fill="light"` и внешними подписями. Парольное поле UI-kit — `components/UiKitPasswordField.vue`: оно основано на `VTextField`, поэтому наследует те же заливку, геометрию, типографику и состояния. Рабочий `PasswordInput` и экраны авторизации не меняются.
+- Для согласованной окраски регистрационного индикатора демонстрация включает `uiKitDemo` у `RegisterProgressPanel`. Только этот режим применяет централизованные Blue и semantic токены; default для рабочего экрана не меняется.
 - `uiKitFieldStyles.css` содержит общие цвета, состояния и оформление полей Vuetify, включая поля в селекторах.
 - `uiKitFonts.css` подключает Manrope. `main.ts` загружает центральные UI-kit стили один раз; их правила ограничены классами UI-kit и темой `uiKitManrope`. `UiKitView.vue` задаёт Vuetify defaults для кнопок внутри стенда.
 
@@ -67,6 +89,8 @@ Filled использовать для акцентного семантичес
 ```
 
 Для произвольного текста используйте существующие публичные типографические классы: `ui-type-display`, `ui-type-page-title`, `ui-type-section-heading`, `ui-type-card-title`, `ui-type-section-title`, `ui-type-heading`, `ui-type-work-body`, `ui-type-long-body`, `ui-type-secondary`, `ui-type-caption`, `ui-type-control`, `ui-type-menu`, `ui-type-kpi`, `ui-type-table-number`, `ui-type-nav`, `ui-type-nav-active`, `ui-type-timer`, `ui-type-number-row` и `ui-type-table`. Это роли и композиции из вкладки «Типографика», а не новые размеры. `ui-type-menu` — отдельная роль 16 px / 400 для читаемого основного текста фильтров и пунктов меню; размер переиспользует токен `--ui-kit-type-long-size`. Для выпадающего меню с явно заданным `menu-props` добавьте соответствующий `ui-type-*` класс в `contentClass`, иначе явный `menu-props` заменит defaults провайдера.
+
+Для парольного поля UI-kit используйте `UiKitPasswordField` внутри `UiKitFormControls`, чтобы он наследовал публичные defaults обычного `VTextField`. Поле поддерживает `v-model`, `autocomplete`, `disabled`, `readonly`, `invalid`, `error-messages` и `v-model:visible`; не задавайте ему отдельные CSS значения заливки и геометрии. Иконка показа пароля доступна с клавиатуры и имеет локализуемую подпись.
 
 | Роль | Токен | Применение |
 | --- | --- | --- |

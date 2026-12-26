@@ -108,6 +108,18 @@
   box-shadow: inset 0 0 0 2px var(--ui-kit-field-border-color);
 }
 
+.v-overlay.v-theme--uiKitManrope .ui-kit-dialog-frame .ui-kit-form-controls .v-input--error {
+  --v-theme-error: var(--v-theme-semantic-danger);
+}
+.v-overlay.v-theme--uiKitManrope .ui-kit-dialog-frame .ui-kit-form-controls .v-input--error .v-field__outline {
+  color: var(--ui-kit-semantic-danger) !important;
+  --v-field-border-opacity: 100%;
+}
+.v-overlay.v-theme--uiKitManrope .ui-kit-dialog-frame .ui-kit-form-controls .v-input--error :is(.v-field--focused, .v-field:focus-within) .v-field__outline {
+  color: var(--ui-kit-semantic-danger) !important;
+  --v-field-border-opacity: 100%;
+}
+
 .ui-kit-theme-shell .ui-kit-fill-label,
 .ui-kit-theme-shell .ui-kit-selection-label,
 .v-overlay.v-theme--uiKitManrope .ui-kit-client-dialog .ui-kit-fill-label,
