@@ -95,8 +95,15 @@
   --ui-kit-space-5: 20px;
   --ui-kit-space-6: 24px;
   --ui-kit-space-tight: 3px;
+  --ui-kit-space-micro: 2px;
   --ui-kit-space-1-5: 6px;
   --ui-kit-space-2-5: 10px;
+  --ui-kit-journal-event-icon-size: 34px;
+  --ui-kit-journal-state-min-height: 280px;
+  --ui-kit-workspace-menu-min-width: 280px;
+  --ui-kit-workspace-invitation-width: 460px;
+  --ui-kit-workspace-limit-skeleton-min-width: 160px;
+  --ui-kit-workspace-limit-skeleton-max-width: 280px;
 
   --ui-kit-type-display-size: 40px;
   --ui-kit-type-page-size: 28px;

@@ -46,6 +46,7 @@ const inputValue = computed<string>({
 })
 const suffix = computed(() => (props.showUnit ?? props.mode !== 'stepper') ? props.unit : undefined)
 const rootStyle = computed(() => ({ '--ui-kit-field-fill': `var(--ui-kit-field-fill-${props.fill})` }))
+const stepperButtonsDisabled = computed(() => Boolean(attrs.disabled || attrs.readonly))
 
 function commitValue() {
   if (model.value == null) return
@@ -92,7 +93,7 @@ function handlePaste(event: ClipboardEvent) {
     :style="rootStyle"
   >
     <template v-if="mode === 'stepper'">
-      <UiKitButton kind="secondary" type="button" aria-label="Уменьшить значение" @click="adjust(-(increment ?? step))">−</UiKitButton>
+      <UiKitButton kind="secondary" type="button" aria-label="Уменьшить значение" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</UiKitButton>
       <v-text-field
         v-bind="attrs"
         v-model="inputValue"
@@ -104,6 +105,7 @@ function handlePaste(event: ClipboardEvent) {
         :min="min"
         :max="max"
         :step="step"
+        :suffix="suffix"
         :aria-label="ariaLabel"
         hide-details
         @change="commitValue"
@@ -116,7 +118,7 @@ function handlePaste(event: ClipboardEvent) {
           <slot :name="slotName" v-bind="slotProps ?? {}" />
         </template>
       </v-text-field>
-      <UiKitButton kind="secondary" type="button" aria-label="Увеличить значение" @click="adjust(increment ?? step)">+</UiKitButton>
+      <UiKitButton kind="secondary" type="button" aria-label="Увеличить значение" :disabled="stepperButtonsDisabled" @click="adjust(increment ?? step)">+</UiKitButton>
     </template>
     <v-text-field
       v-else

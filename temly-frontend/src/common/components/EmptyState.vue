@@ -1,16 +1,17 @@
 <script setup lang="ts">
 // Общая заглушка для пустых разделов: иконка, заголовок и подпись в одном стиле
-defineProps<{
+const props = defineProps<{
   title: string
   subtitle?: string
   icon?: string
   minHeight?: string
+  bare?: boolean
 }>()
 </script>
 
 <template>
   <v-card
-    class="empty-state pa-10 border rounded-xl bg-surface text-center d-flex flex-column align-center justify-center"
+    :class="['empty-state pa-10 text-center d-flex flex-column align-center justify-center', props.bare ? 'empty-state--bare' : 'border rounded-xl bg-surface']"
     elevation="0"
     :style="minHeight ? { minHeight } : undefined"
   >
@@ -22,4 +23,5 @@ defineProps<{
 
 <style scoped>
 .bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
+.empty-state--bare { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 </style>

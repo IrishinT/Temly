@@ -208,4 +208,26 @@ describe('UI-kit component adapters', () => {
       }
     }
   })
+
+  it('shows the stepper unit and prevents edits in readonly mode', () => {
+    const view = render(UiKitNumberField, {
+      modelValue: 3500,
+      'onUpdate:modelValue': () => {},
+      mode: 'stepper',
+      unit: '₽/ч',
+      showUnit: true,
+      readonly: true
+    })
+
+    try {
+      const input = findAll(view.root, target => target.type === 'input')[0]
+      const buttons = findAll(view.root, target => target.type === 'button')
+      expect(textContent(view.root)).toContain('₽/ч')
+      expect(input?.props.readonly).toBe(true)
+      expect(buttons).toHaveLength(2)
+      expect(buttons.every(button => button.props.disabled)).toBe(true)
+    } finally {
+      view.unmount()
+    }
+  })
 })

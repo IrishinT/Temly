@@ -9,10 +9,11 @@
 - Демонстрация «Отчёты» использует рабочие `ReportFilterBar`, `DateRangePresetPicker`, `DateRangePicker`, `ReportSearchInput`, `ReportPipelineBuilder`, `ReportTree` и `ReportEntriesTable`. Для UI-kit включается только их `uiKitDemo`; таблица записей передаёт `readOnly` и использует карточки и селекторы трекера. В обычных экранах режим по умолчанию выключен.
 - Диалоги UI-kit используют `UiKitDialogFrame`: общий каркас Vuetify с областями header, content и actions. Вариант задаёт семантику `form`, `confirmation`, `warning` или `danger`; ширину по сценарию задаёт содержащий `VDialog`, а слоты сохраняют возможность произвольного содержимого и собственной механики подтверждения. Оболочка подключена к диалогам управления, приглашений и членства, профиля, экспорта и подтверждения удаления записей.
 - В «Проектах и команде» `ClientDialog` использует `uiKitDemo` для согласованных полей и действий, а `ActiveTab` — `inlineProjectCreation` для демонстрации inline-сценария. Оба режима по умолчанию выключены и не меняют рабочие экраны.
+- В «Настройках и журнале» демонстрационные состояния управляются в `WorkspaceExamples.vue` и `JournalExamples.vue`. Отображение вынесено в `components/WorkspaceSwitcherControl.vue`, `WorkspaceSettingsFields.vue`, `WorkspaceLimitsContent.vue`, `WorkspaceInvitationPreview.vue` и `WorkspaceJournalEventRow.vue`; они получают данные через props/`v-model` и отправляют действия событиями. Демо-фикстуры собраны в `workspaceUiKitDemoData.ts`, общие типы — в `workspaceUiKitTypes.ts`.
 - `uiKitFieldStyles.css` содержит общие цвета, состояния и оформление полей Vuetify, включая поля в селекторах.
 - `uiKitFonts.css` подключает Manrope. `main.ts` загружает центральные UI-kit стили один раз; их правила ограничены классами UI-kit и темой `uiKitManrope`. `UiKitView.vue` задаёт Vuetify defaults для кнопок внутри стенда.
 
-CSS демо-компонентов оставлен для раскладки примеров и демонстрационных данных. Визуальные стили полей, кнопок, состояний и меню задаются центральными файлами выше, а не стилями вкладки. Попап Vue Datepicker телепортируется в `body`, поэтому его UI-kit токены и правила ограничены состоянием открытой демонстрации в `uiKitTokens.css` и `uiKitComponentStyles.css`.
+CSS демо-компонентов оставлен для раскладки примеров и демонстрационных данных. Визуальные стили полей, кнопок, состояний и меню задаются центральными файлами выше, а не стилями вкладки. Демонстрации «Настройки и журнал» локальных style-блоков не содержат. Попап Vue Datepicker телепортируется в `body`, поэтому его UI-kit токены и правила ограничены состоянием открытой демонстрации в `uiKitTokens.css` и `uiKitComponentStyles.css`.
 
 ## Диалоги
 
@@ -101,6 +102,32 @@ Filled использовать для акцентного семантичес
 - В демонстрации доступны состояния данных, загрузки, отсутствия данных и ошибки; для «Сейчас» также показано «Нет доступа». Загрузка использует `LoadingIndicator`, пустые состояния — `EmptyState`. Графики показываются только в состоянии данных; остальные состояния заменяют содержимое аналитического блока, чтобы не показывать устаревшие диаграммы рядом с заглушкой.
 
 При дальнейшей работе с аналитикой сначала переиспользуйте эти компоненты и токены. Не задавайте локальные цвета, размеры текста или варианты меню поверх публичного API. Перенос согласованного оформления на рабочие экраны выполняется отдельно.
+
+## Переключатель рабочего пространства — согласованный эталон
+
+Демонстрация переключателя находится в `WorkspaceExamples.vue`, а его композиция — в `components/WorkspaceSwitcherControl.vue`. Кнопка показана на теме Sidebar (`bg-sidebar`) для оценки постоянного контраста и использует `UiKitButton` с вариантом `secondary` (Secondary Neutral · Deep). Иконка текущего пространства получает Blue-акцент из темы UI-kit.
+
+Меню использует существующий `ui-kit-selection-menu` и роль `ui-type-menu`. Активное пространство задаётся штатными `active` и `color="primary"`, поэтому получает мягкую Blue-заливку, Blue-текст и иконку; заголовок «Ваши пространства» использует `ui-type-card-title`, разделитель — цвет `border` темы.
+
+Действие «Новое пространство» — полноширинный `UiKitButton kind="primary"` (Primary Filled) с иконкой плюса. Не добавляйте к нему локальные настройки цвета, размера или скругления.
+
+При переносе в Sidebar используйте ту же композицию и варианты компонентов без визуальных изменений: `UiKitButton` для триггера и создания пространства, штатные Vuetify `VMenu`/`VList` для меню и существующие токены UI-kit. Демонстрация не меняет рабочий `WorkspaceSelector`; перенос выполняется отдельной задачей.
+
+## Настройки пространства и журнал — согласованный эталон
+
+`WorkspaceExamples.vue` содержит переключатели состояний и `v-model` демонстрационных данных. Поля формы вынесены в `WorkspaceSettingsFields.vue`; числовое поле остаётся `UiKitNumberField`, валюта и тип заливки берутся из существующих компонентов и токенов. `WorkspaceLimitsContent.vue` отображает `UsageChips` и состояния лимитов, а состояние и значения передаёт демонстрационный контейнер. `WorkspaceInvitationPreview.vue` отображает согласованные состояния приглашения и отдаёт действия событиями.
+
+Записи журнала отображает `WorkspaceJournalEventRow.vue`; фильтры, состояния и пагинацию оставляет демонстрационный контейнер `JournalExamples.vue`. Тексты и исходные записи находятся в `workspaceUiKitDemoData.ts`, типы входных данных — в `workspaceUiKitTypes.ts`. Компоненты отображения не владеют переключателями демо-состояний и не содержат рабочей бизнес-логики.
+
+| Компонент | Публичный контракт |
+| --- | --- |
+| `WorkspaceSwitcherControl` | `workspaces`, `activeId`, `switching`; события `select`, `create` |
+| `WorkspaceSettingsFields` | `v-model` для `workspaceName`, `companyName`, `taxId`, `hourlyRate`, `workspaceCurrency`; props `readOnly`, `invalidTaxId`, `taxIdError` |
+| `WorkspaceLimitsContent` | `state`, `items`, `overallUsage` |
+| `WorkspaceInvitationPreview` | `state`, данные приглашения; события `accept`, `decline`, `switchAccount`, `close` |
+| `WorkspaceJournalEventRow` | `event`, `title`, `displayedDate` |
+
+Оформление журнала задано в `uiKitComponentStyles.css`. Его размеры используют общие spacing- и radius-токены, а также токены утверждённой композиции: `--ui-kit-space-micro`, `--ui-kit-journal-event-icon-size`, `--ui-kit-journal-state-min-height`. Меню переключателя и карточка приглашения используют `--ui-kit-workspace-menu-min-width` и `--ui-kit-workspace-invitation-width`; ширины скелетона лимитов берутся из `--ui-kit-workspace-limit-skeleton-min-width` и `--ui-kit-workspace-limit-skeleton-max-width`. Новые демонстрации должны передавать данные в эти компоненты через публичные props, `v-model` и события; не копировать разметку и не добавлять локальные значения оформления.
 
 ## Порядок добавления компонента
 

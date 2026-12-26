@@ -6,6 +6,7 @@ import { isUsageFull, usagePercent } from '../composables/useWorkspaceUsage'
 
 const props = defineProps<{
   items: { label: string; item?: UsageItem }[]
+  warningAt?: number
 }>()
 
 const { t } = useI18n()
@@ -14,6 +15,31 @@ const { t } = useI18n()
 const visibleItems = computed(() =>
   props.items.filter((entry): entry is { label: string; item: UsageItem } => !!entry.item && entry.item.limit >= 0)
 )
+
+function usageTone(item: UsageItem): 'primary' | 'warning' | 'error' {
+  if (isUsageFull(item)) return 'error'
+  return props.warningAt !== undefined && usagePercent(item) >= props.warningAt ? 'warning' : 'primary'
+}
+
+function usageValueClass(item: UsageItem): string {
+  const tone = usageTone(item)
+  if (props.warningAt !== undefined) return tone === 'primary' ? 'text-high-emphasis' : ''
+  return tone === 'error' ? 'text-error' : 'text-high-emphasis'
+}
+
+function usageValueStyle(item: UsageItem): { color: string } | undefined {
+  if (props.warningAt === undefined) return undefined
+  const tone = usageTone(item)
+  if (tone === 'warning') return { color: 'var(--ui-kit-semantic-warning)' }
+  if (tone === 'error') return { color: 'var(--ui-kit-semantic-danger)' }
+  return undefined
+}
+
+function usageProgressColor(item: UsageItem): string {
+  const tone = usageTone(item)
+  if (props.warningAt === undefined || tone === 'primary') return tone
+  return tone === 'warning' ? 'semantic-warning' : 'semantic-danger'
+}
 </script>
 
 <template>
@@ -22,13 +48,13 @@ const visibleItems = computed(() =>
       <div v-for="entry in visibleItems" :key="entry.label" class="usage-meter">
         <div class="d-flex justify-space-between align-baseline ga-3 mb-2">
           <span class="text-body-2 text-medium-emphasis">{{ entry.label }}</span>
-          <span class="text-body-2 font-weight-bold" :class="isUsageFull(entry.item) ? 'text-error' : 'text-high-emphasis'">
+          <span class="text-body-2 font-weight-bold" :class="usageValueClass(entry.item)" :style="usageValueStyle(entry.item)">
             {{ t('settings.limitsOf', { used: entry.item.used ?? 0, limit: entry.item.limit }) }}
           </span>
         </div>
         <v-progress-linear
           :model-value="usagePercent(entry.item)"
-          :color="isUsageFull(entry.item) ? 'error' : 'primary'"
+          :color="usageProgressColor(entry.item)"
           bg-color="primary"
           bg-opacity="0.15"
           rounded
