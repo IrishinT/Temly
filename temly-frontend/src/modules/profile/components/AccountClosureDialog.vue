@@ -7,11 +7,13 @@ import { getApiErrorMessage } from '@/common/api/errors'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import type { WorkspaceMemberResponse, WorkspaceResponse } from '@/modules/workspace/types'
 
 const props = defineProps<{
   modelValue: boolean
   scenario?: { owners: WorkspaceResponse[]; members: Record<number, WorkspaceMemberResponse[]>; deadline: string }
+  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const { t, d } = useI18n()
@@ -177,7 +179,7 @@ function handleDialogUpdate(open: boolean) {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="680" @update:model-value="handleDialogUpdate">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger" elevation="6">
+    <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="danger" class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger" elevation="6">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         <span>{{ t(deadline ? 'accountClosure.sentTitle' : 'accountClosure.dialogTitle') }}</span>
@@ -254,7 +256,7 @@ function handleDialogUpdate(open: boolean) {
           </v-btn>
         </template>
       </v-card-actions>
-    </v-card>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

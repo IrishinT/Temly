@@ -6,11 +6,13 @@ import { formatDurationClock } from '@/modules/tracker/utils/history'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { ReportTreeNodeDto, ReportDimension } from '../../types'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 
 const props = withDefaults(
   defineProps<{
     node: ReportTreeNodeDto
     level?: number
+    uiKitDemo?: boolean
     expandAllTrigger?: number
     collapseAllTrigger?: number
   }>(),
@@ -93,17 +95,16 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       @click="isExpandable && (isExpanded = !isExpanded)"
     >
       <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
-        <v-btn
-          v-if="isExpandable"
-          icon
-          variant="text"
-          size="x-small"
-          class="expand-icon-btn flex-shrink-0"
-          :class="{ 'is-open': isExpanded }"
-          @click.stop="isExpanded = !isExpanded"
-        >
-          <v-icon icon="mdi-chevron-right" size="18" />
-        </v-btn>
+        <template v-if="isExpandable">
+          <v-tooltip v-if="props.uiKitDemo" :text="t('tracker.expandCollapse')">
+            <template #activator="{ props: tooltipProps }">
+              <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.expandCollapse')" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded" />
+            </template>
+          </v-tooltip>
+          <v-btn v-else icon variant="text" size="x-small" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded">
+            <v-icon icon="mdi-chevron-right" size="18" />
+          </v-btn>
+        </template>
         <span v-else class="expand-placeholder flex-shrink-0"></span>
 
         <v-icon
@@ -113,11 +114,11 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           :class="level === 0 ? 'text-primary' : 'text-medium-emphasis'"
         />
 
-        <span class="node-label text-truncate font-weight-medium" :class="level === 0 ? 'text-h font-weight-bold' : ''">
+        <span class="node-label text-truncate font-weight-medium" :class="props.uiKitDemo ? (level === 0 ? 'ui-type-section-heading' : 'ui-type-card-title') : (level === 0 ? 'text-h font-weight-bold' : '')">
           {{ displayLabel }}
         </span>
 
-        <span v-if="node.entriesCount > 1" class="text-caption text-medium-emphasis flex-shrink-0">
+        <span v-if="node.entriesCount > 1" class="text-medium-emphasis flex-shrink-0" :class="props.uiKitDemo ? 'ui-type-work-body' : 'text-caption'">
           ({{ node.entriesCount }})
         </span>
       </div>
@@ -125,9 +126,9 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       <div class="d-flex align-center ga-4 flex-shrink-0">
         <div class="percentage-wrapper d-none d-sm-flex align-center ga-2">
           <v-progress-linear :model-value="node.percentage" color="primary" height="5" rounded class="percentage-bar" />
-          <span class="text-caption font-weight-medium percentage-text">{{ Math.round(node.percentage) }}%</span>
+          <span class="percentage-text" :class="props.uiKitDemo ? 'ui-type-menu' : 'text-caption font-weight-medium'">{{ Math.round(node.percentage) }}%</span>
         </div>
-        <span class="node-duration font-weight-bold">{{ formattedDuration }}</span>
+        <span class="node-duration" :class="props.uiKitDemo ? 'ui-type-card-title' : 'font-weight-bold'">{{ formattedDuration }}</span>
       </div>
     </div>
 
@@ -139,6 +140,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           :key="String(child.id ?? '') + String(child.label ?? '') + child.dimension"
           :node="child"
           :level="level + 1"
+          :ui-kit-demo="props.uiKitDemo"
           :expand-all-trigger="expandAllTrigger"
           :collapse-all-trigger="collapseAllTrigger"
         />
@@ -156,7 +158,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
 
-            <div class="d-flex align-center flex-shrink-0 font-mono text-caption text-medium-emphasis">
+            <div class="d-flex align-center flex-shrink-0 font-mono text-medium-emphasis" :class="props.uiKitDemo ? 'ui-type-work-body' : 'text-caption'">
               <span>{{ getEntryTimeInfo(entry.startTime, entry.endTime).text }}</span>
               <span v-if="getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff > 0" class="next-day-badge ml-1" :title="t('tracker.nextDayBadge')">
                 +{{ getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff }}
@@ -168,6 +170,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
                 v-for="tag in entry.tags.slice(0, 3)"
                 :key="tag.id"
                 class="entry-tag-badge text-truncate"
+                :class="props.uiKitDemo && 'ui-type-work-body'"
                 :title="tag.name"
                 :style="{
                   color: getPaletteColorHex(tag.color),

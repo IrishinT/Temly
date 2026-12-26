@@ -1,5 +1,6 @@
 ﻿<script setup lang="ts">
 import { computed, ref } from 'vue'
+import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
 
 const client = ref('Дизайн-студия «Лаванда»')
 const selectedProjects = ref([
@@ -50,6 +51,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
     <section class="ui-kit-selection-section">
       <h3 class="text-h6 font-weight-medium mb-4">Select и Autocomplete</h3>
       <div class="ui-kit-selection-grid">
+        <UiKitFormControls fill="dark">
         <v-card class="ui-kit-selection-card bg-surface rounded-xl border pa-5" elevation="0">
           <div class="ui-kit-selection-heading">
             <h4>Одиночный выбор</h4>
@@ -59,12 +61,8 @@ function setProjectFilter(filter: string, value: boolean | null) {
           <v-select
             v-model="client"
             :items="clientItems"
-            class="ui-kit-selection-field"
-            density="compact"
-            variant="outlined"
             aria-label="Клиент"
             prepend-inner-icon="mdi-domain"
-            :menu-props="{ contentClass: 'ui-kit-selection-menu' }"
             hide-details
           />
           <p class="ui-kit-selection-hint">В списке доступны обычное и длинное название.</p>
@@ -79,16 +77,12 @@ function setProjectFilter(filter: string, value: boolean | null) {
           <v-select
             v-model="selectedProjects"
             :items="projectItems"
-            class="ui-kit-selection-field"
-            density="compact"
-            variant="outlined"
             aria-label="Проекты"
             placeholder="Выберите проекты"
             prepend-inner-icon="mdi-folder-multiple-outline"
             multiple
             chips
             closable-chips
-            :menu-props="{ contentClass: 'ui-kit-selection-menu' }"
             hide-details
           />
           <p class="ui-kit-selection-hint">Выбранные проекты показаны чипами; названия можно удалить отдельно.</p>
@@ -103,15 +97,11 @@ function setProjectFilter(filter: string, value: boolean | null) {
           <v-autocomplete
             v-model="autocompleteProject"
             :items="projectItems"
-            class="ui-kit-selection-field"
-            density="compact"
-            variant="outlined"
             aria-label="Найти проект"
             placeholder="Введите название проекта"
             menu-icon=""
             prepend-inner-icon="mdi-magnify"
             no-data-text="Проекты не найдены"
-            :menu-props="{ contentClass: 'ui-kit-selection-menu' }"
             hide-details
             clearable
           />
@@ -126,25 +116,23 @@ function setProjectFilter(filter: string, value: boolean | null) {
           <label class="ui-kit-selection-label">Проект</label>
           <v-autocomplete
             :items="[]"
-            class="ui-kit-selection-field"
-            density="compact"
-            variant="outlined"
             aria-label="Поиск проекта"
             placeholder="Например, Северный парк"
             menu-icon=""
             prepend-inner-icon="mdi-magnify"
             no-data-text="По запросу ничего не найдено"
-            :menu-props="{ contentClass: 'ui-kit-selection-menu' }"
             hide-details
           />
           <p class="ui-kit-selection-hint">Введи любой запрос, чтобы увидеть пустой список.</p>
         </v-card>
+        </UiKitFormControls>
       </div>
     </section>
 
     <section class="ui-kit-selection-section">
       <h3 class="text-h6 font-weight-medium mb-4">Checkbox, Radio и Switch</h3>
       <div class="ui-kit-selection-grid ui-kit-selection-grid-three">
+        <UiKitFormControls fill="dark">
         <v-card class="ui-kit-selection-card bg-surface rounded-xl border pa-5" elevation="0">
           <div class="ui-kit-selection-heading">
             <h4>Checkbox</h4>
@@ -209,6 +197,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <v-switch :model-value="false" label="Настройка недоступна" disabled hide-details />
           </div>
         </v-card>
+        </UiKitFormControls>
       </div>
     </section>
   </div>

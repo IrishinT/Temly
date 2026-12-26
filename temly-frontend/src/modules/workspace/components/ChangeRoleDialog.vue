@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import type { RoleChange, WorkspaceRole } from '@/modules/workspace/types'
 
 const props = defineProps<{
   target: RoleChange | null
   loading: boolean
   cancelVariant?: 'text' | 'tonal' | 'outlined'
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,14 +30,21 @@ const roleLabel = computed(() => (props.target ? t(ROLE_LABEL_KEYS[props.target.
 
 <template>
   <v-dialog :model-value="!!target" max-width="420" @update:model-value="emit('close')">
-    <v-card class="bg-surface rounded-xl border pa-1 ui-kit-confirmation-dialog ui-kit-confirmation-neutral">
-      <v-card-title class="pt-5 px-5 text-h6 font-weight-bold ui-kit-confirmation-title">
+    <UiKitDialogFrame
+      :ui-kit="uiKitDemo"
+      variant="confirmation"
+      class="bg-surface rounded-xl border pa-1"
+      header-class="pt-5 px-5 text-h6 font-weight-bold"
+      content-class="px-5 text-medium-emphasis"
+      actions-class="px-5 pb-5 pt-3"
+    >
+      <template #header>
         {{ t('team.changeRoleTitle') }}
-      </v-card-title>
-      <v-card-text class="px-5 text-medium-emphasis">
+      </template>
+      <template #content>
         {{ t('team.changeRoleDesc', { email: target?.member.email ?? '', role: roleLabel }) }}
-      </v-card-text>
-      <v-card-actions class="px-5 pb-5 pt-3">
+      </template>
+      <template #actions>
         <v-spacer></v-spacer>
         <v-btn :variant="cancelVariant ?? 'text'" class="text-none ui-kit-confirm-cancel ui-kit-secondary-action" :class="cancelVariant === 'outlined' ? 'ui-kit-outlined-action' : 'ui-kit-secondary-neutral'" :disabled="loading" @click="emit('close')">
           {{ t('team.cancel') }}
@@ -49,8 +58,8 @@ const roleLabel = computed(() => (props.target ? t(ROLE_LABEL_KEYS[props.target.
         >
           {{ t('team.changeRoleBtn') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

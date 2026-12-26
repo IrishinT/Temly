@@ -31,12 +31,14 @@ const props = withDefaults(
     maxTags?: number
     createTag?: (tag: CreateTagRequest) => TagResponse
     createEntry?: (entry: CreateTimeEntryRequest) => void
+    uiKitDemo?: boolean
   }>(),
   {
     allEntries: () => [],
     description: '',
     projectId: null,
-    tagIds: () => []
+    tagIds: () => [],
+    uiKitDemo: false
   }
 )
 
@@ -113,6 +115,7 @@ async function handleSubmit() {
           :model-value="props.description"
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
+          :class="props.uiKitDemo ? 'ui-kit-report-field' : undefined"
           @update:model-value="emit('update:description', $event)"
           @task-selected="onTaskSelected"
         />
@@ -160,7 +163,7 @@ async function handleSubmit() {
           size="large"
           elevation="2"
           :loading="isSubmitting"
-          class="font-weight-bold btn-add"
+          :class="['font-weight-bold btn-add', props.uiKitDemo && 'ui-kit-primary-action']"
           @click="handleSubmit"
         >
           {{ t('tracker.add') }}
@@ -170,8 +173,8 @@ async function handleSubmit() {
 
     <!-- Баннер ошибки -->
     <v-slide-y-transition>
-      <div v-if="validationError" class="manual-error-banner">
-        <v-icon icon="mdi-alert-circle-outline" size="18" color="error" />
+      <div v-if="validationError" class="manual-error-banner" :class="props.uiKitDemo ? 'ui-kit-context-error' : undefined">
+        <v-icon icon="mdi-alert-circle-outline" size="18" :color="props.uiKitDemo ? undefined : 'error'" />
         <span>{{ validationError }}</span>
       </div>
     </v-slide-y-transition>

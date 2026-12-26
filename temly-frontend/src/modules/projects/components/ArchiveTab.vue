@@ -11,7 +11,8 @@ const props = withDefaults(defineProps<{
   archivedClients: ClientResponse[]
   preventProjectDelete?: boolean
   preventClientDelete?: boolean
-}>(), { canManage: undefined })
+  uiKitDemo?: boolean
+}>(), { canManage: undefined, uiKitDemo: false })
 
 const emit = defineEmits<{
   (e: 'restore-project', id: number): void
@@ -47,11 +48,12 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <span class="text-body-2 font-weight-medium text-truncate">{{ project.name }}</span>
           </div>
 
-          <div v-if="canManage" class="d-flex align-center ga-2">
-            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
+          <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
+            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
+            <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : undefined" @click="emit('delete-project', project)" />
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-project', project)" />
           </div>
         </div>
       </div>
@@ -69,11 +71,12 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
-          <div v-if="canManage" class="d-flex align-center ga-2">
-            <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
+          <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
+            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
+            <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : undefined" @click="emit('delete-client', client)" />
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-client', client)" />
           </div>
         </div>
       </div>

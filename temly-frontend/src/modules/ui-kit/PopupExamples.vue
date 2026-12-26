@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 import { useNotificationStore } from '@/common/stores/notification'
 import DateRangePicker from '@/common/components/DateRangePicker.vue'
 import TimeRangeInput from '@/modules/tracker/components/TimeRangeInput.vue'
@@ -75,9 +76,9 @@ function showNotificationStack() {
           <h3 class="ui-kit-popup-card-title mb-3">Действия проекта</h3>
           <v-menu location="bottom start" offset="6">
             <template #activator="{ props: menuProps }">
-              <v-btn v-bind="menuProps" variant="tonal" class="text-none ui-kit-secondary-action ui-kit-secondary-neutral">
+              <UiKitButton v-bind="menuProps" kind="secondary">
                 <v-icon icon="mdi-dots-horizontal" start />Действия
-              </v-btn>
+              </UiKitButton>
             </template>
             <v-list density="compact" class="ui-kit-action-menu">
               <v-list-item prepend-icon="mdi-pencil-outline" title="Редактировать проект" />
@@ -123,38 +124,39 @@ function showNotificationStack() {
         Диалог подтверждения удаления проекта и результат действия через системное уведомление Temly.
       </p>
       <div class="d-flex flex-wrap ga-3">
-        <v-btn variant="outlined" class="text-none ui-kit-outlined-action" @click="roleChangeTarget = demoRoleChange">
+        <UiKitButton kind="outlined" @click="roleChangeTarget = demoRoleChange">
           <v-icon icon="mdi-account-cog-outline" start />Изменить роль
-        </v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="leaveWorkspaceDialogOpen = true">
+        </UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="warning" @click="leaveWorkspaceDialogOpen = true">
           <v-icon icon="mdi-exit-to-app" start />Покинуть пространство
-        </v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="deleteDialogOpen = true">
+        </UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="error" @click="deleteDialogOpen = true">
           <v-icon icon="mdi-trash-can-outline" start />Удалить проект
-        </v-btn>
+        </UiKitButton>
       </div>
       <div class="d-flex flex-wrap ga-3 mt-4">
-        <v-btn variant="outlined" class="text-none ui-kit-outlined-action" @click="notify.show('Отчёт подготовлен к экспорту', 'info')">
+        <UiKitButton kind="outlined" @click="notify.show('Отчёт подготовлен к экспорту', 'info')">
           Информация
-        </v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-success" @click="notify.success('Изменения сохранены')">
+        </UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="success" @click="notify.success('Изменения сохранены')">
           Успех
-        </v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="notify.show('Таймер продолжает работу', 'warning')">
+        </UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="warning" @click="notify.show('Таймер продолжает работу', 'warning')">
           Предупреждение
-        </v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="notify.error('Не удалось сохранить изменения')">
+        </UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="error" @click="notify.error('Не удалось сохранить изменения')">
           Ошибка
-        </v-btn>
-        <v-btn variant="outlined" class="text-none ui-kit-outlined-action" @click="showNotificationStack">
+        </UiKitButton>
+        <UiKitButton kind="outlined" @click="showNotificationStack">
           Проверить стек уведомлений
-        </v-btn>
+        </UiKitButton>
       </div>
-      <ChangeRoleDialog :target="roleChangeTarget" :loading="false" cancel-variant="outlined" @close="roleChangeTarget = null" @confirm="confirmDemoRoleChange" />
-      <LeaveWorkspaceDialog :model-value="leaveWorkspaceDialogOpen" workspace-name="Temly Demo" :leave-workspace="confirmDemoLeaveWorkspace" @update:model-value="leaveWorkspaceDialogOpen = $event" />
+      <ChangeRoleDialog :target="roleChangeTarget" :loading="false" cancel-variant="outlined" ui-kit-demo @close="roleChangeTarget = null" @confirm="confirmDemoRoleChange" />
+      <LeaveWorkspaceDialog :model-value="leaveWorkspaceDialogOpen" workspace-name="Temly Demo" :leave-workspace="confirmDemoLeaveWorkspace" ui-kit-demo @update:model-value="leaveWorkspaceDialogOpen = $event" />
       <DeleteProjectDialog
         :model-value="deleteDialogOpen"
         item-name="Лендинг ЖК «Северный парк»"
+        ui-kit-demo
         @update:model-value="deleteDialogOpen = $event"
         @confirm="deleteDialogOpen = false; notify.success('Демонстрационное подтверждение удаления')"
       />

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import UiKitButton from '@/common/components/UiKitButton.vue'
+import { useI18n } from 'vue-i18n'
+import EmptyState from '@/common/components/EmptyState.vue'
 import { useNotificationStore } from '@/common/stores/notification'
 import { pickColorForName } from '@/common/utils/colors'
 import UsageChips from '@/modules/limits/components/UsageChips.vue'
@@ -26,11 +29,14 @@ import type { CreateInvitationResponse, InvitationResponse, RoleChange, Workspac
 import { demoClients, demoMembers, demoProjects, demoTags, today } from './demoData'
 
 const notify = useNotificationStore()
+const { t, locale } = useI18n()
 const clients = ref(demoClients.map(client => ({ ...client })))
 const projects = ref(demoProjects.map(project => ({ ...project })))
 const tags = ref(demoTags.map(tag => ({ ...tag })))
 const members = ref(demoMembers.map(member => ({ ...member })))
+const memberState = ref<'content' | 'loading' | 'empty' | 'error'>('content')
 let nextProjectId = demoProjects.length + 1
+let nextClientId = demoClients.length + 1
 let nextTagId = demoTags.length + 1
 const view = ref('active')
 const activeClients = computed(() => clients.value.filter(client => !client.isArchived).map(client => ({
@@ -40,6 +46,7 @@ const archivedClients = computed(() => clients.value.filter(client => client.isA
 const archivedProjects = computed(() => projects.value.filter(project => project.isArchived))
 const selectedProject = ref<ProjectResponse | null>(null)
 const selectedClient = ref<ClientResponse | null>(null)
+const createClientDialogOpen = ref(false)
 const selectedTag = ref<TagResponse | null>(null)
 const deleteTarget = ref<{ kind: 'project' | 'client'; id: number; name: string } | null>(null)
 const removeTarget = ref<WorkspaceMemberResponse | null>(null)
@@ -56,7 +63,28 @@ const invitation: InvitationResponse = {
   id: 1, email: 'maria@example.invalid', role: 'MEMBER', invitedByUserId: 2, invitedByUserName: 'Анна Орлова',
   createdAt: today.toISOString(), expiresAt: today.add(7, 'day').toISOString()
 }
+const invitations = [invitation]
+const selectedInvitation = ref(invitation)
+const invitationGroups = computed(() => [{ key: 'pending', title: t('team.pendingInvitationsTitle'), icon: 'mdi-email-fast-outline', items: invitations }])
 const demoLink = { inviteUrl: 'https://example.invalid/invite', expiresAt: invitation.expiresAt }
+
+function formatInvitationDate(value: string, withTime = false) {
+  return new Intl.DateTimeFormat(locale.value, {
+    day: 'numeric', month: 'long', year: 'numeric',
+    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {})
+  }).format(new Date(value))
+}
+
+function openReissue(inv: InvitationResponse) {
+  selectedInvitation.value = inv
+  reissued.value = false
+  reissueOpen.value = true
+}
+
+function openRevoke(inv: InvitationResponse) {
+  selectedInvitation.value = inv
+  revokeOpen.value = true
+}
 
 function addProject(clientId: number, name: string) {
   const client = clients.value.find(item => item.id === clientId)
@@ -79,6 +107,17 @@ function saveClient(payload: CreateClientRequest) {
     project.clientColor = client.color
   })
   selectedClient.value = null
+}
+
+function createClient(payload: CreateClientRequest) {
+  clients.value.push({
+    id: nextClientId++,
+    ...payload,
+    notes: payload.notes ?? null,
+    isArchived: false,
+    projects: []
+  })
+  createClientDialogOpen.value = false
 }
 
 function setArchived(kind: 'project' | 'client', id: number, isArchived: boolean) {
@@ -122,20 +161,28 @@ function finishWorkspaceAction() {
       <v-tab value="tags">Теги</v-tab>
       <v-tab value="archive">Архив</v-tab>
     </v-tabs>
-    <ActiveTab
-      v-if="view === 'active'"
-      :clients="activeClients"
-      can-manage
-      @edit-client="selectedClient = $event"
-      @edit-project="selectedProject = $event"
-      @archive-client="setArchived('client', $event, true)"
-      @archive-project="setArchived('project', $event, true)"
-      @add-project="addProject"
-    />
+    <template v-if="view === 'active'">
+      <div class="d-flex justify-end">
+        <UiKitButton kind="primary" @click="createClientDialogOpen = true">Создать клиента</UiKitButton>
+      </div>
+      <ActiveTab
+        :clients="activeClients"
+        can-manage
+        ui-kit-demo
+        inline-project-creation
+        @edit-client="selectedClient = $event"
+        @edit-project="selectedProject = $event"
+        @archive-client="setArchived('client', $event, true)"
+        @archive-project="setArchived('project', $event, true)"
+        @add-project="addProject"
+      />
+    </template>
     <TagsTab
       v-else-if="view === 'tags'"
       :tags="tags"
       can-manage
+      ui-kit-demo
+      inline-tag-creation
       @edit-tag="selectedTag = $event; tagDialogOpen = true"
       @delete-tag="tags = tags.filter(tag => tag.id !== $event)"
       @add-tag="selectedTag = null; saveTag({ name: $event, color: pickColorForName($event) })"
@@ -145,57 +192,127 @@ function finishWorkspaceAction() {
       :archived-projects="archivedProjects"
       :archived-clients="archivedClients"
       can-manage
+      ui-kit-demo
       @restore-project="setArchived('project', $event, false)"
       @restore-client="setArchived('client', $event, false)"
       @delete-project="deleteTarget = { kind: 'project', id: $event.id, name: $event.name }"
       @delete-client="deleteTarget = { kind: 'client', id: $event.id, name: $event.name }"
     />
 
-    <h3 class="text-subtitle-1 font-weight-bold">Команда и приглашения</h3>
-    <v-table class="border rounded-xl">
-      <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col">Действия</th></tr></thead>
+    <div class="d-flex flex-wrap justify-space-between align-center ga-3">
+      <h3 class="text-subtitle-1 font-weight-bold mb-0">Команда и приглашения</h3>
+      <v-btn-toggle v-model="memberState" mandatory divided density="compact" class="flex-wrap h-auto">
+        <v-btn value="content" class="text-none">Участники</v-btn>
+        <v-btn value="loading" class="text-none">Загрузка</v-btn>
+        <v-btn value="empty" class="text-none">Пусто</v-btn>
+        <v-btn value="error" class="text-none">Ошибка</v-btn>
+      </v-btn-toggle>
+    </div>
+    <v-table v-if="memberState === 'loading'" class="ui-kit-members-table ui-kit-team-skeleton ui-type-table">
+      <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col"></th></tr></thead>
       <tbody>
-        <TeamMemberRow v-for="member in members" :key="member.userId" :member="member" can-manage-members @change-role="roleTarget = $event" @remove="removeTarget = $event" />
+        <tr v-for="row in members.length" :key="row">
+          <td><div class="ui-kit-team-member-skeleton"><v-skeleton-loader type="avatar" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-avatar" /><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-name" /></div></td>
+          <td><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-email" /></td>
+          <td><v-skeleton-loader type="button" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-role" /></td>
+          <td><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-date" /></td>
+          <td class="text-right"><v-skeleton-loader type="avatar" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-action" /></td>
+        </tr>
+      </tbody>
+    </v-table>
+    <EmptyState v-else-if="memberState === 'empty'" class="ui-kit-empty-state" title="В пространстве пока нет участников" subtitle="Отправьте приглашение, чтобы добавить коллегу." icon="mdi-account-group-outline" />
+    <v-alert v-else-if="memberState === 'error'" type="warning" variant="tonal">Не удалось загрузить список участников. Попробуйте обновить данные.</v-alert>
+    <v-table v-else class="ui-kit-members-table ui-type-table">
+      <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col"></th></tr></thead>
+      <tbody>
+        <TeamMemberRow v-for="member in members" :key="member.userId" :member="member" can-manage-members ui-kit-demo @change-role="roleTarget = $event" @remove="removeTarget = $event" />
       </tbody>
     </v-table>
     <div class="d-flex flex-wrap ga-3">
-      <v-btn variant="flat" color="primary" class="text-none ui-kit-primary-action" @click="inviteOpen = true">Пригласить участника</v-btn>
-      <v-btn variant="outlined" class="text-none ui-kit-outlined-action" @click="reissued = false; reissueOpen = true">Перевыпустить ссылку</v-btn>
-      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="revokeOpen = true">Отозвать приглашение</v-btn>
+      <UiKitButton kind="primary" @click="inviteOpen = true">Пригласить участника</UiKitButton>
+      <UiKitButton kind="outlined" @click="openReissue(invitation)">Перевыпустить ссылку</UiKitButton>
+      <UiKitButton kind="semantic-soft" semantic="error" @click="openRevoke(invitation)">Отозвать приглашение</UiKitButton>
+    </div>
+    <div class="ui-kit-invitation-groups">
+      <section v-for="group in invitationGroups" :key="group.key" class="ui-kit-invitation-group">
+        <div class="ui-kit-invitation-group-heading">
+          <v-icon :icon="group.icon" size="20" />
+          <h4>{{ group.title }}</h4>
+          <span class="ui-kit-invitation-count">{{ group.items.length }}</span>
+        </div>
+        <v-table class="ui-kit-invitation-table ui-type-table">
+          <thead>
+            <tr>
+              <th>{{ t('team.tableEmail') }}</th>
+              <th>{{ t('team.tableInvitedBy') }}</th>
+              <th>{{ t('team.tableSentAt') }}</th>
+              <th>{{ t('team.tableExpiresAt') }}</th>
+              <th><span class="d-sr-only">{{ t('team.tableActions') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in group.items" :key="item.id">
+              <td class="ui-kit-invitation-email" :title="item.email">{{ item.email }}</td>
+              <td class="ui-kit-invitation-muted">{{ item.invitedByUserName }}</td>
+              <td class="ui-kit-invitation-muted">{{ formatInvitationDate(item.createdAt) }}</td>
+              <td class="ui-kit-invitation-muted">
+                {{ formatInvitationDate(item.expiresAt, true) }}
+              </td>
+              <td>
+                <div class="ui-kit-invitation-actions">
+                  <v-tooltip :text="t('team.reissueLink')" content-class="ui-kit-invitation-tooltip">
+                    <template #activator="{ props: tooltipProps }">
+                      <UiKitButton v-bind="tooltipProps" kind="ghost" icon="mdi-link-variant-plus" size="small" class="ui-kit-entity-action ui-kit-invitation-action-reissue" :aria-label="t('team.reissueLink')" @click="openReissue(item)" />
+                    </template>
+                  </v-tooltip>
+                  <v-tooltip :text="t('team.revokeInvite')" content-class="ui-kit-invitation-tooltip">
+                    <template #activator="{ props: tooltipProps }">
+                      <UiKitButton v-bind="tooltipProps" kind="ghost" icon="mdi-close-circle-outline" size="small" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="openRevoke(item)" />
+                    </template>
+                  </v-tooltip>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </section>
     </div>
     <h3 class="text-subtitle-1 font-weight-bold">{{ workspaceName }}</h3>
     <div class="d-flex flex-wrap ga-3">
-      <v-btn variant="flat" color="primary" class="text-none ui-kit-primary-action" @click="workspaceDialog = 'create'">Создать пространство</v-btn>
-      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="workspaceDialog = 'leave'">Покинуть пространство</v-btn>
-      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-warning" @click="workspaceDialog = 'transfer'">Передать права владельца</v-btn>
-      <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="workspaceDialog = 'delete'">Удалить пространство</v-btn>
+      <UiKitButton kind="primary" @click="workspaceDialog = 'create'">Создать пространство</UiKitButton>
+      <UiKitButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'leave'">Покинуть пространство</UiKitButton>
+      <UiKitButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'transfer'">Передать права владельца</UiKitButton>
+      <UiKitButton kind="semantic-soft" semantic="error" @click="workspaceDialog = 'delete'">Удалить пространство</UiKitButton>
     </div>
-    <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" @update:model-value="finishWorkspaceAction" />
-    <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
-    <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
-    <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+    <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" ui-kit-demo @update:model-value="finishWorkspaceAction" />
+    <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
+    <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
+    <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
 
-    <ClientDialog :model-value="!!selectedClient" :client="selectedClient" @update:model-value="selectedClient = null" @save="saveClient" />
-    <ProjectDialog :model-value="!!selectedProject" :project="selectedProject" @update:model-value="selectedProject = null" @save="saveProject" />
-    <TagDialog v-model="tagDialogOpen" :tag="selectedTag" @save="saveTag" />
+    <ClientDialog :model-value="!!selectedClient" :client="selectedClient" ui-kit-demo @update:model-value="selectedClient = null" @save="saveClient" />
+    <ClientDialog :model-value="createClientDialogOpen" ui-kit-demo @update:model-value="createClientDialogOpen = $event" @save="createClient" />
+    <ProjectDialog :model-value="!!selectedProject" :project="selectedProject" ui-kit-demo @update:model-value="selectedProject = null" @save="saveProject" />
+    <TagDialog v-model="tagDialogOpen" :tag="selectedTag" ui-kit-demo @save="saveTag" />
     <DeleteProjectDialog
       v-if="deleteTarget"
       :model-value="true"
       :item-name="deleteTarget.name"
       :i18n-prefix="deleteTarget.kind === 'client' ? 'projects.deleteClientDialog' : 'projects.deleteDialog'"
+      ui-kit-demo
       @update:model-value="deleteTarget = null"
       @confirm="removeEntity"
     />
-    <RemoveMemberDialog :target="removeTarget" :loading="false" @close="removeTarget = null" @confirm="members = members.filter(member => member.userId !== $event); removeTarget = null" />
-    <ChangeRoleDialog :target="roleTarget" :loading="false" cancel-variant="outlined" @close="roleTarget = null" @confirm="saveRole" />
+    <RemoveMemberDialog :target="removeTarget" :loading="false" ui-kit-demo @close="removeTarget = null" @confirm="members = members.filter(member => member.userId !== $event); removeTarget = null" />
+    <ChangeRoleDialog :target="roleTarget" :loading="false" cancel-variant="outlined" ui-kit-demo @close="roleTarget = null" @confirm="saveRole" />
     <InviteMemberDialog
       v-model="inviteOpen"
       :loading="false"
       :created-invitation="issued"
+      ui-kit-demo
       @reset="issued = null"
       @submit="issued = { ...demoLink, id: invitation.id, email: $event.email }"
     />
-    <ReissueInvitationDialog :target="reissueOpen ? invitation : null" :loading="false" :result="reissued ? demoLink : null" @close="reissueOpen = false" @confirm="reissued = true" />
-    <RevokeInvitationDialog :target="revokeOpen ? invitation : null" :loading="false" @close="revokeOpen = false" @confirm="revokeOpen = false; notify.success('Демонстрационное приглашение отозвано')" />
+    <ReissueInvitationDialog :target="reissueOpen ? selectedInvitation : null" :loading="false" :result="reissued ? demoLink : null" ui-kit-demo @close="reissueOpen = false" @confirm="reissued = true" />
+    <RevokeInvitationDialog :target="revokeOpen ? selectedInvitation : null" :loading="false" ui-kit-demo @close="revokeOpen = false" @confirm="revokeOpen = false; notify.success('Демонстрационное приглашение отозвано')" />
   </div>
 </template>

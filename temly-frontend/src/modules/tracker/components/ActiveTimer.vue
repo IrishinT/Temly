@@ -27,6 +27,7 @@ const props = defineProps<{
   maxTags?: number
   createTag?: (tag: CreateTagRequest) => TagResponse
   createEntry?: (entry: CreateTimeEntryRequest) => void
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -177,6 +178,7 @@ async function toggleTimer() {
           :max-tags="props.maxTags"
           :create-tag="props.createTag"
           :create-entry="props.createEntry"
+          :ui-kit-demo="props.uiKitDemo"
           @created="emit('entry-created')"
         />
 
@@ -188,6 +190,7 @@ async function toggleTimer() {
               v-model="description"
               density="comfortable"
               :placeholder="t('tracker.workingOn')"
+              :class="props.uiKitDemo ? 'ui-kit-report-field' : undefined"
               @change="onDescriptionInput"
               @task-selected="onTaskSelected"
             />
@@ -230,7 +233,12 @@ async function toggleTimer() {
               :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
               size="large"
               elevation="2"
-              class="font-weight-bold btn-toggle"
+              :class="[
+                'font-weight-bold btn-toggle',
+                props.uiKitDemo && (timer.isRunning
+                  ? 'ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning'
+                  : 'ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-success')
+              ]"
               @click="toggleTimer"
             >
               {{ timer.isRunning ? t('tracker.stop') : t('tracker.start') }}
@@ -244,8 +252,9 @@ async function toggleTimer() {
         <v-btn
           icon="mdi-timer-outline"
           size="small"
-          :variant="mode === 'timer' ? 'flat' : 'text'"
-          :color="mode === 'timer' ? 'primary' : 'default'"
+          :variant="props.uiKitDemo ? 'outlined' : mode === 'timer' ? 'flat' : 'text'"
+          :color="props.uiKitDemo ? undefined : mode === 'timer' ? 'primary' : 'default'"
+          :class="props.uiKitDemo ? ['ui-kit-outlined-action', 'ui-kit-compact-action', mode === 'timer' && 'ui-kit-mode-active'] : undefined"
           :title="t('tracker.timerMode')"
           :disabled="timer.isRunning"
           @click="mode = 'timer'"
@@ -253,8 +262,9 @@ async function toggleTimer() {
         <v-btn
           icon="mdi-clock-outline"
           size="small"
-          :variant="mode === 'manual' ? 'flat' : 'text'"
-          :color="mode === 'manual' ? 'primary' : 'default'"
+          :variant="props.uiKitDemo ? 'outlined' : mode === 'manual' ? 'flat' : 'text'"
+          :color="props.uiKitDemo ? undefined : mode === 'manual' ? 'primary' : 'default'"
+          :class="props.uiKitDemo ? ['ui-kit-outlined-action', 'ui-kit-compact-action', mode === 'manual' && 'ui-kit-mode-active'] : undefined"
           :title="t('tracker.manualMode')"
           :disabled="timer.isRunning"
           @click="mode = 'manual'"

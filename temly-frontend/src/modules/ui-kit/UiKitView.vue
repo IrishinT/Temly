@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import PasswordInput from '@/common/components/PasswordInput.vue'
@@ -17,6 +18,8 @@ import ChangePasswordDialog from '@/modules/profile/components/ChangePasswordDia
 import AnalyticsExamples from './AnalyticsExamples.vue'
 import ManagementExamples from './ManagementExamples.vue'
 import TrackerExamples from './TrackerExamples.vue'
+import WorkspaceExamples from './WorkspaceExamples.vue'
+import AuthExamples from './AuthExamples.vue'
 import { demoMembers, today } from './demoData'
 
 const section = ref('buttons')
@@ -62,6 +65,8 @@ const typographyStyles = [
       <v-tab value="tracker">Трекер</v-tab>
       <v-tab value="management">Проекты и команда</v-tab>
       <v-tab value="analytics">Отчёты и обзор</v-tab>
+      <v-tab value="workspace">Настройки и журнал</v-tab>
+      <v-tab value="auth">Авторизация</v-tab>
       <v-tab value="shared">Общие элементы</v-tab>
     </v-tabs>
     <ButtonExamples v-if="section === 'buttons'" />
@@ -89,8 +94,8 @@ const typographyStyles = [
           </nav>
           <v-text-field label="Поиск проекта" variant="outlined" density="compact" hide-details />
           <div class="d-flex flex-wrap ga-2 mt-4">
-            <v-btn variant="flat" color="primary" class="text-none ui-kit-primary-action">Сохранить</v-btn>
-            <v-btn variant="tonal" class="text-none ui-kit-secondary-action ui-kit-secondary-neutral">Отмена</v-btn>
+            <UiKitButton kind="primary">Сохранить</UiKitButton>
+            <UiKitButton kind="secondary">Отмена</UiKitButton>
           </div>
         </section>
         <section class="ui-type-example">
@@ -109,17 +114,20 @@ const typographyStyles = [
     <TrackerExamples v-else-if="section === 'tracker'" />
     <ManagementExamples v-else-if="section === 'management'" />
     <AnalyticsExamples v-else-if="section === 'analytics'" />
+    <WorkspaceExamples v-else-if="section === 'workspace'" />
+    <AuthExamples v-else-if="section === 'auth'" />
     <div v-else class="d-flex flex-column ga-4">
       <v-card class="bg-surface rounded-xl border pa-4" elevation="0">
         <h2 class="text-subtitle-1 font-weight-bold mb-3">Пароль</h2>
         <label for="ui-kit-password" class="d-block text-caption mb-1">Демонстрационный пароль</label>
         <PasswordInput id="ui-kit-password" v-model="password" autocomplete="off" />
         <PasswordMeterCompact :strength="strength" :score="diversityScore" />
-        <v-btn variant="outlined" class="text-none mt-4 ui-kit-outlined-action" @click="passwordDialog = true">Открыть форму смены пароля</v-btn>
-        <ChangePasswordDialog v-model="passwordDialog" :change-password="() => { passwordDialog = false }" />
-        <v-btn variant="tonal" class="text-none mt-4 ms-3 ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="closureDialog = true">Закрытие аккаунта</v-btn>
+        <UiKitButton kind="outlined" class="mt-4" @click="passwordDialog = true">Открыть форму смены пароля</UiKitButton>
+        <ChangePasswordDialog v-model="passwordDialog" :change-password="() => { passwordDialog = false }" ui-kit-demo />
+        <UiKitButton kind="semantic-soft" semantic="error" class="mt-4 ms-3" @click="closureDialog = true">Закрытие аккаунта</UiKitButton>
         <AccountClosureDialog
           v-model="closureDialog"
+          ui-kit-demo
           :scenario="{
             owners: [{ id: 1, name: 'Демонстрационное пространство', isPersonal: false, role: 'OWNER' }],
             members: { 1: demoMembers },
@@ -133,8 +141,8 @@ const typographyStyles = [
       </v-card>
       <EmptyState title="Нет данных за этот период" subtitle="Попробуйте изменить период или фильтры." />
       <div class="d-flex flex-wrap ga-3">
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-success" @click="notify.success('Изменения сохранены')">Уведомление об успехе</v-btn>
-        <v-btn variant="tonal" class="text-none ui-kit-semantic-action ui-kit-semantic-soft ui-kit-semantic-danger" @click="notify.error('Не удалось сохранить изменения')">Уведомление об ошибке</v-btn>
+        <UiKitButton kind="semantic-soft" semantic="success" @click="notify.success('Изменения сохранены')">Уведомление об успехе</UiKitButton>
+        <UiKitButton kind="semantic-soft" semantic="error" @click="notify.error('Не удалось сохранить изменения')">Уведомление об ошибке</UiKitButton>
       </div>
     </div>
     </div>

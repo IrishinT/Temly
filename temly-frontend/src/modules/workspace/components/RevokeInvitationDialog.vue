@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import type { InvitationResponse } from '@/modules/workspace/types'
 
 defineProps<{
   target: InvitationResponse | null
   loading: boolean
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -17,18 +19,25 @@ const { t } = useI18n()
 
 <template>
   <v-dialog :model-value="!!target" max-width="440" @update:model-value="emit('close')">
-    <v-card class="bg-surface rounded-xl border pa-1 ui-kit-confirmation-dialog ui-kit-confirmation-danger">
-      <v-card-title class="pt-5 px-5 text-h6 font-weight-bold ui-kit-confirmation-title">
+    <UiKitDialogFrame
+      :ui-kit="uiKitDemo"
+      variant="danger"
+      class="bg-surface rounded-xl border pa-1"
+      header-class="pt-5 px-5 text-h6 font-weight-bold"
+      content-class="px-5 text-medium-emphasis"
+      actions-class="px-5 pb-5 pt-3"
+    >
+      <template #header>
         {{ t('team.revokeTitle') }}
-      </v-card-title>
-      <v-card-text class="px-5 text-medium-emphasis">
+      </template>
+      <template #content>
         <i18n-t keypath="team.revokeDesc" tag="span">
           <template #email>
             <b class="text-h">{{ target?.email }}</b>
           </template>
         </i18n-t>
-      </v-card-text>
-      <v-card-actions class="px-5 pb-5 pt-3">
+      </template>
+      <template #actions>
         <v-spacer />
         <v-btn variant="text" class="text-none ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral" :disabled="loading" @click="emit('close')">
           {{ t('team.cancel') }}
@@ -42,8 +51,8 @@ const { t } = useI18n()
         >
           {{ t('team.revokeConfirmBtn') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

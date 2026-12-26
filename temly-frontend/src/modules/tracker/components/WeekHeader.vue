@@ -9,6 +9,7 @@ const props = defineProps<{
   weekLabel: string
   totalDuration: number
   isCurrentWeek: boolean
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,8 +28,9 @@ const formattedWeekTotal = computed(() => formatDurationClock(props.totalDuratio
       <v-btn
         icon="mdi-chevron-left"
         size="small"
-        variant="tonal"
-        color="var(--text-h)"
+        :variant="props.uiKitDemo ? 'text' : 'tonal'"
+        :color="props.uiKitDemo ? undefined : 'var(--text-h)'"
+        :class="props.uiKitDemo ? 'ui-kit-ghost-action ui-kit-compact-action' : undefined"
         @click="emit('prev-week')"
       />
 
@@ -37,27 +39,31 @@ const formattedWeekTotal = computed(() => formatDurationClock(props.totalDuratio
       <v-btn
         icon="mdi-chevron-right"
         size="small"
-        variant="tonal"
-        color="var(--text-h)"
+        :variant="props.uiKitDemo ? 'text' : 'tonal'"
+        :color="props.uiKitDemo ? undefined : 'var(--text-h)'"
+        :class="props.uiKitDemo ? 'ui-kit-ghost-action ui-kit-compact-action' : undefined"
         @click="emit('next-week')"
       />
 
       <v-btn
         v-if="!isCurrentWeek"
         size="small"
-        variant="tonal"
-        color="var(--accent)"
-        class="font-weight-bold ml-2 text-none"
+        :prepend-icon="props.uiKitDemo ? 'mdi-calendar-outline' : undefined"
+        :variant="props.uiKitDemo ? 'outlined' : 'tonal'"
+        :color="props.uiKitDemo ? undefined : 'var(--accent)'"
+        :class="['ml-2 text-none', props.uiKitDemo ? 'ui-kit-outlined-action ui-kit-week-current-action' : 'font-weight-bold']"
         @click="emit('this-week')"
       >
-        {{ t('tracker.thisWeek') }}
+        {{ t(props.uiKitDemo ? 'tracker.goToCurrentWeek' : 'tracker.thisWeek') }}
       </v-btn>
     </div>
 
     <!-- Общее время за неделю -->
     <div class="d-flex align-center ga-2">
-      <span class="text-body-2 text-medium-emphasis">{{ t('tracker.weekTotal') }}</span>
+      <span :class="props.uiKitDemo ? 'week-total-label' : 'text-body-2 text-medium-emphasis'">{{ t('tracker.weekTotal') }}</span>
+      <span v-if="props.uiKitDemo" class="week-total-value">{{ formattedWeekTotal }}</span>
       <v-chip
+        v-else
         variant="flat"
         color="var(--card-bg)"
         class="font-weight-bold total-time-chip"

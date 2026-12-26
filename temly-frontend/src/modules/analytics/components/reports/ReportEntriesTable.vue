@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import TimeEntryDay from '@/modules/tracker/components/TimeEntryDay.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { canEditReportEntry, timeEntryContextKey, type TimeEntryContext } from '@/modules/tracker/utils/entryContext'
 import { groupEntriesByDay } from '../../utils/entriesByDay'
@@ -11,7 +12,7 @@ import { useReportEntryMutations } from '../../composables/useReportEntryMutatio
 import type { TimeEntryResponse, TimerEntryGroupDto, UpdateTimeEntryRequest } from '@/modules/tracker/types'
 import type { ReportEntriesPage } from '../../types'
 
-const props = defineProps<{ data?: ReportEntriesPage; isLoading: boolean; isError: boolean; readOnly?: boolean }>()
+const props = withDefaults(defineProps<{ data?: ReportEntriesPage; isLoading: boolean; isError: boolean; readOnly?: boolean; uiKitDemo?: boolean }>(), { uiKitDemo: false })
 const page = defineModel<number>('page', { required: true })
 
 const { t } = useI18n()
@@ -73,10 +74,12 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
       :text="t('reports.entries.loadError')"
     />
 
-    <v-skeleton-loader v-if="isLoading" type="list-item-two-line@6" class="bg-surface" />
+    <LoadingIndicator v-if="isLoading && props.uiKitDemo" />
+    <v-skeleton-loader v-else-if="isLoading" type="list-item-two-line@6" class="bg-surface" />
 
     <EmptyState
       v-else-if="days.length === 0"
+      :class="props.uiKitDemo ? 'ui-kit-empty-state' : undefined"
       :title="t('reports.entries.empty')"
       :subtitle="t('dashboard.emptySub')"
     />
@@ -98,7 +101,7 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
     </div>
 
     <div v-if="pageCount > 1" class="d-flex justify-center mt-4">
-      <v-pagination v-model="page" :length="pageCount" :total-visible="5" />
+      <v-pagination v-model="page" :length="pageCount" :total-visible="5" :class="props.uiKitDemo ? 'ui-kit-report-pagination' : undefined" />
     </div>
   </section>
 </template>
@@ -109,7 +112,7 @@ function onGroupTags({ group, tagIds }: { group: TimerEntryGroupDto; tagIds: num
   flex-direction: column;
   gap: 1.5rem;
 }
-.empty-state {
+.empty-state:not(.ui-kit-empty-state) {
   text-align: center;
   padding: 3rem 2rem;
   color: var(--text);

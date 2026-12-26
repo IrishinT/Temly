@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 import type { ReportDimension } from '../../types'
 
 const props = defineProps<{
   modelValue: ReportDimension[]
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -79,7 +81,12 @@ function removeDimension(index: number) {
                 <v-icon icon="mdi-chevron-down" size="14" class="text-medium-emphasis ml-1 opacity-70" />
               </div>
 
-              <button v-if="modelValue.length > 1" type="button" class="delete-btn px-2" @click.stop="removeDimension(index)">
+              <v-tooltip v-if="props.uiKitDemo && modelValue.length > 1" :text="t('common.delete')">
+                <template #activator="{ props: tooltipProps }">
+                  <UiKitButton v-bind="tooltipProps" kind="ghost" compact size="small" icon="mdi-close" :aria-label="t('common.delete')" @click.stop="removeDimension(index)" />
+                </template>
+              </v-tooltip>
+              <button v-else-if="modelValue.length > 1" type="button" class="delete-btn px-2" @click.stop="removeDimension(index)">
                 <v-icon icon="mdi-close" size="14" />
               </button>
             </div>
@@ -95,7 +102,12 @@ function removeDimension(index: number) {
 
       <v-menu v-if="unusedDimensions.length > 0" location="bottom start" offset="6">
         <template #activator="{ props: addMenuProps }">
-          <v-btn v-bind="addMenuProps" size="small" variant="outlined" class="add-btn rounded-lg ml-1" :title="t('reports.addLevel')">
+          <v-tooltip v-if="props.uiKitDemo" :text="t('reports.addLevel')">
+            <template #activator="{ props: tooltipProps }">
+              <UiKitButton v-bind="{ ...tooltipProps, ...addMenuProps }" kind="outlined" compact size="small" icon="mdi-plus" color="primary" :aria-label="t('reports.addLevel')" class="ml-1" />
+            </template>
+          </v-tooltip>
+          <v-btn v-else v-bind="addMenuProps" size="small" variant="outlined" class="add-btn rounded-lg ml-1" :title="t('reports.addLevel')">
             <v-icon icon="mdi-plus" color="primary" />
           </v-btn>
         </template>
@@ -110,27 +122,21 @@ function removeDimension(index: number) {
 
     <div class="ui-kit-pipeline-controls d-flex align-center ga-3 flex-shrink-0 ml-auto">
       <div class="expand-controls-group d-flex align-center border rounded-lg">
-        <v-btn
-          icon="mdi-unfold-more-horizontal"
-          variant="text"
-          size="small"
-          color="medium-emphasis"
-          :title="t('reports.summary.expandAll')"
-          class="compact-action-btn ui-kit-ghost-action ui-kit-compact-action"
-          @click="emit('expand-all')"
-        />
+        <v-tooltip v-if="props.uiKitDemo" :text="t('reports.summary.expandAll')">
+          <template #activator="{ props: tooltipProps }">
+            <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-more-horizontal" :aria-label="t('reports.summary.expandAll')" @click="emit('expand-all')" />
+          </template>
+        </v-tooltip>
+        <v-btn v-else icon="mdi-unfold-more-horizontal" variant="text" size="small" color="medium-emphasis" :title="t('reports.summary.expandAll')" class="compact-action-btn" @click="emit('expand-all')" />
 
         <div class="group-divider"></div>
 
-        <v-btn
-          icon="mdi-unfold-less-horizontal"
-          variant="text"
-          size="small"
-          color="medium-emphasis"
-          :title="t('reports.summary.collapseAll')"
-          class="compact-action-btn ui-kit-ghost-action ui-kit-compact-action"
-          @click="emit('collapse-all')"
-        />
+        <v-tooltip v-if="props.uiKitDemo" :text="t('reports.summary.collapseAll')">
+          <template #activator="{ props: tooltipProps }">
+            <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-less-horizontal" :aria-label="t('reports.summary.collapseAll')" @click="emit('collapse-all')" />
+          </template>
+        </v-tooltip>
+        <v-btn v-else icon="mdi-unfold-less-horizontal" variant="text" size="small" color="medium-emphasis" :title="t('reports.summary.collapseAll')" class="compact-action-btn" @click="emit('collapse-all')" />
       </div>
     </div>
   </v-card>

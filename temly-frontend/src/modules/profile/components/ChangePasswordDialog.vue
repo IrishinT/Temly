@@ -8,11 +8,13 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
 import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
 import PasswordInput from '@/common/components/PasswordInput.vue'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
   modelValue: boolean
   changePassword?: () => void
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -127,7 +129,7 @@ async function handleSubmit() {
     max-width="440"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card class="bg-surface rounded-xl border pa-2">
+    <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="form" class="bg-surface rounded-xl border pa-2">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-2 text-h">
           <v-icon icon="mdi-shield-lock-outline" size="24" color="primary" />
@@ -220,7 +222,7 @@ async function handleSubmit() {
           <v-btn
             variant="tonal"
             size="large"
-            class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+            :class="['text-none flex-1-1 rounded-lg', props.uiKitDemo ? 'ui-kit-secondary-action ui-kit-secondary-neutral' : 'font-weight-bold cancel-btn']"
             :disabled="isLoading"
             @click="close"
           >
@@ -232,7 +234,7 @@ async function handleSubmit() {
             variant="flat"
             size="large"
             type="submit"
-            class="text-none font-weight-bold flex-1-1 rounded-lg"
+            :class="['text-none flex-1-1 rounded-lg', props.uiKitDemo ? 'ui-kit-primary-action' : 'font-weight-bold']"
             :loading="isLoading"
             :disabled="!isFormValid"
           >
@@ -240,7 +242,7 @@ async function handleSubmit() {
           </v-btn>
         </v-card-actions>
       </form>
-    </v-card>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

@@ -2,17 +2,20 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import { CURRENCY_OPTIONS } from '@/modules/workspace/regionMeta'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import { PALETTE_MAP } from '@/common/utils/colors'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean
   client?: ClientResponse | null
   loading?: boolean
   error?: string
-}>()
+  uiKitDemo?: boolean
+}>(), { uiKitDemo: false })
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
@@ -22,6 +25,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const hourlyRateUnit = computed(() => {
+  const currencyCode = workspaceStore.currentWorkspace?.currencyCode ?? 'RUB'
+  const symbol = CURRENCY_OPTIONS.find(currency => currency.code === currencyCode)?.symbol ?? currencyCode
+  return `${symbol}/ч`
+})
 
 const name = ref('')
 const notes = ref('')
@@ -34,6 +42,11 @@ const hourlyRateValid = computed(() => {
   const raw = String(hourlyRate.value ?? '').trim()
   return raw === '' || /^\d{1,10}(\.\d{1,2})?$/.test(raw)
 })
+
+function adjustHourlyRate(amount: number) {
+  const current = Number(hourlyRate.value) || 0
+  hourlyRate.value = Math.max(0, Math.min(9_999_999_999.99, Number((current + amount).toFixed(2))))
+}
 
 watch(
   () => props.modelValue,
@@ -75,73 +88,80 @@ function handleSave() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface border rounded-xl pa-3">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
+    <UiKitDialogFrame
+      :ui-kit="props.uiKitDemo"
+      variant="form"
+      :class="['bg-surface border rounded-xl pa-3', props.uiKitDemo && 'ui-kit-client-dialog']"
+      :header-class="props.uiKitDemo ? 'pt-4 px-5 text-h6' : 'pt-4 px-5 text-h6 font-weight-bold'"
+      content-class="px-5 pt-3 pb-5 d-flex flex-column ga-5"
+      :actions-class="`px-5 pb-4 pt-0 d-flex ga-3 ${props.uiKitDemo ? 'ui-kit-client-dialog-actions ui-kit-balanced-form-actions' : 'justify-end'}`"
+    >
+      <template #header>
         {{ client ? t('clients.editClient') : t('clients.newClient') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-3 pb-5 d-flex flex-column ga-5">
+      <template #content>
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.nameLabel') }}</label>
-          <input
+          <label :class="['d-block mb-2', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.nameLabel') }}</label>
+          <v-text-field
+            v-if="props.uiKitDemo"
             v-model="name"
-            type="text"
+            class="ui-kit-report-field"
+            density="compact"
+            variant="outlined"
             :placeholder="t('clients.namePlaceholder')"
-            class="custom-input"
+            hide-details
             autofocus
-            @input="emit('clear-error')"
+            @update:model-value="emit('clear-error')"
             @keydown.enter="handleSave"
           />
+          <input v-else v-model="name" type="text" :placeholder="t('clients.namePlaceholder')" class="custom-input" autofocus @input="emit('clear-error')" @keydown.enter="handleSave" />
           <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.notesLabel') }}</label>
-          <textarea
-            v-model="notes"
-            :placeholder="t('clients.notesPlaceholder')"
-            class="custom-textarea"
-          ></textarea>
+          <label :class="['d-block mb-2', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.notesLabel') }}</label>
+          <v-textarea v-if="props.uiKitDemo" v-model="notes" class="ui-kit-report-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" hide-details />
+          <textarea v-else v-model="notes" :placeholder="t('clients.notesPlaceholder')" class="custom-textarea"></textarea>
         </div>
 
         <div v-if="workspaceStore.canViewRates">
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.hourlyRateLabel') }}</label>
-          <input
-            v-model="hourlyRate"
-            type="number"
-            min="0"
-            step="0.01"
-            class="custom-input"
-            :placeholder="t('clients.hourlyRatePlaceholder')"
-            :disabled="!workspaceStore.canManageRates"
-            @keydown.enter="handleSave"
-          />
+          <label :class="['d-block mb-2', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.hourlyRateLabel') }}</label>
+          <v-text-field v-if="props.uiKitDemo" v-model="hourlyRate" class="ui-kit-report-field" density="compact" variant="outlined" type="number" min="0" step="0.01" :suffix="hourlyRateUnit" :placeholder="t('clients.hourlyRatePlaceholder')" :disabled="!workspaceStore.canManageRates" hide-details @keydown.enter="handleSave">
+            <template #append-inner>
+              <span class="ui-kit-stepper-arrows">
+                <v-btn type="button" icon="mdi-chevron-up" size="x-small" variant="text" class="ui-kit-ghost-action" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.increaseValue')" @click.stop="adjustHourlyRate(50)" />
+                <v-btn type="button" icon="mdi-chevron-down" size="x-small" variant="text" class="ui-kit-ghost-action" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.decreaseValue')" @click.stop="adjustHourlyRate(-50)" />
+              </span>
+            </template>
+          </v-text-field>
+          <input v-else v-model="hourlyRate" type="number" min="0" step="0.01" class="custom-input" :placeholder="t('clients.hourlyRatePlaceholder')" :disabled="!workspaceStore.canManageRates" @keydown.enter="handleSave" />
           <div v-if="!hourlyRateValid" class="text-error text-caption mt-1">{{ t('clients.hourlyRateInvalid') }}</div>
-          <div v-else class="text-caption text-medium-emphasis mt-1">{{ t('clients.hourlyRateHint') }}</div>
+          <div v-else :class="[props.uiKitDemo ? 'ui-type-secondary ui-kit-secondary-copy' : 'text-caption text-medium-emphasis', 'mt-1']">{{ t('clients.hourlyRateHint') }}</div>
         </div>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">{{ t('clients.colorLabel') }}</label>
+          <label :class="['d-block mb-3', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.colorLabel') }}</label>
           <ColorPickerPalette v-model="color" />
         </div>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
-        <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
+      <template #actions>
+        <v-btn :variant="props.uiKitDemo ? 'tonal' : 'text'" :class="['text-none px-4', props.uiKitDemo ? ['ui-kit-secondary-action', 'ui-kit-secondary-neutral', 'ui-kit-confirm-cancel'] : 'font-weight-medium']" :disabled="loading" @click="emit('update:modelValue', false)">
           {{ t('common.cancel') }}
         </v-btn>
         <v-btn
           color="primary"
           variant="flat"
-          class="text-none font-weight-bold px-6 rounded-lg"
+          :class="['text-none px-6 rounded-lg', props.uiKitDemo ? ['ui-kit-primary-action', 'ui-kit-confirm-action'] : 'font-weight-bold']"
           :loading="loading"
           :disabled="!name.trim() || !hourlyRateValid"
           @click="handleSave"
         >
           {{ t('common.save') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

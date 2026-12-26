@@ -3,7 +3,7 @@ import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import { currentDateLocale } from '@/common/locales'
 
-defineProps<{ displayValue: string }>()
+const props = withDefaults(defineProps<{ displayValue: string; uiKitDemo?: boolean }>(), { uiKitDemo: false })
 const range = defineModel<[Date, Date] | null>({ required: true })
 </script>
 
@@ -26,7 +26,7 @@ const range = defineModel<[Date, Date] | null>({ required: true })
         variant="outlined"
         hide-details
         prepend-inner-icon="mdi-calendar-range"
-        class="date-range-trigger"
+        :class="props.uiKitDemo ? 'ui-kit-report-field' : 'date-range-trigger'"
       />
     </template>
   </VueDatePicker>

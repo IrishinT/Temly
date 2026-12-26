@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
@@ -13,6 +14,7 @@ const props = defineProps<{
   modelValue: boolean
   workspaceName?: string
   deleteWorkspace?: () => void
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -69,22 +71,41 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="480" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
+    <UiKitDialogFrame
+      :ui-kit="uiKitDemo"
+      variant="danger"
+      class="bg-surface rounded-xl border pa-2 danger-dialog"
+      :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-dark)' } : undefined"
+      header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
+      content-class="px-5 pt-2 pb-3 d-flex flex-column ga-4"
+      actions-class="px-5 pb-4 pt-2 d-flex ga-3"
+    >
+      <template #header>
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         {{ t('settings.deleteDialogTitle') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-2 pb-3 d-flex flex-column ga-4">
+      <template #content>
         <p class="text-body-2 text-medium-emphasis mb-0">
           {{ t('settings.deleteDialogDesc') }}
         </p>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label :class="['d-block mb-2', uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">
             {{ t('settings.deleteConfirmPrompt') }} <b class="text-h">{{ workspaceName }}</b>
           </label>
+          <v-text-field
+            v-if="uiKitDemo"
+            v-model="confirmName"
+            class="ui-kit-report-field"
+            variant="outlined"
+            density="compact"
+            hide-details
+            :placeholder="t('settings.deleteInputPlaceholder')"
+            autofocus
+          />
           <input
+            v-else
             v-model="confirmName"
             type="text"
             class="custom-input w-100"
@@ -110,9 +131,9 @@ function close() {
             {{ t('settings.deleteCheckbox') }}
           </span>
         </div>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+      <template #actions>
         <!-- Безопасная, приоритетная кнопка Отмена -->
         <v-btn
           variant="tonal"
@@ -136,8 +157,8 @@ function close() {
         >
           {{ t('settings.deleteConfirmBtn') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

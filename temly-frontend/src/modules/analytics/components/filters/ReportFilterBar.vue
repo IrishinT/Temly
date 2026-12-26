@@ -15,12 +15,15 @@ import type { TagResponse } from '@/modules/tags/types'
 
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 
 const props = defineProps<{
   filters: ReportFilterState
   options?: { clients: ClientResponse[]; projects: ProjectResponse[]; members: WorkspaceMemberResponse[]; tags: TagResponse[] }
+  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:filters', value: ReportFilterState): void }>()
+const initialDemoRange = { from: props.filters.from, to: props.filters.to }
 
 // Фильтры принадлежат родителю: компонент отправляет новое состояние, а не меняет props
 function patch(values: Partial<ReportFilterState>) {
@@ -69,7 +72,9 @@ const availableProjects = computed(() => {
 
 // Выключенные записи без проекта — тоже активный фильтр (по умолчанию они включены)
 const hasActiveFilters = computed(() =>
-  props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0 || props.filters.tagIds.length > 0 || props.filters.userIds.length > 0 || !props.filters.includeWithoutProject
+  props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0 || props.filters.tagIds.length > 0 || props.filters.userIds.length > 0 || !props.filters.includeWithoutProject ||
+  (props.uiKitDemo && !!props.filters.searchQuery.trim()) ||
+  (props.uiKitDemo && (props.filters.from !== initialDemoRange.from || props.filters.to !== initialDemoRange.to))
 )
 
 const clientOptions = computed(() => {
@@ -89,7 +94,10 @@ const projectOptions = computed(() => {
 })
 
 function resetFilters() {
-  patch({ clientIds: [], projectIds: [], tagIds: [], userIds: [], includeWithoutProject: true })
+  patch({
+    clientIds: [], projectIds: [], tagIds: [], userIds: [], includeWithoutProject: true,
+    ...(props.uiKitDemo ? { ...initialDemoRange, searchQuery: '' } : {})
+  })
 }
 
 function getRaw(item: unknown): SelectOption {
@@ -101,25 +109,42 @@ const includeSwitchDisabled = computed(
   () => props.filters.clientIds.length > 0 || props.filters.projectIds.length > 0
 )
 
-function toggleIncludeWithoutProject() {
+function toggleIncludeWithoutProject(event?: MouseEvent) {
   if (includeSwitchDisabled.value) return
+  if (event?.target instanceof Element && event.target.closest('.ui-kit-report-include-project-switch')) return
   patch({ includeWithoutProject: !props.filters.includeWithoutProject })
 }
 </script>
 
 <template>
-  <v-card class="filter-panel pa-4 rounded-xl border d-flex flex-column ga-3" elevation="0">
-    <div class="d-flex align-center flex-wrap ga-3 mb-3">
+  <v-card :class="['filter-panel pa-4 rounded-xl border d-flex flex-column ga-3', props.uiKitDemo && 'ui-kit-report-filter-bar']" elevation="0">
+    <div :class="['d-flex align-center flex-wrap ga-3 mb-3', props.uiKitDemo && 'ui-kit-report-filter-top-row']">
       <DateRangePresetPicker
         :from="filters.from"
         :to="filters.to"
+        :ui-kit-demo="props.uiKitDemo"
         @update:from="patch({ from: $event })"
         @update:to="patch({ to: $event })"
       />
 
-      <v-spacer></v-spacer>
+      <v-spacer v-if="!props.uiKitDemo"></v-spacer>
 
+      <v-tooltip v-if="props.uiKitDemo" class="ui-kit-report-filter-reset" :text="t('reports.filters.reset')">
+        <template #activator="{ props: tooltipProps }">
+          <span v-bind="tooltipProps" class="d-inline-flex ui-kit-report-filter-reset">
+            <UiKitButton
+              kind="ghost"
+              size="small"
+              icon="mdi-filter-remove-outline"
+              :aria-label="t('reports.filters.reset')"
+              :disabled="!hasActiveFilters"
+              @click="resetFilters"
+            />
+          </span>
+        </template>
+      </v-tooltip>
       <v-btn
+        v-else
         variant="tonal"
         color="medium-emphasis"
         size="small"
@@ -133,8 +158,8 @@ function toggleIncludeWithoutProject() {
     </div>
 
     <!-- Селекторы Клиентов, Проектов, Тегов и Пользователей -->
-    <div class="d-flex align-center flex-wrap ga-3">
-      <div class="multiselect">
+    <div :class="['d-flex align-center flex-wrap ga-3', props.uiKitDemo && 'ui-kit-report-filter-groups', props.uiKitDemo && !canFilterUsers && 'ui-kit-report-filter-groups--without-members']">
+      <div class="multiselect ui-kit-report-filter-client">
         <v-select
           :model-value="filters.clientIds"
           @update:model-value="patch({ clientIds: $event })"
@@ -143,6 +168,7 @@ function toggleIncludeWithoutProject() {
           item-value="id"
           density="compact"
           variant="outlined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -150,13 +176,19 @@ function toggleIncludeWithoutProject() {
           prepend-inner-icon="mdi-domain"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
+            <span v-if="props.uiKitDemo && index === 0" class="ui-kit-report-selection-summary">
+              <span class="ui-kit-report-selection-name" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
+              <span v-if="filters.clientIds.length > 1" class="ui-kit-report-selection-count ui-type-work-body">(+{{ filters.clientIds.length - 1 }})</span>
+            </span>
+            <template v-else-if="!props.uiKitDemo">
+              <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
+              <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
+            </template>
           </template>
           <template #item="{ props: itemProps, item }">
             <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
               <v-divider class="mb-2 opacity-20" />
-              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">{{ getRaw(item).name }}</span>
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis" :class="props.uiKitDemo && 'ui-type-work-body'">{{ getRaw(item).name }}</span>
             </div>
             <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
@@ -168,7 +200,7 @@ function toggleIncludeWithoutProject() {
         </v-select>
       </div>
 
-      <div class="multiselect multiselect-expanded">
+      <div class="multiselect multiselect-expanded ui-kit-report-filter-project">
         <v-select
           :model-value="filters.projectIds"
           @update:model-value="patch({ projectIds: $event })"
@@ -177,6 +209,7 @@ function toggleIncludeWithoutProject() {
           item-value="id"
           density="compact"
           variant="outlined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -184,13 +217,19 @@ function toggleIncludeWithoutProject() {
           prepend-inner-icon="mdi-folder-outline"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ getRaw(item).name }}</span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
+            <span v-if="props.uiKitDemo && index === 0" class="ui-kit-report-selection-summary">
+              <span class="ui-kit-report-selection-name">{{ getRaw(item).name }}</span>
+              <span v-if="filters.projectIds.length > 1" class="ui-kit-report-selection-count ui-type-work-body">(+{{ filters.projectIds.length - 1 }})</span>
+            </span>
+            <template v-else-if="!props.uiKitDemo">
+              <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ getRaw(item).name }}</span>
+              <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.projectIds.length - 1 }})</span>
+            </template>
           </template>
           <template #item="{ props: itemProps, item }">
             <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
               <v-divider class="mb-2 opacity-20" />
-              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">{{ getRaw(item).name }}</span>
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis" :class="props.uiKitDemo && 'ui-type-work-body'">{{ getRaw(item).name }}</span>
             </div>
             <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
@@ -202,7 +241,7 @@ function toggleIncludeWithoutProject() {
         </v-select>
       </div>
 
-      <div class="multiselect">
+      <div class="multiselect ui-kit-report-filter-tag">
         <TagSelector
           :tags="props.options?.tags"
           :model-value="filters.tagIds"
@@ -211,10 +250,12 @@ function toggleIncludeWithoutProject() {
           :placeholder="t('tags.allTags')"
           :allow-create="false"
           :hide-search="true"
+          :ui-kit-demo="props.uiKitDemo"
+          :class="props.uiKitDemo && 'ui-type-control'"
         />
       </div>
 
-      <div v-if="canFilterUsers" class="multiselect multiselect-expanded">
+      <div v-if="canFilterUsers" class="multiselect multiselect-expanded ui-kit-report-filter-member">
         <v-select
           :model-value="filters.userIds"
           @update:model-value="patch({ userIds: $event })"
@@ -223,6 +264,7 @@ function toggleIncludeWithoutProject() {
           item-value="userId"
           density="compact"
           variant="outlined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -230,14 +272,40 @@ function toggleIncludeWithoutProject() {
           prepend-inner-icon="mdi-account-group-outline"
         >
           <template #selection="{ item, index }">
-            <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ item.title }}</span>
-            <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
+            <span v-if="props.uiKitDemo && index === 0" class="ui-kit-report-selection-summary">
+              <span class="ui-kit-report-selection-name">{{ item.title }}</span>
+              <span v-if="filters.userIds.length > 1" class="ui-kit-report-selection-count ui-type-work-body">(+{{ filters.userIds.length - 1 }})</span>
+            </span>
+            <template v-else-if="!props.uiKitDemo">
+              <span v-if="index === 0" class="text-truncate" style="max-width: 180px;">{{ item.title }}</span>
+              <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.userIds.length - 1 }})</span>
+            </template>
           </template>
         </v-select>
       </div>
 
       <!-- Записи без проекта учитываются только без фильтра по клиенту и проекту: при фильтре они отсекаются -->
       <div
+        v-if="props.uiKitDemo"
+        class="ui-kit-choice-control ui-kit-report-include-project"
+        :class="{ 'is-on': filters.includeWithoutProject, 'is-disabled': includeSwitchDisabled }"
+        :title="includeSwitchDisabled ? t('reports.filters.includeWithoutProjectHint') : undefined"
+        @click="toggleIncludeWithoutProject"
+      >
+        <v-icon icon="mdi-folder-off-outline" size="18" />
+        <span>{{ t('reports.filters.includeWithoutProject') }}</span>
+        <v-switch
+          class="ui-kit-report-include-project-switch"
+          :aria-label="t('reports.filters.includeWithoutProject')"
+          :model-value="filters.includeWithoutProject"
+          :disabled="includeSwitchDisabled"
+          density="compact"
+          hide-details
+          @update:model-value="patch({ includeWithoutProject: Boolean($event) })"
+        />
+      </div>
+      <div
+        v-else
         class="include-toggle"
         :class="{ 'is-on': filters.includeWithoutProject, 'is-disabled': includeSwitchDisabled }"
         role="switch"
@@ -259,8 +327,8 @@ function toggleIncludeWithoutProject() {
 
 <style scoped>
 .filter-panel { background: var(--code-bg) !important; border-color: var(--border) !important; display: block; }
-.filter-panel :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
-.filter-panel :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
+.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field) { background-color: var(--card-bg) !important; border-radius: 8px; color: var(--text-h); font-size: 0.9rem; }
+.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 .multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
 .multiselect-expanded { width: 270px; max-width: 270px; flex-basis: 270px; }
 .color-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }

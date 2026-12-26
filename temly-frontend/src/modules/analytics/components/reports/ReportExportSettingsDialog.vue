@@ -6,6 +6,7 @@ import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { buildDisplayNames } from '@/common/utils/displayNames'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 import type { TagResponse } from '@/modules/tags/types'
@@ -15,6 +16,7 @@ const props = defineProps<{
   modelValue: boolean
   filters: ReportFilterState
   isExporting: boolean
+  uiKitDemo?: boolean
   options?: { clients: ClientResponse[]; projects: ProjectResponse[]; tags: TagResponse[]; members: WorkspaceMemberResponse[] }
 }>()
 const emit = defineEmits<{
@@ -112,7 +114,7 @@ function toggleColumn(column: ReportColumn) {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="660" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="export-dialog bg-surface border rounded-xl pa-2">
+    <UiKitDialogFrame :ui-kit="uiKitDemo" variant="form" class="export-dialog bg-surface border rounded-xl pa-2">
       <v-card-title class="d-flex align-center ga-3 pt-4 px-4 text-h6 font-weight-bold">
         <span class="title-icon"><v-icon icon="mdi-microsoft-excel" size="21" /></span>
         {{ t('reports.export.settingsTitle') }}
@@ -242,14 +244,14 @@ function toggleColumn(column: ReportColumn) {
         </section>
       </v-card-text>
       <v-card-actions class="px-4 pb-4 pt-2 justify-space-between">
-        <v-btn variant="outlined" size="large" class="cancel-button text-none font-weight-bold px-5 rounded-lg" :disabled="isExporting" @click="emit('update:modelValue', false)">
+        <v-btn :variant="uiKitDemo ? 'tonal' : 'outlined'" size="large" :class="['cancel-button text-none px-5 rounded-lg', uiKitDemo ? 'ui-kit-secondary-action ui-kit-secondary-neutral' : 'font-weight-bold']" :disabled="isExporting" @click="emit('update:modelValue', false)">
           {{ t('common.cancel') }}
         </v-btn>
-        <v-btn color="primary" variant="flat" size="large" class="text-none font-weight-bold px-5 rounded-lg" :loading="isExporting" :disabled="!canExport" @click="exportReport">
+        <v-btn color="primary" variant="flat" size="large" :class="['text-none px-5 rounded-lg', uiKitDemo ? 'ui-kit-primary-action' : 'font-weight-bold']" :loading="isExporting" :disabled="!canExport" @click="exportReport">
           {{ t('reports.export.generateReport') }}
         </v-btn>
       </v-card-actions>
-    </v-card>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

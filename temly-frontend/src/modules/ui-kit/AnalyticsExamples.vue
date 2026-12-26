@@ -15,6 +15,8 @@ import ReportExportSettingsDialog from '@/modules/analytics/components/reports/R
 import ReportPipelineBuilder from '@/modules/analytics/components/reports/ReportPipelineBuilder.vue'
 import ReportSearchInput from '@/modules/analytics/components/reports/ReportSearchInput.vue'
 import ReportTree from '@/modules/analytics/components/reports/ReportTree.vue'
+import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import type { ClientShareDto, ReportEntriesPage, ReportExportHistoryItem, ReportFilterState, ReportTreeNodeDto, TimelinePointDto } from '@/modules/analytics/types'
 import LiveFilterBar from '@/modules/live/components/LiveFilterBar.vue'
 import LiveMemberRow from '@/modules/live/components/LiveMemberRow.vue'
@@ -34,6 +36,9 @@ const filters = ref<ReportFilterState>({
 })
 const liveFilters = ref<LiveFilterState>({ clientId: null, projectId: null, searchQuery: '' })
 const historyState = ref('content')
+const entriesState = ref<'content' | 'loading' | 'empty' | 'error'>('content')
+const dashboardState = ref<'content' | 'loading' | 'empty' | 'error'>('content')
+const liveState = ref<'content' | 'loading' | 'empty' | 'error' | 'forbidden'>('content')
 const exportOpen = ref(false)
 const expandTrigger = ref(0)
 const collapseTrigger = ref(0)
@@ -52,6 +57,9 @@ const reportEntries = computed<ReportEntriesPage>(() => ({
   }),
   page: { size: 2, number: entryPage.value - 1, totalElements: 4, totalPages: 2 }
 }))
+const displayedReportEntries = computed<ReportEntriesPage>(() => entriesState.value === 'empty'
+  ? { content: [], page: { size: 2, number: 0, totalElements: 0, totalPages: 0 } }
+  : reportEntries.value)
 const timeline: TimelinePointDto[] = [7200, 12600, 5400].map((totalSeconds, index) => ({
   date: today.subtract(2 - index, 'day').format('YYYY-MM-DD'),
   totalSeconds,
@@ -110,14 +118,33 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-4">
+  <div class="ui-kit-report-examples d-flex flex-column ga-4">
     <h3 class="text-subtitle-1 font-weight-bold">Отчёты</h3>
-    <ReportFilterBar v-model:filters="filters" :options="options" />
-    <ReportSearchInput v-model="filters.searchQuery" />
-    <ReportPipelineBuilder v-model="filters.groupBy" @expand-all="expandTrigger++" @collapse-all="collapseTrigger++" />
-    <ReportTree :roots="tree" :is-loading="false" :expand-all-trigger="expandTrigger" :collapse-all-trigger="collapseTrigger" />
+    <div class="ui-kit-tracker-demo d-flex flex-column ga-4">
+      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+        <ReportFilterBar v-model:filters="filters" :options="options" ui-kit-demo />
+        <ReportSearchInput v-model="filters.searchQuery" ui-kit-demo />
+      </UiKitFormControls>
+    </div>
+    <ReportPipelineBuilder v-model="filters.groupBy" ui-kit-demo @expand-all="expandTrigger++" @collapse-all="collapseTrigger++" />
+    <ReportTree :roots="tree" :is-loading="false" ui-kit-demo :expand-all-trigger="expandTrigger" :collapse-all-trigger="collapseTrigger" />
     <h3 class="text-subtitle-1 font-weight-bold">Записи отчёта</h3>
-    <ReportEntriesTable v-model:page="entryPage" :data="reportEntries" :is-loading="false" :is-error="false" read-only />
+    <v-btn-toggle v-model="entriesState" mandatory divided density="compact" class="flex-wrap h-auto mb-2">
+      <v-btn value="content" class="text-none">Данные</v-btn>
+      <v-btn value="loading" class="text-none">Загрузка</v-btn>
+      <v-btn value="empty" class="text-none">Пусто</v-btn>
+      <v-btn value="error" class="text-none">Ошибка</v-btn>
+    </v-btn-toggle>
+    <div class="ui-kit-tracker-demo">
+      <ReportEntriesTable
+        v-model:page="entryPage"
+        :data="displayedReportEntries"
+        :is-loading="entriesState === 'loading'"
+        :is-error="entriesState === 'error'"
+        read-only
+        ui-kit-demo
+      />
+    </div>
     <div class="d-flex flex-wrap align-center justify-space-between ga-3">
       <ReportExportMenu @export="exportOpen = true" @export-invoice="exportOpen = true" />
       <v-btn-toggle v-model="historyState" mandatory divided density="compact" class="flex-wrap h-auto">
@@ -130,6 +157,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
     <ReportExportHistory
       :items="historyState === 'empty' ? [] : history"
       :options="options"
+      ui-kit-demo
       :is-loading="historyState === 'loading'"
       :is-error="historyState === 'error'"
       :downloading-id="null"
@@ -141,31 +169,57 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       :filters="filters"
       :options="options"
       :is-exporting="false"
+      ui-kit-demo
       @export="exportOpen = false; notify.success('Образец настроек экспорта сохранён')"
     />
 
     <h3 class="text-subtitle-1 font-weight-bold">Обзор</h3>
-    <DashboardFilterBar v-model:filters="dashboardFilters" />
-    <DashboardKpiCards :summary="summary" />
-    <div class="chart-grid">
-      <TimelineStackedChart :timeline="timeline" />
-      <CumulativeAreaChart :timeline="timeline" />
-      <SharesDonutChart :client-shares="shares" title="Время по клиентам" />
-      <AveragePulseChart :pulse="pulse" />
-    </div>
+    <v-btn-toggle v-model="dashboardState" mandatory divided density="compact" class="flex-wrap h-auto">
+      <v-btn value="content" class="text-none">Данные</v-btn>
+      <v-btn value="loading" class="text-none">Загрузка</v-btn>
+      <v-btn value="empty" class="text-none">Пусто</v-btn>
+      <v-btn value="error" class="text-none">Ошибка</v-btn>
+    </v-btn-toggle>
+    <template v-if="dashboardState === 'content'">
+      <DashboardFilterBar v-model:filters="dashboardFilters" />
+      <DashboardKpiCards :summary="summary" />
+      <div class="chart-grid">
+        <TimelineStackedChart :timeline="timeline" />
+        <CumulativeAreaChart :timeline="timeline" />
+        <SharesDonutChart :client-shares="shares" title="Время по клиентам" />
+        <AveragePulseChart :pulse="pulse" />
+      </div>
+    </template>
+    <LoadingIndicator v-else-if="dashboardState === 'loading'" />
+    <EmptyState v-else-if="dashboardState === 'empty'" class="ui-kit-empty-state" title="Нет данных за выбранный период" subtitle="Измените период или фильтры обзора." icon="mdi-chart-box-outline" />
+    <v-alert v-else type="warning" variant="tonal">Не удалось загрузить показатели обзора. Попробуйте обновить данные.</v-alert>
 
     <h3 class="text-subtitle-1 font-weight-bold">Сейчас</h3>
-    <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" />
-    <div class="chart-grid">
-      <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" />
-      <LiveProjectDonut
-        :shares="[{ projectId: 1, projectName: 'Администрирование', totalSeconds: 7200, percentage: 66.7 }, { projectId: 4, projectName: 'Лендинг ЖК «Северный парк»', totalSeconds: 3600, percentage: 33.3 }]"
-        :summary-total="10800"
-        :members="liveMembers"
-        :projects="demoProjects"
-      />
-    </div>
-    <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" />
+    <v-btn-toggle v-model="liveState" mandatory divided density="compact" class="flex-wrap h-auto">
+      <v-btn value="content" class="text-none">Данные</v-btn>
+      <v-btn value="loading" class="text-none">Загрузка</v-btn>
+      <v-btn value="empty" class="text-none">Пусто</v-btn>
+      <v-btn value="error" class="text-none">Ошибка</v-btn>
+      <v-btn value="forbidden" class="text-none">Нет доступа</v-btn>
+    </v-btn-toggle>
+    <template v-if="liveState === 'content'">
+      <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" />
+      <div class="chart-grid">
+        <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" />
+        <LiveProjectDonut
+          :shares="[{ projectId: 1, projectName: 'Администрирование', totalSeconds: 7200, percentage: 66.7 }, { projectId: 4, projectName: 'Лендинг ЖК «Северный парк»', totalSeconds: 3600, percentage: 33.3 }]"
+          :summary-total="10800"
+          :members="liveMembers"
+          :projects="demoProjects"
+        />
+      </div>
+      <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" />
+      <EmptyState v-if="filteredMembers.length === 0" title="Участники не найдены" subtitle="Измените фильтры или поисковый запрос." icon="mdi-account-search-outline" />
+    </template>
+    <LoadingIndicator v-else-if="liveState === 'loading'" />
+    <EmptyState v-else-if="liveState === 'empty'" title="Пока нет активности" subtitle="Активные таймеры команды появятся здесь." icon="mdi-account-clock-outline" />
+    <v-alert v-else-if="liveState === 'error'" type="warning" variant="tonal">Не удалось загрузить данные активности команды.</v-alert>
+    <v-alert v-else type="info" variant="tonal">Для просмотра текущей активности нужна соответствующая роль в пространстве.</v-alert>
   </div>
 </template>
 

@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { TagResponse } from '@/modules/tags/types'
@@ -16,6 +18,7 @@ const props = defineProps<{
   isError: boolean
   downloadingId: number | null
   options?: { clients: ClientResponse[]; projects: ProjectResponse[]; tags: TagResponse[] }
+  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'retry'): void
@@ -138,7 +141,8 @@ watch(normalizedSearch, query => {
   <div>
     <h3 class="text-h6 font-weight-bold mb-3">{{ t('reports.exportHistory.title') }}</h3>
 
-    <v-skeleton-loader v-if="isLoading" class="border rounded-xl" type="table-heading, table-row@3" />
+    <LoadingIndicator v-if="isLoading && props.uiKitDemo" />
+    <v-skeleton-loader v-else-if="isLoading" class="border rounded-xl" type="table-heading, table-row@3" />
     <v-alert
       v-else-if="isError"
       type="warning"
@@ -264,7 +268,7 @@ watch(normalizedSearch, query => {
       :aria-labelledby="filterTitleId"
       scrollable
     >
-      <v-card rounded="0">
+      <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="form" class="export-filter-dialog" rounded="0">
         <div class="d-flex align-start justify-space-between ga-3 px-5 pt-4 pb-3">
           <div>
             <h4 :id="filterTitleId" class="text-h6 font-weight-bold">{{ t('reports.exportHistory.filterTitle') }}</h4>
@@ -316,7 +320,7 @@ watch(normalizedSearch, query => {
           </v-expansion-panels>
           <p v-else-if="normalizedSearch" class="text-medium-emphasis">{{ t('reports.exportHistory.noMatchingFilters') }}</p>
         </v-card-text>
-      </v-card>
+      </UiKitDialogFrame>
     </v-dialog>
   </div>
 </template>

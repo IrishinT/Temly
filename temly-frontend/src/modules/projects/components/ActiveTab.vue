@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import InlineCreateAction from '@/common/components/InlineCreateAction.vue'
 import { getPaletteColorHex } from '@/common/utils/colors'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -9,7 +10,9 @@ const props = withDefaults(defineProps<{
   clients: ClientResponse[]
   canManage?: boolean
   projectsLimitReached?: boolean
-}>(), { canManage: undefined })
+  uiKitDemo?: boolean
+  inlineProjectCreation?: boolean
+}>(), { canManage: undefined, uiKitDemo: false, inlineProjectCreation: false })
 
 const emit = defineEmits<{
   (e: 'edit-client', client: ClientResponse): void
@@ -23,6 +26,7 @@ const workspaceStore = useWorkspaceStore()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
 const newProjectNames = ref<Record<string, string>>({})
+const creatingProjectFor = ref<number | null>(null)
 
 function handleAddProject(clientId: number) {
   const name = (newProjectNames.value[String(clientId)] || '').trim()
@@ -30,6 +34,20 @@ function handleAddProject(clientId: number) {
     emit('add-project', clientId, name)
     newProjectNames.value[String(clientId)] = ''
   }
+}
+
+function startInlineProjectCreation(clientId: number) {
+  creatingProjectFor.value = clientId
+}
+
+function cancelInlineProjectCreation() {
+  creatingProjectFor.value = null
+}
+
+function saveInlineProject(clientId: number, name: string) {
+  if (!name || props.projectsLimitReached) return
+  emit('add-project', clientId, name)
+  cancelInlineProjectCreation()
 }
 </script>
 
@@ -54,29 +72,42 @@ function handleAddProject(clientId: number) {
             </div>
           </div>
         </div>
-        <div v-if="canManage" class="d-flex align-center ga-1">
-          <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-client', client)" />
-          <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" color="medium-emphasis" @click="emit('archive-client', client.id)" />
+        <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
+          <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-client', client)" />
+          <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-archive'" :aria-label="uiKitDemo ? t('common.archiveAction') : undefined" :title="uiKitDemo ? t('common.archiveAction') : undefined" @click="emit('archive-client', client.id)" />
         </div>
       </div>
 
-      <div class="d-flex flex-column ga-2 mb-3">
+      <TransitionGroup :name="inlineProjectCreation ? 'ui-kit-entity-row' : undefined" :css="inlineProjectCreation" :class="['d-flex flex-column ga-2 mb-3', inlineProjectCreation && 'ui-kit-entity-list']" tag="div">
         <div v-for="project in client.projects" :key="project.id" class="project-item d-flex align-center justify-space-between px-3 py-2 rounded-lg border">
           <div class="d-flex align-center ga-2 min-w-0">
             <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
             <span class="text-body-2 font-weight-medium text-h text-truncate">{{ project.name }}</span>
           </div>
-          <div v-if="canManage" class="d-flex align-center ga-1">
-            <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-project', project)" />
-            <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" color="medium-emphasis" @click="emit('archive-project', project.id)" />
+          <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
+            <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-project', project)" />
+            <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-archive'" :aria-label="uiKitDemo ? t('common.archiveAction') : undefined" :title="uiKitDemo ? t('common.archiveAction') : undefined" @click="emit('archive-project', project.id)" />
           </div>
         </div>
-        <div v-if="client.projects.length === 0" class="text-caption text-medium-emphasis py-2 px-1">
+        <div v-if="client.projects.length === 0 && (!inlineProjectCreation || creatingProjectFor !== client.id)" key="no-projects" class="text-caption text-medium-emphasis py-2 px-1">
           {{ t('clients.noProjects') }}
         </div>
-      </div>
+        <InlineCreateAction
+          v-if="inlineProjectCreation && canManage"
+          :key="`project-create-${client.id}`"
+          :editing="creatingProjectFor === client.id"
+          :placeholder="t('projects.active.newProjectPlaceholder')"
+          :add-label="t('projects.active.addProject')"
+          :save-label="t('common.save')"
+          :cancel-label="t('common.cancel')"
+          :disabled="projectsLimitReached"
+          @start="startInlineProjectCreation(client.id)"
+          @save="saveInlineProject(client.id, $event)"
+          @cancel="cancelInlineProjectCreation"
+        />
+      </TransitionGroup>
 
-      <form v-if="canManage" class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
+      <form v-if="canManage && !inlineProjectCreation" class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
         <input
           v-model="newProjectNames[String(client.id)]"
           type="text"

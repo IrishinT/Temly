@@ -7,10 +7,12 @@ const props = withDefaults(
   defineProps<{
     modelValue?: string
     placeholder?: string
+    uiKitDemo?: boolean
   }>(),
   {
     modelValue: '',
-    placeholder: ''
+    placeholder: '',
+    uiKitDemo: false
   }
 )
 
@@ -48,7 +50,7 @@ watch(
     hide-details
     prepend-inner-icon="mdi-magnify"
     clearable
-    class="report-search-field"
+    :class="props.uiKitDemo ? 'ui-kit-report-field' : 'report-search-field'"
   />
 </template>
 

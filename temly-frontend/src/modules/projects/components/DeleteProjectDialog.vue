@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 
 // Диалог общий для проектов и клиентов: i18nPrefix задаёт набор ключей (title, desc, warning)
 const props = withDefaults(defineProps<{
@@ -8,8 +9,10 @@ const props = withDefaults(defineProps<{
   itemName?: string
   loading?: boolean
   i18nPrefix?: string
+  uiKitDemo?: boolean
 }>(), {
-  i18nPrefix: 'projects.deleteDialog'
+  i18nPrefix: 'projects.deleteDialog',
+  uiKitDemo: false
 })
 
 const emit = defineEmits<{
@@ -68,22 +71,30 @@ onUnmounted(() => {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog ui-kit-confirmation-dialog ui-kit-confirmation-danger" elevation="6">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
+    <UiKitDialogFrame
+      :ui-kit="uiKitDemo"
+      variant="danger"
+      class="bg-surface rounded-xl border pa-2 danger-dialog"
+      elevation="6"
+      header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
+      content-class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis d-flex flex-column ga-3"
+      actions-class="px-5 pb-4 pt-1 d-flex ga-3"
+    >
+      <template #header>
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         {{ t(`${i18nPrefix}.title`) }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis d-flex flex-column ga-3">
+      <template #content>
         <p class="mb-0">
           {{ t(`${i18nPrefix}.desc`, { name: itemName }) }}
         </p>
         <p class="mb-0 text-caption opacity-80">
           {{ t(`${i18nPrefix}.warning`) }}
         </p>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-1 d-flex ga-3">
+      <template #actions>
         <v-btn
           variant="tonal"
           size="large"
@@ -122,8 +133,8 @@ onUnmounted(() => {
             </template>
           </div>
         </div>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

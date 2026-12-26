@@ -21,6 +21,7 @@ const props = withDefaults(
     limitEntryTags?: boolean
     tags?: TagResponse[]
     maxTags?: number
+    uiKitDemo?: boolean
     createTag?: (tag: CreateTagRequest) => TagResponse
   }>(),
   {
@@ -28,7 +29,8 @@ const props = withDefaults(
     density: 'compact',
     allowCreate: true,
     hideSearch: false,
-    limitEntryTags: false
+    limitEntryTags: false,
+    uiKitDemo: false
   }
 )
 
@@ -121,6 +123,7 @@ function handleCreate() {
     location="bottom start"
     offset="4"
     min-width="auto"
+    :content-class="props.uiKitDemo ? 'ui-kit-selector-preview ui-kit-selector-preview--soft ui-kit-report-selection-menu ui-type-control' : undefined"
   >
     <template #activator="{ props: menuProps }">
       <div
@@ -206,7 +209,7 @@ function handleCreate() {
             :class="{ 'is-disabled': isLimitReached && !modelValue.includes(tag.id) }"
             @click="toggleTag(tag.id)"
           >
-            <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" class="mr-3 flex-shrink-0 pointer-events-none" />
+            <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" :class="[props.uiKitDemo ? 'mr-2' : 'mr-3', 'flex-shrink-0 pointer-events-none']" />
 
             <div
               class="tag-badge-list text-truncate"

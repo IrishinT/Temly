@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import dayjs from 'dayjs'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
@@ -259,22 +260,23 @@ function onGroupDescriptionSave(newDesc: string) {
       @update:model-value="setAuditOpen"
     />
     <v-dialog v-model="deleteGroupDialogOpen" max-width="440">
-      <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
-        <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+      <UiKitDialogFrame :ui-kit="!!options" variant="danger" class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6" header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2" content-class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis" actions-class="px-5 pb-4 pt-2 d-flex ga-3">
+        <template #header>
           <v-icon icon="mdi-alert-octagon" size="24" color="error" />
           {{ t('tracker.deleteGroup') }}
-        </v-card-title>
-        <v-card-text class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis">
+        </template>
+        <template #content>
           {{ t('tracker.deleteGroupConfirm', {
             count,
             desc: props.group.description || t('tracker.noDescription')
           }) }}
-        </v-card-text>
-        <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+        </template>
+        <template #actions>
           <v-btn
             variant="tonal"
             size="large"
             class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+            :class="options ? ['ui-kit-confirm-cancel', 'ui-kit-secondary-action', 'ui-kit-secondary-neutral'] : undefined"
             @click="deleteGroupDialogOpen = false"
           >
             {{ t('common.cancel') }}
@@ -284,12 +286,13 @@ function onGroupDescriptionSave(newDesc: string) {
             variant="flat"
             size="large"
             class="text-none font-weight-bold flex-1-1 rounded-lg"
+            :class="options ? ['ui-kit-confirm-action', 'ui-kit-semantic-action', 'ui-kit-semantic-filled', 'ui-kit-semantic-filled-balanced', 'ui-kit-semantic-danger'] : undefined"
             @click="confirmDeleteGroup"
           >
             {{ t('common.delete') }}
           </v-btn>
-        </v-card-actions>
-      </v-card>
+        </template>
+      </UiKitDialogFrame>
     </v-dialog>
   </div>
 </template>

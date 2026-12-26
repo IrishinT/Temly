@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -15,6 +16,7 @@ const props = defineProps<{
   modelValue: boolean
   members?: WorkspaceMemberResponse[]
   transferOwnership?: (userId: number) => void
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -72,13 +74,21 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 ui-kit-confirmation-dialog ui-kit-confirmation-warning">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2 ui-kit-confirmation-title">
-        <v-icon class="ui-kit-confirmation-icon" icon="mdi-crown-outline" size="22" color="error" />
+    <UiKitDialogFrame
+      :ui-kit="uiKitDemo"
+      variant="warning"
+      class="bg-surface rounded-xl border pa-2"
+      :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-dark)' } : undefined"
+      header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
+      content-class="px-5 pt-2 pb-3"
+      actions-class="px-5 pb-4 pt-2 d-flex ga-3"
+    >
+      <template #header>
+        <v-icon icon="mdi-crown-outline" size="22" color="error" />
         {{ t('settings.transferDialogTitle') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-2 pb-3">
+      <template #content>
         <p class="text-body-2 text-medium-emphasis mb-4">
           {{ t('settings.transferDialogDesc') }}
         </p>
@@ -93,7 +103,7 @@ function close() {
         </div>
 
         <div v-else>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label :class="['d-block mb-2', uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">
             {{ t('settings.transferEmailLabel') }}
           </label>
           <v-autocomplete
@@ -108,12 +118,13 @@ function close() {
             prepend-inner-icon="mdi-email-outline"
             hide-details
             clearable
-            class="member-select"
+            :class="uiKitDemo ? ['ui-kit-report-field', 'ui-kit-selection-field'] : 'member-select'"
+            :menu-props="uiKitDemo ? { contentClass: 'ui-kit-selection-menu' } : undefined"
           />
         </div>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+      <template #actions>
         <!-- Безопасная заметная кнопка Отмена -->
         <v-btn
           variant="tonal"
@@ -137,8 +148,8 @@ function close() {
         >
           {{ t('settings.transferConfirmBtn') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

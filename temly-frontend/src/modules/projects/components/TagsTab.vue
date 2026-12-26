@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import InlineCreateAction from '@/common/components/InlineCreateAction.vue'
 import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
 import type { TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -9,7 +10,9 @@ const props = withDefaults(defineProps<{
   tags: TagResponse[]
   canManage?: boolean
   limitReached?: boolean
-}>(), { canManage: undefined })
+  uiKitDemo?: boolean
+  inlineTagCreation?: boolean
+}>(), { canManage: undefined, uiKitDemo: false, inlineTagCreation: false })
 
 const emit = defineEmits<{
   (e: 'edit-tag', tag: TagResponse): void
@@ -21,6 +24,7 @@ const workspaceStore = useWorkspaceStore()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
 const newTagName = ref('')
+const creatingTag = ref(false)
 
 function handleAddTag() {
   const name = newTagName.value.trim()
@@ -33,7 +37,7 @@ function handleAddTag() {
 
 <template>
   <div class="d-flex flex-column ga-4">
-    <v-card v-if="canManage" class="pa-4 rounded-xl border bg-surface" elevation="0">
+    <v-card v-if="canManage && !inlineTagCreation" class="pa-4 rounded-xl border bg-surface" elevation="0">
       <form class="d-flex ga-2 align-center" @submit.prevent="handleAddTag">
         <input
           v-model="newTagName"
@@ -61,7 +65,22 @@ function handleAddTag() {
       <div class="text-body-1 font-weight-medium">{{ t('tags.empty') }}</div>
     </div>
 
-    <div class="d-flex flex-column ga-2 mt-2">
+    <InlineCreateAction
+      v-if="inlineTagCreation && canManage"
+      key="tag-create"
+      :editing="creatingTag"
+      :placeholder="t('tags.newTagPlaceholder')"
+      :add-label="t('tags.addBtn')"
+      :save-label="t('common.save')"
+      :cancel-label="t('common.cancel')"
+      :disabled="limitReached"
+      appearance="accent"
+      @start="creatingTag = true"
+      @save="emit('add-tag', $event); creatingTag = false"
+      @cancel="creatingTag = false"
+    />
+
+    <TransitionGroup :name="inlineTagCreation ? 'ui-kit-entity-row' : undefined" :css="inlineTagCreation" :class="['d-flex flex-column ga-2 mt-2', inlineTagCreation && 'ui-kit-entity-list']" tag="div">
       <div v-for="tag in tags" :key="tag.id" class="tag-item d-flex align-center justify-space-between px-4 py-3 rounded-lg border">
         <div
           class="tag-badge text-truncate"
@@ -73,12 +92,12 @@ function handleAddTag() {
           {{ tag.name }}
         </div>
 
-        <div v-if="canManage" class="d-flex align-center ga-1">
-          <v-btn icon="mdi-pencil-outline" size="small" variant="text" color="medium-emphasis" @click="emit('edit-tag', tag)" />
-          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" color="error" @click="emit('delete-tag', tag.id)" />
+        <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
+          <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-tag', tag)" />
+          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :title="uiKitDemo ? t('common.delete') : undefined" @click="emit('delete-tag', tag.id)" />
         </div>
       </div>
-    </div>
+    </TransitionGroup>
   </div>
 </template>
 

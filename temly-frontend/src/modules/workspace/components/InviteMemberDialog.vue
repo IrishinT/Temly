@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
 import dayjs from 'dayjs'
 import { isValidStrictEmail } from '@/common/utils/validation'
 import type { CreateInvitationRequest, CreateInvitationResponse } from '@/modules/workspace/types'
@@ -10,6 +11,7 @@ const props = defineProps<{
   loading: boolean
   error?: string
   createdInvitation: CreateInvitationResponse | null
+  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -72,7 +74,7 @@ async function copyUrl() {
     max-width="480"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card class="bg-surface rounded-xl border">
+    <UiKitDialogFrame :ui-kit="uiKitDemo" variant="form" class="bg-surface rounded-xl border" :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-light)' } : undefined">
       <!-- Шаг 2: Приглашение создано -->
       <template v-if="createdInvitation">
         <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-2">
@@ -112,7 +114,7 @@ async function copyUrl() {
           <v-btn
             color="primary"
             variant="flat"
-            class="text-none font-weight-bold px-5 rounded-lg"
+            :class="['text-none', uiKitDemo ? 'ui-kit-primary-action' : 'font-weight-bold px-5 rounded-lg']"
             @click="emit('update:modelValue', false)"
           >
             {{ t('common.close') }}
@@ -128,10 +130,27 @@ async function copyUrl() {
 
         <v-card-text class="px-5 pt-3 pb-2 d-flex flex-column ga-3">
           <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
+            <label :class="['d-block mb-1', uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">
               {{ t('team.userEmailLabel') }}
             </label>
+            <v-text-field
+              v-if="uiKitDemo"
+              v-model="email"
+              class="ui-kit-report-field"
+              density="compact"
+              variant="outlined"
+              type="email"
+              placeholder="colleague@example.com"
+              :error="touched && !isEmailValid"
+              :error-messages="touched && !isEmailValid ? [t('auth.invalidEmail')] : undefined"
+              autofocus
+              hide-details="auto"
+              @update:model-value="emit('clear-error')"
+              @blur="touched = true"
+              @keydown.enter="handleSubmit"
+            />
             <input
+              v-else
               v-model="email"
               type="email"
               placeholder="colleague@example.com"
@@ -142,7 +161,7 @@ async function copyUrl() {
               @blur="touched = true"
               @keyup.enter="handleSubmit"
             />
-            <div v-if="touched && !isEmailValid" class="text-error text-caption mt-1">
+            <div v-if="!uiKitDemo && touched && !isEmailValid" class="text-error text-caption mt-1">
               {{ t('auth.invalidEmail') }}
             </div>
           </div>
@@ -152,11 +171,11 @@ async function copyUrl() {
           </div>
         </v-card-text>
 
-        <v-card-actions class="px-5 pb-5 pt-3">
-          <v-spacer />
+        <v-card-actions :class="['px-5 pb-5 pt-3', uiKitDemo ? 'ui-kit-client-dialog-actions ui-kit-balanced-form-actions' : 'd-flex justify-end']">
+          <v-spacer v-if="!uiKitDemo" />
           <v-btn
-            variant="text"
-            class="text-none"
+            :variant="uiKitDemo ? 'outlined' : 'text'"
+            :class="['text-none', uiKitDemo ? 'ui-kit-outlined-action ui-kit-confirm-cancel' : undefined]"
             :disabled="loading"
             @click="emit('update:modelValue', false)"
           >
@@ -165,7 +184,7 @@ async function copyUrl() {
           <v-btn
             color="primary"
             variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
+            :class="['text-none', uiKitDemo ? 'ui-kit-primary-action ui-kit-confirm-action' : 'font-weight-bold px-4 rounded-lg']"
             :loading="loading"
             :disabled="!email.trim() || (touched && !isEmailValid)"
             @click="handleSubmit"
@@ -174,7 +193,7 @@ async function copyUrl() {
           </v-btn>
         </v-card-actions>
       </template>
-    </v-card>
+    </UiKitDialogFrame>
   </v-dialog>
 </template>
 

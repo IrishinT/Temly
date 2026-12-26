@@ -7,6 +7,7 @@ import { groupEntriesByDay } from '@/modules/analytics/utils/entriesByDay'
 import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import ActiveTimer from '@/modules/tracker/components/ActiveTimer.vue'
 import EditedMarker from '@/modules/tracker/components/EditedMarker.vue'
+import TimeEntryAuditExamples from './TimeEntryAuditExamples.vue'
 import TimeEntryDay from '@/modules/tracker/components/TimeEntryDay.vue'
 import WeekHeader from '@/modules/tracker/components/WeekHeader.vue'
 import { timeEntryOptionsKey } from '@/modules/tracker/utils/entryContext'
@@ -20,9 +21,12 @@ const tagCatalog = [...demoTags]
 const tags = ref(tagCatalog)
 const weekOffset = ref(0)
 const entries = ref<TimeEntryResponse[]>([])
+const manualOverlap = ref(false)
 const activeEntry = ref<TimeEntryResponse | null>(null)
 const now = useTimestamp({ scheduler: update => useIntervalFn(update, 1000) })
 let nextEntryId = 1
+const manualConflictStart = dayjs().subtract(1, 'hour').minute(0).second(0).millisecond(0)
+const manualConflictEnd = dayjs().minute(0).second(0).millisecond(0)
 
 const week = computed(() => today.add(weekOffset.value, 'week').startOf('week'))
 const weekLabel = computed(() =>
@@ -30,6 +34,19 @@ const weekLabel = computed(() =>
 )
 const days = computed(() => groupEntriesByDay(entries.value.filter(entry => dayjs(entry.startTime).isSame(week.value, 'week'))))
 const seconds = computed(() => days.value.reduce((sum, day) => sum + day.totalDurationSeconds, 0))
+const manualConflicts = computed(() => manualOverlap.value ? [{
+  id: -1,
+  description: 'Существующая запись',
+  startTime: manualConflictStart.toISOString(),
+  endTime: manualConflictEnd.toISOString(),
+  duration: 3600,
+  projectId: 1,
+  projectName: projects[0]?.name ?? null,
+  clientId: projects[0]?.clientId ?? null,
+  clientName: projects[0]?.clientName ?? null,
+  clientColor: projects[0]?.clientColor ?? null,
+  tags: []
+}] : entries.value)
 
 provide(timeEntryOptionsKey, { projects, tags: tags.value })
 provide('recentTasks', ref<SuggestedTask[]>(projects.slice(0, 3).map(project => ({
@@ -115,20 +132,27 @@ for (const [hour, duration] of [[9, 40], [11, 25]] as const) {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-4">
-    <ActiveTimer
-      :timer="timer"
-      :all-entries="entries"
-      :projects="projects"
-      :tags="tags"
-      :max-tags="4"
-      :create-tag="createTag"
-      :create-entry="addTimeEntry"
-    />
+  <div class="ui-kit-tracker-demo ui-kit-fill-demo d-flex flex-column ga-4">
+    <div class="ui-kit-choice-control ui-kit-choice-card">
+      <v-switch v-model="manualOverlap" label="Показать пересечение в ручном режиме" color="primary" density="compact" hide-details />
+    </div>
+    <v-defaults-provider :defaults="{ VMenu: { contentClass: 'ui-kit-selector-preview ui-kit-selector-preview--soft ui-kit-selector-lighter' } }">
+      <ActiveTimer
+        :timer="timer"
+        :all-entries="manualConflicts"
+        :projects="projects"
+        :tags="tags"
+        :max-tags="4"
+        :create-tag="createTag"
+        :create-entry="addTimeEntry"
+        ui-kit-demo
+      />
+    </v-defaults-provider>
     <WeekHeader
       :week-label="weekLabel"
       :total-duration="seconds"
       :is-current-week="weekOffset === 0"
+      ui-kit-demo
       @prev-week="weekOffset--"
       @next-week="weekOffset++"
       @this-week="weekOffset = 0"
@@ -146,10 +170,12 @@ for (const [hour, duration] of [[9, 40], [11, 25]] as const) {
       @update-group-description="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { description: $event.description } }))"
       @update-group-tags="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { tagIds: $event.tagIds } }))"
     />
-    <EmptyState v-if="!days.length" title="Записей за эту неделю нет" icon="mdi-timer-outline" />
+    <EmptyState v-if="!days.length" class="ui-kit-empty-state" title="Пока нет записей" subtitle="За выбранную неделю время не учитывалось" icon="mdi-clock-outline" />
     <div class="d-flex align-center ga-2">
       <EditedMarker name="Алексей Смирнов" :at="today.toISOString()" />
       <span>Метка правки записи</span>
     </div>
+
+    <TimeEntryAuditExamples />
   </div>
 </template>

@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   // Идет ли сейчас смена роли именно этого участника
   updating?: boolean
   canManageMembers?: boolean
+  uiKitDemo?: boolean
 }>(), { canManageMembers: undefined })
 
 const emit = defineEmits<{
@@ -184,15 +185,12 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
     <!-- Кнопка исключения из команды -->
     <td class="text-right">
-      <v-btn
-        v-if="canManage"
-        icon="mdi-account-remove-outline"
-        variant="text"
-        size="small"
-        color="error"
-        :title="t('team.removeFromTeam')"
-        @click="emit('remove', member)"
-      />
+      <v-tooltip v-if="uiKitDemo && canManage" :text="t('team.removeMemberTooltip')" content-class="ui-kit-invitation-tooltip">
+        <template #activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-account-remove-outline" variant="text" size="small" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
+        </template>
+      </v-tooltip>
+      <v-btn v-else-if="canManage" icon="mdi-account-remove-outline" variant="text" size="small" color="error" :title="t('team.removeFromTeam')" @click="emit('remove', member)" />
     </td>
   </tr>
 </template>
