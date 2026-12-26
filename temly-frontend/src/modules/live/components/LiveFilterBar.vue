@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { getVuetifyRaw, type SelectOption } from '@/common/utils/vuetifyItems'
 import type { LiveFilterState, LiveSummaryDto } from '../types'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
@@ -13,6 +13,7 @@ const props = defineProps<{
   filters: LiveFilterState
   summary: LiveSummaryDto
   options?: { clients: ClientResponse[]; projects: ProjectResponse[] }
+  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:filters', value: LiveFilterState): void }>()
 
@@ -23,6 +24,7 @@ function patch(values: Partial<LiveFilterState>) {
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const getEntityColor = useEntityColor()
 
 // 1. Загрузка клиентов
 const { data: loadedClients } = useQuery({
@@ -90,10 +92,10 @@ function getRaw(item: unknown): SelectOption {
 </script>
 
 <template>
-  <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-4">
+  <div :class="['d-flex align-center justify-space-between flex-wrap ga-4 mb-4', props.uiKitDemo && 'ui-kit-live-filter-bar']">
     <!-- Индикатор онлайна команды -->
     <div class="d-flex align-center ga-3">
-      <div class="active-badge d-flex align-center ga-2">
+      <div class="active-badge d-flex align-center ga-2" :class="props.uiKitDemo && 'ui-kit-live-active-badge'">
         <span class="live-pulse-dot"></span>
         <span class="text-body-2 font-weight-bold text-active">
           {{ t('live.activeCount', { active: summary.activeMembersCount, total: summary.totalMembersCount }) }}
@@ -116,7 +118,8 @@ function getRaw(item: unknown): SelectOption {
         clearable
         :placeholder="t('live.allClients')"
         prepend-inner-icon="mdi-domain"
-        class="filter-select"
+        :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+        :class="['filter-select', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
       >
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
@@ -129,7 +132,7 @@ function getRaw(item: unknown): SelectOption {
             <div class="d-flex align-center ga-2">
               <span
                 class="color-dot"
-                :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"
+                :style="{ backgroundColor: getEntityColor(getRaw(item).color) }"
               ></span>
               <span>{{ getRaw(item).name }}</span>
             </div>
@@ -150,7 +153,8 @@ function getRaw(item: unknown): SelectOption {
         clearable
         :placeholder="t('live.allProjects')"
         prepend-inner-icon="mdi-folder-outline"
-        class="filter-select"
+        :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+        :class="['filter-select', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
       >
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
@@ -163,7 +167,7 @@ function getRaw(item: unknown): SelectOption {
             <div class="d-flex align-center ga-2">
               <span
                 class="color-dot"
-                :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"
+                :style="{ backgroundColor: getEntityColor(getRaw(item).clientColor) }"
               ></span>
               <span>{{ getRaw(item).name }}</span>
             </div>
@@ -181,7 +185,7 @@ function getRaw(item: unknown): SelectOption {
         hide-details
         prepend-inner-icon="mdi-magnify"
         clearable
-        class="filter-search"
+        :class="['filter-search', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
       />
     </div>
   </div>

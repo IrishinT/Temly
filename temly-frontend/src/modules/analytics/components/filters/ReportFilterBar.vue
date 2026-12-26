@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { buildDisplayNames } from '@/common/utils/displayNames'
 import { getVuetifyRaw, type SelectOption } from '@/common/utils/vuetifyItems'
 
@@ -23,6 +23,7 @@ const props = defineProps<{
   uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:filters', value: ReportFilterState): void }>()
+const getEntityColor = useEntityColor()
 const initialDemoRange = { from: props.filters.from, to: props.filters.to }
 
 // Фильтры принадлежат родителю: компонент отправляет новое состояние, а не меняет props
@@ -177,11 +178,11 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
         >
           <template #selection="{ item, index }">
             <span v-if="props.uiKitDemo && index === 0" class="ui-kit-report-selection-summary">
-              <span class="ui-kit-report-selection-name" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
+              <span class="ui-kit-report-selection-name" :style="{ color: getEntityColor(getRaw(item).color) }">{{ getRaw(item).name }}</span>
               <span v-if="filters.clientIds.length > 1" class="ui-kit-report-selection-count ui-type-work-body">(+{{ filters.clientIds.length - 1 }})</span>
             </span>
             <template v-else-if="!props.uiKitDemo">
-              <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getPaletteColorHex(getRaw(item).color) }">{{ getRaw(item).name }}</span>
+              <span v-if="index === 0" class="text-truncate" style="max-width: 140px;" :style="{ color: getEntityColor(getRaw(item).color) }">{{ getRaw(item).name }}</span>
               <span v-if="index === 1" class="text-caption ml-1 text-medium-emphasis">(+{{ filters.clientIds.length - 1 }})</span>
             </template>
           </template>
@@ -192,7 +193,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
             </div>
             <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
-                <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).color) }"></span>
+                <span class="color-dot" :style="{ backgroundColor: getEntityColor(getRaw(item).color) }"></span>
                 <span>{{ getRaw(item).name }}</span>
               </div>
             </v-list-item>
@@ -233,7 +234,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
             </div>
             <v-list-item v-else v-bind="itemProps" :title="''">
               <div class="d-flex align-center ga-2">
-                <span class="color-dot" :style="{ backgroundColor: getPaletteColorHex(getRaw(item).clientColor) }"></span>
+                <span class="color-dot" :style="{ backgroundColor: getEntityColor(getRaw(item).clientColor) }"></span>
                 <span>{{ getRaw(item).name }}</span>
               </div>
             </v-list-item>

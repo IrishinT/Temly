@@ -15,6 +15,7 @@ import ReportExportSettingsDialog from '@/modules/analytics/components/reports/R
 import ReportPipelineBuilder from '@/modules/analytics/components/reports/ReportPipelineBuilder.vue'
 import ReportSearchInput from '@/modules/analytics/components/reports/ReportSearchInput.vue'
 import ReportTree from '@/modules/analytics/components/reports/ReportTree.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
 import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import type { ClientShareDto, ReportEntriesPage, ReportExportHistoryItem, ReportFilterState, ReportTreeNodeDto, TimelinePointDto } from '@/modules/analytics/types'
@@ -63,7 +64,7 @@ const displayedReportEntries = computed<ReportEntriesPage>(() => entriesState.va
 const timeline: TimelinePointDto[] = [7200, 12600, 5400].map((totalSeconds, index) => ({
   date: today.subtract(2 - index, 'day').format('YYYY-MM-DD'),
   totalSeconds,
-  projectBreakdown: demoProjects.slice(0, 2).map((project, i) => ({
+  projectBreakdown: demoProjects.filter(project => [1, 4, 6].includes(project.id)).map((project, i) => ({
     projectId: project.id, projectName: project.name, clientId: project.clientId, clientName: project.clientName,
     clientColor: project.clientColor, seconds: i === 0 ? totalSeconds * 2 / 3 : totalSeconds / 3
   }))
@@ -175,62 +176,104 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
 
     <h3 class="text-subtitle-1 font-weight-bold">Обзор</h3>
     <v-btn-toggle v-model="dashboardState" mandatory divided density="compact" class="flex-wrap h-auto">
-      <v-btn value="content" class="text-none">Данные</v-btn>
-      <v-btn value="loading" class="text-none">Загрузка</v-btn>
-      <v-btn value="empty" class="text-none">Пусто</v-btn>
-      <v-btn value="error" class="text-none">Ошибка</v-btn>
+      <v-btn value="content" class="text-none" @click="dashboardState = 'content'">Данные</v-btn>
+      <v-btn value="loading" class="text-none" @click="dashboardState = 'loading'">Загрузка</v-btn>
+      <v-btn value="empty" class="text-none" @click="dashboardState = 'empty'">Пусто</v-btn>
+      <v-btn value="error" class="text-none" @click="dashboardState = 'error'">Ошибка</v-btn>
     </v-btn-toggle>
     <template v-if="dashboardState === 'content'">
-      <DashboardFilterBar v-model:filters="dashboardFilters" />
-      <DashboardKpiCards :summary="summary" />
+      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+        <DashboardFilterBar v-model:filters="dashboardFilters" ui-kit-demo />
+      </UiKitFormControls>
+      <DashboardKpiCards :summary="summary" ui-kit-demo />
       <div class="chart-grid">
-        <TimelineStackedChart :timeline="timeline" />
-        <CumulativeAreaChart :timeline="timeline" />
-        <SharesDonutChart :client-shares="shares" title="Время по клиентам" />
-        <AveragePulseChart :pulse="pulse" />
+        <TimelineStackedChart :timeline="timeline" ui-kit-demo />
+        <CumulativeAreaChart :timeline="timeline" ui-kit-demo />
+        <SharesDonutChart :client-shares="shares" title="Время по клиентам" ui-kit-demo />
+        <AveragePulseChart :pulse="pulse" ui-kit-demo />
       </div>
     </template>
-    <LoadingIndicator v-else-if="dashboardState === 'loading'" />
-    <EmptyState v-else-if="dashboardState === 'empty'" class="ui-kit-empty-state" title="Нет данных за выбранный период" subtitle="Измените период или фильтры обзора." icon="mdi-chart-box-outline" />
-    <v-alert v-else type="warning" variant="tonal">Не удалось загрузить показатели обзора. Попробуйте обновить данные.</v-alert>
+    <div v-if="dashboardState === 'loading'" class="ui-kit-dashboard-state">
+      <LoadingIndicator :size="40" />
+    </div>
+    <EmptyState
+      v-if="dashboardState === 'empty'"
+      class="ui-kit-empty-state"
+      title="Нет данных за выбранный период"
+      subtitle="За выбранный период нет записей времени. Измените период или фильтры."
+      icon="mdi-chart-box-outline"
+      min-height="280px"
+    />
+    <v-alert v-if="dashboardState === 'error'" type="warning" variant="tonal">Не удалось загрузить показатели обзора. Попробуйте обновить данные.</v-alert>
 
     <h3 class="text-subtitle-1 font-weight-bold">Сейчас</h3>
     <v-btn-toggle v-model="liveState" mandatory divided density="compact" class="flex-wrap h-auto">
-      <v-btn value="content" class="text-none">Данные</v-btn>
-      <v-btn value="loading" class="text-none">Загрузка</v-btn>
-      <v-btn value="empty" class="text-none">Пусто</v-btn>
-      <v-btn value="error" class="text-none">Ошибка</v-btn>
-      <v-btn value="forbidden" class="text-none">Нет доступа</v-btn>
+      <v-btn value="content" class="text-none" @click="liveState = 'content'">Данные</v-btn>
+      <v-btn value="loading" class="text-none" @click="liveState = 'loading'">Загрузка</v-btn>
+      <v-btn value="empty" class="text-none" @click="liveState = 'empty'">Пусто</v-btn>
+      <v-btn value="error" class="text-none" @click="liveState = 'error'">Ошибка</v-btn>
+      <v-btn value="forbidden" class="text-none" @click="liveState = 'forbidden'">Нет доступа</v-btn>
     </v-btn-toggle>
     <template v-if="liveState === 'content'">
-      <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" />
+      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+        <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" ui-kit-demo />
+      </UiKitFormControls>
       <div class="chart-grid">
-        <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" />
+        <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" ui-kit-demo />
         <LiveProjectDonut
           :shares="[{ projectId: 1, projectName: 'Администрирование', totalSeconds: 7200, percentage: 66.7 }, { projectId: 4, projectName: 'Лендинг ЖК «Северный парк»', totalSeconds: 3600, percentage: 33.3 }]"
           :summary-total="10800"
           :members="liveMembers"
           :projects="demoProjects"
+          ui-kit-demo
         />
       </div>
-      <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" />
+      <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" ui-kit-demo />
       <EmptyState v-if="filteredMembers.length === 0" title="Участники не найдены" subtitle="Измените фильтры или поисковый запрос." icon="mdi-account-search-outline" />
     </template>
-    <LoadingIndicator v-else-if="liveState === 'loading'" />
-    <EmptyState v-else-if="liveState === 'empty'" title="Пока нет активности" subtitle="Активные таймеры команды появятся здесь." icon="mdi-account-clock-outline" />
-    <v-alert v-else-if="liveState === 'error'" type="warning" variant="tonal">Не удалось загрузить данные активности команды.</v-alert>
-    <v-alert v-else type="info" variant="tonal">Для просмотра текущей активности нужна соответствующая роль в пространстве.</v-alert>
+    <div v-if="liveState === 'loading'" class="ui-kit-dashboard-state">
+      <LoadingIndicator :size="40" />
+    </div>
+    <EmptyState
+      v-if="liveState === 'empty'"
+      class="ui-kit-empty-state"
+      title="Пока нет активности"
+      subtitle="Активные таймеры команды появятся здесь."
+      icon="mdi-account-clock-outline"
+      min-height="280px"
+    />
+    <v-alert v-if="liveState === 'error'" type="warning" variant="tonal">Не удалось загрузить данные активности команды.</v-alert>
+    <EmptyState
+      v-if="liveState === 'forbidden'"
+      class="ui-kit-empty-state"
+      title="Нет доступа"
+      subtitle="Для просмотра текущей активности необходимы соответствующие права в пространстве"
+      icon="mdi-lock-outline"
+      min-height="280px"
+    />
   </div>
 </template>
 
 <style scoped>
 .chart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .chart-grid > * {
   min-width: 0;
+}
+
+.ui-kit-dashboard-state {
+  display: flex;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-kit-primary);
+}
+
+@media (max-width: 900px) {
+  .chart-grid { grid-template-columns: 1fr; }
 }
 </style>

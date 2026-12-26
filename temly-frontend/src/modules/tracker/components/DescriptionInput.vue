@@ -2,7 +2,8 @@
 import { ref, watch, inject } from 'vue'
 import type { Ref } from 'vue'
 import type { SuggestedTask } from '@/modules/tracker/types'
-import { getPaletteColorHex, hexToRgba, isPaletteColor } from '@/common/utils/colors'
+import { hexToRgba, isPaletteColor } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { getVuetifyRaw } from '@/common/utils/vuetifyItems'
 
 const props = withDefaults(
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const recentTasks = inject<Ref<SuggestedTask[]>>('recentTasks', ref([]))
+const getEntityColor = useEntityColor()
 const internalValue = ref<string | SuggestedTask | null>(props.modelValue || null)
 
 watch(
@@ -38,7 +40,7 @@ watch(
 function safeColor(colorObj: unknown): string {
   if (!colorObj) return 'var(--text-medium-emphasis)'
   if (typeof colorObj === 'string' && colorObj.startsWith('#')) return colorObj
-  return getPaletteColorHex(isPaletteColor(colorObj) ? colorObj : null)
+  return getEntityColor(isPaletteColor(colorObj) ? colorObj : null)
 }
 
 function onInput() {
@@ -139,7 +141,7 @@ function getTask(item: unknown): SuggestedTask {
             <div
               v-for="tag in getTask(item).tags"
               :key="tag.id"
-              class="d-inline-flex align-center px-2 rounded tag-badge"
+              class="d-inline-flex align-center px-2 rounded tag-badge ui-kit-entity-tag"
               :style="{
                 backgroundColor: hexToRgba(safeColor(tag.color), 0.15),
                 color: safeColor(tag.color)

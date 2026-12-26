@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PaletteColor } from '@/common/types/colors'
 import { PALETTE_MAP } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 
 defineProps<{
   modelValue: PaletteColor
@@ -11,6 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const colors = Object.keys(PALETTE_MAP) as PaletteColor[]
+const getEntityColor = useEntityColor()
 </script>
 
 <template>
@@ -20,7 +22,7 @@ const colors = Object.keys(PALETTE_MAP) as PaletteColor[]
       :key="colorKey"
       type="button"
       class="color-circle"
-      :style="{ backgroundColor: PALETTE_MAP[colorKey] }"
+      :style="{ backgroundColor: getEntityColor(colorKey) }"
       :class="{ 'is-selected': modelValue === colorKey }"
       @click="emit('update:modelValue', colorKey)"
     >

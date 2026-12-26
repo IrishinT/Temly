@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InlineCreateAction from '@/common/components/InlineCreateAction.vue'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { hexToRgba } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 const workspaceStore = useWorkspaceStore()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const newTagName = ref('')
 const creatingTag = ref(false)
 
@@ -83,10 +85,10 @@ function handleAddTag() {
     <TransitionGroup :name="inlineTagCreation ? 'ui-kit-entity-row' : undefined" :css="inlineTagCreation" :class="['d-flex flex-column ga-2 mt-2', inlineTagCreation && 'ui-kit-entity-list']" tag="div">
       <div v-for="tag in tags" :key="tag.id" class="tag-item d-flex align-center justify-space-between px-4 py-3 rounded-lg border">
         <div
-          class="tag-badge text-truncate"
+          class="tag-badge ui-kit-entity-tag text-truncate"
           :style="{
-            color: getPaletteColorHex(tag.color),
-            backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
+            color: getEntityColor(tag.color),
+            backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15)
           }"
         >
           {{ tag.name }}

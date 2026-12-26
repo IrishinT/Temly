@@ -7,7 +7,8 @@ import isToday from 'dayjs/plugin/isToday'
 import isYesterday from 'dayjs/plugin/isYesterday'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex, hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveMemberDto } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
@@ -19,11 +20,13 @@ const props = defineProps<{
   member: LiveMemberDto
   displayName: string
   projects?: ProjectResponse[]
+  uiKitDemo?: boolean
 }>()
 
 const { t } = useI18n()
 const ticker = useLiveTicker()
 const workspaceStore = useWorkspaceStore()
+const getEntityColor = useEntityColor()
 
 // Получаем кэшированный список проектов для извлечения цвета клиента
 const { data: loadedProjects } = useQuery({
@@ -40,7 +43,7 @@ function getProjectClientColor(projectId: number | null | undefined): string {
   if (!projectId) return NO_ENTITY_COLOR
   const p = projects.value?.find((item) => item.id === projectId)
   if (p && p.clientColor) {
-    return getPaletteColorHex(p.clientColor)
+    return getEntityColor(p.clientColor)
   }
   return NO_ENTITY_COLOR
 }
@@ -144,7 +147,7 @@ const currentDescription = computed(() => {
 </script>
 
 <template>
-  <v-card variant="flat" class="live-member-row pa-3 px-4 rounded-xl mb-2">
+  <v-card variant="flat" :class="['live-member-row pa-3 px-4 rounded-xl mb-2', props.uiKitDemo && 'ui-kit-live-member-row']">
     <!-- 1. Статус активности (индикатор) -->
     <div class="status-indicator" :class="{ 'is-active': member.isActive }">
       <span class="dot"></span>
@@ -170,11 +173,10 @@ const currentDescription = computed(() => {
     <div class="project-info min-w-0 d-flex align-center">
       <div
         v-if="currentProject"
-        class="project-badge"
-        :style="{
-          borderColor: hexToRgba(getProjectClientColor(currentProject.id), 0.35),
-          backgroundColor: hexToRgba(getProjectClientColor(currentProject.id), 0.08)
-        }"
+        :class="['project-badge', props.uiKitDemo && 'ui-kit-live-project-badge']"
+        :style="props.uiKitDemo
+          ? { '--ui-kit-entity-color': getProjectClientColor(currentProject.id) }
+          : { borderColor: hexToRgba(getProjectClientColor(currentProject.id), 0.35), backgroundColor: hexToRgba(getProjectClientColor(currentProject.id), 0.08) }"
       >
         <div
           class="project-dot"
@@ -212,7 +214,7 @@ const currentDescription = computed(() => {
       <!-- Активный таймер -->
       <template v-if="member.isActive">
         <div class="d-flex align-center justify-end">
-          <v-icon icon="mdi-play" size="16" color="#22c55e" class="mr-1" />
+          <v-icon icon="mdi-play" size="16" :color="props.uiKitDemo ? 'semantic-success' : '#22c55e'" class="mr-1" />
           <span class="text-body-1 font-weight-bold font-mono text-active">
             {{ ticker.formatSeconds(currentSessionSeconds) }}
           </span>

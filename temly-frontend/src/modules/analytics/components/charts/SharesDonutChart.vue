@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { hexToRgba } from '@/common/utils/colors'
+import { useEntityColor, useEntityPalette } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import { buildDisplayNames } from '@/common/utils/displayNames'
+import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_SEGMENT_PAD_ANGLE } from '@/modules/ui-kit/uiKitChartTokens'
 import type { ClientShareDto, UserShareDto } from '../../types'
 import type VChart from 'vue-echarts'
 import type { DefaultLabelFormatterCallbackParams } from 'echarts'
@@ -24,19 +26,28 @@ const props = withDefaults(
     clientShares?: ClientShareDto[]
     userShares?: UserShareDto[]
     mode?: 'clients' | 'team'
+    uiKitDemo?: boolean
   }>(),
   {
     title: '',
     clientShares: () => [],
     userShares: () => [],
-    mode: 'clients'
+    mode: 'clients',
+    uiKitDemo: false
   }
 )
 
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const chartRef = ref<InstanceType<typeof VChart> | null>(null)
-
+const entityPalette = useEntityPalette()
+const uiKitEntityColors = entityPalette ? Object.values(entityPalette) : null
 const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
+
+function userColorAt(index: number) {
+  if (uiKitEntityColors?.length) return uiKitEntityColors[index % uiKitEntityColors.length] ?? USER_COLORS[index % USER_COLORS.length]
+  return USER_COLORS[index % USER_COLORS.length]
+}
 
 const totalSecondsSum = computed(() => {
   if (props.mode === 'clients') {
@@ -67,7 +78,7 @@ const legendList = computed(() => {
     }> = []
 
     props.clientShares.forEach((client) => {
-      const baseColor = getPaletteColorHex(client.color)
+      const baseColor = getEntityColor(client.color)
       client.projects.forEach((proj, idx) => {
         const opacity = Math.max(0.4, 1 - idx * 0.15)
         const projName = proj.projectName || t('reports.summary.noProject')
@@ -96,7 +107,7 @@ const legendList = computed(() => {
       key: String(u.userId),
       title: label,
       subtitle: '',
-      color: USER_COLORS[index % USER_COLORS.length],
+      color: userColorAt(index),
       totalSeconds: u.totalSeconds,
       percentage: sharePct,
       chartName: String(u.userId)
@@ -130,7 +141,7 @@ const chartOption = computed(() => {
     const outerProjectData: DonutPoint[] = []
 
     props.clientShares.forEach((client) => {
-      const baseColor = getPaletteColorHex(client.color)
+      const baseColor = getEntityColor(client.color)
       const clientPct = total > 0 ? Math.round((client.totalSeconds / total) * 100) : 0
 
       innerClientData.push({
@@ -177,7 +188,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['0%', '42%'],
           center: ['50%', '50%'],
-          itemStyle: { borderColor: '#20222c', borderWidth: 2 },
+          itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE } : { borderColor: '#20222c', borderWidth: 2 },
+          padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
           label: { show: false },
           data: innerClientData
         },
@@ -186,7 +198,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['50%', '82%'],
           center: ['50%', '50%'],
-          itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+          itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+          padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
           label: { show: false },
           data: outerProjectData
         }
@@ -200,7 +213,7 @@ const chartOption = computed(() => {
       value: u.totalSeconds,
       name: String(u.userId),
       fullName: userDisplayNames.value.get(u.userId) ?? u.userName,
-      itemStyle: { color: USER_COLORS[index % USER_COLORS.length] },
+      itemStyle: { color: userColorAt(index) },
       percentage: sharePct
     }
   })
@@ -225,7 +238,8 @@ const chartOption = computed(() => {
         type: 'pie',
         radius: ['50%', '82%'],
         center: ['50%', '50%'],
-        itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
         label: { show: false },
         data
       }
@@ -235,14 +249,14 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <div class="d-flex align-center ga-2 mb-2">
+  <v-card :class="['chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100', props.uiKitDemo && 'ui-kit-chart-card']" elevation="0">
+    <div :class="['d-flex align-center ga-2', props.uiKitDemo ? 'mb-4' : 'mb-2']">
       <v-icon
         :icon="mode === 'clients' ? 'mdi-briefcase-outline' : 'mdi-account-group'"
-        :color="mode === 'clients' ? '#06b6d4' : '#aa3bff'"
+        :color="props.uiKitDemo ? (mode === 'clients' ? UI_KIT_CHART_ACCENTS.clients : 'primary') : (mode === 'clients' ? '#06b6d4' : '#aa3bff')"
         size="22"
       />
-      <span class="text-subtitle-1 font-weight-bold text-h">
+      <span :class="['font-weight-bold text-h', props.uiKitDemo ? 'ui-type-card-title' : 'text-subtitle-1']">
         {{ title || (mode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload')) }}
       </span>
     </div>
@@ -265,7 +279,7 @@ const chartOption = computed(() => {
             <span class="legend-color-dot flex-shrink-0 mr-2" :style="{ backgroundColor: item.color }"></span>
 
             <div class="min-w-0 item-text-container flex-shrink-1">
-              <span class="text-caption font-weight-bold text-h text-truncate d-block line-height-tight">
+              <span :class="[props.uiKitDemo ? 'ui-type-control' : 'text-caption font-weight-bold', 'text-h d-block line-height-tight', !props.uiKitDemo && 'text-truncate']">
                 {{ item.title }}
               </span>
               <span v-if="item.subtitle" class="client-subtext text-truncate d-block">
@@ -279,7 +293,7 @@ const chartOption = computed(() => {
               <span class="text-caption font-mono font-weight-medium text-h duration-col">
                 {{ formatSummaryDuration(item.totalSeconds) }}
               </span>
-              <span class="percentage-badge">
+              <span :class="['percentage-badge', props.uiKitDemo && 'ui-type-control']">
                 {{ item.percentage }}%
               </span>
             </div>

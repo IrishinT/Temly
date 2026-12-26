@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ProjectResponse } from '@/modules/projects/types'
 
@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
@@ -93,7 +94,7 @@ const groupedProjects = computed(() => {
         groups.set(p.clientId, {
           id: p.clientId,
           name: p.clientName || t('clients.unknownClient'),
-          color: getPaletteColorHex(p.clientColor),
+          color: getEntityColor(p.clientColor),
           projects: []
         })
       }
@@ -144,7 +145,7 @@ function selectProject(id: number | null) {
             <span
               v-if="selectedProject.clientName"
               class="client-name font-weight-bold text-truncate flex-shrink-1"
-              :style="{ color: getPaletteColorHex(selectedProject.clientColor) }"
+              :style="{ color: getEntityColor(selectedProject.clientColor) }"
             >
               {{ selectedProject.clientName }}
             </span>

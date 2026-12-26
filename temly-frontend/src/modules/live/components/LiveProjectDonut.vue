@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex, hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
+import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_SEGMENT_PAD_ANGLE, UI_KIT_CHART_TEXT, UI_KIT_CHART_TEXT_PRIMARY } from '@/modules/ui-kit/uiKitChartTokens'
 import { formatSummaryDuration, formatDurationClock } from '@/modules/tracker/utils/history'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveProjectShareDto, LiveMemberDto } from '../types'
@@ -24,11 +26,13 @@ const props = defineProps<{
   summaryTotal: number
   members: LiveMemberDto[]
   projects?: ProjectResponse[]
+  uiKitDemo?: boolean
 }>()
 
 const { t } = useI18n()
 const ticker = useLiveTicker()
 const workspaceStore = useWorkspaceStore()
+const getEntityColor = useEntityColor()
 const chartRef = ref<InstanceType<typeof VChart> | null>(null)
 
 // Загружаем проекты воркспейса для получения реальных клиентов и их цветов
@@ -110,7 +114,7 @@ const stats = computed(() => {
       : (projectEntity?.clientName || 'Без клиента')
     const colorHex = isNoProject
       ? NO_ENTITY_COLOR
-      : getPaletteColorHex(projectEntity?.clientColor)
+      : getEntityColor(projectEntity?.clientColor)
 
     const groupKey = `${clientId ?? 'none'}-${clientName}`
 
@@ -218,8 +222,8 @@ const chartOption = computed(() => {
       subtext: t('live.todayTotal'),
       left: 'center',
       top: '38%',
-      textStyle: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: 'monospace' },
-      subtextStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textTransform: 'uppercase' }
+      textStyle: { color: props.uiKitDemo ? UI_KIT_CHART_TEXT_PRIMARY : '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontFamily : 'monospace' },
+      subtextStyle: { color: props.uiKitDemo ? UI_KIT_CHART_TEXT.color : 'rgba(255,255,255,0.5)', fontSize: 12, fontFamily: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontFamily : undefined, textTransform: 'uppercase' }
     },
     tooltip: {
       show: hasData,
@@ -256,11 +260,8 @@ const chartOption = computed(() => {
         radius: ['60%', '85%'],
         center: ['50%', '50%'],
         avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 4,
-          borderColor: '#20222c',
-          borderWidth: 2
-        },
+        itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
         label: { show: false },
         data: hasData
           ? data
@@ -273,10 +274,10 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <div class="d-flex align-center ga-2 mb-3">
-      <v-icon icon="mdi-chart-donut" color="#aa3bff" size="22" />
-      <span class="text-subtitle-1 font-weight-bold text-h">{{ t('live.distributionTitle') }}</span>
+  <v-card :class="['chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
+    <div class="d-flex align-center ga-2 mb-2">
+      <v-icon icon="mdi-chart-donut" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.projects : '#aa3bff'" size="22" />
+      <span class="text-subtitle-1 font-weight-bold text-h" :class="uiKitDemo && 'ui-type-card-title'">{{ t('live.distributionTitle') }}</span>
     </div>
 
     <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
@@ -23,6 +23,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const getEntityColor = useEntityColor()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 </script>
 
@@ -68,7 +69,7 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
       <div class="d-flex flex-column ga-2">
         <div v-for="client in archivedClients" :key="client.id" class="archive-item d-flex align-center justify-space-between px-4 py-3 rounded-xl border bg-surface">
           <div class="d-flex align-center ga-3 min-w-0 opacity-60">
-            <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
+            <span class="color-badge" :style="{ backgroundColor: getEntityColor(client.color) }"></span>
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
           <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">

@@ -26,6 +26,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart, LineChart, PieChart, HeatmapChart, CustomChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent, VisualMapComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
+import { UI_KIT_SEMANTIC_COLORS } from '@/modules/ui-kit/uiKitSemanticColors'
 
 dayjs.locale(detectLocale())
 
@@ -83,9 +84,9 @@ const uiKitColdGraphite = {
     primary: '#8FB8E0',
     'primary-hover': '#A2C7EA',
     'primary-pressed': '#7FA7CF',
-    'semantic-success': '#80C5A3',
-    'semantic-warning': '#DDB77B',
-    'semantic-danger': '#E58787',
+    'semantic-success': UI_KIT_SEMANTIC_COLORS.success,
+    'semantic-warning': UI_KIT_SEMANTIC_COLORS.warning,
+    'semantic-danger': UI_KIT_SEMANTIC_COLORS.danger,
     'on-primary': '#16191E',
     'text-primary': '#E5EAF0',
     'text-secondary': '#A6B0BE',

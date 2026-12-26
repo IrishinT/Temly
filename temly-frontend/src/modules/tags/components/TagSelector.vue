@@ -4,7 +4,8 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
-import { getPaletteColorHex, pickColorForName, hexToRgba } from '@/common/utils/colors'
+import { pickColorForName, hexToRgba } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { TagResponse, CreateTagRequest } from '@/modules/tags/types'
 import { useNotificationStore } from '@/common/stores/notification'
 import { refreshAfterApiError } from '@/common/api/apiErrors'
@@ -40,6 +41,7 @@ const emit = defineEmits<{
 
 const notify = useNotificationStore()
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const queryClient = useQueryClient()
 const search = ref('')
 const isMenuOpen = ref(false)
@@ -138,10 +140,10 @@ function handleCreate() {
             <div
               v-for="tag in visibleTags"
               :key="tag.id"
-              class="tag-badge d-flex align-center min-w-0 flex-shrink-1"
+              class="tag-badge ui-kit-entity-tag d-flex align-center min-w-0 flex-shrink-1"
               :style="{
-                color: getPaletteColorHex(tag.color),
-                backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
+                color: getEntityColor(tag.color),
+                backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15)
               }"
             >
               <span class="text-caption font-weight-bold text-truncate">{{ tag.name }}</span>
@@ -212,8 +214,8 @@ function handleCreate() {
             <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" :class="[props.uiKitDemo ? 'mr-2' : 'mr-3', 'flex-shrink-0 pointer-events-none']" />
 
             <div
-              class="tag-badge-list text-truncate"
-              :style="{ color: getPaletteColorHex(tag.color), backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15) }"
+              class="tag-badge-list ui-kit-entity-tag text-truncate"
+              :style="{ color: getEntityColor(tag.color), backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15) }"
             >
               {{ tag.name }}
             </div>

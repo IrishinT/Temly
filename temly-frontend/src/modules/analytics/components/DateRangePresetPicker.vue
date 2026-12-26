@@ -27,6 +27,7 @@ const { presetsList, selectedPreset, dateRange, formattedDateRange } = useDatePr
         density="compact"
         variant="outlined"
         :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+        :class="props.uiKitDemo && 'ui-kit-report-field ui-type-control'"
         hide-details
         prepend-inner-icon="mdi-format-list-bulleted"
       />

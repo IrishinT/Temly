@@ -3,15 +3,18 @@ import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
+import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_BLUE, UI_KIT_CHART_GRID, UI_KIT_CHART_NO_OUTLINE_STYLE, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
 import type { TimelinePointDto } from '../../types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   timeline: TimelinePointDto[]
-}>()
+  uiKitDemo?: boolean
+}>(), { uiKitDemo: false })
 
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 
 const chartOption = computed(() => {
   // 1. Проверяем, есть ли дубликаты названий проектов у разных клиентов
@@ -50,7 +53,7 @@ const chartOption = computed(() => {
           seriesName,
           projectName: rawName,
           clientName: pb.clientName || null,
-          color: getPaletteColorHex(pb.clientColor)
+          color: getEntityColor(pb.clientColor)
         })
       }
     })
@@ -63,10 +66,11 @@ const chartOption = computed(() => {
       type: 'bar',
       stack: 'Total',
       barMaxWidth: 32,
-      itemStyle: { color: meta.color, borderRadius: [0, 0, 0, 0] },
+      itemStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_OUTLINE_STYLE : {}), color: meta.color, borderRadius: [0, 0, 0, 0] },
       data: props.timeline.map(day => {
         const pb = day.projectBreakdown.find(p => `${p.clientId}_${p.projectId}` === key)
-        return pb ? pb.seconds / 3600 : 0
+        const value = pb ? pb.seconds / 3600 : 0
+        return props.uiKitDemo && value === 0 ? { value, itemStyle: UI_KIT_CHART_NO_OUTLINE_STYLE } : value
       })
     }
   })
@@ -131,10 +135,11 @@ const chartOption = computed(() => {
       orient: 'horizontal',
       bottom: 0,
       left: 'center',
-      formatter: (name: string) => name.length > 24 ? name.slice(0, 22) + '…' : name,
-      textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      formatter: (name: string) => props.uiKitDemo || name.length <= 24 ? name : name.slice(0, 22) + '…',
+      textStyle: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      ...(props.uiKitDemo ? { itemStyle: UI_KIT_CHART_NO_OUTLINE_STYLE } : {}),
       pageTextStyle: { color: '#fff' },
-      pageIconColor: '#aa3bff',
+      pageIconColor: props.uiKitDemo ? UI_KIT_CHART_BLUE[0] : '#aa3bff',
       pageIconInactiveColor: 'rgba(255,255,255,0.2)',
       itemWidth: 10,
       itemHeight: 10
@@ -144,14 +149,14 @@ const chartOption = computed(() => {
       type: 'category',
       data: xAxisData,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)' }
+      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.hours'),
-      nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 20, 0, 0] },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)' }
+      nameTextStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
+      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     series
   }
@@ -159,10 +164,10 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
+  <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-chart-bar" color="primary" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.timelineTitle') }}</h3>
+      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.projects : 'primary'" :size="uiKitDemo ? 22 : 24" />
+      <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.timelineTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

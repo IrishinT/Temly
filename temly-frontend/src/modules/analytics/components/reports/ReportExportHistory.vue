@@ -5,8 +5,9 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import EmptyState from '@/common/components/EmptyState.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import UiKitButton from '@/common/components/UiKitButton.vue'
 import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const getEntityColor = useEntityColor()
 const workspaceStore = useWorkspaceStore()
 const filterTitleId = useId()
 const filterTrigger = ref<HTMLElement>()
@@ -81,10 +83,10 @@ function describeSnapshot(snapshot: ReportExportFilterSnapshot) {
   ] as const
   const groups: FilterGroup[] = selections.filter(group => group.items.length > 0).map(({ key, icon, label, items, colors, accent }) => ({
     key, icon, label,
-    color: accent ? getPaletteColorHex(accent) : undefined,
+    color: accent ? getEntityColor(accent) : undefined,
     items: items.map(({ id, name }): FilterItem => {
       const color = colors?.get(id)
-      return { key: `${key}-${id}`, icon, text: name || `#${id}`, color: color ? getPaletteColorHex(color) : undefined }
+      return { key: `${key}-${id}`, icon, text: name || `#${id}`, color: color ? getEntityColor(color) : undefined }
     })
   }))
   const otherFilters: FilterItem[] = []
@@ -239,18 +241,21 @@ watch(normalizedSearch, query => {
           <td>{{ item.createdByName || t('reports.exportHistory.unknownAuthor') }}</td>
           <td class="text-no-wrap"><time :datetime="item.createdAt">{{ createdAt }}</time></td>
           <td class="text-end">
-            <v-btn
-              variant="tonal"
-              color="var(--text-h)"
-              prepend-icon="mdi-download-outline"
-              class="text-none font-weight-bold rounded-lg"
-              :aria-label="t('reports.exportHistory.downloadCreatedAt', { date: createdAt })"
-              :loading="downloadingId === item.id"
-              :disabled="downloadingId !== null && downloadingId !== item.id"
-              @click="emit('download', item)"
-            >
-              {{ t('reports.exportHistory.download') }}
-            </v-btn>
+            <v-tooltip :text="t('reports.exportHistory.download')">
+              <template #activator="{ props: tooltipProps }">
+                <UiKitButton
+                  v-bind="tooltipProps"
+                  kind="secondary"
+                  prepend-icon="mdi-download-outline"
+                  :aria-label="t('reports.exportHistory.downloadCreatedAt', { date: createdAt })"
+                  :loading="downloadingId === item.id"
+                  :disabled="downloadingId !== null && downloadingId !== item.id"
+                  @click="emit('download', item)"
+                >
+                  {{ t('reports.exportHistory.download') }}
+                </UiKitButton>
+              </template>
+            </v-tooltip>
           </td>
         </tr>
       </tbody>

@@ -3,15 +3,19 @@ import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { hexToRgba } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
+import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_BLUE, UI_KIT_CHART_GRID, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
 import type { TimelinePointDto } from '../../types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   timeline: TimelinePointDto[]
-}>()
+  uiKitDemo?: boolean
+}>(), { uiKitDemo: false })
 
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 
 const chartOption = computed(() => {
   const xAxisData = props.timeline.map(d => dayjs(d.date).format('D MMM'))
@@ -52,7 +56,7 @@ const chartOption = computed(() => {
           seriesName,
           projectName: rawName,
           clientName: pb.clientName || null,
-          color: getPaletteColorHex(pb.clientColor),
+          color: getEntityColor(pb.clientColor),
           numId: pb.projectId
         })
       }
@@ -136,10 +140,10 @@ const chartOption = computed(() => {
       itemWidth: 8,
       itemHeight: 8,
       inactiveColor: 'rgba(255, 255, 255, 0.2)', // Затухание через opacity
-      formatter: (name: string) => name.length > 24 ? name.slice(0, 22) + '…' : name,
-      textStyle: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      formatter: (name: string) => props.uiKitDemo || name.length <= 24 ? name : name.slice(0, 22) + '…',
+      textStyle: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
       pageTextStyle: { color: '#fff' },
-      pageIconColor: '#aa3bff',
+      pageIconColor: props.uiKitDemo ? UI_KIT_CHART_BLUE[0] : '#aa3bff',
       pageIconInactiveColor: 'rgba(255,255,255,0.2)'
     },
     grid: { left: '2%', right: '4%', bottom: '14%', top: '10%', containLabel: true },
@@ -148,14 +152,14 @@ const chartOption = computed(() => {
       boundaryGap: false,
       data: xAxisData,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)' }
+      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.hours'),
-      nameTextStyle: { color: 'rgba(255,255,255,0.5)', padding: [0, 20, 0, 0] },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)' }
+      nameTextStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
+      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     series
   }
@@ -163,10 +167,10 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
+  <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-trending-up" color="#f59e0b" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.cumulativeTitle') }}</h3>
+      <v-icon icon="mdi-trending-up" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.growth : '#f59e0b'" :size="uiKitDemo ? 22 : 24" />
+      <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.cumulativeTitle') }}</h3>
     </div>
     <div class="chart-container">
       <v-chart :option="chartOption" autoresize />

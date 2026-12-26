@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InlineCreateAction from '@/common/components/InlineCreateAction.vue'
-import { getPaletteColorHex } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const workspaceStore = useWorkspaceStore()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const newProjectNames = ref<Record<string, string>>({})
 const creatingProjectFor = ref<number | null>(null)
 
@@ -62,9 +63,9 @@ function saveInlineProject(clientId: number, name: string) {
     <v-card v-for="client in clients" :key="client.id" class="pa-4 rounded-xl border bg-surface" elevation="0">
       <div class="d-flex align-center justify-space-between flex-wrap ga-2 pb-3 border-b mb-3">
         <div class="d-flex align-center ga-3 min-w-0">
-          <span class="color-badge" :style="{ backgroundColor: getPaletteColorHex(client.color) }"></span>
+          <span class="color-badge" :style="{ backgroundColor: getEntityColor(client.color) }"></span>
           <div>
-            <span class="text-subtitle-1 font-weight-bold text-h" :style="{ color: getPaletteColorHex(client.color) }">
+            <span class="text-subtitle-1 font-weight-bold text-h" :style="{ color: getEntityColor(client.color) }">
               {{ client.name }}
             </span>
             <div v-if="client.notes" class="text-caption text-medium-emphasis text-truncate" style="max-width: 450px;">

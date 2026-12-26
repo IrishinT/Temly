@@ -3,7 +3,8 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { hexToRgba } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ReportTreeNodeDto, ReportDimension } from '../../types'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
 import UiKitButton from '@/common/components/UiKitButton.vue'
@@ -22,6 +23,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
+const getEntityColor = useEntityColor()
 const isExpanded = ref(false)
 
 const hasChildren = computed(() => Boolean(props.node.children && props.node.children.length > 0))
@@ -169,12 +171,12 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
               <span
                 v-for="tag in entry.tags.slice(0, 3)"
                 :key="tag.id"
-                class="entry-tag-badge text-truncate"
+                class="entry-tag-badge ui-kit-entity-tag text-truncate"
                 :class="props.uiKitDemo && 'ui-type-work-body'"
                 :title="tag.name"
                 :style="{
-                  color: getPaletteColorHex(tag.color),
-                  backgroundColor: hexToRgba(getPaletteColorHex(tag.color), 0.15)
+                  color: getEntityColor(tag.color),
+                  backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15)
                 }"
               >
                 {{ tag.name }}

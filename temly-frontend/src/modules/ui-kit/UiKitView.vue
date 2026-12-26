@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { provide, ref } from 'vue'
 import UiKitButton from '@/common/components/UiKitButton.vue'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import PasswordInput from '@/common/components/PasswordInput.vue'
 import { useNotificationStore } from '@/common/stores/notification'
+import { entityColorPaletteKey } from '@/common/composables/useEntityColor'
 import type { PaletteColor } from '@/common/types/colors'
 import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
 import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
@@ -20,9 +21,12 @@ import ManagementExamples from './ManagementExamples.vue'
 import TrackerExamples from './TrackerExamples.vue'
 import WorkspaceExamples from './WorkspaceExamples.vue'
 import AuthExamples from './AuthExamples.vue'
+import CategoricalPaletteExamples from './CategoricalPaletteExamples.vue'
+import { UI_KIT_ENTITY_PALETTE } from './uiKitEntityPalette'
 import { demoMembers, today } from './demoData'
 
 const section = ref('buttons')
+provide(entityColorPaletteKey, UI_KIT_ENTITY_PALETTE)
 const color = ref<PaletteColor>('COLOR_01')
 const password = ref('')
 const passwordDialog = ref(false)
@@ -60,6 +64,7 @@ const typographyStyles = [
       <v-tab value="typography">Типографика</v-tab>
       <v-tab value="inputs">Поля</v-tab>
       <v-tab value="selections">Элементы выбора</v-tab>
+      <v-tab value="categorical-palette">Цветовая палитра сущностей</v-tab>
       <v-tab value="composites">Составные компоненты</v-tab>
       <v-tab value="popups">Всплывающие элементы</v-tab>
       <v-tab value="tracker">Трекер</v-tab>
@@ -72,6 +77,7 @@ const typographyStyles = [
     <ButtonExamples v-if="section === 'buttons'" />
     <InputExamples v-else-if="section === 'inputs'" />
     <SelectionExamples v-else-if="section === 'selections'" />
+    <CategoricalPaletteExamples v-else-if="section === 'categorical-palette'" />
     <CompositeExamples v-else-if="section === 'composites'" />
     <PopupExamples v-else-if="section === 'popups'" />
     <v-card v-else-if="section === 'typography'" class="bg-surface rounded-xl border pa-5" elevation="0">
