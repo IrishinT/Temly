@@ -1,6 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref } from 'vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
+import FormControls from '@/common/components/FormControls.vue'
 
 const client = ref('Дизайн-студия «Лаванда»')
 const selectedProjects = ref([
@@ -51,7 +51,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
     <section class="ui-kit-selection-section">
       <h3 class="text-h6 font-weight-medium mb-4">Select и Autocomplete</h3>
       <div class="ui-kit-selection-grid">
-        <UiKitFormControls fill="dark">
+        <FormControls fill="dark">
         <v-card class="ui-kit-selection-card bg-surface rounded-xl border pa-5" elevation="0">
           <div class="ui-kit-selection-heading">
             <h4>Одиночный выбор</h4>
@@ -125,14 +125,14 @@ function setProjectFilter(filter: string, value: boolean | null) {
           />
           <p class="ui-kit-selection-hint">Введи любой запрос, чтобы увидеть пустой список.</p>
         </v-card>
-        </UiKitFormControls>
+        </FormControls>
       </div>
     </section>
 
     <section class="ui-kit-selection-section">
       <h3 class="text-h6 font-weight-medium mb-4">Checkbox, Radio и Switch</h3>
       <div class="ui-kit-selection-grid ui-kit-selection-grid-three">
-        <UiKitFormControls fill="dark">
+        <FormControls fill="dark">
         <v-card class="ui-kit-selection-card bg-surface rounded-xl border pa-5" elevation="0">
           <div class="ui-kit-selection-heading">
             <h4>Checkbox</h4>
@@ -197,7 +197,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <v-switch :model-value="false" label="Настройка недоступна" disabled hide-details />
           </div>
         </v-card>
-        </UiKitFormControls>
+        </FormControls>
       </div>
     </section>
   </div>

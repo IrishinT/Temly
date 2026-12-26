@@ -60,19 +60,19 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
 
 <style scoped>
 .day-header {
-  background: var(--ui-kit-surface) !important;
-  border-left: 3px solid var(--ui-kit-primary) !important;
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface) !important;
+  border-left: 3px solid var(--primary) !important;
+  border: 1px solid var(--border);
 }
 
 .day-title {
   font-size: 0.9rem;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .day-total {
   font-size: 0.95rem;
   font-family: var(--v-font-body);
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
 }
 </style>

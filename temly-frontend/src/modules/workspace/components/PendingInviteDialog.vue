@@ -331,19 +331,19 @@ function handleDismiss() {
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 .text-primary {
-  color: var(--ui-kit-primary);
+  color: var(--primary);
 }
 .workspace-name {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 .icon-badge {
   width: 40px;
@@ -363,6 +363,6 @@ function handleDismiss() {
 }
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 </style>

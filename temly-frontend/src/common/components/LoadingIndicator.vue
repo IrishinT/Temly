@@ -14,6 +14,6 @@ withDefaults(defineProps<{ size?: number }>(), { size: 24 })
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-kit-space-3, 12px);
+  gap: var(--space-3, 12px);
 }
 </style>

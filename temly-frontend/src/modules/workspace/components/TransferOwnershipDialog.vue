@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -74,11 +74,11 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
-    <UiKitDialogFrame
+    <DialogFrame
       :ui-kit="uiKitDemo"
       variant="warning"
       class="bg-surface rounded-xl border pa-2"
-      :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-dark)' } : undefined"
+      :style="uiKitDemo ? { '--field-fill': 'var(--field-fill-dark)' } : undefined"
       header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
       content-class="px-5 pt-2 pb-3"
       actions-class="px-5 pb-4 pt-2 d-flex ga-3"
@@ -118,8 +118,8 @@ function close() {
             prepend-inner-icon="mdi-email-outline"
             hide-details
             clearable
-            :class="uiKitDemo ? ['ui-kit-report-field', 'ui-kit-selection-field'] : 'member-select'"
-            :menu-props="uiKitDemo ? { contentClass: 'ui-kit-selection-menu' } : undefined"
+            :class="uiKitDemo ? ['form-field', 'form-select'] : 'member-select'"
+            :menu-props="uiKitDemo ? { contentClass: 'selection-menu' } : undefined"
           />
         </div>
       </template>
@@ -129,7 +129,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral"
           :disabled="transferMutation.isPending.value"
           @click="close"
         >
@@ -141,7 +141,7 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning"
+          class="text-none font-weight-bold flex-1-1 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--warning"
           :loading="transferMutation.isPending.value"
           :disabled="!selectedUserId"
           @click="selectedUserId && transferMutation.mutate(selectedUserId)"
@@ -149,20 +149,20 @@ function close() {
           {{ t('settings.transferConfirmBtn') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .member-select :deep(.v-field) {
-  background-color: var(--ui-kit-background) !important;
+  background-color: var(--background) !important;
   border-radius: 8px;
   font-size: 0.9rem;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .member-select :deep(.v-field__outline) {
@@ -171,6 +171,6 @@ function close() {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 </style>

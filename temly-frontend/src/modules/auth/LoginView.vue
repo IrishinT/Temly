@@ -119,8 +119,8 @@ async function handleLogin() {
   width: 100%;
   max-width: 400px;
   padding: 2.25rem;
-  background: var(--ui-kit-surface);
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
 }
@@ -135,15 +135,15 @@ input {
   width: 100%;
   padding: 0.65rem 0.8rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 input:focus {
-  border-color: var(--ui-kit-primary);
+  border-color: var(--primary);
 }
 
 .error-msg {
@@ -173,7 +173,7 @@ input:focus {
 }
 
 .text-primary {
-  color: var(--ui-kit-primary);
+  color: var(--primary);
   text-decoration: none;
 }
 

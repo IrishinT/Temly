@@ -50,15 +50,15 @@ watch(
     hide-details
     prepend-inner-icon="mdi-magnify"
     clearable
-    :class="props.uiKitDemo ? 'ui-kit-report-field' : 'report-search-field'"
+    :class="props.uiKitDemo ? 'form-field' : 'report-search-field'"
   />
 </template>
 
 <style scoped>
 .report-search-field :deep(.v-field) {
-  background-color: var(--ui-kit-surface) !important;
+  background-color: var(--surface) !important;
   border-radius: 12px;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-size: 0.9rem;
 }
 .report-search-field :deep(.v-field__outline) {

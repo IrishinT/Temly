@@ -81,7 +81,7 @@ const ROLE_COLORS: Record<WorkspaceRole, string> = {
   OWNER: getPaletteColorHex('COLOR_14'),
   ADMIN: getPaletteColorHex('COLOR_13'),
   MANAGER: getPaletteColorHex('COLOR_12'),
-  MEMBER: 'var(--ui-kit-text-primary)'
+  MEMBER: 'var(--text-primary)'
 }
 
 function roleIcon(value: unknown) {
@@ -118,7 +118,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
     <!-- Аватар и имя -->
     <td class="py-3">
       <div class="d-flex align-center ga-3 text-truncate">
-        <v-avatar color="var(--ui-kit-selection-bg)" size="36" class="flex-shrink-0">
+        <v-avatar color="var(--selection-bg)" size="36" class="flex-shrink-0">
           <span class="text-primary font-weight-bold text-caption">
             {{ getInitials(member.userName, member.email) }}
           </span>
@@ -187,7 +187,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
     <td class="text-right">
       <v-tooltip v-if="uiKitDemo && canManage" :text="t('team.removeMemberTooltip')" content-class="ui-kit-invitation-tooltip">
         <template #activator="{ props: tooltipProps }">
-          <v-btn v-bind="tooltipProps" icon="mdi-account-remove-outline" variant="text" size="small" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
+          <v-btn v-bind="tooltipProps" icon="mdi-account-remove-outline" variant="text" size="small" class="button--ghost ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
         </template>
       </v-tooltip>
       <v-btn v-else-if="canManage" icon="mdi-account-remove-outline" variant="text" size="small" color="error" :title="t('team.removeFromTeam')" @click="emit('remove', member)" />
@@ -197,8 +197,8 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
 <style scoped>
 .member-row td {
-  border-bottom: 1px solid var(--ui-kit-border) !important;
-  color: var(--ui-kit-text-primary);
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-primary);
 }
 
 /* min-width: 0 нужен, чтобы имя в flex-контейнере могло сжиматься и обрезаться */
@@ -211,7 +211,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 }
 
 .text-primary {
-  color: var(--ui-kit-primary);
+  color: var(--primary);
 }
 
 .role-select-field {
@@ -221,10 +221,10 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
 /* Поле селекта и поле только для чтения выглядят одинаково */
 .role-select-field :deep(.v-field) {
-  background-color: var(--ui-kit-surface) !important;
+  background-color: var(--surface) !important;
   border-radius: 8px;
   font-size: 0.85rem;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 

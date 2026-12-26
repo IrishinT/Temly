@@ -190,7 +190,7 @@ async function toggleTimer() {
               v-model="description"
               density="comfortable"
               :placeholder="t('tracker.workingOn')"
-              :class="props.uiKitDemo ? 'ui-kit-report-field' : undefined"
+              :class="props.uiKitDemo ? 'form-field' : undefined"
               @change="onDescriptionInput"
               @task-selected="onTaskSelected"
             />
@@ -236,8 +236,8 @@ async function toggleTimer() {
               :class="[
                 'font-weight-bold btn-toggle',
                 props.uiKitDemo && (timer.isRunning
-                  ? 'ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning'
-                  : 'ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-success')
+                  ? 'button--semantic button--semantic-filled button--semantic-filled-balanced button--warning'
+                  : 'button--semantic button--semantic-filled button--semantic-filled-balanced button--success')
               ]"
               @click="toggleTimer"
             >
@@ -254,7 +254,7 @@ async function toggleTimer() {
           size="small"
           :variant="props.uiKitDemo ? 'outlined' : mode === 'timer' ? 'flat' : 'text'"
           :color="props.uiKitDemo ? undefined : mode === 'timer' ? 'primary' : 'default'"
-          :class="props.uiKitDemo ? ['ui-kit-outlined-action', 'ui-kit-compact-action', mode === 'timer' && 'ui-kit-mode-active'] : undefined"
+          :class="props.uiKitDemo ? ['button--outlined', 'button--compact', mode === 'timer' && 'ui-kit-mode-active'] : undefined"
           :title="t('tracker.timerMode')"
           :disabled="timer.isRunning"
           @click="mode = 'timer'"
@@ -264,7 +264,7 @@ async function toggleTimer() {
           size="small"
           :variant="props.uiKitDemo ? 'outlined' : mode === 'manual' ? 'flat' : 'text'"
           :color="props.uiKitDemo ? undefined : mode === 'manual' ? 'primary' : 'default'"
-          :class="props.uiKitDemo ? ['ui-kit-outlined-action', 'ui-kit-compact-action', mode === 'manual' && 'ui-kit-mode-active'] : undefined"
+          :class="props.uiKitDemo ? ['button--outlined', 'button--compact', mode === 'manual' && 'ui-kit-mode-active'] : undefined"
           :title="t('tracker.manualMode')"
           :disabled="timer.isRunning"
           @click="mode = 'manual'"
@@ -276,9 +276,9 @@ async function toggleTimer() {
 
 <style scoped>
 .timer-card {
-  background: var(--ui-kit-surface) !important;
-  border: 1px solid var(--ui-kit-border) !important;
-  color: var(--ui-kit-text-primary) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
 }
 
 .actions-wrapper {
@@ -290,14 +290,14 @@ async function toggleTimer() {
   font-family: var(--v-font-body);
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   letter-spacing: 0.06em;
   white-space: nowrap;
   transition: color 0.2s ease;
 }
 
 .time-running {
-  color: var(--ui-kit-primary) !important;
+  color: var(--primary) !important;
 }
 
 .btn-toggle {
@@ -311,7 +311,7 @@ async function toggleTimer() {
 }
 
 .mode-switchers {
-  border-left: 1px solid var(--ui-kit-border);
+  border-left: 1px solid var(--border);
   padding-left: 0.75rem;
   align-self: stretch;
 }

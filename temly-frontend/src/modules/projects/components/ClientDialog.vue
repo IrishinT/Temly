@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { CURRENCY_OPTIONS } from '@/modules/workspace/regionMeta'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
@@ -88,7 +88,7 @@ function handleSave() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
-    <UiKitDialogFrame
+    <DialogFrame
       :ui-kit="props.uiKitDemo"
       variant="form"
       :class="['bg-surface border rounded-xl pa-3', props.uiKitDemo && 'ui-kit-client-dialog']"
@@ -106,7 +106,7 @@ function handleSave() {
           <v-text-field
             v-if="props.uiKitDemo"
             v-model="name"
-            class="ui-kit-report-field"
+            class="form-field"
             density="compact"
             variant="outlined"
             :placeholder="t('clients.namePlaceholder')"
@@ -121,17 +121,17 @@ function handleSave() {
 
         <div>
           <label :class="['d-block mb-2', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.notesLabel') }}</label>
-          <v-textarea v-if="props.uiKitDemo" v-model="notes" class="ui-kit-report-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" hide-details />
+          <v-textarea v-if="props.uiKitDemo" v-model="notes" class="form-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" hide-details />
           <textarea v-else v-model="notes" :placeholder="t('clients.notesPlaceholder')" class="custom-textarea"></textarea>
         </div>
 
         <div v-if="workspaceStore.canViewRates">
           <label :class="['d-block mb-2', props.uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">{{ t('clients.hourlyRateLabel') }}</label>
-          <v-text-field v-if="props.uiKitDemo" v-model="hourlyRate" class="ui-kit-report-field" density="compact" variant="outlined" type="number" min="0" step="0.01" :suffix="hourlyRateUnit" :placeholder="t('clients.hourlyRatePlaceholder')" :disabled="!workspaceStore.canManageRates" hide-details @keydown.enter="handleSave">
+          <v-text-field v-if="props.uiKitDemo" v-model="hourlyRate" class="form-field" density="compact" variant="outlined" type="number" min="0" step="0.01" :suffix="hourlyRateUnit" :placeholder="t('clients.hourlyRatePlaceholder')" :disabled="!workspaceStore.canManageRates" hide-details @keydown.enter="handleSave">
             <template #append-inner>
-              <span class="ui-kit-stepper-arrows">
-                <v-btn type="button" icon="mdi-chevron-up" size="x-small" variant="text" class="ui-kit-ghost-action" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.increaseValue')" @click.stop="adjustHourlyRate(50)" />
-                <v-btn type="button" icon="mdi-chevron-down" size="x-small" variant="text" class="ui-kit-ghost-action" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.decreaseValue')" @click.stop="adjustHourlyRate(-50)" />
+              <span class="number-field__arrows">
+                <v-btn type="button" icon="mdi-chevron-up" size="x-small" variant="text" class="button--ghost" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.increaseValue')" @click.stop="adjustHourlyRate(50)" />
+                <v-btn type="button" icon="mdi-chevron-down" size="x-small" variant="text" class="button--ghost" :disabled="!workspaceStore.canManageRates" :aria-label="t('common.decreaseValue')" @click.stop="adjustHourlyRate(-50)" />
               </span>
             </template>
           </v-text-field>
@@ -147,13 +147,13 @@ function handleSave() {
       </template>
 
       <template #actions>
-        <v-btn :variant="props.uiKitDemo ? 'tonal' : 'text'" :class="['text-none px-4', props.uiKitDemo ? ['ui-kit-secondary-action', 'ui-kit-secondary-neutral', 'ui-kit-confirm-cancel'] : 'font-weight-medium']" :disabled="loading" @click="emit('update:modelValue', false)">
+        <v-btn :variant="props.uiKitDemo ? 'tonal' : 'text'" :class="['text-none px-4', props.uiKitDemo ? ['button--secondary', 'button--secondary-neutral', 'dialog-action--cancel'] : 'font-weight-medium']" :disabled="loading" @click="emit('update:modelValue', false)">
           {{ t('common.cancel') }}
         </v-btn>
         <v-btn
           color="primary"
           variant="flat"
-          :class="['text-none px-6 rounded-lg', props.uiKitDemo ? ['ui-kit-primary-action', 'ui-kit-confirm-action'] : 'font-weight-bold']"
+          :class="['text-none px-6 rounded-lg', props.uiKitDemo ? ['button--primary-filled', 'dialog-action--confirm'] : 'font-weight-bold']"
           :loading="loading"
           :disabled="!name.trim() || !hourlyRateValid"
           @click="handleSave"
@@ -161,37 +161,37 @@ function handleSave() {
           {{ t('common.save') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
+.bg-surface { background: var(--surface) !important; }
 .custom-input {
   width: 100%;
   padding: 0.75rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
 }
-.custom-input:focus { border-color: var(--ui-kit-primary); }
+.custom-input:focus { border-color: var(--primary); }
 
 .custom-textarea {
   width: 100%;
   padding: 0.75rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
   resize: none;
   height: 120px;
   overflow-y: auto;
 }
-.custom-textarea:focus { border-color: var(--ui-kit-primary); }
+.custom-textarea:focus { border-color: var(--primary); }
 .text-error { color: #ef4444 !important; }
 </style>

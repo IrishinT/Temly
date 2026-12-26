@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import dayjs from 'dayjs'
 import type { InvitationResponse, ReissueInvitationResponse } from '@/modules/workspace/types'
 
@@ -48,7 +48,7 @@ async function copyUrl() {
 
 <template>
   <v-dialog :model-value="!!target" max-width="480" @update:model-value="emit('close')">
-    <UiKitDialogFrame :ui-kit="uiKitDemo" :variant="uiKitDemo && !result ? 'warning' : 'form'" class="bg-surface rounded-xl border pa-1">
+    <DialogFrame :ui-kit="uiKitDemo" :variant="uiKitDemo && !result ? 'warning' : 'form'" class="bg-surface rounded-xl border pa-1">
       <template v-if="result">
         <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-2">
           <v-icon icon="mdi-check-circle-outline" color="success" size="22" />
@@ -87,7 +87,7 @@ async function copyUrl() {
           <v-btn
             color="primary"
             variant="flat"
-            :class="['text-none', uiKitDemo ? 'ui-kit-primary-action' : 'font-weight-bold px-5 rounded-lg']"
+            :class="['text-none', uiKitDemo ? 'button--primary-filled' : 'font-weight-bold px-5 rounded-lg']"
             @click="emit('close')"
           >
             {{ t('common.close') }}
@@ -110,12 +110,12 @@ async function copyUrl() {
 
         <v-card-actions class="px-5 pb-5 pt-3">
           <v-spacer v-if="!uiKitDemo" />
-          <v-btn :variant="uiKitDemo ? 'tonal' : 'text'" :class="['text-none', uiKitDemo ? 'ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral' : undefined]" :disabled="loading" @click="emit('close')">
+          <v-btn :variant="uiKitDemo ? 'tonal' : 'text'" :class="['text-none', uiKitDemo ? 'dialog-action--cancel button--secondary button--secondary-neutral' : undefined]" :disabled="loading" @click="emit('close')">
             {{ t('team.cancel') }}
           </v-btn>
           <v-btn
             variant="flat"
-            :class="['text-none', uiKitDemo ? 'ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning' : 'font-weight-bold px-4 rounded-lg']"
+            :class="['text-none', uiKitDemo ? 'dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--warning' : 'font-weight-bold px-4 rounded-lg']"
             :loading="loading"
             @click="target && emit('confirm', target.id)"
           >
@@ -123,29 +123,29 @@ async function copyUrl() {
           </v-btn>
         </v-card-actions>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 .link-box {
   height: 44px;
   min-width: 0;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
 }
 .link-input {
   width: 100%;
   background: transparent;
   border: none;
   outline: none;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-family: var(--v-font-body);
   font-size: 0.85rem;
   text-overflow: ellipsis;

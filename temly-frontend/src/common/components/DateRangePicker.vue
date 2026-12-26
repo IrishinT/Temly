@@ -26,7 +26,7 @@ const range = defineModel<[Date, Date] | null>({ required: true })
         variant="outlined"
         hide-details
         prepend-inner-icon="mdi-calendar-range"
-        :class="props.uiKitDemo ? 'ui-kit-report-field' : 'date-range-trigger'"
+        :class="props.uiKitDemo ? 'form-field' : 'date-range-trigger'"
       />
     </template>
   </VueDatePicker>
@@ -34,9 +34,9 @@ const range = defineModel<[Date, Date] | null>({ required: true })
 
 <style scoped>
 .date-range-trigger :deep(.v-field) {
-  background-color: var(--ui-kit-surface);
+  background-color: var(--surface);
   border-radius: 8px;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 0.9rem;
 }

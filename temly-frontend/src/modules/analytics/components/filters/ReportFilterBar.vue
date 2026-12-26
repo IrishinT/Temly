@@ -15,7 +15,7 @@ import type { TagResponse } from '@/modules/tags/types'
 
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 const props = defineProps<{
   filters: ReportFilterState
@@ -133,7 +133,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
       <v-tooltip v-if="props.uiKitDemo" class="ui-kit-report-filter-reset" :text="t('reports.filters.reset')">
         <template #activator="{ props: tooltipProps }">
           <span v-bind="tooltipProps" class="d-inline-flex ui-kit-report-filter-reset">
-            <UiKitButton
+            <BaseButton
               kind="ghost"
               size="small"
               icon="mdi-filter-remove-outline"
@@ -169,7 +169,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
           item-value="id"
           density="compact"
           variant="outlined"
-          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -210,7 +210,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
           item-value="id"
           density="compact"
           variant="outlined"
-          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -265,7 +265,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
           item-value="userId"
           density="compact"
           variant="outlined"
-          :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
+          :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
           hide-details
           multiple
           clearable
@@ -327,8 +327,8 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
 </template>
 
 <style scoped>
-.filter-panel { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; display: block; }
-.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field) { background-color: var(--ui-kit-surface) !important; border-radius: 8px; color: var(--ui-kit-text-primary); font-size: 0.9rem; }
+.filter-panel { background: var(--surface) !important; border-color: var(--border) !important; display: block; }
+.filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field) { background-color: var(--surface) !important; border-radius: 8px; color: var(--text-primary); font-size: 0.9rem; }
 .filter-panel:not(.ui-kit-report-filter-bar) :deep(.v-field__outline) { --v-field-border-opacity: 0.2; }
 .multiselect { width: 210px; max-width: 230px; flex: 1 1 auto; }
 .multiselect-expanded { width: 270px; max-width: 270px; flex-basis: 270px; }
@@ -341,10 +341,10 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--ui-kit-surface);
-  color: var(--ui-kit-text-primary);
+  background: var(--surface);
+  color: var(--text-primary);
   font-size: 0.9rem;
   white-space: nowrap;
   cursor: pointer;
@@ -352,18 +352,18 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
   transition: border-color 0.15s;
 }
 .include-toggle:hover { border-color: rgba(255, 255, 255, 0.3); }
-.include-toggle:focus-visible { outline: 2px solid var(--ui-kit-primary); outline-offset: 2px; }
-.include-toggle.is-on { border-color: var(--ui-kit-primary); }
+.include-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.include-toggle.is-on { border-color: var(--primary); }
 .include-toggle.is-disabled { opacity: 0.45; cursor: not-allowed; }
 .include-toggle .track {
   position: relative;
   width: 32px;
   height: 18px;
   border-radius: 9px;
-  background: var(--ui-kit-border);
+  background: var(--border);
   transition: background 0.15s;
 }
-.include-toggle.is-on .track { background: var(--ui-kit-primary); }
+.include-toggle.is-on .track { background: var(--primary); }
 .include-toggle .thumb {
   position: absolute;
   top: 2px;

@@ -314,29 +314,29 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
 <style scoped>
 .reports-view { display: flex; flex-direction: column; flex: 1; }
-.bg-surface { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
-.text-accent { color: var(--ui-kit-primary) !important; }
+.bg-surface { background: var(--surface) !important; border-color: var(--border) !important; }
+.text-accent { color: var(--primary) !important; }
 .font-mono { font-family: var(--v-font-body); }
 
 .reports-tabs {
   width: fit-content;
   max-width: 100%;
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--ui-kit-surface);
+  background: var(--surface);
   box-shadow: none;
 }
 .reports-tab {
   min-width: 0;
   padding-inline: 12px;
   border-radius: 8px;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   letter-spacing: normal;
 }
 .reports-tab :deep(.v-btn__content) { gap: 7px; }
 .reports-tab.v-tab--selected {
   background: rgba(var(--v-theme-primary), 0.14);
-  color: color-mix(in srgb, var(--ui-kit-primary) 72%, var(--ui-kit-text-primary));
+  color: color-mix(in srgb, var(--primary) 72%, var(--text-primary));
   font-weight: 600;
 }
 .reports-tab-count {
@@ -344,7 +344,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
   padding-inline: 6px;
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.10);
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.25rem;

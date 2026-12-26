@@ -1,0 +1,7 @@
+:root .number-field--stepper { display: flex; align-items: center; gap: 6px; }
+:root .number-field--stepper > .v-btn { height: 40px; min-height: 40px; min-width: 34px; padding-inline: 8px; }
+:root .number-field--stepper > .v-text-field { width: 0; min-width: 0; flex: 1 1 0; }
+:root .number-field--arrows,
+:root .number-field--plain { display: contents; }
+:root .number-field__arrows { display: flex; flex-direction: column; margin-block: -8px; }
+:root .number-field__arrows .v-btn { width: 22px; height: 18px; min-width: 22px; padding: 0; }

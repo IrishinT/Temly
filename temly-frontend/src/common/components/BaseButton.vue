@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { VBtn } from 'vuetify/components'
-import { getUiKitButtonPreset, type UiKitButtonKind, type UiKitSemantic } from './uiKitButtonPreset'
+import { getBaseButtonPreset, type BaseButtonKind, type ButtonSemantic } from './buttonPresets'
 type Intent = 'cancel' | 'confirm'
 
 const props = withDefaults(defineProps<{
-  kind?: UiKitButtonKind
-  semantic?: UiKitSemantic
+  kind?: BaseButtonKind
+  semantic?: ButtonSemantic
   intent?: Intent
   compact?: boolean
 }>(), { kind: 'primary', compact: false })
@@ -14,13 +14,13 @@ const props = withDefaults(defineProps<{
 defineOptions({ inheritAttrs: false })
 
 const attrs = useAttrs()
-const preset = computed(() => getUiKitButtonPreset(props.kind, props.semantic))
+const preset = computed(() => getBaseButtonPreset(props.kind, props.semantic))
 const classes = computed(() => [
   'text-none',
   preset.value.classes,
-  props.intent === 'cancel' && 'ui-kit-confirm-cancel',
-  props.intent === 'confirm' && 'ui-kit-confirm-action',
-  props.compact && 'ui-kit-compact-action'
+  props.intent === 'cancel' && 'dialog-action--cancel',
+  props.intent === 'confirm' && 'dialog-action--confirm',
+  props.compact && 'button--compact'
 ])
 </script>
 

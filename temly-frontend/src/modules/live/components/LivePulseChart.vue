@@ -3,7 +3,7 @@ import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_GRID, UI_KIT_CHART_NO_OUTLINE_STYLE, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_GRID, CHART_NO_OUTLINE_STYLE, CHART_OUTLINE_STYLE, CHART_TEXT } from '@/common/ui/chartTokens'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { HourlyPulsePointDto, LiveMemberDto } from '../types'
 
@@ -20,7 +20,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')
 
 const chartOption = computed(() => {
   const currentHour = new Date().getHours()
-  const activeColor = props.uiKitDemo ? UI_KIT_CHART_ACCENTS.running : '#22c55e'
+  const activeColor = props.uiKitDemo ? CHART_ACCENTS.running : '#22c55e'
 
   // Раскидываем тикающие секунды активных таймеров по часам суток
   const liveAdditions = Array(24).fill(0)
@@ -51,7 +51,7 @@ const chartOption = computed(() => {
     let rawSeconds = (p ? p.totalSeconds : 0) + liveAdditions[h]
     let activeUsers = p ? p.activeUsersCount : 0
 
-    let color = props.uiKitDemo ? UI_KIT_CHART_ACCENTS.pulse : 'rgba(34, 197, 94, 0.35)'
+    let color = props.uiKitDemo ? CHART_ACCENTS.pulse : 'rgba(34, 197, 94, 0.35)'
 
     if (h === currentHour) {
       color = activeColor
@@ -66,7 +66,7 @@ const chartOption = computed(() => {
       rawSeconds,
       activeUsers,
       itemStyle: {
-        ...(props.uiKitDemo ? (rawSeconds === 0 ? UI_KIT_CHART_NO_OUTLINE_STYLE : UI_KIT_CHART_OUTLINE_STYLE) : {}),
+        ...(props.uiKitDemo ? (rawSeconds === 0 ? CHART_NO_OUTLINE_STYLE : CHART_OUTLINE_STYLE) : {}),
         color,
         borderRadius: [4, 4, 0, 0]
       }
@@ -114,10 +114,10 @@ const chartOption = computed(() => {
         lineStyle: { color: 'rgba(255, 255, 255, 0.1)' }
       },
       axisLabel: {
-        color: (_val: string, index: number) => index === currentHour ? activeColor : props.uiKitDemo ? UI_KIT_CHART_TEXT.color : 'rgba(255,255,255,0.45)',
-        fontWeight: (_val: string, index: number) => index === currentHour ? 700 : props.uiKitDemo ? UI_KIT_CHART_TEXT.fontWeight : 'normal',
-        fontSize: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontSize : 11,
-        fontFamily: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontFamily : 'monospace',
+        color: (_val: string, index: number) => index === currentHour ? activeColor : props.uiKitDemo ? CHART_TEXT.color : 'rgba(255,255,255,0.45)',
+        fontWeight: (_val: string, index: number) => index === currentHour ? 700 : props.uiKitDemo ? CHART_TEXT.fontWeight : 'normal',
+        fontSize: props.uiKitDemo ? CHART_TEXT.fontSize : 11,
+        fontFamily: props.uiKitDemo ? CHART_TEXT.fontFamily : 'monospace',
         interval: (index: number) => {
           if (props.uiKitDemo) {
             if (typeof window !== 'undefined' && window.innerWidth < 640) return index % 4 === 0
@@ -134,8 +134,8 @@ const chartOption = computed(() => {
     yAxis: {
       type: 'value',
       splitNumber: 3,
-      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: props.uiKitDemo ? { ...UI_KIT_CHART_TEXT } : { color: 'rgba(255,255,255,0.4)' }
+      splitLine: { lineStyle: { color: props.uiKitDemo ? CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? { ...CHART_TEXT } : { color: 'rgba(255,255,255,0.4)' }
     },
     series: [
       {
@@ -152,7 +152,7 @@ const chartOption = computed(() => {
 <template>
   <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
-      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.pulse : '#22c55e'" size="22" />
+      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? CHART_ACCENTS.pulse : '#22c55e'" size="22" />
       <h3 class="text-subtitle-1 font-weight-bold mb-0 text-h" :class="uiKitDemo && 'ui-type-card-title'">{{ t('live.pulseTitle') }}</h3>
     </div>
 
@@ -163,7 +163,7 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
-.text-h { color: var(--ui-kit-text-primary); }
+.bg-surface { background: var(--surface) !important; }
+.text-h { color: var(--text-primary); }
 .chart-container { height: 260px; width: 100%; }
 </style>

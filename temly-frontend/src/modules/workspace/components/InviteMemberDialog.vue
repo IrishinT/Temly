@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import dayjs from 'dayjs'
 import { isValidStrictEmail } from '@/common/utils/validation'
 import type { CreateInvitationRequest, CreateInvitationResponse } from '@/modules/workspace/types'
@@ -74,7 +74,7 @@ async function copyUrl() {
     max-width="480"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <UiKitDialogFrame :ui-kit="uiKitDemo" variant="form" class="bg-surface rounded-xl border" :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-light)' } : undefined">
+    <DialogFrame :ui-kit="uiKitDemo" variant="form" class="bg-surface rounded-xl border" :style="uiKitDemo ? { '--field-fill': 'var(--field-fill-light)' } : undefined">
       <!-- Шаг 2: Приглашение создано -->
       <template v-if="createdInvitation">
         <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-2">
@@ -114,7 +114,7 @@ async function copyUrl() {
           <v-btn
             color="primary"
             variant="flat"
-            :class="['text-none', uiKitDemo ? 'ui-kit-primary-action' : 'font-weight-bold px-5 rounded-lg']"
+            :class="['text-none', uiKitDemo ? 'button--primary-filled' : 'font-weight-bold px-5 rounded-lg']"
             @click="emit('update:modelValue', false)"
           >
             {{ t('common.close') }}
@@ -136,7 +136,7 @@ async function copyUrl() {
             <v-text-field
               v-if="uiKitDemo"
               v-model="email"
-              class="ui-kit-report-field"
+              class="form-field"
               density="compact"
               variant="outlined"
               type="email"
@@ -175,7 +175,7 @@ async function copyUrl() {
           <v-spacer v-if="!uiKitDemo" />
           <v-btn
             :variant="uiKitDemo ? 'outlined' : 'text'"
-            :class="['text-none', uiKitDemo ? 'ui-kit-outlined-action ui-kit-confirm-cancel' : undefined]"
+            :class="['text-none', uiKitDemo ? 'button--outlined dialog-action--cancel' : undefined]"
             :disabled="loading"
             @click="emit('update:modelValue', false)"
           >
@@ -184,7 +184,7 @@ async function copyUrl() {
           <v-btn
             color="primary"
             variant="flat"
-            :class="['text-none', uiKitDemo ? 'ui-kit-primary-action ui-kit-confirm-action' : 'font-weight-bold px-4 rounded-lg']"
+            :class="['text-none', uiKitDemo ? 'button--primary-filled dialog-action--confirm' : 'font-weight-bold px-4 rounded-lg']"
             :loading="loading"
             :disabled="!email.trim() || (touched && !isEmailValid)"
             @click="handleSubmit"
@@ -193,28 +193,28 @@ async function copyUrl() {
           </v-btn>
         </v-card-actions>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .custom-input {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 .custom-input:focus {
-  border-color: var(--ui-kit-primary);
+  border-color: var(--primary);
 }
 
 .custom-input.is-invalid {
@@ -225,7 +225,7 @@ async function copyUrl() {
   height: 44px;
   min-width: 0;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
 }
 
 .copy-btn {
@@ -238,7 +238,7 @@ async function copyUrl() {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-family: var(--v-font-body);
   font-size: 0.85rem;
   text-overflow: ellipsis;

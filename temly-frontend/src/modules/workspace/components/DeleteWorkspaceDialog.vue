@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
@@ -71,11 +71,11 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="480" @update:model-value="emit('update:modelValue', $event)">
-    <UiKitDialogFrame
+    <DialogFrame
       :ui-kit="uiKitDemo"
       variant="danger"
       class="bg-surface rounded-xl border pa-2 danger-dialog"
-      :style="uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-dark)' } : undefined"
+      :style="uiKitDemo ? { '--field-fill': 'var(--field-fill-dark)' } : undefined"
       header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
       content-class="px-5 pt-2 pb-3 d-flex flex-column ga-4"
       actions-class="px-5 pb-4 pt-2 d-flex ga-3"
@@ -97,7 +97,7 @@ function close() {
           <v-text-field
             v-if="uiKitDemo"
             v-model="confirmName"
-            class="ui-kit-report-field"
+            class="form-field"
             variant="outlined"
             density="compact"
             hide-details
@@ -138,7 +138,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral"
           :disabled="deleteMutation.isPending.value"
           @click="close"
         >
@@ -150,7 +150,7 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-danger"
+          class="text-none font-weight-bold flex-1-1 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--danger"
           :loading="deleteMutation.isPending.value"
           :disabled="!isDeleteAllowed"
           @click="deleteMutation.mutate()"
@@ -158,13 +158,13 @@ function close() {
           {{ t('settings.deleteConfirmBtn') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .danger-dialog {
@@ -172,27 +172,27 @@ function close() {
 }
 
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .custom-input {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
 }
 
 .custom-input:focus {
-  border-color: var(--ui-kit-primary);
+  border-color: var(--primary);
 }
 
 .confirm-block {
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
   transition: all 0.2s ease;
 }
 
@@ -207,7 +207,7 @@ function close() {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 
 .user-select-none {

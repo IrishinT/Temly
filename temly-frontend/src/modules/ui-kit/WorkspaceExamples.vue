@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import JournalExamples from './JournalExamples.vue'
 import WorkspaceSwitcherControl from './components/WorkspaceSwitcherControl.vue'
 import WorkspaceSettingsFields from './components/WorkspaceSettingsFields.vue'
@@ -84,8 +84,8 @@ function saveSettings() {
           <v-alert v-if="settingsState === 'save-error'" type="error" variant="tonal" class="mt-3">Не удалось сохранить настройки. Повторите попытку.</v-alert>
           <div v-else-if="settingsState === 'saving'" class="d-flex align-center ga-2 text-medium-emphasis mt-3" role="status"><v-progress-circular indeterminate size="18" />Сохраняем настройки…</div>
           <div class="d-flex justify-end ga-2 mt-4">
-            <UiKitButton kind="secondary" @click="settingsState = 'readonly'">Отмена</UiKitButton>
-            <UiKitButton kind="primary" :loading="settingsState === 'saving'" :disabled="settingsState === 'readonly'" @click="saveSettings">Сохранить</UiKitButton>
+            <BaseButton kind="secondary" @click="settingsState = 'readonly'">Отмена</BaseButton>
+            <BaseButton kind="primary" :loading="settingsState === 'saving'" :disabled="settingsState === 'readonly'" @click="saveSettings">Сохранить</BaseButton>
           </div>
         </v-col>
         <v-col cols="12" md="5">

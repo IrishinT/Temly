@@ -95,8 +95,8 @@ function handleAddTag() {
         </div>
 
         <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
-          <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-tag', tag)" />
-          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :title="uiKitDemo ? t('common.delete') : undefined" @click="emit('delete-tag', tag.id)" />
+          <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-tag', tag)" />
+          <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :title="uiKitDemo ? t('common.delete') : undefined" @click="emit('delete-tag', tag.id)" />
         </div>
       </div>
     </TransitionGroup>
@@ -104,12 +104,12 @@ function handleAddTag() {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
-.text-h { color: var(--ui-kit-text-primary); }
-.tag-item { background: var(--ui-kit-surface); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
+.bg-surface { background: var(--surface) !important; }
+.text-h { color: var(--text-primary); }
+.tag-item { background: var(--surface); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
 .tag-item:hover { background: rgba(255, 255, 255, 0.03); }
-.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--ui-kit-border); background: var(--ui-kit-background); color: var(--ui-kit-text-primary); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
-.quick-input:focus { border-color: var(--ui-kit-primary); }
+.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: var(--background); color: var(--text-primary); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.quick-input:focus { border-color: var(--primary); }
 
 .tag-badge {
   border-radius: 6px;

@@ -118,8 +118,8 @@ function getRaw(item: unknown): SelectOption {
         clearable
         :placeholder="t('live.allClients')"
         prepend-inner-icon="mdi-domain"
-        :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
-        :class="['filter-select', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
+        :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
+        :class="['filter-select', props.uiKitDemo && 'form-field ui-type-control']"
       >
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
@@ -153,8 +153,8 @@ function getRaw(item: unknown): SelectOption {
         clearable
         :placeholder="t('live.allProjects')"
         prepend-inner-icon="mdi-folder-outline"
-        :menu-props="props.uiKitDemo ? { contentClass: 'ui-kit-selection-menu ui-kit-report-selection-menu ui-type-menu' } : undefined"
-        :class="['filter-select', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
+        :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
+        :class="['filter-select', props.uiKitDemo && 'form-field ui-type-control']"
       >
         <template #item="{ props: itemProps, item }">
           <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
@@ -185,7 +185,7 @@ function getRaw(item: unknown): SelectOption {
         hide-details
         prepend-inner-icon="mdi-magnify"
         clearable
-        :class="['filter-search', props.uiKitDemo && 'ui-kit-report-field ui-type-control']"
+        :class="['filter-search', props.uiKitDemo && 'form-field ui-type-control']"
       />
     </div>
   </div>
@@ -236,9 +236,9 @@ function getRaw(item: unknown): SelectOption {
 }
 
 :deep(.v-field) {
-  background-color: var(--ui-kit-surface) !important;
+  background-color: var(--surface) !important;
   border-radius: 8px;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-size: 0.9rem;
 }
 :deep(.v-field__outline) {

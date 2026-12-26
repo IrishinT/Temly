@@ -39,8 +39,8 @@ function handleResendEmail() {
   width: 100%;
   max-width: 440px;
   padding: 2.5rem;
-  background: var(--ui-kit-surface);
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
 }
 
@@ -56,7 +56,7 @@ function handleResendEmail() {
 }
 
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .back-link {
@@ -66,11 +66,11 @@ function handleResendEmail() {
   padding: 0;
   cursor: pointer;
   font: inherit;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
 
 .back-link:hover {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 </style>

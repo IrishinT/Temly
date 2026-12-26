@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
-import UiKitNumberField from '@/common/components/UiKitNumberField.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import NumberField from '@/common/components/NumberField.vue'
 import ReportSearchInput from '@/modules/analytics/components/reports/ReportSearchInput.vue'
 
 const directions = [
@@ -44,7 +44,7 @@ const numericExamples = [
       >
         <h2 class="text-subtitle-1 font-weight-medium mb-4">{{ direction.name }}</h2>
 
-        <UiKitFormControls :fill="direction.fill">
+        <FormControls :fill="direction.fill">
 
         <section class="ui-kit-scenario">
           <div class="ui-kit-scenario-heading">
@@ -66,19 +66,19 @@ const numericExamples = [
             </div>
             <div class="ui-kit-fill-control">
               <label class="ui-kit-fill-label">Почасовая ставка</label>
-              <UiKitNumberField v-model="hourlyRate" mode="plain" :fill="direction.fill" unit="₽/ч" aria-label="Почасовая ставка" placeholder="Как у пространства" :max="1_000_000" step="0.01" />
+              <NumberField v-model="hourlyRate" mode="plain" :fill="direction.fill" unit="₽/ч" aria-label="Почасовая ставка" placeholder="Как у пространства" :max="1_000_000" step="0.01" />
             </div>
           </div>
 
           <div class="ui-kit-example-dialog-actions">
-            <UiKitButton kind="secondary">Отмена</UiKitButton>
-            <UiKitButton kind="primary">Сохранить</UiKitButton>
+            <BaseButton kind="secondary">Отмена</BaseButton>
+            <BaseButton kind="primary">Сохранить</BaseButton>
           </div>
         </section>
 
         <v-divider class="my-5" />
 
-        <section class="ui-kit-scenario ui-kit-number-demo">
+        <section class="ui-kit-scenario number-demo">
           <div class="ui-kit-scenario-heading">
             <div>
               <h3 class="text-body-1 font-weight-medium">Числовые поля со счётчиком</h3>
@@ -92,7 +92,7 @@ const numericExamples = [
               <p class="ui-kit-number-usage">Для компактных числовых настроек</p>
               <div v-for="example in numericExamples" :key="`arrows-${example.key}`" class="ui-kit-fill-control">
                 <label class="ui-kit-fill-label">{{ example.label }}</label>
-                <UiKitNumberField v-model="numericValues[example.key]" mode="arrows" :aria-label="example.label" :max="example.max" :step="example.step" :increment="example.increment" :unit="example.unit" :allow-decimal="example.key !== 'days'" />
+                <NumberField v-model="numericValues[example.key]" mode="arrows" :aria-label="example.label" :max="example.max" :step="example.step" :increment="example.increment" :unit="example.unit" :allow-decimal="example.key !== 'days'" />
               </div>
             </section>
 
@@ -101,7 +101,7 @@ const numericExamples = [
               <p class="ui-kit-number-usage">Для частого пошагового изменения значения</p>
               <div v-for="example in numericExamples" :key="`buttons-${example.key}`" class="ui-kit-fill-control">
                 <label class="ui-kit-fill-label">{{ example.label }}</label>
-                <UiKitNumberField v-model="numericValues[example.key]" mode="stepper" :aria-label="example.label" :max="example.max" :step="example.step" :increment="example.increment" :allow-decimal="example.key !== 'days'" />
+                <NumberField v-model="numericValues[example.key]" mode="stepper" :aria-label="example.label" :max="example.max" :step="example.step" :increment="example.increment" :allow-decimal="example.key !== 'days'" />
               </div>
             </section>
 
@@ -110,7 +110,7 @@ const numericExamples = [
               <p class="ui-kit-number-usage">Для денежных сумм и больших значений</p>
               <div v-for="example in numericExamples" :key="`plain-${example.key}`" class="ui-kit-fill-control">
                 <label class="ui-kit-fill-label">{{ example.label }}</label>
-                <UiKitNumberField v-model="numericValues[example.key]" mode="plain" :aria-label="example.label" :max="example.max" :step="example.step" :unit="example.unit" :allow-decimal="example.key !== 'days'" />
+                <NumberField v-model="numericValues[example.key]" mode="plain" :aria-label="example.label" :max="example.max" :step="example.step" :unit="example.unit" :allow-decimal="example.key !== 'days'" />
               </div>
             </section>
           </div>
@@ -124,7 +124,7 @@ const numericExamples = [
               <h3 class="text-body-1 font-weight-medium">Фильтры и поиск</h3>
               <p>Пример панели отчётов</p>
             </div>
-            <UiKitButton kind="ghost" prepend-icon="mdi-filter-remove-outline">Сбросить</UiKitButton>
+            <BaseButton kind="ghost" prepend-icon="mdi-filter-remove-outline">Сбросить</BaseButton>
           </div>
 
           <div class="ui-kit-filter-fields">
@@ -150,7 +150,7 @@ const numericExamples = [
             </div>
           </div>
         </section>
-        </UiKitFormControls>
+        </FormControls>
       </v-card>
     </div>
   </div>
@@ -165,9 +165,9 @@ const numericExamples = [
 }
 
 .ui-kit-scenario {
-  padding: var(--ui-kit-space-scenario);
+  padding: var(--space-scenario);
   border: 1px solid rgb(var(--v-theme-border));
-  border-radius: var(--ui-kit-radius-subcard);
+  border-radius: var(--radius-subcard);
   background: rgb(var(--v-theme-surface));
 }
 

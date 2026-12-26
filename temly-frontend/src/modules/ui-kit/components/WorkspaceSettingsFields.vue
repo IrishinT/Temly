@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
-import UiKitNumberField from '@/common/components/UiKitNumberField.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import NumberField from '@/common/components/NumberField.vue'
 import { CURRENCY_OPTIONS } from '@/modules/workspace/regionMeta'
 
 defineProps<{
@@ -23,17 +23,17 @@ const currencyUnit = computed(() => `${CURRENCY_OPTIONS.find(({ code }) => code 
 <template>
   <div class="ui-kit-fill-demo d-flex flex-column ga-3">
     <div class="ui-kit-fill-label">Основные настройки</div>
-    <UiKitFormControls fill="light">
+    <FormControls fill="light">
       <div class="d-flex flex-column ga-1">
         <label for="ui-kit-workspace-name" class="ui-kit-fill-label">Название пространства</label>
         <v-text-field id="ui-kit-workspace-name" v-model="workspaceName" hide-details :readonly="readOnly" />
       </div>
-      <div class="ui-kit-number-demo">
+      <div class="number-demo">
         <v-row dense>
           <v-col cols="12" sm="8">
             <div class="d-flex flex-column ga-1">
               <label for="ui-kit-workspace-hourly-rate" class="ui-kit-fill-label">Почасовая ставка</label>
-              <UiKitNumberField
+              <NumberField
                 id="ui-kit-workspace-hourly-rate"
                 v-model="hourlyRate"
                 mode="stepper"
@@ -73,6 +73,6 @@ const currencyUnit = computed(() => `${CURRENCY_OPTIONS.find(({ code }) => code 
           :error-messages="invalidTaxId && taxIdError ? [taxIdError] : []"
         />
       </div>
-    </UiKitFormControls>
+    </FormControls>
   </div>
 </template>

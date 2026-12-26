@@ -1,0 +1,12 @@
+:root .dialog-actions { display: flex; width: 100%; min-width: 0; gap: var(--space-3); }
+:root .dialog-actions--confirmation .dialog-action--cancel { flex: 45 1 0 !important; }
+:root .dialog-actions--confirmation .dialog-action--confirm { flex: 55 1 0 !important; }
+:root .dialog-actions--form .dialog-action--cancel,
+:root .dialog-actions--form .dialog-action--confirm { flex: 1 1 0 !important; }
+:root .dialog-actions--custom { justify-content: inherit; }
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) { display: flex; gap: var(--space-3) !important; }
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .dialog-action--cancel,
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .dialog-action--confirm { min-width: 0; min-height: var(--primary-button-height) !important; height: var(--primary-button-height) !important; padding-inline: var(--primary-button-padding) !important; font-family: var(--v-font-body); font-size: var(--type-control-size) !important; font-weight: 500 !important; }
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .dialog-action--cancel { flex: 1 1 0 !important; }
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .dialog-action--confirm { flex: 1 1 0 !important; }
+.v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .v-btn:is(.button--primary-filled, .button--semantic-filled) { font-weight: 600 !important; }

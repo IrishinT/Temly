@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -43,7 +43,7 @@ function toggleVisibility() {
     @update:model-value="emit('update:modelValue', String($event ?? ''))"
   >
     <template #append-inner>
-      <UiKitButton
+      <BaseButton
         kind="ghost"
         type="button"
         size="small"

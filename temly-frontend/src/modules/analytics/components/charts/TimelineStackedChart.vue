@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_BLUE, UI_KIT_CHART_GRID, UI_KIT_CHART_NO_OUTLINE_STYLE, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_BLUE, CHART_GRID, CHART_NO_OUTLINE_STYLE, CHART_OUTLINE_STYLE, CHART_TEXT } from '@/common/ui/chartTokens'
 import type { TimelinePointDto } from '../../types'
 
 const props = withDefaults(defineProps<{
@@ -66,11 +66,11 @@ const chartOption = computed(() => {
       type: 'bar',
       stack: 'Total',
       barMaxWidth: 32,
-      itemStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_OUTLINE_STYLE : {}), color: meta.color, borderRadius: [0, 0, 0, 0] },
+      itemStyle: { ...(props.uiKitDemo ? CHART_OUTLINE_STYLE : {}), color: meta.color, borderRadius: [0, 0, 0, 0] },
       data: props.timeline.map(day => {
         const pb = day.projectBreakdown.find(p => `${p.clientId}_${p.projectId}` === key)
         const value = pb ? pb.seconds / 3600 : 0
-        return props.uiKitDemo && value === 0 ? { value, itemStyle: UI_KIT_CHART_NO_OUTLINE_STYLE } : value
+        return props.uiKitDemo && value === 0 ? { value, itemStyle: CHART_NO_OUTLINE_STYLE } : value
       })
     }
   })
@@ -136,10 +136,10 @@ const chartOption = computed(() => {
       bottom: 0,
       left: 'center',
       formatter: (name: string) => props.uiKitDemo || name.length <= 24 ? name : name.slice(0, 22) + '…',
-      textStyle: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
-      ...(props.uiKitDemo ? { itemStyle: UI_KIT_CHART_NO_OUTLINE_STYLE } : {}),
+      textStyle: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      ...(props.uiKitDemo ? { itemStyle: CHART_NO_OUTLINE_STYLE } : {}),
       pageTextStyle: { color: '#fff' },
-      pageIconColor: props.uiKitDemo ? UI_KIT_CHART_BLUE[0] : '#aa3bff',
+      pageIconColor: props.uiKitDemo ? CHART_BLUE[0] : '#aa3bff',
       pageIconInactiveColor: 'rgba(255,255,255,0.2)',
       itemWidth: 10,
       itemHeight: 10
@@ -149,14 +149,14 @@ const chartOption = computed(() => {
       type: 'category',
       data: xAxisData,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.hours'),
-      nameTextStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
-      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      nameTextStyle: { ...(props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
+      splitLine: { lineStyle: { color: props.uiKitDemo ? CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     series
   }
@@ -166,7 +166,7 @@ const chartOption = computed(() => {
 <template>
   <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.projects : 'primary'" :size="uiKitDemo ? 22 : 24" />
+      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? CHART_ACCENTS.projects : 'primary'" :size="uiKitDemo ? 22 : 24" />
       <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.timelineTitle') }}</h3>
     </div>
     <div class="chart-container">
@@ -176,6 +176,6 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
+.bg-surface { background: var(--surface) !important; }
 .chart-container { height: 340px; width: 100%; }
 </style>

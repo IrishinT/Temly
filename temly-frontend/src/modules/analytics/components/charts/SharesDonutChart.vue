@@ -5,7 +5,7 @@ import { hexToRgba } from '@/common/utils/colors'
 import { useEntityColor, useEntityPalette } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import { buildDisplayNames } from '@/common/utils/displayNames'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_SEGMENT_PAD_ANGLE } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_OUTLINE_STYLE, CHART_SEGMENT_PAD_ANGLE } from '@/common/ui/chartTokens'
 import type { ClientShareDto, UserShareDto } from '../../types'
 import type VChart from 'vue-echarts'
 import type { DefaultLabelFormatterCallbackParams } from 'echarts'
@@ -188,8 +188,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['0%', '42%'],
           center: ['50%', '50%'],
-          itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE } : { borderColor: '#20222c', borderWidth: 2 },
-          padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
+          itemStyle: props.uiKitDemo ? { ...CHART_OUTLINE_STYLE } : { borderColor: '#20222c', borderWidth: 2 },
+          padAngle: props.uiKitDemo ? CHART_SEGMENT_PAD_ANGLE : 0,
           label: { show: false },
           data: innerClientData
         },
@@ -198,8 +198,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['50%', '82%'],
           center: ['50%', '50%'],
-          itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
-          padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
+          itemStyle: props.uiKitDemo ? { ...CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+          padAngle: props.uiKitDemo ? CHART_SEGMENT_PAD_ANGLE : 0,
           label: { show: false },
           data: outerProjectData
         }
@@ -238,8 +238,8 @@ const chartOption = computed(() => {
         type: 'pie',
         radius: ['50%', '82%'],
         center: ['50%', '50%'],
-        itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
-        padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
+        itemStyle: props.uiKitDemo ? { ...CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        padAngle: props.uiKitDemo ? CHART_SEGMENT_PAD_ANGLE : 0,
         label: { show: false },
         data
       }
@@ -253,7 +253,7 @@ const chartOption = computed(() => {
     <div :class="['d-flex align-center ga-2', props.uiKitDemo ? 'mb-4' : 'mb-2']">
       <v-icon
         :icon="mode === 'clients' ? 'mdi-briefcase-outline' : 'mdi-account-group'"
-        :color="props.uiKitDemo ? (mode === 'clients' ? UI_KIT_CHART_ACCENTS.clients : 'primary') : (mode === 'clients' ? '#06b6d4' : '#aa3bff')"
+        :color="props.uiKitDemo ? (mode === 'clients' ? CHART_ACCENTS.clients : 'primary') : (mode === 'clients' ? '#06b6d4' : '#aa3bff')"
         size="22"
       />
       <span :class="['font-weight-bold text-h', props.uiKitDemo ? 'ui-type-card-title' : 'text-subtitle-1']">
@@ -306,10 +306,10 @@ const chartOption = computed(() => {
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 .min-w-0 {
   min-width: 0;
@@ -383,7 +383,7 @@ const chartOption = computed(() => {
 }
 .client-subtext {
   font-size: 0.72rem !important;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
   opacity: 0.65;
   line-height: 1.2;
 }
@@ -405,7 +405,7 @@ const chartOption = computed(() => {
 .percentage-badge {
   font-family: var(--v-font-body);
   font-size: 0.72rem;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.05);
   border-radius: 4px;
   padding: 1px 5px;
@@ -413,7 +413,7 @@ const chartOption = computed(() => {
 }
 .legend-item:hover .percentage-badge {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .duration-col {

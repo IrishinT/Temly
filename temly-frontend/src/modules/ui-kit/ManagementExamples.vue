@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/common/components/EmptyState.vue'
 import { useNotificationStore } from '@/common/stores/notification'
@@ -163,7 +163,7 @@ function finishWorkspaceAction() {
     </v-tabs>
     <template v-if="view === 'active'">
       <div class="d-flex justify-end">
-        <UiKitButton kind="primary" @click="createClientDialogOpen = true">Создать клиента</UiKitButton>
+        <BaseButton kind="primary" @click="createClientDialogOpen = true">Создать клиента</BaseButton>
       </div>
       <ActiveTab
         :clients="activeClients"
@@ -229,9 +229,9 @@ function finishWorkspaceAction() {
       </tbody>
     </v-table>
     <div class="d-flex flex-wrap ga-3">
-      <UiKitButton kind="primary" @click="inviteOpen = true">Пригласить участника</UiKitButton>
-      <UiKitButton kind="outlined" @click="openReissue(invitation)">Перевыпустить ссылку</UiKitButton>
-      <UiKitButton kind="semantic-soft" semantic="error" @click="openRevoke(invitation)">Отозвать приглашение</UiKitButton>
+      <BaseButton kind="primary" @click="inviteOpen = true">Пригласить участника</BaseButton>
+      <BaseButton kind="outlined" @click="openReissue(invitation)">Перевыпустить ссылку</BaseButton>
+      <BaseButton kind="semantic-soft" semantic="error" @click="openRevoke(invitation)">Отозвать приглашение</BaseButton>
     </div>
     <div class="ui-kit-invitation-groups">
       <section v-for="group in invitationGroups" :key="group.key" class="ui-kit-invitation-group">
@@ -262,12 +262,12 @@ function finishWorkspaceAction() {
                 <div class="ui-kit-invitation-actions">
                   <v-tooltip :text="t('team.reissueLink')" content-class="ui-kit-invitation-tooltip">
                     <template #activator="{ props: tooltipProps }">
-                      <UiKitButton v-bind="tooltipProps" kind="ghost" icon="mdi-link-variant-plus" size="small" class="ui-kit-entity-action ui-kit-invitation-action-reissue" :aria-label="t('team.reissueLink')" @click="openReissue(item)" />
+                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-link-variant-plus" size="small" class="ui-kit-entity-action ui-kit-invitation-action-reissue" :aria-label="t('team.reissueLink')" @click="openReissue(item)" />
                     </template>
                   </v-tooltip>
                   <v-tooltip :text="t('team.revokeInvite')" content-class="ui-kit-invitation-tooltip">
                     <template #activator="{ props: tooltipProps }">
-                      <UiKitButton v-bind="tooltipProps" kind="ghost" icon="mdi-close-circle-outline" size="small" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="openRevoke(item)" />
+                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-close-circle-outline" size="small" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="openRevoke(item)" />
                     </template>
                   </v-tooltip>
                 </div>
@@ -279,10 +279,10 @@ function finishWorkspaceAction() {
     </div>
     <h3 class="text-subtitle-1 font-weight-bold">{{ workspaceName }}</h3>
     <div class="d-flex flex-wrap ga-3">
-      <UiKitButton kind="primary" @click="workspaceDialog = 'create'">Создать пространство</UiKitButton>
-      <UiKitButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'leave'">Покинуть пространство</UiKitButton>
-      <UiKitButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'transfer'">Передать права владельца</UiKitButton>
-      <UiKitButton kind="semantic-soft" semantic="error" @click="workspaceDialog = 'delete'">Удалить пространство</UiKitButton>
+      <BaseButton kind="primary" @click="workspaceDialog = 'create'">Создать пространство</BaseButton>
+      <BaseButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'leave'">Покинуть пространство</BaseButton>
+      <BaseButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'transfer'">Передать права владельца</BaseButton>
+      <BaseButton kind="semantic-soft" semantic="error" @click="workspaceDialog = 'delete'">Удалить пространство</BaseButton>
     </div>
     <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" ui-kit-demo @update:model-value="finishWorkspaceAction" />
     <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />

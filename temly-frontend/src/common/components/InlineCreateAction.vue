@@ -56,8 +56,8 @@ function handleFocusOut(event: FocusEvent) {
       <form v-else key="form" class="ui-kit-inline-create-form" @submit.prevent="save" @focusout="handleFocusOut">
         <input ref="input" v-model="value" type="text" class="ui-kit-inline-create-input" :placeholder="placeholder" :disabled="disabled" @keydown.esc.prevent="emit('cancel')" />
         <div class="ui-kit-inline-create-actions">
-          <v-btn type="submit" icon="mdi-check" variant="text" class="ui-kit-ghost-action ui-kit-compact-action ui-kit-inline-create-save" :disabled="disabled || !value.trim()" :aria-label="saveLabel" />
-          <v-btn type="button" icon="mdi-close" variant="text" class="ui-kit-ghost-action ui-kit-compact-action ui-kit-inline-create-cancel" :disabled="disabled" :aria-label="cancelLabel" @click="emit('cancel')" />
+          <v-btn type="submit" icon="mdi-check" variant="text" class="button--ghost button--compact ui-kit-inline-create-save" :disabled="disabled || !value.trim()" :aria-label="saveLabel" />
+          <v-btn type="button" icon="mdi-close" variant="text" class="button--ghost button--compact ui-kit-inline-create-cancel" :disabled="disabled" :aria-label="cancelLabel" @click="emit('cancel')" />
         </div>
       </form>
     </Transition>

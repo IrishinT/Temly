@@ -1,6 +1,6 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 const selected = ref('week')
 const buttonSizes = [
@@ -26,21 +26,21 @@ const semanticVariants = [
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
       <h2 class="text-subtitle-1 font-weight-bold mb-4">Состояния и варианты Vuetify</h2>
       <div class="d-flex flex-wrap align-center ga-3">
-        <UiKitButton kind="primary">Primary</UiKitButton>
-        <UiKitButton kind="primary" disabled>Primary</UiKitButton>
-        <UiKitButton kind="secondary">Secondary Neutral · Deep</UiKitButton>
-        <UiKitButton kind="secondary" disabled>Secondary Neutral · Deep</UiKitButton>
-        <UiKitButton kind="outlined">Outlined</UiKitButton>
-        <UiKitButton kind="outlined" disabled>Outlined</UiKitButton>
-        <UiKitButton kind="ghost">Ghost</UiKitButton>
-        <UiKitButton kind="ghost" disabled>Ghost</UiKitButton>
+        <BaseButton kind="primary">Primary</BaseButton>
+        <BaseButton kind="primary" disabled>Primary</BaseButton>
+        <BaseButton kind="secondary">Secondary Neutral · Deep</BaseButton>
+        <BaseButton kind="secondary" disabled>Secondary Neutral · Deep</BaseButton>
+        <BaseButton kind="outlined">Outlined</BaseButton>
+        <BaseButton kind="outlined" disabled>Outlined</BaseButton>
+        <BaseButton kind="ghost">Ghost</BaseButton>
+        <BaseButton kind="ghost" disabled>Ghost</BaseButton>
       </div>
       <h3 class="text-body-2 font-weight-medium mt-5 mb-2">Состояние загрузки</h3>
       <div class="d-flex flex-wrap align-center ga-3">
-        <UiKitButton kind="primary" loading>Primary</UiKitButton>
-        <UiKitButton kind="secondary" loading>Secondary Neutral · Deep</UiKitButton>
-        <UiKitButton kind="outlined" loading>Outlined</UiKitButton>
-        <UiKitButton kind="ghost" loading>Ghost</UiKitButton>
+        <BaseButton kind="primary" loading>Primary</BaseButton>
+        <BaseButton kind="secondary" loading>Secondary Neutral · Deep</BaseButton>
+        <BaseButton kind="outlined" loading>Outlined</BaseButton>
+        <BaseButton kind="ghost" loading>Ghost</BaseButton>
       </div>
     </v-card>
 
@@ -49,12 +49,12 @@ const semanticVariants = [
       <div class="ui-kit-semantic-grid">
         <section v-for="variant in semanticVariants" :key="variant.name" class="ui-kit-semantic-column">
           <h3 class="text-body-1 font-weight-medium mb-3">{{ variant.name }}</h3>
-          <UiKitButton prepend-icon="mdi-play" :kind="variant.kind" semantic="success">Запустить таймер</UiKitButton>
-          <UiKitButton prepend-icon="mdi-stop" :kind="variant.kind" semantic="warning">Остановить таймер</UiKitButton>
-          <UiKitButton prepend-icon="mdi-trash-can-outline" :kind="variant.kind" semantic="error">Удалить проект</UiKitButton>
-          <UiKitButton prepend-icon="mdi-alert-outline" :kind="variant.kind" semantic="warning">Подтвердить действие</UiKitButton>
-          <UiKitButton prepend-icon="mdi-play" :kind="variant.kind" semantic="success" loading>Запустить таймер</UiKitButton>
-          <UiKitButton prepend-icon="mdi-stop" :kind="variant.kind" semantic="warning" disabled>Остановить таймер</UiKitButton>
+          <BaseButton prepend-icon="mdi-play" :kind="variant.kind" semantic="success">Запустить таймер</BaseButton>
+          <BaseButton prepend-icon="mdi-stop" :kind="variant.kind" semantic="warning">Остановить таймер</BaseButton>
+          <BaseButton prepend-icon="mdi-trash-can-outline" :kind="variant.kind" semantic="error">Удалить проект</BaseButton>
+          <BaseButton prepend-icon="mdi-alert-outline" :kind="variant.kind" semantic="warning">Подтвердить действие</BaseButton>
+          <BaseButton prepend-icon="mdi-play" :kind="variant.kind" semantic="success" loading>Запустить таймер</BaseButton>
+          <BaseButton prepend-icon="mdi-stop" :kind="variant.kind" semantic="warning" disabled>Остановить таймер</BaseButton>
         </section>
       </div>
     </v-card>
@@ -64,14 +64,14 @@ const semanticVariants = [
       <div class="d-flex flex-column ga-4">
         <div v-for="type in buttonTypes" :key="type.label" class="d-flex flex-wrap align-center ga-3">
           <span class="button-size-label text-body-2 text-medium-emphasis">{{ type.label }}</span>
-          <UiKitButton
+          <BaseButton
             v-for="size in buttonSizes"
             :key="size.value"
             :size="size.value"
             :kind="type.kind"
           >
             {{ type.label }} · {{ size.label.toLowerCase() }}
-          </UiKitButton>
+          </BaseButton>
         </div>
       </div>
     </v-card>
@@ -79,15 +79,15 @@ const semanticVariants = [
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
       <h2 class="text-subtitle-1 font-weight-bold mb-4">Кнопки с иконками</h2>
       <div class="d-flex flex-wrap align-center ga-2">
-        <UiKitButton kind="ghost" icon="mdi-pencil-outline" size="small" aria-label="Редактировать" title="Редактировать" />
-        <UiKitButton kind="ghost" icon="mdi-archive-arrow-down-outline" size="small" aria-label="Архивировать" title="Архивировать" />
-        <UiKitButton kind="semantic-soft" semantic="error" icon="mdi-trash-can-outline" size="small" aria-label="Удалить" title="Удалить" />
-        <UiKitButton kind="ghost" icon="mdi-close" density="compact" aria-label="Закрыть" title="Закрыть" />
-        <UiKitButton kind="primary" prepend-icon="mdi-plus">Добавить</UiKitButton>
-        <UiKitButton kind="secondary" prepend-icon="mdi-package-up" size="small">Восстановить</UiKitButton>
-        <UiKitButton kind="semantic-filled" semantic="success" prepend-icon="mdi-play">Старт</UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="warning" prepend-icon="mdi-stop">Стоп</UiKitButton>
-        <UiKitButton kind="outlined" prepend-icon="mdi-content-copy">Скопировать ссылку</UiKitButton>
+        <BaseButton kind="ghost" icon="mdi-pencil-outline" size="small" aria-label="Редактировать" title="Редактировать" />
+        <BaseButton kind="ghost" icon="mdi-archive-arrow-down-outline" size="small" aria-label="Архивировать" title="Архивировать" />
+        <BaseButton kind="semantic-soft" semantic="error" icon="mdi-trash-can-outline" size="small" aria-label="Удалить" title="Удалить" />
+        <BaseButton kind="ghost" icon="mdi-close" density="compact" aria-label="Закрыть" title="Закрыть" />
+        <BaseButton kind="primary" prepend-icon="mdi-plus">Добавить</BaseButton>
+        <BaseButton kind="secondary" prepend-icon="mdi-package-up" size="small">Восстановить</BaseButton>
+        <BaseButton kind="semantic-filled" semantic="success" prepend-icon="mdi-play">Старт</BaseButton>
+        <BaseButton kind="semantic-soft" semantic="warning" prepend-icon="mdi-stop">Стоп</BaseButton>
+        <BaseButton kind="outlined" prepend-icon="mdi-content-copy">Скопировать ссылку</BaseButton>
       </div>
     </v-card>
 
@@ -114,9 +114,9 @@ const semanticVariants = [
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
       <h2 class="text-subtitle-1 font-weight-bold mb-4">Навигация</h2>
       <div class="d-flex flex-wrap align-center ga-3">
-        <UiKitButton kind="outlined">Контурная навигация</UiKitButton>
-        <UiKitButton kind="ghost" prepend-icon="mdi-filter-remove">Сбросить фильтры</UiKitButton>
-        <UiKitButton kind="ghost" icon="mdi-account-outline" title="Профиль" aria-label="Профиль" />
+        <BaseButton kind="outlined">Контурная навигация</BaseButton>
+        <BaseButton kind="ghost" prepend-icon="mdi-filter-remove">Сбросить фильтры</BaseButton>
+        <BaseButton kind="ghost" icon="mdi-account-outline" title="Профиль" aria-label="Профиль" />
       </div>
     </v-card>
   </div>

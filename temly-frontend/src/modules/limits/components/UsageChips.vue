@@ -30,8 +30,8 @@ function usageValueClass(item: UsageItem): string {
 function usageValueStyle(item: UsageItem): { color: string } | undefined {
   if (props.warningAt === undefined) return undefined
   const tone = usageTone(item)
-  if (tone === 'warning') return { color: 'var(--ui-kit-semantic-warning)' }
-  if (tone === 'error') return { color: 'var(--ui-kit-semantic-danger)' }
+  if (tone === 'warning') return { color: 'var(--semantic-warning)' }
+  if (tone === 'error') return { color: 'var(--semantic-danger)' }
   return undefined
 }
 
@@ -66,7 +66,7 @@ function usageProgressColor(item: UsageItem): string {
 </template>
 
 <style scoped>
-.usage-card { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
+.usage-card { background: var(--surface) !important; border-color: var(--border) !important; }
 
 .usage-meter {
   flex: 1 1 180px;

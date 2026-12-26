@@ -1,0 +1,185 @@
+.v-dialog .v-overlay__content > .dialog-frame,
+.v-menu .v-overlay__content > .v-card {
+  background-color: var(--overlay-surface) !important;
+}
+
+.v-menu .v-overlay__content > .v-list {
+  overflow: hidden;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-menu);
+  background: var(--overlay-surface) !important;
+  color: var(--text-primary);
+  box-shadow: var(--popup-shadow);
+}
+.v-menu .v-list .v-list-item {
+  min-height: var(--popup-item-height);
+  border-radius: var(--radius-list-item);
+  color: var(--text-primary);
+  font-family: var(--v-font-body);
+  font-size: var(--type-control-size);
+  transition: background-color var(--motion-standard) ease, color var(--motion-standard) ease;
+}
+.v-menu .v-list .v-list-item:hover { background: var(--surface-hover-overlay); }
+.v-menu .v-list .v-list-item--active { color: var(--primary); background: var(--selection-bg); }
+.v-menu .v-divider { border-color: var(--border); opacity: 1; }
+.v-menu :is(.export-menu, .ui-kit-action-menu) {
+  padding: 5px;
+  border-radius: 12px;
+}
+.v-menu :is(.export-menu, .ui-kit-action-menu) .v-list-item {
+  min-height: var(--popup-item-height);
+  margin-block: 2px;
+  border-radius: var(--radius-list-item);
+  color: var(--text-primary);
+}
+.v-menu :is(.export-menu, .ui-kit-action-menu) .v-list-item:hover {
+  background: var(--surface-hover-overlay);
+}
+.v-menu :is(.export-menu, .ui-kit-action-menu) .v-list-item__prepend .v-icon {
+  opacity: 1;
+}
+.v-menu .export-menu .v-list-item:nth-child(1) .v-list-item__prepend .v-icon { color: var(--semantic-success); }
+.v-menu .export-menu .v-list-item:nth-child(2) .v-list-item__prepend .v-icon { color: var(--primary); }
+.v-menu .ui-kit-action-menu .v-list-item:not(.ui-kit-menu-item-danger) .v-list-item__prepend .v-icon { color: var(--text-secondary); }
+.v-menu .ui-kit-action-menu .ui-kit-menu-item-danger,
+.v-menu .ui-kit-action-menu .ui-kit-menu-item-danger .v-list-item__prepend .v-icon { color: var(--semantic-danger); }
+.v-overlay .edited-tooltip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-menu);
+  background: var(--surface-elevated) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--popup-shadow);
+  font-family: var(--v-font-body);
+  font-size: var(--type-secondary-size);
+  line-height: 1.45;
+}
+.v-overlay .danger-dialog {
+  --v-theme-error: var(--v-theme-semantic-danger);
+  border-color: var(--semantic-danger-border) !important;
+  background: var(--surface) !important;
+  color: var(--text-primary);
+}
+.v-overlay .danger-dialog .text-error { color: var(--semantic-danger) !important; }
+.v-overlay .ui-kit-confirmation-danger :is(.ui-kit-closure-radio--transfer, .ui-kit-closure-radio--delete, .ui-kit-closure-confirm-checkbox) .v-selection-control__input .v-icon { color: var(--text-secondary); }
+.v-overlay .ui-kit-confirmation-danger .ui-kit-closure-radio--transfer.v-selection-control--dirty .v-icon { color: var(--primary); }
+.v-overlay .ui-kit-confirmation-danger .ui-kit-closure-radio--delete.v-selection-control--dirty .v-icon,
+.v-overlay .ui-kit-confirmation-danger .ui-kit-closure-confirm-checkbox.v-input--dirty .v-selection-control__input .v-icon { color: var(--semantic-danger); }
+.v-overlay .ui-kit-confirmation-danger .ui-kit-closure-radio--transfer.v-selection-control--disabled .v-icon { color: var(--text-secondary); opacity: 0.55; }
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-demo-content { gap: var(--space-3) !important; }
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-radio-group .v-selection-control { margin-inline-end: var(--space-3); }
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-radio-group .v-label { margin-inline-start: var(--space-2); }
+.v-overlay .ui-kit-closure-demo .workspace-choice > .font-weight-bold { margin-bottom: var(--space-2) !important; }
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-confirm-checkbox.confirm-block {
+  padding: var(--space-3) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-control) !important;
+  background: color-mix(in srgb, var(--surface-elevated) 64%, var(--surface)) !important;
+}
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-confirm-checkbox.confirm-block.v-input--dirty {
+  border-color: var(--semantic-danger-border) !important;
+  background: color-mix(in srgb, var(--semantic-danger) 9%, var(--surface)) !important;
+}
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-confirm-checkbox .v-selection-control { align-items: center; }
+.v-overlay .ui-kit-closure-demo .ui-kit-closure-confirm-checkbox .v-label {
+  margin-inline-start: var(--space-2);
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.v-overlay .dialog-frame {
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-card) !important;
+  background: var(--surface) !important;
+  color: var(--text-primary);
+  font-family: var(--v-font-body);
+  box-shadow: var(--popup-shadow);
+}
+.v-overlay .dialog-frame--warning { border-color: var(--semantic-warning-border) !important; }
+.v-overlay .dialog-frame--danger { border-color: var(--semantic-danger-border) !important; }
+.v-overlay .dialog-frame > .v-card-title {
+  color: var(--text-primary) !important;
+  font-family: var(--v-font-body);
+  font-size: var(--type-section-size);
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+.v-overlay .dialog-frame--confirmation > .v-card-title,
+.v-overlay .dialog-frame--warning > .v-card-title,
+.v-overlay .dialog-frame--danger > .v-card-title {
+  padding: var(--space-5) var(--space-5) var(--space-2) !important;
+}
+.v-overlay .dialog-frame--warning > .v-card-title,
+.v-overlay .dialog-frame--warning > .v-card-title .v-icon { color: var(--semantic-warning) !important; }
+.v-overlay .dialog-frame--danger > .v-card-title,
+.v-overlay .dialog-frame--danger > .v-card-title .v-icon { color: var(--semantic-danger) !important; }
+.v-overlay .dialog-frame > .v-card-text {
+  color: var(--text-primary);
+  font-family: var(--v-font-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) > .v-card-text {
+  padding: var(--space-2) var(--space-5) var(--space-4) !important;
+  color: color-mix(in srgb, var(--text-primary) 70%, var(--text-secondary));
+}
+.v-overlay .dialog-frame > .v-card-actions {
+  display: flex;
+  gap: var(--space-3);
+  font-family: var(--v-font-body);
+}
+.v-overlay .ui-kit-client-dialog {
+  --field-fill: var(--field-fill-light);
+}
+.v-overlay .ui-kit-client-dialog .text-error { color: var(--semantic-danger) !important; }
+.v-overlay .dialog-frame .text-h { color: var(--text-primary) !important; }
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) > .v-card-actions {
+  display: flex;
+  gap: var(--space-3) !important;
+  padding: var(--space-2) var(--space-5) var(--space-5) !important;
+}
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) > .v-card-actions > .v-spacer { display: none; }
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) :is(.dialog-action--cancel, .dialog-action--confirm) {
+  width: auto !important;
+  min-width: 0;
+  min-height: var(--primary-button-height) !important;
+  height: var(--primary-button-height) !important;
+  border-radius: var(--primary-button-radius) !important;
+  font-family: var(--v-font-body);
+  font-size: var(--type-control-size) !important;
+  font-weight: 500 !important;
+}
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--cancel { flex: 45 1 0 !important; }
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--confirm { flex: 55 1 0 !important; }
+.v-overlay .dialog-frame .v-btn:is(.button--primary-filled, .button--semantic-filled) { font-weight: 600 !important; }
+.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--result { flex: 1 1 100% !important; }
+.v-overlay .dialog-frame--danger .ui-kit-hold-action {
+  min-width: 0;
+  height: var(--primary-button-height) !important;
+  border: 0 !important;
+  border-radius: var(--primary-button-radius) !important;
+  color: var(--primary-button-text) !important;
+  background: var(--semantic-filled-danger) !important;
+  box-shadow: 0 4px 12px rgba(227, 68, 80, 0.28);
+  font-family: var(--v-font-body);
+  font-size: var(--type-control-size);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  transition: filter var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+.v-overlay .dialog-frame--danger .ui-kit-hold-action:not(.is-loading, .v-btn--disabled, .v-btn--loading):hover {
+  filter: brightness(1.08);
+  box-shadow: 0 7px 18px rgba(227, 68, 80, 0.4);
+  transform: scale(1.05);
+}
+.v-overlay .dialog-frame--danger .ui-kit-hold-action:not(.is-loading, .v-btn--disabled, .v-btn--loading):active {
+  filter: brightness(0.94);
+  box-shadow: var(--secondary-shadow-pressed);
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+.v-overlay .dialog-frame--danger .ui-kit-hold-action .hold-progress-bar { background: rgba(255, 255, 255, 0.22) !important; }
+.v-overlay .dialog-frame--danger .ui-kit-hold-action .hold-button-label { color: var(--primary-button-text); font-size: var(--type-control-size); font-weight: 600; }
+.v-overlay .dialog-frame--danger .ui-kit-hold-action.is-loading { box-shadow: none; transform: none; }
+.v-overlay .dialog-frame--danger .ui-kit-hold-action.v-btn--disabled:not(.v-btn--loading) { opacity: 1 !important; color: var(--disabled-text) !important; background: var(--primary-disabled-bg) !important; box-shadow: none; transform: none; filter: none; }

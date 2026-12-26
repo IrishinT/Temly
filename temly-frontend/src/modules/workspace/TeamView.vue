@@ -193,7 +193,7 @@ function closeReissueDialog() {
           <v-icon
             :icon="isPersonal ? 'mdi-account' : 'mdi-domain'"
             size="24"
-            color="var(--ui-kit-primary)"
+            color="var(--primary)"
           />
           {{ displayWorkspaceName }}
         </span>
@@ -408,17 +408,17 @@ function closeReissueDialog() {
 }
 
 .members-table th {
-  color: var(--ui-kit-text-secondary) !important;
+  color: var(--text-secondary) !important;
   font-size: 0.85rem !important;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--ui-kit-border) !important;
+  border-bottom: 1px solid var(--border) !important;
   white-space: nowrap;
 }
 
 .invite-row td {
-  border-bottom: 1px solid var(--ui-kit-border) !important;
-  color: var(--ui-kit-text-primary);
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-primary);
 }
 
 .invite-row:last-child td {
@@ -426,16 +426,16 @@ function closeReissueDialog() {
 }
 
 .border-b {
-  border-bottom: 1px solid var(--ui-kit-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .pending-count {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -449,15 +449,15 @@ function closeReissueDialog() {
 }
 
 .text-primary {
-  color: var(--ui-kit-primary);
+  color: var(--primary);
 }
 
 .team-placeholder-card {
-  background: var(--ui-kit-surface) !important;
-  border: 1px dashed var(--ui-kit-border) !important;
+  background: var(--surface) !important;
+  border: 1px dashed var(--border) !important;
 }
 
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 </style>

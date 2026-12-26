@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import { useNotificationStore } from '@/common/stores/notification'
 import DateRangePicker from '@/common/components/DateRangePicker.vue'
 import TimeRangeInput from '@/modules/tracker/components/TimeRangeInput.vue'
@@ -76,9 +76,9 @@ function showNotificationStack() {
           <h3 class="ui-kit-popup-card-title mb-3">Действия проекта</h3>
           <v-menu location="bottom start" offset="6">
             <template #activator="{ props: menuProps }">
-              <UiKitButton v-bind="menuProps" kind="secondary">
+              <BaseButton v-bind="menuProps" kind="secondary">
                 <v-icon icon="mdi-dots-horizontal" start />Действия
-              </UiKitButton>
+              </BaseButton>
             </template>
             <v-list density="compact" class="ui-kit-action-menu">
               <v-list-item prepend-icon="mdi-pencil-outline" title="Редактировать проект" />
@@ -124,32 +124,32 @@ function showNotificationStack() {
         Диалог подтверждения удаления проекта и результат действия через системное уведомление Temly.
       </p>
       <div class="d-flex flex-wrap ga-3">
-        <UiKitButton kind="outlined" @click="roleChangeTarget = demoRoleChange">
+        <BaseButton kind="outlined" @click="roleChangeTarget = demoRoleChange">
           <v-icon icon="mdi-account-cog-outline" start />Изменить роль
-        </UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="warning" @click="leaveWorkspaceDialogOpen = true">
+        </BaseButton>
+        <BaseButton kind="semantic-soft" semantic="warning" @click="leaveWorkspaceDialogOpen = true">
           <v-icon icon="mdi-exit-to-app" start />Покинуть пространство
-        </UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="error" @click="deleteDialogOpen = true">
+        </BaseButton>
+        <BaseButton kind="semantic-soft" semantic="error" @click="deleteDialogOpen = true">
           <v-icon icon="mdi-trash-can-outline" start />Удалить проект
-        </UiKitButton>
+        </BaseButton>
       </div>
       <div class="d-flex flex-wrap ga-3 mt-4">
-        <UiKitButton kind="outlined" @click="notify.show('Отчёт подготовлен к экспорту', 'info')">
+        <BaseButton kind="outlined" @click="notify.show('Отчёт подготовлен к экспорту', 'info')">
           Информация
-        </UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="success" @click="notify.success('Изменения сохранены')">
+        </BaseButton>
+        <BaseButton kind="semantic-soft" semantic="success" @click="notify.success('Изменения сохранены')">
           Успех
-        </UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="warning" @click="notify.show('Таймер продолжает работу', 'warning')">
+        </BaseButton>
+        <BaseButton kind="semantic-soft" semantic="warning" @click="notify.show('Таймер продолжает работу', 'warning')">
           Предупреждение
-        </UiKitButton>
-        <UiKitButton kind="semantic-soft" semantic="error" @click="notify.error('Не удалось сохранить изменения')">
+        </BaseButton>
+        <BaseButton kind="semantic-soft" semantic="error" @click="notify.error('Не удалось сохранить изменения')">
           Ошибка
-        </UiKitButton>
-        <UiKitButton kind="outlined" @click="showNotificationStack">
+        </BaseButton>
+        <BaseButton kind="outlined" @click="showNotificationStack">
           Проверить стек уведомлений
-        </UiKitButton>
+        </BaseButton>
       </div>
       <ChangeRoleDialog :target="roleChangeTarget" :loading="false" cancel-variant="outlined" ui-kit-demo @close="roleChangeTarget = null" @confirm="confirmDemoRoleChange" />
       <LeaveWorkspaceDialog :model-value="leaveWorkspaceDialogOpen" workspace-name="Temly Demo" :leave-workspace="confirmDemoLeaveWorkspace" ui-kit-demo @update:model-value="leaveWorkspaceDialogOpen = $event" />
@@ -165,11 +165,11 @@ function showNotificationStack() {
 </template>
 
 <style scoped>
-.ui-kit-popup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--ui-kit-space-3); }
+.ui-kit-popup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }
 .ui-kit-date-time-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.ui-kit-popup-example { min-width: 0; padding: var(--ui-kit-space-4); border: 1px solid var(--ui-kit-border); border-radius: var(--ui-kit-radius-control); }
-.ui-kit-popup-section-title { margin-top: 0; font-size: var(--ui-kit-type-section-size); font-weight: 600; line-height: 1.35; }
-.ui-kit-popup-card-title { margin-top: 0; font-size: var(--ui-kit-type-card-size); font-weight: 600; line-height: 1.4; }
-.ui-kit-popup-description { font-size: var(--ui-kit-type-body-size); line-height: 1.5; }
-.ui-kit-popup-caption { font-size: var(--ui-kit-type-secondary-size); line-height: 1.45; }
+.ui-kit-popup-example { min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.ui-kit-popup-section-title { margin-top: 0; font-size: var(--type-section-size); font-weight: 600; line-height: 1.35; }
+.ui-kit-popup-card-title { margin-top: 0; font-size: var(--type-card-size); font-weight: 600; line-height: 1.4; }
+.ui-kit-popup-description { font-size: var(--type-body-size); line-height: 1.5; }
+.ui-kit-popup-caption { font-size: var(--type-secondary-size); line-height: 1.45; }
 </style>

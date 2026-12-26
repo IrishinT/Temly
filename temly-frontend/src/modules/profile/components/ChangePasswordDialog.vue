@@ -8,11 +8,11 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { usePasswordStrength } from '@/modules/auth/composables/usePasswordStrength'
 import PasswordMeterCompact from '@/modules/auth/components/PasswordMeterCompact.vue'
 import PasswordInput from '@/common/components/PasswordInput.vue'
-import UiKitPasswordField from '@/modules/ui-kit/components/UiKitPasswordField.vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitDialogActions from '@/common/components/UiKitDialogActions.vue'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import PasswordField from '@/common/components/PasswordField.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import type { AuthResponse, ChangePasswordRequest } from '@/modules/auth/types'
 
 const props = defineProps<{
@@ -133,7 +133,7 @@ async function handleSubmit() {
     max-width="440"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="form" class="bg-surface rounded-xl border pa-2">
+    <DialogFrame :ui-kit="props.uiKitDemo" variant="form" class="bg-surface rounded-xl border pa-2">
       <v-card-title class="pt-4 px-5 text-h6 font-weight-bold d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-2 text-h">
           <v-icon icon="mdi-shield-lock-outline" size="24" color="primary" />
@@ -165,9 +165,9 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.currentPassword') }}
             </label>
-            <UiKitFormControls v-if="uiKitDemo" fill="dark">
-              <UiKitPasswordField v-model="currentPassword" v-model:visible="showPassword" required autofocus autocomplete="current-password" :aria-label="t('profile.currentPassword')" @update:model-value="serverError = ''" />
-            </UiKitFormControls>
+            <FormControls v-if="uiKitDemo" fill="dark">
+              <PasswordField v-model="currentPassword" v-model:visible="showPassword" required autofocus autocomplete="current-password" :aria-label="t('profile.currentPassword')" @update:model-value="serverError = ''" />
+            </FormControls>
             <PasswordInput v-else v-model="currentPassword" v-model:visible="showPassword" required autofocus @input="serverError = ''" />
           </div>
 
@@ -176,9 +176,9 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('profile.newPasswordMin') }}
             </label>
-            <UiKitFormControls v-if="uiKitDemo" fill="dark">
-              <UiKitPasswordField v-model="newPassword" v-model:visible="showPassword" required minlength="8" autocomplete="new-password" :aria-label="t('profile.newPasswordMin')" :invalid="!!((newPasswordTouched || newPassword) && isSamePassword)" :error-messages="[t('profile.passwordSameAsOld')]" @blur="newPasswordTouched = true" @update:model-value="serverError = ''" />
-            </UiKitFormControls>
+            <FormControls v-if="uiKitDemo" fill="dark">
+              <PasswordField v-model="newPassword" v-model:visible="showPassword" required minlength="8" autocomplete="new-password" :aria-label="t('profile.newPasswordMin')" :invalid="!!((newPasswordTouched || newPassword) && isSamePassword)" :error-messages="[t('profile.passwordSameAsOld')]" @blur="newPasswordTouched = true" @update:model-value="serverError = ''" />
+            </FormControls>
             <PasswordInput v-else v-model="newPassword" v-model:visible="showPassword" required minlength="8" :invalid="!!((newPasswordTouched || newPassword) && isSamePassword)" @blur="newPasswordTouched = true" @input="serverError = ''" />
 
             <!-- Если совпадает с текущим — выводим ошибку -->
@@ -200,9 +200,9 @@ async function handleSubmit() {
             <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
               {{ t('auth.confirmPassword') }}
             </label>
-            <UiKitFormControls v-if="uiKitDemo" fill="dark">
-              <UiKitPasswordField v-model="confirmPassword" v-model:visible="showPassword" required minlength="8" autocomplete="new-password" :aria-label="t('auth.confirmPassword')" :invalid="confirmPasswordTouched && !isPasswordMatch" :error-messages="[t('auth.passwordsMismatch')]" @blur="confirmPasswordTouched = true" @update:model-value="serverError = ''" />
-            </UiKitFormControls>
+            <FormControls v-if="uiKitDemo" fill="dark">
+              <PasswordField v-model="confirmPassword" v-model:visible="showPassword" required minlength="8" autocomplete="new-password" :aria-label="t('auth.confirmPassword')" :invalid="confirmPasswordTouched && !isPasswordMatch" :error-messages="[t('auth.passwordsMismatch')]" @blur="confirmPasswordTouched = true" @update:model-value="serverError = ''" />
+            </FormControls>
             <PasswordInput v-else v-model="confirmPassword" v-model:visible="showPassword" required minlength="8" :invalid="confirmPasswordTouched && !isPasswordMatch" @blur="confirmPasswordTouched = true" @input="serverError = ''" />
             <div v-if="confirmPasswordTouched && !isPasswordMatch && !uiKitDemo" class="field-error">
               {{ t('auth.passwordsMismatch') }}
@@ -210,10 +210,10 @@ async function handleSubmit() {
           </div>
         </v-card-text>
 
-        <UiKitDialogActions v-if="uiKitDemo" layout="form" class="px-5 pb-4 pt-2">
-          <template #cancel><UiKitButton kind="outlined" intent="cancel" :disabled="isLoading" @click="close">{{ t('common.cancel') }}</UiKitButton></template>
-          <UiKitButton kind="primary" intent="confirm" type="submit" :loading="isLoading" :disabled="!isFormValid">{{ t('profile.savePassword') }}</UiKitButton>
-        </UiKitDialogActions>
+        <DialogActions v-if="uiKitDemo" layout="form" class="px-5 pb-4 pt-2">
+          <template #cancel><BaseButton kind="outlined" intent="cancel" :disabled="isLoading" @click="close">{{ t('common.cancel') }}</BaseButton></template>
+          <BaseButton kind="primary" intent="confirm" type="submit" :loading="isLoading" :disabled="!isFormValid">{{ t('profile.savePassword') }}</BaseButton>
+        </DialogActions>
         <v-card-actions v-else class="px-5 pb-4 pt-2 d-flex ga-3">
           <v-btn
             variant="tonal"
@@ -238,17 +238,17 @@ async function handleSubmit() {
           </v-btn>
         </v-card-actions>
       </form>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .field-error {
@@ -260,7 +260,7 @@ async function handleSubmit() {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 
 .error-msg {

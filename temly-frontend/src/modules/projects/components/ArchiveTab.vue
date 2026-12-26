@@ -50,11 +50,11 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
           </div>
 
           <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
-            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
+            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="button--ghost ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
             <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-project', project)" />
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-project', project)" />
           </div>
         </div>
       </div>
@@ -73,11 +73,11 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
           <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
-            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
+            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="button--ghost ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
             <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
               {{ t('projects.archive.restoreBtn') }}
             </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'ui-kit-ghost-action ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-client', client)" />
+            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-client', client)" />
           </div>
         </div>
       </div>
@@ -86,8 +86,8 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
-.text-h { color: var(--ui-kit-text-primary); }
+.bg-surface { background: var(--surface) !important; }
+.text-h { color: var(--text-primary); }
 .min-w-0 { min-width: 0; }
 .color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .archive-item { border-color: rgba(255, 255, 255, 0.05) !important; }

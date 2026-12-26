@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import EmptyState from '@/common/components/EmptyState.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import type { TagResponse } from '@/modules/tags/types'
@@ -243,7 +243,7 @@ watch(normalizedSearch, query => {
           <td class="text-end">
             <v-tooltip :text="t('reports.exportHistory.download')">
               <template #activator="{ props: tooltipProps }">
-                <UiKitButton
+                <BaseButton
                   v-bind="tooltipProps"
                   kind="secondary"
                   prepend-icon="mdi-download-outline"
@@ -253,7 +253,7 @@ watch(normalizedSearch, query => {
                   @click="emit('download', item)"
                 >
                   {{ t('reports.exportHistory.download') }}
-                </UiKitButton>
+                </BaseButton>
               </template>
             </v-tooltip>
           </td>
@@ -273,7 +273,7 @@ watch(normalizedSearch, query => {
       :aria-labelledby="filterTitleId"
       scrollable
     >
-      <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="form" class="export-filter-dialog" rounded="0">
+      <DialogFrame :ui-kit="props.uiKitDemo" variant="form" class="export-filter-dialog" rounded="0">
         <div class="d-flex align-start justify-space-between ga-3 px-5 pt-4 pb-3">
           <div>
             <h4 :id="filterTitleId" class="text-h6 font-weight-bold">{{ t('reports.exportHistory.filterTitle') }}</h4>
@@ -325,7 +325,7 @@ watch(normalizedSearch, query => {
           </v-expansion-panels>
           <p v-else-if="normalizedSearch" class="text-medium-emphasis">{{ t('reports.exportHistory.noMatchingFilters') }}</p>
         </v-card-text>
-      </UiKitDialogFrame>
+      </DialogFrame>
     </v-dialog>
   </div>
 </template>

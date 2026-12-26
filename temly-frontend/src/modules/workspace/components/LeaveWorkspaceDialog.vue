@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { useMutation } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
@@ -54,7 +54,7 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
-    <UiKitDialogFrame
+    <DialogFrame
       :ui-kit="uiKitDemo"
       variant="warning"
       class="bg-surface rounded-xl border pa-2"
@@ -76,7 +76,7 @@ function close() {
         <v-btn
           variant="tonal"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral"
+          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral"
           :disabled="leaveMutation.isPending.value"
           @click="close"
         >
@@ -88,28 +88,28 @@ function close() {
           color="error"
           variant="flat"
           size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-warning"
+          class="text-none font-weight-bold flex-1-1 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--warning"
           :loading="leaveMutation.isPending.value"
           @click="leaveMutation.mutate()"
         >
           {{ t('settings.leaveConfirmBtn') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 </style>

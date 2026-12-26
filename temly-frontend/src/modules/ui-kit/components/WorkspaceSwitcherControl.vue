@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import type { WorkspaceSwitcherOption } from '../workspaceUiKitTypes'
 
 const { t } = useI18n()
@@ -20,14 +20,14 @@ const emit = defineEmits<{
 <template>
   <v-menu>
     <template #activator="{ props }">
-      <UiKitButton v-bind="props" kind="secondary" :loading="switching" :disabled="switching" append-icon="mdi-chevron-down">
+      <BaseButton v-bind="props" kind="secondary" :loading="switching" :disabled="switching" append-icon="mdi-chevron-down">
         <template #prepend>
           <v-icon :icon="workspaces.find(item => item.id === activeId)?.personal ? 'mdi-account-outline' : 'mdi-domain'" color="primary" />
         </template>
         {{ workspaces.find(item => item.id === activeId)?.title }}
-      </UiKitButton>
+      </BaseButton>
     </template>
-    <v-card class="ui-kit-selection-menu ui-kit-workspace-switcher-menu mt-1" elevation="8">
+    <v-card class="selection-menu ui-kit-workspace-switcher-menu mt-1" elevation="8">
       <v-list density="compact" class="ui-type-menu">
         <v-list-subheader class="ui-type-card-title text-h">{{ t('workspace.yourWorkspaces') }}</v-list-subheader>
         <v-list-item
@@ -44,9 +44,9 @@ const emit = defineEmits<{
         </v-list-item>
         <v-divider color="border" class="my-1 opacity-100" />
         <div class="px-2 pb-2 pt-1">
-          <UiKitButton block kind="primary" prepend-icon="mdi-plus" @click="emit('create')">
+          <BaseButton block kind="primary" prepend-icon="mdi-plus" @click="emit('create')">
             {{ t('workspace.newWorkspace') }}
-          </UiKitButton>
+          </BaseButton>
         </div>
       </v-list>
     </v-card>

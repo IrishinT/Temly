@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import dayjs from 'dayjs'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/common/components/EmptyState.vue'
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="ui-kit-audit-demo">
     <div class="ui-kit-audit-demo-controls" aria-label="Состояния истории изменений">
-      <UiKitButton
+      <BaseButton
         v-for="item in auditStates"
         :key="item.value"
         size="small"
@@ -182,16 +182,16 @@ onBeforeUnmount(() => {
         @click="setState(item.value)"
       >
         {{ item.label }}
-      </UiKitButton>
+      </BaseButton>
     </div>
 
-    <UiKitButton v-if="!panelOpen" kind="outlined" @click="panelOpen = true">Открыть панель истории</UiKitButton>
+    <BaseButton v-if="!panelOpen" kind="outlined" @click="panelOpen = true">Открыть панель истории</BaseButton>
     <aside v-else class="ui-kit-audit-drawer" aria-label="История изменений записи">
       <header class="ui-kit-audit-header">
         <div>
           <h2>{{ t('tracker.audit.title') }}</h2>
         </div>
-        <UiKitButton kind="ghost" compact icon="mdi-close" size="small" aria-label="Закрыть панель" @click="panelOpen = false" />
+        <BaseButton kind="ghost" compact icon="mdi-close" size="small" aria-label="Закрыть панель" @click="panelOpen = false" />
       </header>
 
       <div class="ui-kit-audit-scroll">
@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
           <template #prepend><v-icon icon="mdi-alert-circle-outline" /></template>
           <span>{{ t('tracker.audit.loadError') }}</span>
           <template #append>
-            <UiKitButton kind="ghost" size="small" @click="state = 'timeline'">{{ t('tracker.audit.retry') }}</UiKitButton>
+            <BaseButton kind="ghost" size="small" @click="state = 'timeline'">{{ t('tracker.audit.retry') }}</BaseButton>
           </template>
         </v-alert>
         <EmptyState
@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
 
           <div v-if="state === 'pagination' && (hasMoreEvents || paginationLoading)" class="ui-kit-audit-pagination">
             <LoadingIndicator v-if="paginationLoading" class="ui-kit-audit-pagination-loading">{{ t('tracker.audit.loadingMore') }}</LoadingIndicator>
-            <UiKitButton v-else kind="outlined" size="small" @click="showMore">Загрузить ещё</UiKitButton>
+            <BaseButton v-else kind="outlined" size="small" @click="showMore">Загрузить ещё</BaseButton>
           </div>
         </template>
       </div>

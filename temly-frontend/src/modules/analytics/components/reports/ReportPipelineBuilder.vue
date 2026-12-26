@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import type { ReportDimension } from '../../types'
 
 const props = defineProps<{
@@ -83,7 +83,7 @@ function removeDimension(index: number) {
 
               <v-tooltip v-if="props.uiKitDemo && modelValue.length > 1" :text="t('common.delete')">
                 <template #activator="{ props: tooltipProps }">
-                  <UiKitButton v-bind="tooltipProps" kind="ghost" compact size="small" icon="mdi-close" :aria-label="t('common.delete')" @click.stop="removeDimension(index)" />
+                  <BaseButton v-bind="tooltipProps" kind="ghost" compact size="small" icon="mdi-close" :aria-label="t('common.delete')" @click.stop="removeDimension(index)" />
                 </template>
               </v-tooltip>
               <button v-else-if="modelValue.length > 1" type="button" class="delete-btn px-2" @click.stop="removeDimension(index)">
@@ -104,7 +104,7 @@ function removeDimension(index: number) {
         <template #activator="{ props: addMenuProps }">
           <v-tooltip v-if="props.uiKitDemo" :text="t('reports.addLevel')">
             <template #activator="{ props: tooltipProps }">
-              <UiKitButton v-bind="{ ...tooltipProps, ...addMenuProps }" kind="outlined" compact size="small" icon="mdi-plus" color="primary" :aria-label="t('reports.addLevel')" class="ml-1" />
+              <BaseButton v-bind="{ ...tooltipProps, ...addMenuProps }" kind="outlined" compact size="small" icon="mdi-plus" color="primary" :aria-label="t('reports.addLevel')" class="ml-1" />
             </template>
           </v-tooltip>
           <v-btn v-else v-bind="addMenuProps" size="small" variant="outlined" class="add-btn rounded-lg ml-1" :title="t('reports.addLevel')">
@@ -124,7 +124,7 @@ function removeDimension(index: number) {
       <div class="expand-controls-group d-flex align-center border rounded-lg">
         <v-tooltip v-if="props.uiKitDemo" :text="t('reports.summary.expandAll')">
           <template #activator="{ props: tooltipProps }">
-            <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-more-horizontal" :aria-label="t('reports.summary.expandAll')" @click="emit('expand-all')" />
+            <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-more-horizontal" :aria-label="t('reports.summary.expandAll')" @click="emit('expand-all')" />
           </template>
         </v-tooltip>
         <v-btn v-else icon="mdi-unfold-more-horizontal" variant="text" size="small" color="medium-emphasis" :title="t('reports.summary.expandAll')" class="compact-action-btn" @click="emit('expand-all')" />
@@ -133,7 +133,7 @@ function removeDimension(index: number) {
 
         <v-tooltip v-if="props.uiKitDemo" :text="t('reports.summary.collapseAll')">
           <template #activator="{ props: tooltipProps }">
-            <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-less-horizontal" :aria-label="t('reports.summary.collapseAll')" @click="emit('collapse-all')" />
+            <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-unfold-less-horizontal" :aria-label="t('reports.summary.collapseAll')" @click="emit('collapse-all')" />
           </template>
         </v-tooltip>
         <v-btn v-else icon="mdi-unfold-less-horizontal" variant="text" size="small" color="medium-emphasis" :title="t('reports.summary.collapseAll')" class="compact-action-btn" @click="emit('collapse-all')" />
@@ -143,27 +143,27 @@ function removeDimension(index: number) {
 </template>
 
 <style scoped>
-.pipeline-panel { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; min-height: 58px; }
-.bg-surface { background: var(--ui-kit-surface) !important; }
-.text-primary { color: var(--ui-kit-primary) !important; }
-.text-h { color: var(--ui-kit-text-primary); }
+.pipeline-panel { background: var(--surface) !important; border-color: var(--border) !important; min-height: 58px; }
+.bg-surface { background: var(--surface) !important; }
+.text-primary { color: var(--primary) !important; }
+.text-h { color: var(--text-primary); }
 
-.dimension-chip { background: var(--ui-kit-surface); border-color: var(--ui-kit-border) !important; height: 36px; transition: all 0.2s ease; }
+.dimension-chip { background: var(--surface); border-color: var(--border) !important; height: 36px; transition: all 0.2s ease; }
 .dimension-chip:hover { border-color: rgba(255, 255, 255, 0.35) !important; }
 
 .chip-content { height: 100%; transition: background 0.15s; }
 .chip-content:hover { background: rgba(255, 255, 255, 0.04); }
 
-.delete-btn { height: 100%; background: transparent; border: none; border-left: 1px solid var(--ui-kit-border); color: var(--ui-kit-text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.delete-btn { height: 100%; background: transparent; border: none; border-left: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
 .delete-btn:hover { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
 
-.add-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 1px solid var(--ui-kit-border) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--ui-kit-text-secondary) !important; transition: background-color 0.15s ease, border-color 0.15s ease; }
+.add-btn { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 1px solid var(--border) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: var(--text-secondary) !important; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .add-btn:hover { border-color: rgba(255, 255, 255, 0.35) !important; background: rgba(255, 255, 255, 0.04) !important; }
 .cursor-pointer { cursor: pointer; }
 
 .expand-controls-group {
-  background: var(--ui-kit-surface);
-  border-color: var(--ui-kit-border) !important;
+  background: var(--surface);
+  border-color: var(--border) !important;
   height: 38px;
   padding: 0 2px;
 }
@@ -176,13 +176,13 @@ function removeDimension(index: number) {
 
 .compact-action-btn:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 
 .group-divider {
   width: 1px;
   height: 16px;
-  background: var(--ui-kit-border);
+  background: var(--border);
   opacity: 0.6;
 }
 

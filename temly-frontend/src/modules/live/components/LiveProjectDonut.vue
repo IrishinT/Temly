@@ -6,7 +6,7 @@ import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
 import { useEntityColor } from '@/common/composables/useEntityColor'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_SEGMENT_PAD_ANGLE, UI_KIT_CHART_TEXT, UI_KIT_CHART_TEXT_PRIMARY } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_OUTLINE_STYLE, CHART_SEGMENT_PAD_ANGLE, CHART_TEXT, CHART_TEXT_PRIMARY } from '@/common/ui/chartTokens'
 import { formatSummaryDuration, formatDurationClock } from '@/modules/tracker/utils/history'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveProjectShareDto, LiveMemberDto } from '../types'
@@ -222,8 +222,8 @@ const chartOption = computed(() => {
       subtext: t('live.todayTotal'),
       left: 'center',
       top: '38%',
-      textStyle: { color: props.uiKitDemo ? UI_KIT_CHART_TEXT_PRIMARY : '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontFamily : 'monospace' },
-      subtextStyle: { color: props.uiKitDemo ? UI_KIT_CHART_TEXT.color : 'rgba(255,255,255,0.5)', fontSize: 12, fontFamily: props.uiKitDemo ? UI_KIT_CHART_TEXT.fontFamily : undefined, textTransform: 'uppercase' }
+      textStyle: { color: props.uiKitDemo ? CHART_TEXT_PRIMARY : '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: props.uiKitDemo ? CHART_TEXT.fontFamily : 'monospace' },
+      subtextStyle: { color: props.uiKitDemo ? CHART_TEXT.color : 'rgba(255,255,255,0.5)', fontSize: 12, fontFamily: props.uiKitDemo ? CHART_TEXT.fontFamily : undefined, textTransform: 'uppercase' }
     },
     tooltip: {
       show: hasData,
@@ -260,8 +260,8 @@ const chartOption = computed(() => {
         radius: ['60%', '85%'],
         center: ['50%', '50%'],
         avoidLabelOverlap: false,
-        itemStyle: props.uiKitDemo ? { ...UI_KIT_CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
-        padAngle: props.uiKitDemo ? UI_KIT_CHART_SEGMENT_PAD_ANGLE : 0,
+        itemStyle: props.uiKitDemo ? { ...CHART_OUTLINE_STYLE, borderRadius: 4 } : { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        padAngle: props.uiKitDemo ? CHART_SEGMENT_PAD_ANGLE : 0,
         label: { show: false },
         data: hasData
           ? data
@@ -276,7 +276,7 @@ const chartOption = computed(() => {
 <template>
   <v-card :class="['chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-2">
-      <v-icon icon="mdi-chart-donut" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.projects : '#aa3bff'" size="22" />
+      <v-icon icon="mdi-chart-donut" :color="uiKitDemo ? CHART_ACCENTS.projects : '#aa3bff'" size="22" />
       <span class="text-subtitle-1 font-weight-bold text-h" :class="uiKitDemo && 'ui-type-card-title'">{{ t('live.distributionTitle') }}</span>
     </div>
 
@@ -338,10 +338,10 @@ const chartOption = computed(() => {
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 .min-w-0 {
   min-width: 0;
@@ -412,7 +412,7 @@ const chartOption = computed(() => {
 }
 .client-subtext {
   font-size: 0.72rem !important;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
   opacity: 0.65;
   line-height: 1.2;
 }
@@ -436,7 +436,7 @@ const chartOption = computed(() => {
 .percentage-badge {
   font-family: var(--v-font-body);
   font-size: 0.72rem;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.05);
   border-radius: 4px;
   padding: 1px 5px;
@@ -444,7 +444,7 @@ const chartOption = computed(() => {
 }
 .legend-item:hover .percentage-badge {
   background: rgba(255, 255, 255, 0.1);
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 
 .duration-col {

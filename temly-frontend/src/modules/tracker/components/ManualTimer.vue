@@ -115,7 +115,7 @@ async function handleSubmit() {
           :model-value="props.description"
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
-          :class="props.uiKitDemo ? 'ui-kit-report-field' : undefined"
+          :class="props.uiKitDemo ? 'form-field' : undefined"
           @update:model-value="emit('update:description', $event)"
           @task-selected="onTaskSelected"
         />
@@ -163,7 +163,7 @@ async function handleSubmit() {
           size="large"
           elevation="2"
           :loading="isSubmitting"
-          :class="['font-weight-bold btn-add', props.uiKitDemo && 'ui-kit-primary-action']"
+          :class="['font-weight-bold btn-add', props.uiKitDemo && 'button--primary-filled']"
           @click="handleSubmit"
         >
           {{ t('tracker.add') }}

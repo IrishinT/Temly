@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <div v-bind="$attrs" :class="['ui-kit-dialog-actions', `ui-kit-dialog-actions--${layout}`]">
+  <div v-bind="$attrs" :class="['dialog-actions', `dialog-actions--${layout}`]">
     <slot name="cancel" />
     <slot />
     <slot name="confirm" />

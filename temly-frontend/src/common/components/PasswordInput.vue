@@ -71,16 +71,16 @@ defineExpose({
   width: 100%;
   padding: 0.75rem 2.5rem 0.75rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   font-size: 0.95rem;
   transition: border-color 0.2s;
 }
 
 .custom-input:focus {
-  border-color: var(--ui-kit-primary);
+  border-color: var(--primary);
 }
 
 .custom-input.is-invalid {
@@ -94,10 +94,10 @@ defineExpose({
 .password-toggle {
   position: absolute;
   right: 6px;
-  color: var(--ui-kit-text-secondary);
+  color: var(--text-secondary);
 }
 
 .password-toggle:hover {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 </style>

@@ -42,7 +42,7 @@ const auth = useAuthStore()
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--ui-kit-background);
+  background: var(--background);
 }
 
 .app-layout {

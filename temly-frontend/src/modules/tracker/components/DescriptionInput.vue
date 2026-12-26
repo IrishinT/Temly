@@ -38,7 +38,7 @@ watch(
 )
 
 function safeColor(colorObj: unknown): string {
-  if (!colorObj) return 'var(--ui-kit-text-secondary)'
+  if (!colorObj) return 'var(--text-secondary)'
   if (typeof colorObj === 'string' && colorObj.startsWith('#')) return colorObj
   return getEntityColor(isPaletteColor(colorObj) ? colorObj : null)
 }
@@ -160,10 +160,10 @@ function getTask(item: unknown): SuggestedTask {
 
 <style scoped>
 .description-input-field :deep(.v-field) {
-  background-color: var(--ui-kit-surface) !important;
+  background-color: var(--surface) !important;
   border-radius: 8px;
   font-size: 0.95rem;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-weight: 500;
 }
 
@@ -180,7 +180,7 @@ function getTask(item: unknown): SuggestedTask {
 }
 
 .suggestion-item {
-  border-bottom: 1px solid var(--ui-kit-border);
+  border-bottom: 1px solid var(--border);
   transition: background-color 0.15s ease;
 }
 .suggestion-item:last-child {
@@ -189,7 +189,7 @@ function getTask(item: unknown): SuggestedTask {
 
 .task-description {
   font-size: 1rem;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   letter-spacing: 0.01em;
 }
 
@@ -206,7 +206,7 @@ function getTask(item: unknown): SuggestedTask {
   max-width: 260px;
 }
 
-.text-h { color: var(--ui-kit-text-primary); }
+.text-h { color: var(--text-primary); }
 
 .tag-badge {
   height: 22px;

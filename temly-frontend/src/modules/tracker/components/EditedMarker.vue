@@ -47,9 +47,9 @@ const tooltip = computed(() => {
 <!-- Подсказка уходит в оверлей Vuetify, поэтому стиль глобальный, но только для своего класса -->
 <style>
 .edited-tooltip {
-  background: var(--ui-kit-surface) !important;
-  color: var(--ui-kit-text-primary) !important;
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   font-size: 0.8rem;

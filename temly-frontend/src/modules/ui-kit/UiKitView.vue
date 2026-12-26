@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { provide, ref } from 'vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import { entityColorPaletteKey } from '@/common/composables/useEntityColor'
 import ButtonExamples from './ButtonExamples.vue'
 import InputExamples from './InputExamples.vue'
@@ -13,10 +13,10 @@ import TrackerExamples from './TrackerExamples.vue'
 import WorkspaceExamples from './WorkspaceExamples.vue'
 import AuthExamples from './AuthExamples.vue'
 import CategoricalPaletteExamples from './CategoricalPaletteExamples.vue'
-import { UI_KIT_ENTITY_PALETTE } from './uiKitEntityPalette'
+import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 
 const section = ref('buttons')
-provide(entityColorPaletteKey, UI_KIT_ENTITY_PALETTE)
+provide(entityColorPaletteKey, ENTITY_PALETTE)
 const typographyStyles = [
   { name: 'Display', spec: '40 px · 600 · 1.15', tag: 'div', class: 'ui-type-display', sample: 'Время для важного' },
   { name: 'Заголовок страницы', spec: '28 px · 600 · 1.25', tag: 'div', class: 'ui-type-page-title', sample: 'Рабочее пространство' },
@@ -81,8 +81,8 @@ const typographyStyles = [
           </nav>
           <v-text-field label="Поиск проекта" variant="outlined" density="compact" hide-details />
           <div class="d-flex flex-wrap ga-2 mt-4">
-            <UiKitButton kind="primary">Сохранить</UiKitButton>
-            <UiKitButton kind="secondary">Отмена</UiKitButton>
+            <BaseButton kind="primary">Сохранить</BaseButton>
+            <BaseButton kind="secondary">Отмена</BaseButton>
           </div>
         </section>
         <section class="ui-type-example">
@@ -107,10 +107,10 @@ const typographyStyles = [
 </template>
 
 <style scoped>
-.ui-type-row { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); align-items: baseline; gap: var(--ui-kit-space-5); padding: var(--ui-kit-space-3) 0; border-bottom: 1px solid var(--ui-kit-border); }
-.ui-type-meta { display: flex; flex-direction: column; gap: var(--ui-kit-space-1); }
-.ui-type-meta strong { font-size: var(--ui-kit-type-secondary-size); font-weight: 600; }
-.ui-type-meta span { color: var(--ui-kit-text-secondary); font-size: var(--ui-kit-type-metadata-size); }
-.ui-type-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--ui-kit-space-4); }
+.ui-type-row { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); align-items: baseline; gap: var(--space-5); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.ui-type-meta { display: flex; flex-direction: column; gap: var(--space-1); }
+.ui-type-meta strong { font-size: var(--type-secondary-size); font-weight: 600; }
+.ui-type-meta span { color: var(--text-secondary); font-size: var(--type-metadata-size); }
+.ui-type-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
 @media (max-width: 600px) { .ui-type-row { grid-template-columns: 1fr; gap: 8px; } }
 </style>

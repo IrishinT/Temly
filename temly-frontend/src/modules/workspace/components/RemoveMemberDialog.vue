@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import type { WorkspaceMemberResponse } from '@/modules/workspace/types'
 
 defineProps<{
@@ -19,7 +19,7 @@ const { t } = useI18n()
 
 <template>
   <v-dialog :model-value="!!target" max-width="420" @update:model-value="emit('close')">
-    <UiKitDialogFrame
+    <DialogFrame
       :ui-kit="uiKitDemo"
       variant="danger"
       class="bg-surface rounded-xl border pa-1"
@@ -39,28 +39,28 @@ const { t } = useI18n()
       </template>
       <template #actions>
         <v-spacer></v-spacer>
-        <v-btn variant="text" class="text-none ui-kit-confirm-cancel ui-kit-secondary-action ui-kit-secondary-neutral" :disabled="loading" @click="emit('close')">
+        <v-btn variant="text" class="text-none dialog-action--cancel button--secondary button--secondary-neutral" :disabled="loading" @click="emit('close')">
           {{ t('team.cancel') }}
         </v-btn>
         <v-btn
           color="error"
           variant="flat"
-          class="text-none font-weight-bold px-4 rounded-lg ui-kit-confirm-action ui-kit-semantic-action ui-kit-semantic-filled ui-kit-semantic-filled-balanced ui-kit-semantic-danger"
+          class="text-none font-weight-bold px-4 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--danger"
           :loading="loading"
           @click="target && emit('confirm', target.userId)"
         >
           {{ t('team.removeBtn') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 .text-h {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
 }
 </style>

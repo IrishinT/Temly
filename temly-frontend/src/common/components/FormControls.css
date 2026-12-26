@@ -1,0 +1,182 @@
+:root .form-controls { display: contents; }
+:root .ui-kit-fill-demo .form-field .v-field,
+:root .ui-kit-fill-demo .report-search-field .v-field,
+:root .ui-kit-selections .form-select .v-field,
+:root .ui-kit-inline-create .form-field .v-field,
+:root .form-controls .form-field .v-field,
+.v-overlay .ui-kit-client-dialog .form-field .v-field,
+.v-overlay .dialog-frame .form-field .v-field,
+.v-overlay .dialog-frame .form-controls .form-field .v-field,
+.ui-kit-selector-preview .custom-search-wrapper {
+  min-width: 0;
+  background-color: var(--field-fill) !important;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  font-size: var(--field-font-size);
+}
+
+:root .form-controls .form-field:is(.ui-type-control, .ui-type-secondary, .ui-type-caption, .ui-type-menu) :is(.v-field, .v-field__input, .v-label, input, textarea, .v-select__selection-text) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+:root .ui-kit-fill-demo .form-field .v-field__input,
+:root .ui-kit-fill-demo .report-search-field .v-field__input,
+:root .ui-kit-selections .form-select .v-field__input,
+:root .ui-kit-inline-create .form-field .v-field__input,
+:root .form-controls .form-field .v-field__input,
+.v-overlay .ui-kit-client-dialog .form-field .v-field__input,
+.v-overlay .dialog-frame .form-field .v-field__input,
+.v-overlay .dialog-frame .form-controls .form-field .v-field__input,
+.ui-kit-selector-preview .custom-search-wrapper .custom-search-input {
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+:root .ui-kit-fill-demo input::placeholder,
+:root .ui-kit-fill-demo textarea::placeholder,
+:root .ui-kit-selections .form-select input::placeholder,
+:root .ui-kit-inline-create .form-field input::placeholder,
+:root .ui-kit-inline-create .form-field textarea::placeholder,
+:root .form-controls .form-field input::placeholder,
+:root .form-controls .form-field textarea::placeholder,
+.v-overlay .ui-kit-client-dialog .form-field input::placeholder,
+.v-overlay .ui-kit-client-dialog .form-field textarea::placeholder,
+.v-overlay .dialog-frame .form-field input::placeholder,
+.v-overlay .dialog-frame .form-field textarea::placeholder,
+.v-overlay .dialog-frame .form-controls .form-field input::placeholder,
+.v-overlay .dialog-frame .form-controls .form-field textarea::placeholder,
+.ui-kit-selector-preview .custom-search-wrapper .custom-search-input::placeholder {
+  color: var(--field-placeholder);
+  opacity: 1;
+}
+
+:root .ui-kit-fill-demo .form-field .v-field__outline,
+:root .ui-kit-fill-demo .report-search-field .v-field__outline,
+:root .ui-kit-selections .form-select .v-field__outline,
+:root .ui-kit-inline-create .form-field .v-field__outline,
+:root .form-controls .form-field .v-field__outline,
+.v-overlay .ui-kit-client-dialog .form-field .v-field__outline,
+.v-overlay .dialog-frame .form-field .v-field__outline,
+.v-overlay .dialog-frame .form-controls .form-field .v-field__outline,
+.ui-kit-selector-preview .custom-search-wrapper {
+  --field-border-color: var(--field-border);
+  --field-border-opacity: 48%;
+  color: var(--field-border-color);
+  --v-field-border-opacity: var(--field-border-opacity);
+}
+
+:root .ui-kit-fill-demo .v-field:hover:not(.v-field--disabled) .v-field__outline,
+:root .ui-kit-selections .form-select .v-field:hover:not(.v-field--disabled) .v-field__outline,
+:root .ui-kit-inline-create .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+:root .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+.v-overlay .ui-kit-client-dialog .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+.v-overlay .dialog-frame .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+.v-overlay .dialog-frame .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+.ui-kit-selector-preview .custom-search-wrapper:hover {
+  --field-border-opacity: 68%;
+}
+
+:root .ui-kit-fill-demo .v-field--focused .v-field__outline,
+:root .ui-kit-fill-demo .v-field:focus-within .v-field__outline,
+:root .ui-kit-selections .form-select .v-field--focused .v-field__outline,
+:root .ui-kit-inline-create .form-field .v-field--focused .v-field__outline,
+:root .ui-kit-inline-create .form-field .v-field:focus-within .v-field__outline,
+:root .form-controls .form-field .v-field--focused .v-field__outline,
+:root .form-controls .form-field .v-field:focus-within .v-field__outline,
+.v-overlay .ui-kit-client-dialog .form-field .v-field--focused .v-field__outline,
+.v-overlay .ui-kit-client-dialog .form-field .v-field:focus-within .v-field__outline,
+.v-overlay .dialog-frame .form-field .v-field--focused .v-field__outline,
+.v-overlay .dialog-frame .form-field .v-field:focus-within .v-field__outline,
+.v-overlay .dialog-frame .form-controls .form-field .v-field--focused .v-field__outline,
+.v-overlay .dialog-frame .form-controls .form-field .v-field:focus-within .v-field__outline,
+.ui-kit-selector-preview .custom-search-wrapper:focus-within {
+  --field-border-color: var(--primary);
+  --field-border-opacity: 100%;
+}
+
+.ui-kit-selector-preview .custom-search-wrapper {
+  --field-fill: var(--field-fill-light);
+  margin: var(--space-2) var(--space-2) 0;
+  border: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--field-border-color) var(--field-border-opacity), transparent);
+  color: var(--text-primary);
+}
+
+.ui-kit-selector-preview .custom-search-wrapper:focus-within {
+  box-shadow: inset 0 0 0 2px var(--field-border-color);
+}
+
+.v-overlay .dialog-frame .form-controls .v-input--error {
+  --v-theme-error: var(--v-theme-semantic-danger);
+}
+.v-overlay .dialog-frame .form-controls .v-input--error .v-field__outline {
+  color: var(--semantic-danger) !important;
+  --v-field-border-opacity: 100%;
+}
+.v-overlay .dialog-frame .form-controls .v-input--error :is(.v-field--focused, .v-field:focus-within) .v-field__outline {
+  color: var(--semantic-danger) !important;
+  --v-field-border-opacity: 100%;
+}
+
+:root .ui-kit-fill-label,
+:root .ui-kit-selection-label,
+.v-overlay .ui-kit-client-dialog .ui-kit-fill-label,
+.v-overlay .dialog-frame .ui-kit-fill-label {
+  color: var(--field-label);
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+:root .ui-kit-fill-demo .v-divider {
+  border-color: var(--border);
+  opacity: 1;
+}
+
+:root .ui-kit-fill-demo .v-input--error {
+  --v-theme-error: var(--v-theme-semantic-danger);
+}
+
+:root .ui-kit-fill-demo .v-input--error .v-field__outline,
+:root .ui-kit-fill-demo .v-input--error .v-messages {
+  color: var(--semantic-danger) !important;
+  --v-field-border-opacity: 1;
+}
+
+:root .ui-kit-fill-demo .number-demo input[type='number'] {
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: textfield;
+}
+
+.v-overlay .ui-kit-client-dialog input[type='number'] {
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: textfield;
+}
+
+:root .ui-kit-fill-demo .number-demo input[type='number']::-webkit-inner-spin-button,
+:root .ui-kit-fill-demo .number-demo input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.v-overlay .ui-kit-client-dialog input[type='number']::-webkit-inner-spin-button,
+.v-overlay .ui-kit-client-dialog input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+
+
+.selection-menu { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-menu); background: var(--field-fill-dark); }
+.selection-menu .v-list { padding: var(--space-1); background: var(--field-fill-dark) !important; color: var(--text-primary); }
+.selection-menu .v-list-item { min-height: var(--list-row-height); border-radius: var(--radius-list-item); color: var(--text-primary); }
+.selection-menu .v-list-item:hover { background: var(--chip-bg); }
+.selection-menu .v-list-item--active { background: var(--selection-bg); color: var(--primary); }
+.selection-menu .v-list-item-title { overflow-wrap: anywhere; white-space: normal; }

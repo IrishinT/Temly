@@ -14,10 +14,10 @@ const { t } = useI18n()
 const strengthColor = computed(() => {
   if (props.uiKitDemo) {
     switch (props.strength) {
-      case 'weak': return 'var(--ui-kit-semantic-danger)'
-      case 'medium': return 'var(--ui-kit-semantic-warning)'
-      case 'strong': return 'var(--ui-kit-semantic-success)'
-      default: return 'var(--ui-kit-text-secondary)'
+      case 'weak': return 'var(--semantic-danger)'
+      case 'medium': return 'var(--semantic-warning)'
+      case 'strong': return 'var(--semantic-success)'
+      default: return 'var(--text-secondary)'
     }
   }
 
@@ -29,7 +29,7 @@ const strengthColor = computed(() => {
   }
 })
 
-const trackColor = computed(() => props.uiKitDemo ? 'var(--ui-kit-primary-hover-overlay)' : 'rgba(255, 255, 255, 0.12)')
+const trackColor = computed(() => props.uiKitDemo ? 'var(--primary-hover-overlay)' : 'rgba(255, 255, 255, 0.12)')
 
 const strengthLabel = computed(() => {
   switch (props.strength) {

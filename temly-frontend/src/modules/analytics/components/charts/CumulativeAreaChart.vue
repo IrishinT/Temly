@@ -6,7 +6,7 @@ import dayjs from 'dayjs'
 import { hexToRgba } from '@/common/utils/colors'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_BLUE, UI_KIT_CHART_GRID, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_BLUE, CHART_GRID, CHART_TEXT } from '@/common/ui/chartTokens'
 import type { TimelinePointDto } from '../../types'
 
 const props = withDefaults(defineProps<{
@@ -141,9 +141,9 @@ const chartOption = computed(() => {
       itemHeight: 8,
       inactiveColor: 'rgba(255, 255, 255, 0.2)', // Затухание через opacity
       formatter: (name: string) => props.uiKitDemo || name.length <= 24 ? name : name.slice(0, 22) + '…',
-      textStyle: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+      textStyle: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
       pageTextStyle: { color: '#fff' },
-      pageIconColor: props.uiKitDemo ? UI_KIT_CHART_BLUE[0] : '#aa3bff',
+      pageIconColor: props.uiKitDemo ? CHART_BLUE[0] : '#aa3bff',
       pageIconInactiveColor: 'rgba(255,255,255,0.2)'
     },
     grid: { left: '2%', right: '4%', bottom: '14%', top: '10%', containLabel: true },
@@ -152,14 +152,14 @@ const chartOption = computed(() => {
       boundaryGap: false,
       data: xAxisData,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.hours'),
-      nameTextStyle: { ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
-      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      nameTextStyle: { ...(props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
+      splitLine: { lineStyle: { color: props.uiKitDemo ? CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     series
   }
@@ -169,7 +169,7 @@ const chartOption = computed(() => {
 <template>
   <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-trending-up" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.growth : '#f59e0b'" :size="uiKitDemo ? 22 : 24" />
+      <v-icon icon="mdi-trending-up" :color="uiKitDemo ? CHART_ACCENTS.growth : '#f59e0b'" :size="uiKitDemo ? 22 : 24" />
       <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.cumulativeTitle') }}</h3>
     </div>
     <div class="chart-container">
@@ -179,6 +179,6 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
+.bg-surface { background: var(--surface) !important; }
 .chart-container { height: 340px; width: 100%; }
 </style>

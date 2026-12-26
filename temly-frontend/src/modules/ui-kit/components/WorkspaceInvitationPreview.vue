@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitDialogActions from '@/common/components/UiKitDialogActions.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
 
 defineProps<{
   state: 'loading' | 'ready' | 'mismatch' | 'error'
@@ -32,26 +32,26 @@ const emit = defineEmits<{
         <p class="text-body-2 text-medium-emphasis mb-0">{{ invitationText }}</p>
       </v-card-text>
       <v-card-actions class="px-5 pb-5 pt-5">
-        <UiKitDialogActions layout="form">
-          <template #cancel><UiKitButton kind="secondary" intent="cancel" @click="emit('decline')">Отклонить</UiKitButton></template>
-          <template #confirm><UiKitButton kind="primary" intent="confirm" @click="emit('accept')">Принять приглашение</UiKitButton></template>
-        </UiKitDialogActions>
+        <DialogActions layout="form">
+          <template #cancel><BaseButton kind="secondary" intent="cancel" @click="emit('decline')">Отклонить</BaseButton></template>
+          <template #confirm><BaseButton kind="primary" intent="confirm" @click="emit('accept')">Принять приглашение</BaseButton></template>
+        </DialogActions>
       </v-card-actions>
     </template>
     <template v-else-if="state === 'mismatch'">
       <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-3"><v-icon icon="mdi-account-switch-outline" color="semantic-warning" size="22" />Приглашение для другого аккаунта</v-card-title>
       <v-card-text class="px-5 pt-3 pb-4 text-body-1 text-medium-emphasis">Приглашение предназначено для {{ maskedInviteEmail }}, а вы вошли как {{ accountEmail }}.</v-card-text>
       <v-card-actions class="px-5 pb-5 pt-1">
-        <UiKitDialogActions layout="form">
-          <template #cancel><UiKitButton kind="secondary" intent="cancel" @click="emit('close')">Не сейчас</UiKitButton></template>
-          <template #confirm><UiKitButton kind="semantic-filled" semantic="warning" intent="confirm" @click="emit('switchAccount')">Сменить аккаунт</UiKitButton></template>
-        </UiKitDialogActions>
+        <DialogActions layout="form">
+          <template #cancel><BaseButton kind="secondary" intent="cancel" @click="emit('close')">Не сейчас</BaseButton></template>
+          <template #confirm><BaseButton kind="semantic-filled" semantic="warning" intent="confirm" @click="emit('switchAccount')">Сменить аккаунт</BaseButton></template>
+        </DialogActions>
       </v-card-actions>
     </template>
     <template v-else>
       <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-3"><v-icon icon="mdi-link-off" color="semantic-danger" size="22" />Ссылка недействительна</v-card-title>
       <v-card-text class="px-5 pt-3 pb-4 text-body-1 text-medium-emphasis">Приглашение истекло или больше не существует.</v-card-text>
-      <v-card-actions class="px-5 pb-5 pt-1"><UiKitButton kind="secondary" block @click="emit('close')">Закрыть</UiKitButton></v-card-actions>
+      <v-card-actions class="px-5 pb-5 pt-1"><BaseButton kind="secondary" block @click="emit('close')">Закрыть</BaseButton></v-card-actions>
     </template>
   </v-card>
 </template>

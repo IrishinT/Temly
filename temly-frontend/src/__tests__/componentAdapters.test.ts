@@ -2,9 +2,9 @@ import { createRenderer, h, type Component, type VNodeChild } from 'vue'
 import { createVuetify } from 'vuetify'
 import { VSelect, VTextField } from 'vuetify/components'
 import { describe, expect, it, vi } from 'vitest'
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
-import UiKitNumberField from '@/common/components/UiKitNumberField.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import NumberField from '@/common/components/NumberField.vue'
 
 type HostNode = {
   type: string
@@ -73,12 +73,12 @@ function classText(target: HostNode): string {
 describe('UI-kit component adapters', () => {
   it('applies an opt-in typography role to standard form controls without changing defaults', () => {
     const typed = render({
-      render: () => h(UiKitFormControls, { typography: 'control' }, {
+      render: () => h(FormControls, { typography: 'control' }, {
         default: () => [h(VTextField, { label: 'Task' }), h(VSelect, { items: ['Project'] })]
       })
     }, {})
     const unchanged = render({
-      render: () => h(UiKitFormControls, {}, { default: () => h(VTextField, { label: 'Task' }) })
+      render: () => h(FormControls, {}, { default: () => h(VTextField, { label: 'Task' }) })
     }, {})
 
     try {
@@ -93,7 +93,7 @@ describe('UI-kit component adapters', () => {
   it('renders the button default and named Vuetify slots, icon props, and fallthrough attributes', () => {
     const view = render({
       render: () => h('div', [
-        h(UiKitButton, {
+        h(BaseButton, {
           kind: 'semantic-filled',
           semantic: 'success',
           title: 'Save',
@@ -108,8 +108,8 @@ describe('UI-kit component adapters', () => {
           append: () => h('span', { class: 'test-button-append' }, 'After'),
           loader: () => h('span', { class: 'test-button-loader' }, 'Working')
         }),
-        h(UiKitButton, { kind: 'ghost', icon: 'mdi-close', 'aria-label': 'Close action', ripple: false }),
-        h(UiKitButton, { kind: 'outlined', prependIcon: 'mdi-play', ripple: false }, { default: () => 'Start' })
+        h(BaseButton, { kind: 'ghost', icon: 'mdi-close', 'aria-label': 'Close action', ripple: false }),
+        h(BaseButton, { kind: 'outlined', prependIcon: 'mdi-play', ripple: false }, { default: () => 'Start' })
       ])
     }, {})
 
@@ -124,8 +124,8 @@ describe('UI-kit component adapters', () => {
       expect(textContent(button)).toContain('Working')
       expect(findAll(iconButton, target => classText(target).includes('mdi-close'))).toHaveLength(1)
       expect(findAll(iconPropButton, target => classText(target).includes('mdi-play'))).toHaveLength(1)
-      expect(classText(button)).toContain('ui-kit-semantic-filled')
-      expect(classText(button)).toContain('ui-kit-semantic-success')
+      expect(classText(button)).toContain('button--semantic-filled')
+      expect(classText(button)).toContain('button--success')
       expect(button.props.title).toBe('Save')
       expect(button.props['aria-label']).toBe('Save action')
       expect(button.props['data-test']).toBe('action-button')
@@ -140,17 +140,17 @@ describe('UI-kit component adapters', () => {
   it('forwards click listeners to Vuetify and preserves each button preset', () => {
     const click = vi.fn()
     const variants = [
-      ['primary', undefined, 'ui-kit-primary-action'],
-      ['secondary', undefined, 'ui-kit-secondary-neutral'],
-      ['outlined', undefined, 'ui-kit-outlined-action'],
-      ['ghost', undefined, 'ui-kit-ghost-action'],
-      ['semantic-filled', 'warning', 'ui-kit-semantic-filled'],
-      ['semantic-soft', 'error', 'ui-kit-semantic-soft'],
-      ['semantic-outlined', 'success', 'ui-kit-semantic-outlined']
+      ['primary', undefined, 'button--primary-filled'],
+      ['secondary', undefined, 'button--secondary-neutral'],
+      ['outlined', undefined, 'button--outlined'],
+      ['ghost', undefined, 'button--ghost'],
+      ['semantic-filled', 'warning', 'button--semantic-filled'],
+      ['semantic-soft', 'error', 'button--semantic-soft'],
+      ['semantic-outlined', 'success', 'button--semantic-outlined']
     ] as const
 
     for (const [kind, semantic, expectedClass] of variants) {
-      const view = render(UiKitButton, { kind, semantic, ripple: false, onClick: click }, {
+      const view = render(BaseButton, { kind, semantic, ripple: false, onClick: click }, {
         default: () => 'Action label'
       })
       try {
@@ -175,7 +175,7 @@ describe('UI-kit component adapters', () => {
     const change = vi.fn()
 
     for (const mode of ['plain', 'stepper', 'arrows'] as const) {
-      const view = render(UiKitNumberField, {
+      const view = render(NumberField, {
         modelValue: 4,
         'onUpdate:modelValue': () => {},
         mode,
@@ -192,7 +192,7 @@ describe('UI-kit component adapters', () => {
         expect(findAll(view.root, target => classText(target).includes('test-number-append'))).toHaveLength(1)
         expect(findAll(view.root, target => classText(target).includes('test-number-prepend'))).toHaveLength(1)
         const input = findAll(view.root, target => target.type === 'input')[0]
-        const wrapper = findAll(view.root, target => classText(target).includes('ui-kit-number-field'))[0]
+        const wrapper = findAll(view.root, target => classText(target).includes('number-field'))[0]
         expect(input).toBeDefined()
         expect(input.props['aria-label']).toBe('Hours')
         expect(input.props.placeholder).toBe('Hours')
@@ -210,7 +210,7 @@ describe('UI-kit component adapters', () => {
   })
 
   it('shows the stepper unit and prevents edits in readonly mode', () => {
-    const view = render(UiKitNumberField, {
+    const view = render(NumberField, {
       modelValue: 3500,
       'onUpdate:modelValue': () => {},
       mode: 'stepper',

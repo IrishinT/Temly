@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -68,7 +68,7 @@ async function handleCreate() {
     max-width="400"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <UiKitDialogFrame :ui-kit="props.uiKitDemo" variant="form" class="bg-surface rounded-xl border" :style="props.uiKitDemo ? { '--ui-kit-field-fill': 'var(--ui-kit-field-fill-dark)' } : undefined" header-class="pt-5 px-5 text-h6 font-weight-bold" content-class="px-5 pt-3 pb-2" :actions-class="`px-5 pb-5 pt-2 ${props.uiKitDemo ? 'ui-kit-balanced-form-actions' : ''}`">
+    <DialogFrame :ui-kit="props.uiKitDemo" variant="form" class="bg-surface rounded-xl border" :style="props.uiKitDemo ? { '--field-fill': 'var(--field-fill-dark)' } : undefined" header-class="pt-5 px-5 text-h6 font-weight-bold" content-class="px-5 pt-3 pb-2" :actions-class="`px-5 pb-5 pt-2 ${props.uiKitDemo ? 'ui-kit-balanced-form-actions' : ''}`">
       <template #header>
         {{ t('team.newWorkspaceTitle') }}
       </template>
@@ -80,7 +80,7 @@ async function handleCreate() {
         <v-text-field
           v-if="props.uiKitDemo"
           v-model="workspaceName"
-          class="ui-kit-report-field"
+          class="form-field"
           variant="outlined"
           density="compact"
           hide-details
@@ -106,7 +106,7 @@ async function handleCreate() {
         <v-spacer v-if="!props.uiKitDemo"></v-spacer>
         <v-btn
           :variant="props.uiKitDemo ? 'outlined' : 'text'"
-          :class="['text-none', props.uiKitDemo ? 'ui-kit-outlined-action ui-kit-confirm-cancel' : undefined]"
+          :class="['text-none', props.uiKitDemo ? 'button--outlined dialog-action--cancel' : undefined]"
           :disabled="isCreating"
           @click="closeDialog"
         >
@@ -115,7 +115,7 @@ async function handleCreate() {
         <v-btn
           color="primary"
           variant="flat"
-          :class="['text-none', props.uiKitDemo ? 'ui-kit-primary-action ui-kit-confirm-action' : 'font-weight-bold px-4 rounded-lg']"
+          :class="['text-none', props.uiKitDemo ? 'button--primary-filled dialog-action--confirm' : 'font-weight-bold px-4 rounded-lg']"
           :loading="isCreating"
           :disabled="!workspaceName.trim()"
           @click="handleCreate"
@@ -123,29 +123,29 @@ async function handleCreate() {
           {{ t('team.create') }}
         </v-btn>
       </template>
-    </UiKitDialogFrame>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .dialog-input {
   width: 100%;
   padding: 0.6rem 0.8rem;
   border-radius: 8px;
-  border: 1px solid var(--ui-kit-border);
-  background: var(--ui-kit-background);
-  color: var(--ui-kit-text-primary);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text-primary);
   outline: none;
   transition: border-color 0.2s;
   font-size: 0.95rem;
 }
 
 .dialog-input:focus {
-  border-color: var(--ui-kit-primary);
+  border-color: var(--primary);
 }
 
 .text-error {

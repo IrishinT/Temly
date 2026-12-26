@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiKitDialogFrame from '@/common/components/UiKitDialogFrame.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import dayjs from 'dayjs'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
@@ -260,7 +260,7 @@ function onGroupDescriptionSave(newDesc: string) {
       @update:model-value="setAuditOpen"
     />
     <v-dialog v-model="deleteGroupDialogOpen" max-width="440">
-      <UiKitDialogFrame :ui-kit="!!options" variant="danger" class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6" header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2" content-class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis" actions-class="px-5 pb-4 pt-2 d-flex ga-3">
+      <DialogFrame :ui-kit="!!options" variant="danger" class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6" header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2" content-class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis" actions-class="px-5 pb-4 pt-2 d-flex ga-3">
         <template #header>
           <v-icon icon="mdi-alert-octagon" size="24" color="error" />
           {{ t('tracker.deleteGroup') }}
@@ -276,7 +276,7 @@ function onGroupDescriptionSave(newDesc: string) {
             variant="tonal"
             size="large"
             class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
-            :class="options ? ['ui-kit-confirm-cancel', 'ui-kit-secondary-action', 'ui-kit-secondary-neutral'] : undefined"
+            :class="options ? ['dialog-action--cancel', 'button--secondary', 'button--secondary-neutral'] : undefined"
             @click="deleteGroupDialogOpen = false"
           >
             {{ t('common.cancel') }}
@@ -286,20 +286,20 @@ function onGroupDescriptionSave(newDesc: string) {
             variant="flat"
             size="large"
             class="text-none font-weight-bold flex-1-1 rounded-lg"
-            :class="options ? ['ui-kit-confirm-action', 'ui-kit-semantic-action', 'ui-kit-semantic-filled', 'ui-kit-semantic-filled-balanced', 'ui-kit-semantic-danger'] : undefined"
+            :class="options ? ['dialog-action--confirm', 'button--semantic', 'button--semantic-filled', 'button--semantic-filled-balanced', 'button--danger'] : undefined"
             @click="confirmDeleteGroup"
           >
             {{ t('common.delete') }}
           </v-btn>
         </template>
-      </UiKitDialogFrame>
+      </DialogFrame>
     </v-dialog>
   </div>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--ui-kit-surface) !important;
+  background: var(--surface) !important;
 }
 
 .danger-dialog {
@@ -308,7 +308,7 @@ function onGroupDescriptionSave(newDesc: string) {
 
 .cancel-btn {
   background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--ui-kit-text-primary) !important;
+  color: var(--text-primary) !important;
 }
 
 .group-header-card {
@@ -316,12 +316,12 @@ function onGroupDescriptionSave(newDesc: string) {
   grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;
   align-items: center;
   gap: 1.25rem;
-  background: var(--ui-kit-surface) !important;
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
   transition: all 0.2s ease;
 }
 
-.group-header-card:hover { border-color: var(--ui-kit-primary-border); }
+.group-header-card:hover { border-color: var(--primary-border); }
 
 /* Контейнеры группы: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
 .group-meta, .group-time { display: contents; }
@@ -334,7 +334,7 @@ function onGroupDescriptionSave(newDesc: string) {
   align-items: center;
   gap: 6px 24px;
   padding-top: 8px;
-  border-top: 1px solid var(--ui-kit-border);
+  border-top: 1px solid var(--border);
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
@@ -364,14 +364,14 @@ function onGroupDescriptionSave(newDesc: string) {
 .group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
 .group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 
-.group-total-time { font-family: var(--v-font-body); font-weight: 700; font-size: 1.2rem; color: var(--ui-kit-text-primary); min-width: 75px; text-align: right; }
+.group-total-time { font-family: var(--v-font-body); font-weight: 700; font-size: 1.2rem; color: var(--text-primary); min-width: 75px; text-align: right; }
 .min-w-0 { min-width: 0; }
 .cursor-pointer { cursor: pointer; }
 
-.group-expand-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--ui-kit-border); border-radius: 6px; color: var(--ui-kit-text-primary); font-family: var(--v-font-body); font-size: 0.9rem; font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
-.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--ui-kit-primary); background: var(--ui-kit-selection-bg); color: var(--ui-kit-primary); }
-.group-expand-icon { color: var(--ui-kit-text-secondary); transition: transform 0.2s ease, color 0.2s ease; }
-.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--ui-kit-primary); }
+.group-expand-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-family: var(--v-font-body); font-size: 0.9rem; font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
+.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--primary); background: var(--selection-bg); color: var(--primary); }
+.group-expand-icon { color: var(--text-secondary); transition: transform 0.2s ease, color 0.2s ease; }
+.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--primary); }
 
 @media (max-width: 1024px) {
   .group-header-card { grid-template-columns: 1fr; gap: 0.5rem; }

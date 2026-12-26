@@ -381,7 +381,7 @@ function handleConfirmDeleteClient() { if (clientToDelete.value) deleteClientMut
 
 <style scoped>
 .clients-projects-view { display: flex; flex-direction: column; flex: 1; }
-.bg-surface { background: var(--ui-kit-surface) !important; border-color: var(--ui-kit-border) !important; }
-.border-b { border-bottom: 1px solid var(--ui-kit-border); }
-.archive-count { background: rgba(255, 255, 255, 0.1); color: var(--ui-kit-text-primary); font-size: 0.75rem; padding: 2px 6px; border-radius: 12px; }
+.bg-surface { background: var(--surface) !important; border-color: var(--border) !important; }
+.border-b { border-bottom: 1px solid var(--border); }
+.archive-count { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); font-size: 0.75rem; padding: 2px 6px; border-radius: 12px; }
 </style>

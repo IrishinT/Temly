@@ -48,7 +48,7 @@ async function handleSwitchWorkspace(newId: number) {
         <v-icon
           :icon="workspaceStore.isCurrentPersonal ? 'mdi-account' : 'mdi-domain'"
           size="18"
-          color="var(--ui-kit-primary)"
+          color="var(--primary)"
           class="flex-shrink-0"
         />
         <span class="text-truncate font-weight-bold workspace-name">
@@ -107,9 +107,9 @@ async function handleSwitchWorkspace(newId: number) {
 <style scoped>
 .workspace-trigger-btn {
   background: rgba(255, 255, 255, 0.035) !important;
-  border: 1px solid var(--ui-kit-border);
+  border: 1px solid var(--border);
   height: 40px !important;
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   transition: all 0.2s ease;
   overflow: hidden;
   max-width: 100%;
@@ -136,7 +136,7 @@ async function handleSwitchWorkspace(newId: number) {
 }
 
 .workspace-name {
-  color: var(--ui-kit-text-primary);
+  color: var(--text-primary);
   font-size: 0.9rem;
   min-width: 0;
   overflow: hidden;
@@ -145,8 +145,8 @@ async function handleSwitchWorkspace(newId: number) {
 }
 
 .workspace-menu-card {
-  background: var(--ui-kit-surface);
-  border: 1px solid var(--ui-kit-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   min-width: 220px;
 }

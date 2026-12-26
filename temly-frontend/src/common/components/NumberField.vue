@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from 'vue'
-import UiKitButton from './UiKitButton.vue'
-import { clampUiKitNumber, isUiKitNumberPasteAllowed } from './uiKitNumberFieldModel'
+import BaseButton from './BaseButton.vue'
+import { clampNumber, isNumberPasteAllowed } from './numberFieldModel'
 
 const props = withDefaults(defineProps<{
   mode?: 'arrows' | 'stepper' | 'plain'
@@ -45,17 +45,17 @@ const inputValue = computed<string>({
   }
 })
 const suffix = computed(() => (props.showUnit ?? props.mode !== 'stepper') ? props.unit : undefined)
-const rootStyle = computed(() => ({ '--ui-kit-field-fill': `var(--ui-kit-field-fill-${props.fill})` }))
+const rootStyle = computed(() => ({ '--field-fill': `var(--field-fill-${props.fill})` }))
 const stepperButtonsDisabled = computed(() => Boolean(attrs.disabled || attrs.readonly))
 
 function commitValue() {
   if (model.value == null) return
-  model.value = clampUiKitNumber(model.value, props.min, props.max, props.step)
+  model.value = clampNumber(model.value, props.min, props.max, props.step)
 }
 
 function adjust(amount: number) {
   const current = model.value ?? props.min
-  model.value = clampUiKitNumber(current + amount, props.min, props.max, props.step)
+  model.value = clampNumber(current + amount, props.min, props.max, props.step)
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -77,27 +77,27 @@ function handleBeforeInput(event: InputEvent) {
 
 function handlePaste(event: ClipboardEvent) {
   const value = event.clipboardData?.getData('text').trim() ?? ''
-  if (!isUiKitNumberPasteAllowed(value, props.allowDecimal, props.min < 0)) event.preventDefault()
+  if (!isNumberPasteAllowed(value, props.allowDecimal, props.min < 0)) event.preventDefault()
 }
 </script>
 
 <template>
   <div
     :class="[
-      'ui-kit-number-field',
-      `ui-kit-number-field--${mode}`,
-      mode === 'stepper' && 'ui-kit-stepper-buttons',
-      mode === 'plain' && 'ui-kit-number-plain',
+      'number-field',
+      `number-field--${mode}`,
+      mode === 'stepper' && 'number-field--stepper',
+      mode === 'plain' && 'number-field--plain',
       attrs.class
     ]"
     :style="rootStyle"
   >
     <template v-if="mode === 'stepper'">
-      <UiKitButton kind="secondary" type="button" aria-label="Уменьшить значение" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</UiKitButton>
+      <BaseButton kind="secondary" type="button" aria-label="Уменьшить значение" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</BaseButton>
       <v-text-field
         v-bind="attrs"
         v-model="inputValue"
-        class="ui-kit-report-field"
+        class="form-field"
         :variant="variant"
         :density="density"
         type="number"
@@ -118,13 +118,13 @@ function handlePaste(event: ClipboardEvent) {
           <slot :name="slotName" v-bind="slotProps ?? {}" />
         </template>
       </v-text-field>
-      <UiKitButton kind="secondary" type="button" aria-label="Увеличить значение" :disabled="stepperButtonsDisabled" @click="adjust(increment ?? step)">+</UiKitButton>
+      <BaseButton kind="secondary" type="button" aria-label="Увеличить значение" :disabled="stepperButtonsDisabled" @click="adjust(increment ?? step)">+</BaseButton>
     </template>
     <v-text-field
       v-else
       v-bind="attrs"
       v-model="inputValue"
-      class="ui-kit-report-field"
+      class="form-field"
       :variant="variant"
       :density="density"
       type="number"
@@ -143,9 +143,9 @@ function handlePaste(event: ClipboardEvent) {
     >
       <template v-if="mode === 'arrows'" #append-inner="slotProps">
         <slot name="append-inner" v-bind="slotProps ?? {}" />
-        <span class="ui-kit-stepper-arrows">
-          <UiKitButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :aria-label="`Увеличить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(increment ?? step)" />
-          <UiKitButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :aria-label="`Уменьшить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(-(increment ?? step))" />
+        <span class="number-field__arrows">
+          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :aria-label="`Увеличить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(increment ?? step)" />
+          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :aria-label="`Уменьшить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(-(increment ?? step))" />
         </span>
       </template>
       <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">

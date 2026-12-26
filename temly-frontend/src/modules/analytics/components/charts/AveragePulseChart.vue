@@ -3,7 +3,7 @@ import type { TooltipComponentFormatterCallbackParams } from 'echarts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import { UI_KIT_CHART_ACCENTS, UI_KIT_CHART_GRID, UI_KIT_CHART_NO_OUTLINE_STYLE, UI_KIT_CHART_OUTLINE_STYLE, UI_KIT_CHART_TEXT } from '@/modules/ui-kit/uiKitChartTokens'
+import { CHART_ACCENTS, CHART_GRID, CHART_NO_OUTLINE_STYLE, CHART_OUTLINE_STYLE, CHART_TEXT } from '@/common/ui/chartTokens'
 import type { AveragePulseDto } from '../../types'
 
 const props = withDefaults(defineProps<{
@@ -21,7 +21,7 @@ const chartOption = computed(() => {
     return {
       value: Math.round(rawSeconds / 60),
       rawSeconds,
-      itemStyle: { ...(props.uiKitDemo ? (rawSeconds === 0 ? UI_KIT_CHART_NO_OUTLINE_STYLE : UI_KIT_CHART_OUTLINE_STYLE) : {}), color: props.uiKitDemo ? UI_KIT_CHART_ACCENTS.pulse : 'rgba(170, 59, 255, 0.7)', borderRadius: [4, 4, 0, 0] }
+      itemStyle: { ...(props.uiKitDemo ? (rawSeconds === 0 ? CHART_NO_OUTLINE_STYLE : CHART_OUTLINE_STYLE) : {}), color: props.uiKitDemo ? CHART_ACCENTS.pulse : 'rgba(170, 59, 255, 0.7)', borderRadius: [4, 4, 0, 0] }
     }
   })
 
@@ -52,18 +52,18 @@ const chartOption = computed(() => {
       type: 'category',
       data: HOURS,
       axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: { ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), interval: 2 }
+      axisLabel: { ...(props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), interval: 2 }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.minutes'),
       nameTextStyle: {
-        ...(props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }),
+        ...(props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }),
         align: 'left',
         padding: [0, 0, 8, 0]
       },
-      splitLine: { lineStyle: { color: props.uiKitDemo ? UI_KIT_CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: props.uiKitDemo ? UI_KIT_CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      splitLine: { lineStyle: { color: props.uiKitDemo ? CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
+      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
     },
     series: [
       {
@@ -80,7 +80,7 @@ const chartOption = computed(() => {
 <template>
   <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-chart-bell-curve" :color="uiKitDemo ? UI_KIT_CHART_ACCENTS.pulse : '#aa3bff'" :size="uiKitDemo ? 22 : 24" />
+      <v-icon icon="mdi-chart-bell-curve" :color="uiKitDemo ? CHART_ACCENTS.pulse : '#aa3bff'" :size="uiKitDemo ? 22 : 24" />
       <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.pulseTitle') }}</h3>
     </div>
     <div class="chart-container">
@@ -90,6 +90,6 @@ const chartOption = computed(() => {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--ui-kit-surface) !important; }
+.bg-surface { background: var(--surface) !important; }
 .chart-container { height: 320px; width: 100%; }
 </style>

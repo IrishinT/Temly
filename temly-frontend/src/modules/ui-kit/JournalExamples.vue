@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import DateRangePicker from '@/common/components/DateRangePicker.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
-import UiKitButton from '@/common/components/UiKitButton.vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import WorkspaceJournalEventRow from './components/WorkspaceJournalEventRow.vue'
 import type { JournalGroup } from './workspaceUiKitTypes'
 import { workspaceJournalActors, workspaceJournalDemoEvents, workspaceJournalEventTitles, workspaceJournalGroups } from './workspaceUiKitDemoData'
@@ -44,23 +44,23 @@ function showState(value: typeof state.value) {
         </v-btn-toggle>
       </div>
 
-      <UiKitFormControls v-if="state !== 'forbidden'" fill="light" typography="control" menu-typography="menu">
+      <FormControls v-if="state !== 'forbidden'" fill="light" typography="control" menu-typography="menu">
         <div class="journal-demo-filters">
           <DateRangePicker v-model="dateRange" :display-value="periodLabel" ui-kit-demo />
           <v-select v-model="actor" :items="workspaceJournalActors" item-title="title" item-value="value" aria-label="Автор" prepend-inner-icon="mdi-account-outline" hide-details />
           <v-select v-model="group" :items="workspaceJournalGroups" item-title="title" item-value="value" aria-label="Группа событий" prepend-inner-icon="mdi-filter-variant" hide-details />
         </div>
-      </UiKitFormControls>
+      </FormControls>
 
       <div v-if="state === 'error'" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state journal-demo-error-state" bare title="Не удалось загрузить журнал" subtitle="Проверьте подключение и повторите попытку." icon="mdi-alert-circle-outline" min-height="var(--ui-kit-journal-state-min-height)" />
-        <UiKitButton kind="outlined" prepend-icon="mdi-refresh" @click="showState('content')">Повторить</UiKitButton>
+        <EmptyState class="ui-kit-empty-state journal-demo-error-state" bare title="Не удалось загрузить журнал" subtitle="Проверьте подключение и повторите попытку." icon="mdi-alert-circle-outline" min-height="var(--journal-state-min-height)" />
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="showState('content')">Повторить</BaseButton>
       </div>
       <div v-else-if="state === 'forbidden'" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state" bare title="Нет доступа" subtitle="Для просмотра журнала нужна роль владельца или администратора пространства." icon="mdi-lock-outline" min-height="var(--ui-kit-journal-state-min-height)" />
+        <EmptyState class="ui-kit-empty-state" bare title="Нет доступа" subtitle="Для просмотра журнала нужна роль владельца или администратора пространства." icon="mdi-lock-outline" min-height="var(--journal-state-min-height)" />
       </div>
       <div v-else-if="state === 'empty' || (state === 'content' && filteredEvents.length === 0)" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state" bare :title="state === 'empty' ? 'Событий за этот период нет' : 'По этим фильтрам событий нет'" subtitle="Измените период или фильтры журнала." :icon="state === 'empty' ? 'mdi-history' : 'mdi-filter-off-outline'" min-height="var(--ui-kit-journal-state-min-height)" />
+        <EmptyState class="ui-kit-empty-state" bare :title="state === 'empty' ? 'Событий за этот период нет' : 'По этим фильтрам событий нет'" subtitle="Измените период или фильтры журнала." :icon="state === 'empty' ? 'mdi-history' : 'mdi-filter-off-outline'" min-height="var(--journal-state-min-height)" />
       </div>
       <div v-else-if="state === 'loading'" class="journal-demo-state"><LoadingIndicator>Загружаем журнал…</LoadingIndicator></div>
       <v-table v-else class="journal-demo-table ui-type-table">

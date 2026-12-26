@@ -7,7 +7,7 @@ import { hexToRgba } from '@/common/utils/colors'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ReportTreeNodeDto, ReportDimension } from '../../types'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
-import UiKitButton from '@/common/components/UiKitButton.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -100,7 +100,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
         <template v-if="isExpandable">
           <v-tooltip v-if="props.uiKitDemo" :text="t('tracker.expandCollapse')">
             <template #activator="{ props: tooltipProps }">
-              <UiKitButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.expandCollapse')" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded" />
+              <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.expandCollapse')" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded" />
             </template>
           </v-tooltip>
           <v-btn v-else icon variant="text" size="x-small" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded">
@@ -208,20 +208,20 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 .tree-node-row { transition: background 0.15s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
 .tree-node-row:hover { background: rgba(255, 255, 255, 0.04); }
 .tree-node-row.is-root { background: rgba(255, 255, 255, 0.02); margin-top: 4px; }
-.expand-icon-btn { width: 20px !important; height: 20px !important; color: var(--ui-kit-text-secondary) !important; transition: transform 0.2s ease; }
-.expand-icon-btn.is-open { transform: rotate(90deg); color: var(--ui-kit-primary) !important; }
+.expand-icon-btn { width: 20px !important; height: 20px !important; color: var(--text-secondary) !important; transition: transform 0.2s ease; }
+.expand-icon-btn.is-open { transform: rotate(90deg); color: var(--primary) !important; }
 .expand-placeholder { width: 20px; }
-.node-label { font-size: 0.95rem; color: var(--ui-kit-text-primary); }
-.text-primary { color: var(--ui-kit-primary) !important; }
+.node-label { font-size: 0.95rem; color: var(--text-primary); }
+.text-primary { color: var(--primary) !important; }
 .percentage-wrapper { width: 125px; flex-shrink: 0; }
 .percentage-bar { width: 70px; background: rgba(255, 255, 255, 0.08); }
-.percentage-text { font-family: var(--v-font-body); color: var(--ui-kit-text-secondary); min-width: 42px; text-align: right; white-space: nowrap !important; }
-.node-duration { font-family: var(--v-font-body); font-size: 1rem; color: var(--ui-kit-text-primary); min-width: 80px; text-align: right; }
+.percentage-text { font-family: var(--v-font-body); color: var(--text-secondary); min-width: 42px; text-align: right; white-space: nowrap !important; }
+.node-duration { font-family: var(--v-font-body); font-size: 1rem; color: var(--text-primary); min-width: 80px; text-align: right; }
 .entry-leaf-row { background: rgba(255, 255, 255, 0.015); border-left: 2px solid rgba(var(--v-theme-primary), 0.4); transition: background 0.15s ease; }
 .entry-leaf-row:hover { background: rgba(255, 255, 255, 0.035); }
-.next-day-badge { font-size: 0.75rem; font-weight: 700; color: var(--ui-kit-primary); background: rgba(var(--v-theme-primary), 0.15); padding: 1px 4px; border-radius: 4px; line-height: 1; }
-.entry-duration { font-family: var(--v-font-body); font-size: 0.9rem; color: var(--ui-kit-text-secondary); min-width: 75px; text-align: right; }
+.next-day-badge { font-size: 0.75rem; font-weight: 700; color: var(--primary); background: rgba(var(--v-theme-primary), 0.15); padding: 1px 4px; border-radius: 4px; line-height: 1; }
+.entry-duration { font-family: var(--v-font-body); font-size: 0.9rem; color: var(--text-secondary); min-width: 75px; text-align: right; }
 .cursor-pointer { cursor: pointer; }
 .entry-tag-badge { border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; max-width: 110px; }
-.entry-tag-more { background: rgba(255, 255, 255, 0.08); color: var(--ui-kit-text-secondary); cursor: help; }
+.entry-tag-more { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); cursor: help; }
 </style>

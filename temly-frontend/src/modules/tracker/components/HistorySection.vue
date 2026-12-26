@@ -97,7 +97,7 @@ const allEntriesFlat = computed(() => {
       <v-btn
         v-if="!isCurrentWeek"
         variant="outlined"
-        color="var(--ui-kit-text-secondary)"
+        color="var(--text-secondary)"
         class="mt-4 text-none"
         @click="thisWeek"
       >
@@ -141,9 +141,9 @@ const allEntriesFlat = computed(() => {
 .empty-state, .loading-state {
   text-align: center;
   padding: 3rem 2rem;
-  color: var(--ui-kit-text-secondary);
-  background: var(--ui-kit-surface);
-  border: 1px dashed var(--ui-kit-border);
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px dashed var(--border);
   border-radius: 12px;
 }
 .mb-6 { margin-bottom: 1.5rem; }

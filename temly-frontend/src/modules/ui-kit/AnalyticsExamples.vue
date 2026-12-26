@@ -16,7 +16,7 @@ import ReportPipelineBuilder from '@/modules/analytics/components/reports/Report
 import ReportSearchInput from '@/modules/analytics/components/reports/ReportSearchInput.vue'
 import ReportTree from '@/modules/analytics/components/reports/ReportTree.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
-import UiKitFormControls from '@/common/components/UiKitFormControls.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import type { ClientShareDto, ReportEntriesPage, ReportExportHistoryItem, ReportFilterState, ReportTreeNodeDto, TimelinePointDto } from '@/modules/analytics/types'
 import LiveFilterBar from '@/modules/live/components/LiveFilterBar.vue'
@@ -122,10 +122,10 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
   <div class="d-flex flex-column ga-4">
     <h3 class="text-subtitle-1 font-weight-bold">Отчёты</h3>
     <div class="ui-kit-tracker-demo d-flex flex-column ga-4">
-      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+      <FormControls fill="light" typography="control" menu-typography="menu">
         <ReportFilterBar v-model:filters="filters" :options="options" ui-kit-demo />
         <ReportSearchInput v-model="filters.searchQuery" ui-kit-demo />
-      </UiKitFormControls>
+      </FormControls>
     </div>
     <ReportPipelineBuilder v-model="filters.groupBy" ui-kit-demo @expand-all="expandTrigger++" @collapse-all="collapseTrigger++" />
     <ReportTree :roots="tree" :is-loading="false" ui-kit-demo :expand-all-trigger="expandTrigger" :collapse-all-trigger="collapseTrigger" />
@@ -182,9 +182,9 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="error" class="text-none" @click="dashboardState = 'error'">Ошибка</v-btn>
     </v-btn-toggle>
     <template v-if="dashboardState === 'content'">
-      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+      <FormControls fill="light" typography="control" menu-typography="menu">
         <DashboardFilterBar v-model:filters="dashboardFilters" ui-kit-demo />
-      </UiKitFormControls>
+      </FormControls>
       <DashboardKpiCards :summary="summary" ui-kit-demo />
       <div class="chart-grid">
         <TimelineStackedChart :timeline="timeline" ui-kit-demo />
@@ -215,9 +215,9 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="forbidden" class="text-none" @click="liveState = 'forbidden'">Нет доступа</v-btn>
     </v-btn-toggle>
     <template v-if="liveState === 'content'">
-      <UiKitFormControls fill="light" typography="control" menu-typography="menu">
+      <FormControls fill="light" typography="control" menu-typography="menu">
         <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" ui-kit-demo />
-      </UiKitFormControls>
+      </FormControls>
       <div class="chart-grid">
         <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" ui-kit-demo />
         <LiveProjectDonut
@@ -270,7 +270,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
   min-height: 280px;
   align-items: center;
   justify-content: center;
-  color: var(--ui-kit-primary);
+  color: var(--primary);
 }
 
 @media (max-width: 900px) {
