@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { provide, ref } from 'vue'
-import BaseButton from '@/common/components/BaseButton.vue'
 import { entityColorPaletteKey } from '@/common/composables/useEntityColor'
+import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 import ButtonExamples from './ButtonExamples.vue'
 import InputExamples from './InputExamples.vue'
 import SelectionExamples from './SelectionExamples.vue'
@@ -13,9 +13,8 @@ import TrackerExamples from './TrackerExamples.vue'
 import WorkspaceExamples from './WorkspaceExamples.vue'
 import AuthExamples from './AuthExamples.vue'
 import CategoricalPaletteExamples from './CategoricalPaletteExamples.vue'
-import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 
-const section = ref('buttons')
+const section = ref('basics')
 provide(entityColorPaletteKey, ENTITY_PALETTE)
 const typographyStyles = [
   { name: 'Display', spec: '40 px · 600 · 1.15', tag: 'div', class: 'ui-type-display', sample: 'Время для важного' },
@@ -41,68 +40,46 @@ const typographyStyles = [
         <p class="text-medium-emphasis mt-2">Компоненты приложения на демонстрационных данных.</p>
       </div>
     </header>
-    <v-tabs v-model="section" color="primary" density="comfortable" aria-label="Разделы витрины">
-      <v-tab value="buttons">Кнопки</v-tab>
-      <v-tab value="typography">Типографика</v-tab>
-      <v-tab value="inputs">Поля</v-tab>
-      <v-tab value="selections">Элементы выбора</v-tab>
-      <v-tab value="categorical-palette">Цветовая палитра сущностей</v-tab>
-      <v-tab value="composites">Составные компоненты</v-tab>
-      <v-tab value="popups">Всплывающие элементы</v-tab>
-      <v-tab value="tracker">Трекер</v-tab>
-      <v-tab value="management">Проекты и команда</v-tab>
-      <v-tab value="analytics">Отчёты и обзор</v-tab>
-      <v-tab value="workspace">Настройки и журнал</v-tab>
-      <v-tab value="auth">Авторизация</v-tab>
+
+    <v-tabs v-model="section" color="primary" density="comfortable" aria-label="Разделы каталога UI-кита">
+      <v-tab value="basics">Основы</v-tab>
+      <v-tab value="fields">Поля и выбор</v-tab>
+      <v-tab value="dialogs">Диалоги и состояния</v-tab>
+      <v-tab value="working">Рабочие компоненты</v-tab>
+      <v-tab value="analytics">Отчёты и аналитика</v-tab>
     </v-tabs>
-    <ButtonExamples v-if="section === 'buttons'" />
-    <InputExamples v-else-if="section === 'inputs'" />
-    <SelectionExamples v-else-if="section === 'selections'" />
-    <CategoricalPaletteExamples v-else-if="section === 'categorical-palette'" />
-    <CompositeExamples v-else-if="section === 'composites'" />
-    <PopupExamples v-else-if="section === 'popups'" />
-    <v-card v-else-if="section === 'typography'" class="bg-surface rounded-xl border pa-5" elevation="0">
-      <h2 class="text-h5 ui-type-heading mb-2">Типографика Temly</h2>
-      <p class="text-body-1 text-medium-emphasis mb-6">Шкала текста на Manrope с лёгкой насыщенностью и комфортным межстрочным интервалом.</p>
-      <div class="d-flex flex-column ga-4">
-        <div v-for="style in typographyStyles" :key="style.name" class="ui-type-row">
-          <div class="ui-type-meta"><strong>{{ style.name }}</strong><span>{{ style.spec }}</span></div>
-          <component :is="style.tag" :class="style.class">{{ style.sample }}</component>
-        </div>
-      </div>
-      <v-divider class="my-6" />
-      <h3 class="text-h6 ui-type-heading mb-4">Примеры применения</h3>
-      <div class="ui-type-examples">
-        <section class="ui-type-example">
-          <h4 class="ui-type-section-title">Рабочее пространство</h4>
-          <p class="ui-type-work-body">Быстрые действия и основная информация для ежедневной работы.</p>
-          <nav class="d-flex flex-wrap ga-4 my-4" aria-label="Пример навигации">
-            <span class="ui-type-nav-active">Обзор</span><span class="ui-type-nav">Отчёты</span><span class="ui-type-nav">Настройки</span>
-          </nav>
-          <v-text-field label="Поиск проекта" variant="outlined" density="compact" hide-details />
-          <div class="d-flex flex-wrap ga-2 mt-4">
-            <BaseButton kind="primary">Сохранить</BaseButton>
-            <BaseButton kind="secondary">Отмена</BaseButton>
+
+    <template v-if="section === 'basics'">
+      <ButtonExamples />
+      <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
+        <h2 class="text-h5 ui-type-heading mb-2">Типографика Temly</h2>
+        <p class="text-body-1 text-medium-emphasis mb-6">Шкала текста на Manrope с лёгкой насыщенностью и комфортным межстрочным интервалом.</p>
+        <div class="d-flex flex-column ga-4">
+          <div v-for="style in typographyStyles" :key="style.name" class="ui-type-row">
+            <div class="ui-type-meta"><strong>{{ style.name }}</strong><span>{{ style.spec }}</span></div>
+            <component :is="style.tag" :class="style.class">{{ style.sample }}</component>
           </div>
-        </section>
-        <section class="ui-type-example">
-          <h4 class="ui-type-section-title">Учёт времени</h4>
-          <p class="ui-type-long-body">Сегодня вы уже поработали над несколькими задачами. Здесь собраны записи времени и итоги за выбранный период.</p>
-          <div class="ui-type-timer">01:24:38</div>
-          <div class="ui-type-number-row"><span>За неделю</span><strong>32:48:06</strong></div>
-          <div class="ui-type-number-row"><span>Записей</span><strong>1 284,50 ч</strong></div>
-          <v-table class="ui-type-table border rounded-lg mt-4">
-            <thead><tr><th>Задача</th><th>Время</th></tr></thead>
-            <tbody><tr><td>Подготовка макетов</td><td>02:45:18</td></tr><tr><td>Обсуждение</td><td>00:32:40</td></tr></tbody>
-          </v-table>
-        </section>
-      </div>
-    </v-card>
-    <TrackerExamples v-else-if="section === 'tracker'" />
-    <ManagementExamples v-else-if="section === 'management'" />
+        </div>
+      </v-card>
+      <CategoricalPaletteExamples />
+    </template>
+
+    <template v-else-if="section === 'fields'">
+      <InputExamples />
+      <SelectionExamples />
+      <CompositeExamples />
+    </template>
+
+    <PopupExamples v-else-if="section === 'dialogs'" />
+
+    <template v-else-if="section === 'working'">
+      <TrackerExamples />
+      <ManagementExamples />
+      <WorkspaceExamples />
+      <AuthExamples />
+    </template>
+
     <AnalyticsExamples v-else-if="section === 'analytics'" />
-    <WorkspaceExamples v-else-if="section === 'workspace'" />
-    <AuthExamples v-else-if="section === 'auth'" />
   </div>
 </template>
 
@@ -111,6 +88,5 @@ const typographyStyles = [
 .ui-type-meta { display: flex; flex-direction: column; gap: var(--space-1); }
 .ui-type-meta strong { font-size: var(--type-secondary-size); font-weight: 600; }
 .ui-type-meta span { color: var(--text-secondary); font-size: var(--type-metadata-size); }
-.ui-type-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
 @media (max-width: 600px) { .ui-type-row { grid-template-columns: 1fr; gap: 8px; } }
 </style>
