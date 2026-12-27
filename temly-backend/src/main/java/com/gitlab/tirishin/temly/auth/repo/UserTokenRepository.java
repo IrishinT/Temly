@@ -33,6 +33,7 @@ public interface UserTokenRepository extends JpaRepository<@NonNull UserTokenEnt
     @Query("UPDATE UserTokenEntity t SET t.expiresAt = :now WHERE t.user.id = :userId AND t.type = :type AND t.expiresAt > :now")
     void expireAllByUserIdAndType(@Param("userId") Long userId, @Param("type") TokenType type, @Param("now") Instant now);
 
+    // TODO: Учитывать окно расчёта cooldown при удалении просроченных токенов, чтобы не терять историю запросов.
     @Modifying
     @Query("DELETE FROM UserTokenEntity t WHERE t.expiresAt < :now")
     void deleteAllExpiredSince(@Param("now") Instant now);

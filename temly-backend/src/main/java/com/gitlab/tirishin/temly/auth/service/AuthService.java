@@ -57,6 +57,7 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 
 @Service
 @RequiredArgsConstructor
+// TODO: Рассмотреть явное объявление транзакций на уровне методов, поскольку большинство операций сервиса изменяют данные.
 @Transactional(readOnly = true)
 public class AuthService {
 
@@ -105,10 +106,14 @@ public class AuthService {
     public RegisterResponse register(CreateUserRequest request) {
         limitsService.requireRegistrationEnabled();
 
+        // TODO: Централизовать нормализацию email и использовать Locale.ROOT во всех сценариях работы с адресами электронной почты.
         String normalizedEmail = request.email().trim().toLowerCase();
         limitsService.requireEmailDomainAllowed(normalizedEmail);
+        // TODO: Обеспечить соблюдение глобального лимита пользователей при параллельной регистрации.
         limitsService.requireBelow(limits.maxUsers(), userRepository::countOpenAccounts, USER_LIMIT_REACHED);
 
+        // TODO: Проверить обработку нарушения уникальности email при параллельных запросах на регистрацию.
+        // Email остаётся занятым до окончательного закрытия аккаунта, включая период ожидания удаления.
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateResourceException(USER_ALREADY_EXISTS, "Email tried: " + DataMaskingUtils.maskEmail(normalizedEmail));
         }
@@ -123,6 +128,8 @@ public class AuthService {
         UserEntity savedUser = userRepository.save(user);
 
         // Создаем личное пространство
+        // TODO: Делегировать создание личного рабочего пространства
+        //  и назначение владельца сервису рабочих пространств.
         WorkspaceEntity personalWorkspace = WorkspaceEntity.builder()
                 .name("Personal")
                 .isPersonal(true)
@@ -148,6 +155,7 @@ public class AuthService {
         userTokenRepository.save(verificationToken);
 
         // Отправка письма в фоне
+        // TODO: Инициировать отправку письма только после успешного завершения транзакции, чтобы не отправлять недействительные ссылки.
         emailService.sendVerificationEmail(savedUser, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         return new RegisterResponse(savedUser.getId(), savedUser.getEmail(), "Registration successful. Please verify your email.");
@@ -160,21 +168,33 @@ public class AuthService {
     public AuthSessionResult verifyEmail(VerifyEmailRequest request) {
         String tokenHash = tokenService.hashToken(request.token());
 
+        /*
+          Блокирует владельца токена, чтобы исключить одновременное
+          изменение состояния аккаунта другими операциями.
+          После получения блокировки повторно загружает токен.
+         */
         UserTokenEntity userToken = findTokenAfterLockingOwner(tokenHash, TokenType.EMAIL_VERIFICATION);
 
         if (userToken.getExpiresAt().isBefore(Instant.now())) {
+            // TODO: Убрать удаление просроченного токена перед выбрасыванием
+            //  исключения, поскольку транзакция откатывается.
+            //  Очистку просроченных токенов выполняет фоновая задача.
             userTokenRepository.delete(userToken);
             throw new BadRequestException(TOKEN_EXPIRED, "Verification token has expired");
         }
 
         UserEntity user = userToken.getUser();
         requireActiveTokenOwner(user);
+
+        // TODO: Запретить повторное подтверждение уже подтверждённого аккаунта
+        //  и удалить все его токены подтверждения после успешной верификации.
         user.setVerified(true);
         userRepository.save(user);
 
         // Удаляем использованный токен
         userTokenRepository.delete(userToken);
 
+        // TODO: Использовать startSession() вместо дублирования логики создания авторизованной сессии.
         // Создаем первую сессию пользователя (Refresh Token)
         TokenService.TokenPair refreshPair = tokenService.generateTokenPair();
         RefreshTokenEntity refreshTokenEntity = RefreshTokenEntity.builder()
@@ -235,6 +255,7 @@ public class AuthService {
                 .build();
         userTokenRepository.save(verificationToken);
 
+        // TODO: Инициировать отправку письма после успешного завершения транзакции.
         emailService.sendVerificationEmail(user, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         // Следующая отправка - после кулдауна с учетом только что созданной попытки
@@ -278,6 +299,8 @@ public class AuthService {
      * транзакциях и не теряется при ошибке входа, а соединение с БД не удерживается на время проверки пароля.
      * Сессия создаётся в отдельной транзакции после повторной проверки аккаунта.
      */
+    // Не открываем общую транзакцию, чтобы не откатывать запись
+    // неудачных попыток входа и не удерживать соединение с БД во время проверки пароля.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthSessionResult login(AuthenticateUserRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -292,15 +315,21 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
             ).getPrincipal();
         } catch (BadCredentialsException e) {
+            // Сохраняем неудачную попытку независимо от результата входа.
             loginAttemptService.recordFailure(normalizedEmail);
             throw e;
         }
 
         loginAttemptService.reset(normalizedEmail);
 
+        // Открываем транзакцию только для повторной проверки состояния аккаунта и создания сессии.
         return transactionTemplate.execute(status -> {
+            // Блокируем аккаунт, чтобы его состояние не изменилось во время создания сессии.
             UserEntity user = userRepository.findByEmailForUpdate(normalizedEmail)
                     .filter(UserEntity::isActive)
+                    // После проверки пароля аккаунт мог быть удалён,
+                    // создан заново или его пароль мог измениться.
+                    // Убеждаемся, что результат аутентификации ещё актуален.
                     .filter(account -> account.getId().equals(principal.getId())
                             && account.getTokenVersion() == principal.getTokenVersion())
                     .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
@@ -326,6 +355,9 @@ public class AuthService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+
+        // Отзываем ранее выданные access-токены через изменение версии,
+        // а refresh-токены — через удаление их записей из БД.
         user.bumpTokenVersion();
         userRepository.save(user);
 
@@ -336,6 +368,9 @@ public class AuthService {
     /**
      * Лимит сессий на пользователя: при превышении удаляются самые старые
      */
+    // Вызывается внутри транзакции с заблокированной строкой
+    // пользователя, чтобы параллельное создание сессий
+    // не приводило к превышению установленного лимита.
     private void enforceSessionLimit(Long userId) {
         List<RefreshTokenEntity> sessions = refreshTokenRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
         if (sessions.size() > maxSessionsPerUser) {
@@ -359,6 +394,9 @@ public class AuthService {
         refreshTokenRepository.save(refreshTokenEntity);
         enforceSessionLimit(user.getId());
 
+        // TODO: Вынести определение рабочего пространства по умолчанию
+        //  в отдельный метод и получать только необходимый идентификатор.
+        //  Проверить порядок выбора рабочего пространства.
         Long defaultWorkspaceId = workspaceMemberRepository.findAllByUserId(user.getId())
                 .stream()
                 .findFirst()
@@ -388,6 +426,9 @@ public class AuthService {
                 .orElseThrow(() -> new BadRequestException(TOKEN_INVALID, "Invalid token"));
 
         if (session.getExpiresAt().isBefore(Instant.now())) {
+            // TODO: Убрать удаление просроченного токена перед выбрасыванием
+            //  исключения, поскольку транзакция откатывается.
+            //  Очистку просроченных токенов выполняет фоновая задача.
             refreshTokenRepository.delete(session);
             throw new BadRequestException(TOKEN_EXPIRED, "Session has expired. Please log in again.");
         }
@@ -399,6 +440,7 @@ public class AuthService {
         refreshTokenRepository.delete(session);
 
         // Создаем новый Refresh Token
+        // TODO: Вынести общую логику выпуска пары токенов, используемую при создании и обновлении сессии.
         TokenService.TokenPair newRefreshPair = tokenService.generateTokenPair();
         RefreshTokenEntity newSession = RefreshTokenEntity.builder()
                 .user(user)
@@ -422,8 +464,10 @@ public class AuthService {
     /**
      * Завершение сессии: удаление Refresh токена из БД.
      */
+    // TODO: Проверить корректность завершения сессии при одновременном обновлении refresh-токена.
     @Transactional
     public void logout(String rawRefreshToken) {
+        // Завершаем только текущую сессию. Уже выданный access-токен действует до истечения срока.
         if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
             String tokenHash = tokenService.hashToken(rawRefreshToken);
             refreshTokenRepository.deleteByTokenHash(tokenHash);
@@ -435,6 +479,7 @@ public class AuthService {
      * Защита от перечисления: ответ одной формы для любого email. Пока действует кулдаун, письмо не отправляем,
      * а действующие ссылки не трогаем. Возвращает, через сколько секунд можно запросить ссылку снова.
      */
+    // TODO: Унифицировать механизм ограничения частоты запросов для подтверждения email и восстановления пароля.
     @Transactional
     public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -474,6 +519,7 @@ public class AuthService {
                 .build();
         userTokenRepository.save(resetToken);
 
+        // TODO: Инициировать отправку письма после успешного завершения транзакции.
         emailService.sendPasswordResetEmail(user, tokenPair.rawToken(), LocaleContextHolder.getLocale());
 
         // Следующий запрос только после кулдауна с учетом только что созданной попытки
@@ -491,12 +537,16 @@ public class AuthService {
         UserTokenEntity userToken = findTokenAfterLockingOwner(tokenHash, TokenType.PASSWORD_RESET);
 
         if (userToken.getExpiresAt().isBefore(Instant.now())) {
+            // TODO: Убрать удаление просроченного токена перед выбрасыванием
+            //  исключения, поскольку транзакция откатывается.
+            //  Очистку просроченных токенов выполняет фоновая задача.
             userTokenRepository.delete(userToken);
             throw new BadRequestException(TOKEN_EXPIRED, "Password reset token has expired");
         }
 
         UserEntity user = userToken.getUser();
         requireActiveTokenOwner(user);
+        // TODO: Вынести общую логику изменения пароля и отзыва сессий для changePassword() и resetPassword().
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.bumpTokenVersion();
         userRepository.save(user);

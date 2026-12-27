@@ -19,8 +19,10 @@ import java.util.List;
 
 @Slf4j
 @Component
-@EnableScheduling
+@EnableScheduling // TODO: Перенести включение планировщика в общую конфигурацию приложения.
 @RequiredArgsConstructor
+// TODO: Вынести расписание фоновых задач и срок хранения устаревших приглашений в конфигурацию приложения.
+// TODO: Разделить фоновые задачи очистки по предметным модулям: аутентификация, пользователи и рабочие пространства.
 public class AuthCleanupScheduler {
 
     private final UserTokenRepository userTokenRepository;
@@ -53,6 +55,7 @@ public class AuthCleanupScheduler {
     /**
      * Очистка неподтверждённых аккаунтов старше установленного срока в 03:30
      */
+    // TODO: Рассмотреть пакетную очистку неподтверждённых аккаунтов, чтобы ограничить размер и продолжительность транзакций.
     @Scheduled(cron = "0 30 3 * * ?")
     @Transactional
     public void cleanupUnverifiedUsers() {
@@ -62,6 +65,10 @@ public class AuthCleanupScheduler {
         }
 
         Instant cutoff = Instant.now().minus(Duration.ofDays(retentionDays));
+
+        // TODO: Защитить очистку от параллельного подтверждения email.
+        //  Блокировать аккаунты и повторно проверять условия удаления
+        //  перед удалением пользователей и их личных пространств.
         List<Long> staleUserIds = userRepository.findUnverifiedUserIdsCreatedBefore(cutoff);
 
         if (staleUserIds.isEmpty()) {

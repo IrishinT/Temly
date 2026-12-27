@@ -6,6 +6,18 @@ import com.gitlab.tirishin.temly.common.exception.ErrorCode;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission;
 import com.gitlab.tirishin.temly.workspace.entity.WorkspaceRole;
 
+
+// TODO: При усложнении логики авторизации рассмотреть выделение проверок полномочий в отдельный класс.
+/**
+ * Хранит контекст текущего рабочего пространства в рамках потока.
+ * <p>
+ * Контекст устанавливается WorkspaceContextFilter и очищается
+ * после завершения обработки запроса.
+ * <p>
+ * Не передаётся автоматически в другие потоки.
+ * При выполнении фоновых задач необходимые данные пространства
+ * следует передавать явно.
+ */
 public class WorkspaceContextHolder {
 
     private static final ThreadLocal<WorkspaceContext> CONTEXT = new ThreadLocal<>();
@@ -25,6 +37,7 @@ public class WorkspaceContextHolder {
         return context != null ? context.workspaceId() : null;
     }
 
+    // TODO: Разделить отсутствие заголовка рабочего пространства и отсутствие уже сформированного контекста.
     public static Long getRequiredWorkspaceId() {
         Long workspaceId = getWorkspaceId();
         if (workspaceId == null) {
@@ -71,8 +84,9 @@ public class WorkspaceContextHolder {
     }
 
     /**
-     * Обязательная очистка потока после завершения HTTP-запроса,
-     * чтобы избежать утечек памяти в пуле потоков Tomcat.
+     * Очищает контекст после завершения запроса.
+     * Предотвращает сохранение данных предыдущего запроса
+     * при повторном использовании потока.
      */
     public static void clear() {
         CONTEXT.remove();

@@ -14,3 +14,4 @@
 
 - [Архитектура бэкенда](architecture/backend.md)
 - [Модель данных](architecture/data-model.md)
+- [Безопасность](architecture/security.md)

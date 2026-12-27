@@ -30,6 +30,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
+                // TODO: Проверить защищённость эндпоинтов, использующих refresh-cookie, при отключённой CSRF-защите.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -55,6 +56,9 @@ public class SecurityConfig {
         return http.build();
     }
 
+    // TODO: Получать зависимости @Bean-метода через параметры, не полагаясь на проксирование методов конфигурации.
+    // Предоставляем менеджер аутентификации для использования
+    // в собственной реализации входа через REST API.
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);

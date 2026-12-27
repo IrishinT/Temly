@@ -31,6 +31,7 @@ public interface RefreshTokenRepository extends JpaRepository<@NonNull RefreshTo
     @Query("SELECT r FROM RefreshTokenEntity r WHERE r.tokenHash = :tokenHash")
     Optional<RefreshTokenEntity> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
 
+    // TODO: Проверить необходимость исключения просроченных сессий при проверке лимита сессий пользователя.
     /**
      * Все сессии пользователя, от новых к старым (для лимита сессий)
      */

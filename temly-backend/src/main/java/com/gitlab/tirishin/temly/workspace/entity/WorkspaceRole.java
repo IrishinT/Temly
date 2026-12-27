@@ -9,6 +9,7 @@ import java.util.Set;
 
 import static com.gitlab.tirishin.temly.workspace.entity.WorkspacePermission.*;
 
+// TODO: Реализовать наследование разрешений между ролями, чтобы не дублировать разрешения нижестоящих ролей.
 @Getter
 @RequiredArgsConstructor
 public enum WorkspaceRole {
@@ -51,6 +52,8 @@ public enum WorkspaceRole {
     ));
 
     private final int weight;
+
+    // TODO: Сделать набор разрешений неизменяемым, чтобы исключить изменение полномочий ролей во время работы приложения.
     private final Set<WorkspacePermission> permissions;
 
     public boolean hasPermission(WorkspacePermission permission) {

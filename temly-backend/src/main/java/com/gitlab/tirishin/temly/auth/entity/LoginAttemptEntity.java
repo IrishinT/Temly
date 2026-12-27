@@ -14,6 +14,7 @@ import java.time.Instant;
 @Builder
 public class LoginAttemptEntity {
 
+    // Не связан с UserEntity, поскольку попытки входа учитываются и для незарегистрированных email.
     @Id
     @Column(name = "email", nullable = false, length = 255)
     private String email;

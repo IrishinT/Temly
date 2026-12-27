@@ -13,12 +13,14 @@ public class CookieService {
 
     private static final String COOKIE_PATH = "/api/v1/auth";
 
+    // TODO: Перейти на внедрение конфигурации через конструктор.
     @Value("${application.security.refresh-token.expiration-days:30}")
     private long refreshTokenExpirationDays;
 
     @Value("${application.security.cookie.secure:true}")
     private boolean cookieSecure;
 
+    // TODO: Вынести общие параметры создания и удаления cookie в отдельный метод.
     /**
      * Создает HttpOnly Cookie с refresh токеном.
      */

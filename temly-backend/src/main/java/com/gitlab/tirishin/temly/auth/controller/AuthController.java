@@ -43,6 +43,7 @@ public class AuthController {
         return ResponseEntity.ok(authService.resendVerification(request));
     }
 
+    // TODO: Вынести формирование ответа с refresh-cookie в общий метод для verifyEmail, login и refresh.
     @PostMapping("/verify-email")
     public ResponseEntity<@NonNull AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         AuthService.AuthSessionResult result = authService.verifyEmail(request);

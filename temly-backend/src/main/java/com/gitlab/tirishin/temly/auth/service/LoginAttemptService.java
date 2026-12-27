@@ -23,11 +23,12 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TOO_MANY_LOGI
  */
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional(readOnly = true) // TODO: Рассмотреть явное объявление транзакций на уровне методов.
 public class LoginAttemptService {
 
     private final LoginAttemptRepository loginAttemptRepository;
 
+    // TODO: Перейти на внедрение конфигурации через конструктор.
     @Value("${application.security.login-lock.max-attempts:5}")
     private int maxAttempts;
 
@@ -43,6 +44,8 @@ public class LoginAttemptService {
     /**
      * Проверка блокировки: пока она активна, вход отклоняется даже с верным паролем
      */
+
+    // TODO: Ограничить параллельные попытки входа, поскольку проверка блокировки и учёт неудачи не атомарны.
     public void checkNotLocked(String email) {
         loginAttemptRepository.findById(email)
                 .map(LoginAttemptEntity::getLockedUntil)

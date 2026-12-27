@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Отвечает на запрос без действующей аутентификации (нет токена, он невалиден или истек).
+ * Обрабатывает запросы к защищённым эндпоинтам
+ * при отсутствии действующей аутентификации.
  * <p>
- * Без собственной точки входа Spring Security отдает 403 без тела, и клиент не понимает,
- * что нужно обновить токен. Здесь исключение передается в GlobalExceptionHandler,
- * поэтому формат, локализация и сериализация ответа такие же, как у остальных ошибок.
+ * Передаёт исключение глобальному обработчику ошибок,
+ * чтобы сохранить единый формат и локализацию ответа.
  */
 @Component
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -31,6 +31,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
             @NonNull HttpServletResponse response,
             @NonNull AuthenticationException authException
     ) {
+        // TODO: Предусмотреть обработку случая, когда resolver не смог обработать исключение.
         resolver.resolveException(request, response, null, authException);
     }
 }

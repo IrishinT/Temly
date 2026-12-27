@@ -17,6 +17,7 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
+    // TODO: Перейти на внедрение конфигурации через конструктор.
     @Value("${application.security.jwt.secret-key}")
     private String secretKey;
 
@@ -66,6 +67,7 @@ public class JwtService {
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        // TODO: Разбирать JWT один раз и возвращать ParsedToken вместо отдельных вызовов для получения каждого поля.
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
@@ -73,7 +75,9 @@ public class JwtService {
     /**
      * Проверка валидности токена
      */
+    // TODO: Разделить проверку валидности JWT и проверку его соответствия текущему состоянию аккаунта.
     public boolean isTokenValid(String token, String userEmail) {
+        // TODO: Проверить необходимость отдельной проверки срока действия, поскольку JWT-парсер уже проверяет expiration.
         final String email = extractEmail(token);
         return (email.equalsIgnoreCase(userEmail)) && !isTokenExpired(token);
     }
@@ -87,6 +91,7 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
+        // TODO: Создавать JWT-парсер один раз при инициализации сервиса.
         try {
             return Jwts.parser()
                     .verifyWith(getSignInKey())
@@ -98,6 +103,7 @@ public class JwtService {
         }
     }
 
+    // TODO: Декодировать секретный ключ один раз при инициализации сервиса.
     private SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);

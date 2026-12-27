@@ -17,7 +17,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Slf4j
-@Component
+@Component // TODO: Проверить не регистрируется ли фильтр дополнительно в servlet-контейнере помимо Spring Security
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -33,19 +33,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String authHeader = request.getHeader("Authorization");
 
-        // Если заголовка нет или он не начинается с Bearer, пропускаем запрос дальше по цепочке
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        // Отсутствие токена не является ошибкой: запрос может быть публичным.
+        // Необходимость аутентификации определяется в SecurityConfig.
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) { // TODO: проверитьк корректность обработки формата заголовка и регистра символов
             filterChain.doFilter(request, response);
             return;
         }
 
-        final String jwt = authHeader.substring(7);
+        final String jwt = authHeader.substring(7); // TODO: магическое число - избавиться от него
 
         try {
             final String userEmail = jwtService.extractEmail(jwt);
 
-            // Если email извлечен и пользователь еще не аутентифицирован в SecurityContext
+            // Не перезаписываем уже установленную аутентификацию.
+            // (если email извлечен и пользователь еще не аутентифицирован в SecurityContext)
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+                // Данные в JWT могут устареть, поэтому загружаем актуальное состояние аккаунта.
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
                 if (jwtService.isTokenValid(jwt, userDetails.getUsername()) && matchesAccount(jwt, userDetails)) {
@@ -59,6 +63,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
+            // Не прерываем запрос: доступ к публичным эндпоинтам
+            // возможен даже при невалидном токене.
+
+            // TODO: Разделить ошибки валидации JWT и внутренние ошибки приложения.
             log.warn("Cannot set user authentication from JWT: {}", ex.getMessage());
         }
 
@@ -66,8 +74,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * При повторной регистрации адрес может принадлежать уже другому аккаунту.
+     * Проверяет, что токен по-прежнему относится к действующему аккаунту.
+     * <p>
+     * Проверка ID защищает от использования старого токена после удаления
+     * аккаунта и повторной регистрации с тем же email.
+     * <p>
+     * Версия токена позволяет отзывать ранее выданные токены,
+     * не дожидаясь окончания срока их действия.
      */
+    // TODO: Перенести проверку соответствия токена аккаунту в JwtService.
     private boolean matchesAccount(String jwt, UserDetails userDetails) {
         return userDetails instanceof SecurityUser user
                 && user.isEnabled()

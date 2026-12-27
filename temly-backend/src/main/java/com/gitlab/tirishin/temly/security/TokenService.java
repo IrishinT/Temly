@@ -25,6 +25,8 @@ public class TokenService {
         return new TokenPair(rawToken, tokenHash);
     }
 
+    // TODO: Рассмотреть использование стандартных MessageDigest и HexFormat
+    //  и проверить необходимость зависимости от Apache Commons Codec.
     /**
      * Вычисляет SHA-256 хеш от сырого токена.
      */

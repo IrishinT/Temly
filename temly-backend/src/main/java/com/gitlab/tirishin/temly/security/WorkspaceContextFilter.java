@@ -38,6 +38,7 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
         this.resolver = resolver;
     }
 
+    // TODO: Рассмотреть более явный способ определения эндпоинтов, которым не требуется контекст рабочего пространства.
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
         String path = request.getRequestURI();
@@ -65,6 +66,7 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
             return true;
         }
 
+        // TODO: Проверить, не исключаются ли из фильтрации лишние эндпоинты из-за слишком широких условий startsWith().
         // Пропускаем глобальное управление самими воркспейсами (получить список моих спейсов или создать новый) + профиль пользователя
         return path.startsWith("/api/v1/workspaces") || path.startsWith("/api/v1/users");
     }
@@ -100,7 +102,8 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
                     );
                 }
 
-                // Проверяем по БД: состоит ли пользователь в этом воркспейсе
+                // Загружаем актуальное членство и роль пользователя из БД,
+                // чтобы изменения прав учитывались без перевыпуска JWT.
                 Optional<WorkspaceMemberEntity> memberOpt = workspaceMemberRepository
                         .findByWorkspaceIdAndUserId(workspaceId, currentUser.getId());
 
@@ -111,16 +114,21 @@ public class WorkspaceContextFilter extends OncePerRequestFilter {
                     );
                 }
 
-                // Сохраняем в ThreadLocal
+                // Контекст пространства доступен сервисам на протяжении запроса,
+                // поэтому его не нужно передавать через параметры каждого метода.
                 WorkspaceMemberEntity member = memberOpt.get();
                 WorkspaceContextHolder.setContext(new WorkspaceContext(workspaceId, member.getRole(), member.getWorkspace().isPersonal()));
             }
 
             filterChain.doFilter(request, response);
 
+        // TODO: Ограничить область перехвата исключений логикой фильтра и предусмотреть случай, когда resolver не обработал исключение.
         } catch (Exception ex) {
+            // Фильтр выполняется вне Spring MVC, поэтому передаём
+            // исключение глобальному механизму обработки ошибок вручную.
             resolver.resolveException(request, response, null, ex);
         } finally {
+            // Поток может быть переиспользован для другого запроса.
             WorkspaceContextHolder.clear();
         }
     }
