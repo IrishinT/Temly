@@ -207,7 +207,6 @@ const chartOption = computed<EChartsOption>(() => {
     tooltip: {
       show: hasData,
       trigger: 'item',
-      confine: true,
       ...CHART_TOOLTIP,
       formatter: (params: TooltipComponentFormatterCallbackParams) => {
         const p = Array.isArray(params) ? params[0] : params

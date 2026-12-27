@@ -1,5 +1,6 @@
 import { ENTITY_PALETTE } from './entityPalette'
 import { SEMANTIC_COLORS } from './semanticColors'
+import type { TooltipComponentPositionCallback } from 'echarts'
 
 export const CHART_BLUE = ['#5BB4F1', '#397FC3', '#73C1F4', '#478FD0'] as const
 export const CHART_ACCENTS = {
@@ -34,13 +35,12 @@ export function chartTooltipPosition(
   host: () => HTMLElement | null,
   placement: 'pointer' | 'beside' = 'pointer'
 ) {
-  return (point: [number, number], _params: unknown, tooltip: HTMLDivElement | null) => {
+  const position: TooltipComponentPositionCallback = (point, _params, _element, _rect, size) => {
     const bounds = host()?.getBoundingClientRect()
-    if (!bounds || !tooltip) return point
+    if (!bounds) return point
 
     const gap = 12
-    const width = tooltip.offsetWidth
-    const height = tooltip.offsetHeight
+    const [width, height] = size.contentSize
     const viewportWidth = document.documentElement.clientWidth
     const viewportHeight = document.documentElement.clientHeight
     let x = placement === 'beside' ? bounds.right + gap : bounds.left + point[0] + gap
@@ -52,4 +52,6 @@ export function chartTooltipPosition(
     const y = Math.max(gap, Math.min(bounds.top + point[1] - height / 2, viewportHeight - height - gap))
     return [x - bounds.left, y - bounds.top]
   }
+
+  return position
 }

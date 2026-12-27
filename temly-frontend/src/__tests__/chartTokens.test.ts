@@ -19,7 +19,10 @@ describe('chart tokens', () => {
     vi.stubGlobal('document', { documentElement: { clientWidth: 800, clientHeight: 600 } })
     const host = { getBoundingClientRect: () => ({ left: 600, top: 450, right: 768 }) } as HTMLElement
     const position = chartTooltipPosition(() => host, 'beside')
-    const [x, y] = position([80, 120], [], { offsetWidth: 220, offsetHeight: 200 })
+    const [x, y] = position([80, 120], [], null, null, {
+      contentSize: [220, 200],
+      viewSize: [800, 600]
+    }) as number[]
 
     expect([600 + Number(x), 450 + Number(y)]).toEqual([368, 388])
   })

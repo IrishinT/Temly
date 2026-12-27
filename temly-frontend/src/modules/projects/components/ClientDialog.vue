@@ -12,6 +12,7 @@ import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
 import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspaceSettings'
 import { HOURLY_RATE_MAX, isHourlyRateValid } from '@/modules/workspace/hourlyRate'
 
 const props = defineProps<{
@@ -29,8 +30,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const { data: workspaceSettings } = useWorkspaceSettings()
 const hourlyRateUnit = computed(() => {
-  const currencyCode = workspaceStore.currentWorkspace?.currencyCode ?? 'RUB'
+  const currencyCode = workspaceSettings.value?.currencyCode ?? 'RUB'
   const symbol = CURRENCY_OPTIONS.find(currency => currency.code === currencyCode)?.symbol ?? currencyCode
   return `${symbol}/ч`
 })
