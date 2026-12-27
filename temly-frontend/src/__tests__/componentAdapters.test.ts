@@ -1,4 +1,6 @@
-import { createRenderer, h, type Component, type VNodeChild } from 'vue'
+// @vitest-environment happy-dom
+import { createApp, h, type Component, type VNodeChild } from 'vue'
+import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import { VSelect, VTextField } from 'vuetify/components'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,68 +8,17 @@ import BaseButton from '@/common/components/BaseButton.vue'
 import FormControls from '@/common/components/FormControls.vue'
 import NumberField from '@/common/components/NumberField.vue'
 
-type HostNode = {
-  type: string
-  text: string
-  props: Record<string, unknown>
-  children: HostNode[]
-  parent: HostNode | null
-}
-
-function node(type: string, text = ''): HostNode {
-  return { type, text, props: {}, children: [], parent: null }
-}
-
-const renderer = createRenderer<HostNode, HostNode>({
-  createElement: type => node(type),
-  createText: text => node('#text', text),
-  createComment: text => node('#comment', text),
-  setText: (target, text) => { target.text = text },
-  setElementText: (target, text) => { target.text = text; target.children = [] },
-  patchProp: (target, key, _previous, value) => { target.props[key] = value },
-  insert: (child, parent, anchor) => {
-    if (child.parent) {
-      const oldIndex = child.parent.children.indexOf(child)
-      if (oldIndex >= 0) child.parent.children.splice(oldIndex, 1)
-    }
-    child.parent = parent
-    const index = anchor ? parent.children.indexOf(anchor) : -1
-    parent.children.splice(index < 0 ? parent.children.length : index, 0, child)
-  },
-  remove: child => {
-    if (!child.parent) return
-    const index = child.parent.children.indexOf(child)
-    if (index >= 0) child.parent.children.splice(index, 1)
-    child.parent = null
-  },
-  parentNode: target => target.parent,
-  nextSibling: target => {
-    if (!target.parent) return null
-    return target.parent.children[target.parent.children.indexOf(target) + 1] ?? null
-  }
-})
-
 function render(component: Component, props: Record<string, unknown>, slots: Record<string, () => VNodeChild> = {}) {
-  const root = node('root')
-  const app = renderer.createApp({ render: () => h(component, props, slots) })
+  const root = document.createElement('div')
+  const app = createApp({ render: () => h(component, props, slots) })
+  app.use(createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { common: { decreaseValue: 'Decrease', increaseValue: 'Increase' } } }
+  }))
   app.use(createVuetify())
   app.mount(root)
   return { root, unmount: () => app.unmount() }
-}
-
-function findAll(root: HostNode, predicate: (target: HostNode) => boolean): HostNode[] {
-  return [
-    ...(predicate(root) ? [root] : []),
-    ...root.children.flatMap(child => findAll(child, predicate))
-  ]
-}
-
-function textContent(root: HostNode): string {
-  return `${root.text}${root.children.map(textContent).join('')}`
-}
-
-function classText(target: HostNode): string {
-  return String(target.props.class ?? '')
 }
 
 describe('UI-kit component adapters', () => {
@@ -82,8 +33,8 @@ describe('UI-kit component adapters', () => {
     }, {})
 
     try {
-      expect(findAll(typed.root, target => classText(target).includes('ui-type-control'))).toHaveLength(2)
-      expect(findAll(unchanged.root, target => classText(target).includes('ui-type-'))).toHaveLength(0)
+      expect(typed.root.querySelectorAll('[class*="ui-type-control"]')).toHaveLength(2)
+      expect(unchanged.root.querySelectorAll('[class*="ui-type-"]')).toHaveLength(0)
     } finally {
       typed.unmount()
       unchanged.unmount()
@@ -114,24 +65,24 @@ describe('UI-kit component adapters', () => {
     }, {})
 
     try {
-      const buttons = findAll(view.root, target => target.type === 'button')
+      const buttons = view.root.querySelectorAll('button')
       const button = buttons[0]!
       const iconButton = buttons[1]!
       const iconPropButton = buttons[2]!
-      expect(textContent(button)).toContain('Save changes')
-      expect(textContent(button)).toContain('Before')
-      expect(textContent(button)).toContain('After')
-      expect(textContent(button)).toContain('Working')
-      expect(findAll(iconButton, target => classText(target).includes('mdi-close'))).toHaveLength(1)
-      expect(findAll(iconPropButton, target => classText(target).includes('mdi-play'))).toHaveLength(1)
-      expect(classText(button)).toContain('button--semantic-filled')
-      expect(classText(button)).toContain('button--success')
-      expect(button.props.title).toBe('Save')
-      expect(button.props['aria-label']).toBe('Save action')
-      expect(button.props['data-test']).toBe('action-button')
-      expect(button.props.disabled).toBe(true)
-      expect(button.props['aria-busy']).toBe(true)
-      expect(iconButton.props['aria-label']).toBe('Close action')
+      expect(button.textContent).toContain('Save changes')
+      expect(button.textContent).toContain('Before')
+      expect(button.textContent).toContain('After')
+      expect(button.textContent).toContain('Working')
+      expect(iconButton.querySelectorAll('[class*="mdi-close"]')).toHaveLength(1)
+      expect(iconPropButton.querySelectorAll('[class*="mdi-play"]')).toHaveLength(1)
+      expect(button.className).toContain('button--semantic-filled')
+      expect(button.className).toContain('button--success')
+      expect(button.title).toBe('Save')
+      expect(button.getAttribute('aria-label')).toBe('Save action')
+      expect(button.getAttribute('data-test')).toBe('action-button')
+      expect(button.disabled).toBe(true)
+      expect(button.getAttribute('aria-busy')).toBe('true')
+      expect(iconButton.getAttribute('aria-label')).toBe('Close action')
     } finally {
       view.unmount()
     }
@@ -154,13 +105,10 @@ describe('UI-kit component adapters', () => {
         default: () => 'Action label'
       })
       try {
-        const button = findAll(view.root, target => target.type === 'button')[0]!
-        expect(classText(button)).toContain(expectedClass)
-        expect(textContent(button)).toContain('Action label')
-        const handler = button.props.onClick
-        for (const callback of Array.isArray(handler) ? handler : [handler]) {
-          if (typeof callback === 'function') callback({ button: 0, metaKey: false, ctrlKey: false, shiftKey: false })
-        }
+        const button = view.root.querySelectorAll('button')[0]!
+        expect(button.className).toContain(expectedClass)
+        expect(button.textContent).toContain('Action label')
+        button.click()
       } finally {
         view.unmount()
       }
@@ -189,19 +137,22 @@ describe('UI-kit component adapters', () => {
       })
 
       try {
-        expect(findAll(view.root, target => classText(target).includes('test-number-append'))).toHaveLength(1)
-        expect(findAll(view.root, target => classText(target).includes('test-number-prepend'))).toHaveLength(1)
-        const input = findAll(view.root, target => target.type === 'input')[0]
-        const wrapper = findAll(view.root, target => classText(target).includes('number-field'))[0]
+        expect(view.root.querySelectorAll('[class*="test-number-append"]')).toHaveLength(1)
+        expect(view.root.querySelectorAll('[class*="test-number-prepend"]')).toHaveLength(1)
+        const input = view.root.querySelector('input')!
+        const wrapper = view.root.querySelector('.number-field-hook')!
         expect(input).toBeDefined()
-        expect(input.props['aria-label']).toBe('Hours')
-        expect(input.props.placeholder).toBe('Hours')
-        expect(classText(wrapper)).toContain('number-field-hook')
-        expect(wrapper.props.onChange).toBeUndefined()
-        expect(findAll(view.root, target => target.props.onChange === change)).toHaveLength(1)
+        expect(input.getAttribute('aria-label')).toBe('Hours')
+        expect(input.placeholder).toBe('Hours')
+        expect(wrapper.className).toContain('number-field-hook')
+        change.mockClear()
+        wrapper.dispatchEvent(new Event('change'))
+        expect(change).not.toHaveBeenCalled()
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        expect(change).toHaveBeenCalledTimes(1)
         if (mode === 'arrows') {
-          expect(findAll(view.root, target => classText(target).includes('mdi-chevron-up'))).toHaveLength(1)
-          expect(findAll(view.root, target => classText(target).includes('mdi-chevron-down'))).toHaveLength(1)
+          expect(view.root.querySelectorAll('[class*="mdi-chevron-up"]')).toHaveLength(1)
+          expect(view.root.querySelectorAll('[class*="mdi-chevron-down"]')).toHaveLength(1)
         }
       } finally {
         view.unmount()
@@ -220,12 +171,12 @@ describe('UI-kit component adapters', () => {
     })
 
     try {
-      const input = findAll(view.root, target => target.type === 'input')[0]
-      const buttons = findAll(view.root, target => target.type === 'button')
-      expect(textContent(view.root)).toContain('₽/ч')
-      expect(input?.props.readonly).toBe(true)
+      const input = view.root.querySelector('input')!
+      const buttons = view.root.querySelectorAll('button')
+      expect(view.root.textContent).toContain('₽/ч')
+      expect(input?.readOnly).toBe(true)
       expect(buttons).toHaveLength(2)
-      expect(buttons.every(button => button.props.disabled)).toBe(true)
+      expect(Array.from(buttons).every(button => button.disabled)).toBe(true)
     } finally {
       view.unmount()
     }

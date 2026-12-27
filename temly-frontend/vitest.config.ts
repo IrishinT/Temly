@@ -1,12 +1,7 @@
-import { defineConfig } from 'vitest/config'
-import { fileURLToPath, URL } from 'node:url'
+import { defineConfig, mergeConfig } from 'vitest/config'
+import viteConfig from './vite.config.ts'
 
-export default defineConfig({
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
-  },
+export default mergeConfig(viteConfig, defineConfig({
   test: {
     environment: 'node',
     include: ['src/__tests__/**/*.test.ts'],
@@ -17,4 +12,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))
