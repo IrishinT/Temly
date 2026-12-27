@@ -171,7 +171,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
               <span
                 v-for="tag in entry.tags.slice(0, 3)"
                 :key="tag.id"
-                class="entry-tag-badge ui-kit-entity-tag text-truncate"
+                class="entry-tag-badge entity-tag text-truncate"
                 :class="props.uiKitDemo && 'ui-type-work-body'"
                 :title="tag.name"
                 :style="{

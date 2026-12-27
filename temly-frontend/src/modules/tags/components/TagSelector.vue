@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
+import BaseButton from '@/common/components/BaseButton.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -22,7 +24,7 @@ const props = withDefaults(
     limitEntryTags?: boolean
     tags?: TagResponse[]
     maxTags?: number
-    uiKitDemo?: boolean
+    menuClass?: string
     createTag?: (tag: CreateTagRequest) => TagResponse
   }>(),
   {
@@ -30,8 +32,7 @@ const props = withDefaults(
     density: 'compact',
     allowCreate: true,
     hideSearch: false,
-    limitEntryTags: false,
-    uiKitDemo: false
+    limitEntryTags: false
   }
 )
 
@@ -46,7 +47,7 @@ const queryClient = useQueryClient()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-const { data: loadedTags, isLoading } = useQuery({
+const { data: loadedTags, isLoading, isError, refetch } = useQuery({
   queryKey: ['tags'],
   queryFn: async () => {
     const res = await api.get<TagResponse[]>('/tags')
@@ -125,12 +126,12 @@ function handleCreate() {
     location="bottom start"
     offset="4"
     min-width="auto"
-    :content-class="props.uiKitDemo ? 'ui-kit-selector-preview ui-kit-selector-preview--soft selection-menu--report ui-type-control' : undefined"
+    :content-class="['entity-selector-menu', menuClass]"
   >
     <template #activator="{ props: menuProps }">
       <div
         v-bind="menuProps"
-        class="tag-selector"
+        class="entity-selector tag-selector"
         :class="[`density-${density}`, { 'is-active': isMenuOpen }]"
       >
         <v-icon icon="mdi-tag-outline" size="18" class="text-medium-emphasis mr-2 flex-shrink-0" />
@@ -140,7 +141,7 @@ function handleCreate() {
             <div
               v-for="tag in visibleTags"
               :key="tag.id"
-              class="tag-badge ui-kit-entity-tag d-flex align-center min-w-0 flex-shrink-1"
+              class="tag-badge entity-tag d-flex align-center min-w-0 flex-shrink-1"
               :style="{
                 color: getEntityColor(tag.color),
                 backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15)
@@ -149,7 +150,7 @@ function handleCreate() {
               <span class="text-caption font-weight-bold text-truncate">{{ tag.name }}</span>
             </div>
 
-            <div v-if="hiddenTagsCount > 0" class="tag-badge text-caption font-weight-bold flex-shrink-0" style="background: rgba(255,255,255,0.1)">
+            <div v-if="hiddenTagsCount > 0" class="tag-badge text-caption font-weight-bold flex-shrink-0" style="background: var(--surface-elevated)">
               +{{ hiddenTagsCount }}
             </div>
           </template>
@@ -163,12 +164,12 @@ function handleCreate() {
     </template>
 
       <v-card
-        class="bg-surface border rounded-lg d-flex flex-column w-100"
-        style="min-width: 260px;"
+        class="border rounded-lg d-flex flex-column w-100"
+        min-width="260"
         max-height="380"
         elevation="6"
       >
-      <div v-if="!hideSearch" class="custom-search-wrapper border-b">
+      <div v-if="!hideSearch" class="custom-search-wrapper">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input
           v-model="search"
@@ -189,32 +190,33 @@ function handleCreate() {
       </div>
 
       <div class="overflow-y-auto py-2">
-        <div v-if="!props.tags && isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
-          <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
-          <span class="text-caption">{{ t('common.loading') }}</span>
+        <LoadingIndicator v-if="!props.tags && isLoading" :size="20" class="pa-4 text-medium-emphasis">{{ t('common.loading') }}</LoadingIndicator>
+        <div v-else-if="isError && !tags" class="pa-4 text-center">
+          <p>{{ t('common.errors.server') }}</p>
+          <BaseButton kind="outlined" size="small" class="mt-2" @click="refetch()">{{ t('common.retry') }}</BaseButton>
         </div>
 
         <template v-else>
-          <div v-if="canCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
+          <div v-if="canCreate && searchQuery && !hasExactMatch && !isLimitReached" class="tag-item create-item px-4 cursor-pointer text-body-2 d-flex align-center min-w-0" @click="handleCreate">
             <v-icon icon="mdi-plus" size="18" color="primary" class="mr-3 flex-shrink-0" />
             <span class="text-truncate">{{ t('tags.selector.createAction', { name: searchQuery }) }}</span>
           </div>
 
-          <div v-if="filteredTags.length === 0 && !searchQuery" class="pa-4 text-center text-medium-emphasis text-caption">
+          <div v-if="filteredTags.length === 0 && (!canCreate || !searchQuery || isLimitReached)" class="pa-4 text-center text-medium-emphasis text-caption">
             {{ t('tags.selector.notFound') }}
           </div>
 
           <div
             v-for="tag in filteredTags"
             :key="tag.id"
-            class="tag-item px-4 py-2 cursor-pointer d-flex align-center min-w-0"
+            class="tag-item px-4 cursor-pointer d-flex align-center min-w-0"
             :class="{ 'is-disabled': isLimitReached && !modelValue.includes(tag.id) }"
             @click="toggleTag(tag.id)"
           >
-            <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" :class="[props.uiKitDemo ? 'mr-2' : 'mr-3', 'flex-shrink-0 pointer-events-none']" />
+            <v-checkbox-btn :model-value="modelValue.includes(tag.id)" density="compact" color="primary" class="mr-2 flex-shrink-0 pointer-events-none" />
 
             <div
-              class="tag-badge-list ui-kit-entity-tag text-truncate"
+              class="tag-badge-list entity-tag text-truncate"
               :style="{ color: getEntityColor(tag.color), backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15) }"
             >
               {{ tag.name }}
@@ -227,26 +229,15 @@ function handleCreate() {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--surface) !important; }
 .min-w-0 { min-width: 0; }
-.border-b { border-bottom: 1px solid var(--border); }
 .overflow-hidden { overflow: hidden; }
-
-.tag-selector {
-  display: flex; align-items: center;
-  background-color: var(--surface); border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px; padding: 4px 8px 4px 12px; cursor: pointer;
-  transition: border-color 0.2s ease; font-size: 0.9rem; width: 100%;
-}
-.tag-selector:hover { border-color: rgba(255, 255, 255, 0.5); }
-.tag-selector.is-active { border-color: var(--primary); }
 
 .density-compact { min-height: 40px; }
 .density-comfortable { min-height: 48px; }
 .density-default { min-height: 56px; }
 
 .tag-badge {
-  border-radius: 6px;
+  border-radius: var(--radius-list-item);
   padding: 2px 8px;
   height: 24px;
   max-width: 120px;
@@ -255,23 +246,14 @@ function handleCreate() {
 .tag-badge-list {
   border-radius: 6px;
   padding: 2px 8px;
-  font-size: 0.8rem;
-  font-weight: 700;
   max-width: 140px;
   display: inline-block;
 }
 
-.custom-search-wrapper { display: flex; align-items: center; padding: 10px 14px; background: rgba(255, 255, 255, 0.02); }
-.custom-search-input { background: transparent !important; border: none !important; outline: none !important; box-shadow: none !important; color: var(--text-primary); flex: 1; min-width: 0; font-size: 0.9rem; margin-left: 8px; text-overflow: ellipsis; }
-.custom-search-input::placeholder { color: rgba(255, 255, 255, 0.4); text-overflow: ellipsis; }
-
-.tag-item { transition: background 0.15s; }
-.tag-item:hover { background: rgba(255, 255, 255, 0.05); }
-.tag-limit-counter { color: var(--text-secondary, rgba(255, 255, 255, 0.5)); font-variant-numeric: tabular-nums; cursor: help; }
+.tag-limit-counter { color: var(--text-secondary); font-variant-numeric: tabular-nums; cursor: help; }
 .tag-limit-counter.is-reached { color: var(--primary); font-weight: 700; }
 .tag-item.is-disabled { opacity: 0.45; cursor: not-allowed; }
 .tag-item.is-disabled:hover { background: transparent; }
-.create-item { background: rgba(var(--v-theme-primary), 0.1); color: var(--primary); }
-.create-item:hover { background: rgba(var(--v-theme-primary), 0.18); }
+.create-item { color: var(--primary); }
 .pointer-events-none { pointer-events: none; }
 </style>

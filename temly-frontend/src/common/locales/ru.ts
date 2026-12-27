@@ -9,6 +9,7 @@ export default {
     dateLocale: ru
   },
   common: {
+    retry: 'Повторить',
     limitReached: 'Лимит пространства исчерпан',
     save: 'Сохранить',
     cancel: 'Отмена',
@@ -253,7 +254,12 @@ export default {
     goToCurrentWeek: 'Текущая неделя',
     weekTotal: 'Всего за неделю:',
     loading: 'Загрузка данных...',
-    emptyWeek: 'Записей за эту неделю нет.',
+    emptyWeek: 'Пока нет записей',
+    emptyWeekHint: 'За выбранную неделю время не учитывалось',
+    weekError: 'Не удалось загрузить записи за неделю',
+    noAccess: 'Нет доступа к записям',
+    prevWeek: 'Предыдущая неделя',
+    nextWeek: 'Следующая неделя',
     returnToCurrentWeek: 'Вернуться на текущую неделю',
     workingOn: 'Над чем вы работаете?',
     workedOn: 'Над чем вы работали?',
@@ -285,6 +291,9 @@ export default {
     minuteShort: 'м',
     archivedProjectTooltip: 'Нельзя продолжить: проект в архиве',
     audit: {
+      before: 'Было',
+      after: 'Стало',
+      emptyHint: 'Изменения записи появятся здесь.',
       title: 'История изменений',
       open: 'История изменений',
       loading: 'Загружаем историю…',

@@ -97,8 +97,8 @@ function getTask(item: unknown): SuggestedTask {
     hide-details
     hide-no-data
     menu-icon=""
-    class="description-input-field"
-    :menu-props="{ maxWidth: 0 }"
+    class="description-input-field form-field"
+    :menu-props="{ contentClass: 'selection-menu' }"
     @input="onInput"
     @update:model-value="onModelUpdate"
     @blur="onBlur"
@@ -141,7 +141,7 @@ function getTask(item: unknown): SuggestedTask {
             <div
               v-for="tag in getTask(item).tags"
               :key="tag.id"
-              class="d-inline-flex align-center px-2 rounded tag-badge ui-kit-entity-tag"
+              class="d-inline-flex align-center px-2 rounded tag-badge entity-tag"
               :style="{
                 backgroundColor: hexToRgba(safeColor(tag.color), 0.15),
                 color: safeColor(tag.color)
@@ -159,26 +159,6 @@ function getTask(item: unknown): SuggestedTask {
 </template>
 
 <style scoped>
-.description-input-field :deep(.v-field) {
-  background-color: var(--surface) !important;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  color: var(--text-primary);
-  font-weight: 500;
-}
-
-.description-input-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.description-input-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.5;
-}
-
-.description-input-field :deep(.v-field--focused .v-field__outline) {
-  --v-field-border-opacity: 1;
-}
-
 .suggestion-item {
   border-bottom: 1px solid var(--border);
   transition: background-color 0.15s ease;
@@ -188,13 +168,14 @@ function getTask(item: unknown): SuggestedTask {
 }
 
 .task-description {
-  font-size: 1rem;
+  font-size: var(--type-card-size);
   color: var(--text-primary);
   letter-spacing: 0.01em;
 }
 
 .project-inline {
-  font-size: 0.88rem;
+  max-width: 60%;
+  font-size: var(--type-control-size);
   line-height: 1.2;
 }
 
@@ -214,7 +195,6 @@ function getTask(item: unknown): SuggestedTask {
 }
 
 .tag-name {
-  font-size: 0.74rem;
   line-height: 1.2;
   padding-bottom: 1px;
   max-width: 140px;

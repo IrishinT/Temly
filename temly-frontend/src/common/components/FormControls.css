@@ -5,8 +5,7 @@
 :root .inline-create .form-field .v-field,
 :root .form-controls .form-field .v-field,
 .v-overlay .dialog-frame .form-field .v-field,
-.v-overlay .dialog-frame .form-controls .form-field .v-field,
-.ui-kit-selector-preview .custom-search-wrapper {
+.v-overlay .dialog-frame .form-controls .form-field .v-field {
   min-width: 0;
   background-color: var(--field-fill) !important;
   border-radius: var(--radius-control);
@@ -27,8 +26,7 @@
 :root .inline-create .form-field .v-field__input,
 :root .form-controls .form-field .v-field__input,
 .v-overlay .dialog-frame .form-field .v-field__input,
-.v-overlay .dialog-frame .form-controls .form-field .v-field__input,
-.ui-kit-selector-preview .custom-search-wrapper .custom-search-input {
+.v-overlay .dialog-frame .form-controls .form-field .v-field__input {
   color: var(--text-primary);
   opacity: 1;
 }
@@ -43,8 +41,7 @@
 .v-overlay .dialog-frame .form-field input::placeholder,
 .v-overlay .dialog-frame .form-field textarea::placeholder,
 .v-overlay .dialog-frame .form-controls .form-field input::placeholder,
-.v-overlay .dialog-frame .form-controls .form-field textarea::placeholder,
-.ui-kit-selector-preview .custom-search-wrapper .custom-search-input::placeholder {
+.v-overlay .dialog-frame .form-controls .form-field textarea::placeholder {
   color: var(--field-placeholder);
   opacity: 1;
 }
@@ -55,8 +52,7 @@
 :root .inline-create .form-field .v-field__outline,
 :root .form-controls .form-field .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field__outline,
-.v-overlay .dialog-frame .form-controls .form-field .v-field__outline,
-.ui-kit-selector-preview .custom-search-wrapper {
+.v-overlay .dialog-frame .form-controls .form-field .v-field__outline {
   --field-border-color: var(--field-border);
   --field-border-opacity: 48%;
   color: var(--field-border-color);
@@ -68,8 +64,7 @@
 :root .inline-create .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 :root .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
-.v-overlay .dialog-frame .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
-.ui-kit-selector-preview .custom-search-wrapper:hover {
+.v-overlay .dialog-frame .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline {
   --field-border-opacity: 68%;
 }
 
@@ -83,22 +78,9 @@
 .v-overlay .dialog-frame .form-field .v-field--focused .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field:focus-within .v-field__outline,
 .v-overlay .dialog-frame .form-controls .form-field .v-field--focused .v-field__outline,
-.v-overlay .dialog-frame .form-controls .form-field .v-field:focus-within .v-field__outline,
-.ui-kit-selector-preview .custom-search-wrapper:focus-within {
+.v-overlay .dialog-frame .form-controls .form-field .v-field:focus-within .v-field__outline {
   --field-border-color: var(--primary);
   --field-border-opacity: 100%;
-}
-
-.ui-kit-selector-preview .custom-search-wrapper {
-  --field-fill: var(--field-fill-light);
-  margin: var(--space-2) var(--space-2) 0;
-  border: 0;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--field-border-color) var(--field-border-opacity), transparent);
-  color: var(--text-primary);
-}
-
-.ui-kit-selector-preview .custom-search-wrapper:focus-within {
-  box-shadow: inset 0 0 0 2px var(--field-border-color);
 }
 
 .v-overlay .dialog-frame .form-controls .v-input--error {
@@ -146,10 +128,90 @@
 }
 
 
-
 .selection-menu { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-menu); background: var(--field-fill-dark); }
 .selection-menu .v-list { padding: var(--space-1); background: var(--field-fill-dark) !important; color: var(--text-primary); }
 .selection-menu .v-list-item { min-height: var(--list-row-height); border-radius: var(--radius-list-item); color: var(--text-primary); }
 .selection-menu .v-list-item:hover { background: var(--chip-bg); }
 .selection-menu .v-list-item--active { background: var(--selection-bg); color: var(--primary); }
 .selection-menu .v-list-item-title { overflow-wrap: anywhere; white-space: normal; }
+
+.entity-selector {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  background: var(--field-fill, var(--field-fill-light));
+  color: var(--text-primary);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  cursor: pointer;
+  font-family: var(--v-font-body);
+  font-size: var(--type-control-size);
+  transition: border-color var(--motion-standard) ease;
+}
+.entity-selector:hover { border-color: var(--field-border); }
+.entity-selector:is(.is-active, :focus-within) { border-color: var(--primary); }
+.entity-selector-menu .custom-search-wrapper {
+  --field-fill: var(--field-fill-light);
+  margin: var(--space-2) var(--space-2) 0;
+  border: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--field-border-color) var(--field-border-opacity), transparent);
+  display: flex;
+  align-items: center;
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--field-fill);
+  border-radius: var(--radius-control);
+  --field-border-color: var(--field-border);
+  --field-border-opacity: 48%;
+}
+.entity-selector-menu .custom-search-wrapper:hover { --field-border-opacity: 68%; }
+.entity-selector-menu .custom-search-wrapper:focus-within {
+  --field-border-color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--field-border-color);
+}
+.entity-selector-menu .custom-search-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--field-font-size);
+  margin-left: var(--space-2);
+  text-overflow: ellipsis;
+}
+.entity-selector-menu.selection-menu--report { font-family: var(--v-font-body); }
+.entity-selector-menu > .v-card { background-color: var(--surface-elevated); }
+.entity-selector-menu.selection-menu--report .overflow-y-auto { font-family: inherit; font-weight: 500; }
+.entity-selector-menu.selection-menu--report .tag-item { font-family: inherit; font-size: inherit; line-height: inherit; }
+.entity-selector-menu.selection-menu--report .tag-item > .v-checkbox-btn { flex: 0 0 32px; width: 32px; min-width: 32px; }
+.entity-selector-menu.selection-menu--report .tag-badge-list { font-size: inherit; }
+:root .entity-tag {
+  border-radius: var(--radius-list-item);
+  font-family: var(--v-font-body);
+  font-size: var(--type-metadata-size);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.entity-selector-menu .custom-search-input::placeholder { color: var(--field-placeholder); opacity: 1; }
+.entity-selector-menu .overflow-y-auto {
+  min-block-size: var(--selector-list-height);
+  max-block-size: var(--selector-list-height);
+  padding-inline: var(--selector-inset);
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+.entity-selector-menu .overflow-y-auto::-webkit-scrollbar { width: var(--selector-scrollbar-width); }
+.entity-selector-menu .overflow-y-auto::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--radius-menu); background: var(--control-border); background-clip: padding-box; }
+.entity-selector-menu :is(.project-item, .tag-item) {
+  padding-block: var(--selector-row-padding);
+  border-radius: var(--selector-row-radius);
+}
+.entity-selector-menu :is(.project-item + .project-item, .tag-item + .tag-item) { margin-block-start: var(--selector-row-gap); }
+.entity-selector-menu.selection-menu--report .tag-item + .tag-item { margin-block-start: 0; }
+.entity-selector-menu :is(.project-item, .tag-item):not(.is-disabled):hover { background: var(--selector-hover); }
+.entity-selector-menu :is(.project-item.is-selected, .tag-item:has(input:checked)) { background: var(--selector-selected); }
+.entity-selector-menu :is(.project-item.is-selected, .tag-item:has(input:checked)):hover { background: var(--selector-selected-hover); }
+.entity-selector-menu .tag-item.create-item { background: var(--selection-bg); }

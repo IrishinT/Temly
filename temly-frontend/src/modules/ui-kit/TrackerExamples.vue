@@ -2,14 +2,13 @@
 import { computed, provide, ref } from 'vue'
 import { useIntervalFn, useTimestamp } from '@vueuse/core'
 import dayjs from 'dayjs'
-import EmptyState from '@/common/components/EmptyState.vue'
+import { calcDurationSeconds } from '@/modules/tracker/utils/timeInput'
 import { groupEntriesByDay } from '@/modules/analytics/utils/entriesByDay'
 import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import ActiveTimer from '@/modules/tracker/components/ActiveTimer.vue'
 import EditedMarker from '@/modules/tracker/components/EditedMarker.vue'
 import TimeEntryAuditExamples from './TimeEntryAuditExamples.vue'
-import TimeEntryDay from '@/modules/tracker/components/TimeEntryDay.vue'
-import WeekHeader from '@/modules/tracker/components/WeekHeader.vue'
+import HistorySection from '@/modules/tracker/components/HistorySection.vue'
 import { timeEntryOptionsKey } from '@/modules/tracker/utils/entryContext'
 import type {
   CreateTimeEntryRequest, StartTimerRequest, SuggestedTask, TimeEntryResponse, UpdateTimeEntryRequest
@@ -28,12 +27,15 @@ let nextEntryId = 1
 const manualConflictStart = dayjs().subtract(1, 'hour').minute(0).second(0).millisecond(0)
 const manualConflictEnd = dayjs().minute(0).second(0).millisecond(0)
 
-const week = computed(() => today.add(weekOffset.value, 'week').startOf('week'))
-const weekLabel = computed(() =>
-  new Intl.DateTimeFormat('ru', { dateStyle: 'medium' }).formatRange(week.value.toDate(), week.value.endOf('week').toDate())
-)
-const days = computed(() => groupEntriesByDay(entries.value.filter(entry => dayjs(entry.startTime).isSame(week.value, 'week'))))
+const week = computed(() => today.add(weekOffset.value, 'week').startOf('isoWeek'))
+const days = computed(() => groupEntriesByDay(entries.value.filter(entry => dayjs(entry.startTime).isSame(week.value, 'isoWeek'))))
 const seconds = computed(() => days.value.reduce((sum, day) => sum + day.totalDurationSeconds, 0))
+const weekSummary = computed(() => ({
+  startDate: week.value.format('YYYY-MM-DD'),
+  endDate: week.value.endOf('isoWeek').format('YYYY-MM-DD'),
+  weekTotalDurationSeconds: seconds.value,
+  days: days.value
+}))
 const manualConflicts = computed(() => manualOverlap.value ? [{
   id: -1,
   description: 'Существующая запись',
@@ -73,7 +75,7 @@ function applyChanges(entry: TimeEntryResponse, data: UpdateTimeEntryRequest) {
   if (data.tagIds !== undefined) entry.tags = tags.value.filter(tag => data.tagIds?.includes(tag.id))
   if (data.startTime) entry.startTime = data.startTime
   if (data.endTime !== undefined) entry.endTime = data.endTime
-  entry.duration = entry.endTime ? Math.max(0, Math.floor((Date.parse(entry.endTime) - Date.parse(entry.startTime)) / 1000)) : null
+  entry.duration = entry.endTime ? calcDurationSeconds(entry.startTime, entry.endTime) : null
   entry.durationSeconds = entry.duration ?? undefined
 }
 
@@ -132,45 +134,33 @@ for (const [hour, duration] of [[9, 40], [11, 25]] as const) {
 </script>
 
 <template>
-  <div class="ui-kit-tracker-demo ui-kit-fill-demo d-flex flex-column ga-4">
+  <div class="d-flex flex-column ga-4">
     <div class="ui-kit-choice-control ui-kit-choice-card">
       <v-switch v-model="manualOverlap" label="Показать пересечение в ручном режиме" color="primary" density="compact" hide-details />
     </div>
-    <v-defaults-provider :defaults="{ VMenu: { contentClass: 'ui-kit-selector-preview ui-kit-selector-preview--soft ui-kit-selector-lighter' } }">
-      <ActiveTimer
-        :timer="timer"
-        :all-entries="manualConflicts"
-        :projects="projects"
-        :tags="tags"
-        :max-tags="4"
-        :create-tag="createTag"
-        :create-entry="addTimeEntry"
-        ui-kit-demo
-      />
-    </v-defaults-provider>
-    <WeekHeader
-      :week-label="weekLabel"
-      :total-duration="seconds"
-      :is-current-week="weekOffset === 0"
-      ui-kit-demo
-      @prev-week="weekOffset--"
-      @next-week="weekOffset++"
-      @this-week="weekOffset = 0"
+    <ActiveTimer
+      :timer="timer"
+      :all-entries="manualConflicts"
+      :projects="projects"
+      :tags="tags"
+      :max-tags="4"
+      :create-tag="createTag"
+      :create-entry="addTimeEntry"
     />
-    <TimeEntryDay
-      v-for="day in days"
-      :key="day.date"
-      :day="day"
-      :all-entries="entries"
+    <HistorySection
+      :target-date="week.toDate()"
+      :week-summary="weekSummary"
+      :is-loading="false"
+      @change-date="weekOffset = dayjs($event).startOf('isoWeek').diff(today.startOf('isoWeek'), 'week')"
       @update="updateEntry"
       @continue="startFromEntry"
       @delete-entry="entries = entries.filter(entry => entry.id !== $event.id)"
       @delete-group="entries = entries.filter(entry => !$event.entries.some(item => item.id === entry.id))"
       @update-group-project="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { projectId: $event.projectId } }))"
       @update-group-description="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { description: $event.description } }))"
+      @update-group-task="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { description: $event.task.rawDescription, projectId: $event.task.projectId, tagIds: $event.task.tagIds } }))"
       @update-group-tags="$event.group.entries.forEach(entry => updateEntry({ id: entry.id, data: { tagIds: $event.tagIds } }))"
     />
-    <EmptyState v-if="!days.length" class="ui-kit-empty-state" title="Пока нет записей" subtitle="За выбранную неделю время не учитывалось" icon="mdi-clock-outline" />
     <div class="d-flex align-center ga-2">
       <EditedMarker name="Алексей Смирнов" :at="today.toISOString()" />
       <span>Метка правки записи</span>

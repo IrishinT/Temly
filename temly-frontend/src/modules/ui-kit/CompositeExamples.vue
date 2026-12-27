@@ -13,10 +13,6 @@ const selectorFills = [
   { title: 'Темнее поверхности · #20252C', fill: 'var(--field-fill-dark)', style: 'darker' },
   { title: 'Светлее поверхности · #2C323A', fill: 'var(--field-fill-light)', style: 'lighter' }
 ] as const
-const selectorVariants = selectorFills.map(variant => ({
-  ...variant,
-  menuClass: 'ui-kit-selector-preview ui-kit-selector-preview--soft ui-kit-selector-' + variant.style
-}))
 function createTag(payload: CreateTagRequest): TagResponse {
   const tag = { ...payload, id: tags.value.length + 1 }
   tags.value.push(tag)
@@ -30,14 +26,12 @@ function createTag(payload: CreateTagRequest): TagResponse {
       <h2 class="text-h6 font-weight-medium mb-2">Заливка селекторов проекта и тегов</h2>
       <p class="text-body-2 text-medium-emphasis mb-4">Сравнение заливки контролов в закрытом и открытом состояниях.</p>
       <div class="ui-kit-search-comparison">
-        <section v-for="example in selectorVariants" :key="example.title" class="ui-kit-search-example">
+        <section v-for="example in selectorFills" :key="example.title" class="ui-kit-search-example">
           <h3 class="text-subtitle-1 font-weight-medium mb-3">{{ example.title }}</h3>
-          <v-defaults-provider :defaults="{ VMenu: { contentClass: example.menuClass } }">
-            <div class="ui-kit-composite-controls" :style="{ '--field-fill': example.fill }">
-              <ClientProjectSelector v-model="projectId" :projects="projects" />
-              <TagSelector v-model="tagIds" :tags="tags" :create-tag="createTag" :max-tags="4" limit-entry-tags />
-            </div>
-          </v-defaults-provider>
+          <div class="ui-kit-composite-controls" :style="{ '--field-fill': example.fill }">
+            <ClientProjectSelector v-model="projectId" :projects="projects" />
+            <TagSelector v-model="tagIds" :tags="tags" :create-tag="createTag" :max-tags="4" limit-entry-tags />
+          </div>
           <h4 class="text-body-2 font-weight-medium mt-5 mb-2">Только чтение</h4>
           <p class="d-sr-only">
             Проект: {{ projects.find(project => project.id === projectId)?.name ?? 'не выбран' }}.

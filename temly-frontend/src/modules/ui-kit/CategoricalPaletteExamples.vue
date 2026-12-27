@@ -65,7 +65,7 @@ function donutGradient() {
 
         <section class="cp-section">
           <h4>Тег</h4>
-          <span class="cp-tag ui-kit-entity-tag" :style="{ color: colorAt(12), backgroundColor: hexToRgba(colorAt(12), 0.15) }">аналитика</span>
+          <span class="cp-tag entity-tag" :style="{ color: colorAt(12), backgroundColor: hexToRgba(colorAt(12), 0.15) }">аналитика</span>
         </section>
 
         <section class="cp-section cp-charts">

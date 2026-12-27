@@ -78,8 +78,8 @@
   border-width: 1px !important;
   border-style: solid !important;
   border-radius: var(--primary-button-radius);
-  border-color: var(--outlined-border) !important;
-  color: var(--secondary-text) !important;
+  border-color: var(--outlined-border);
+  color: var(--secondary-text);
   font-size: var(--type-control-size);
   font-weight: 500;
   letter-spacing: 0.015em;
@@ -87,11 +87,16 @@
 }
 
 :root .v-btn.button--outlined:hover:not(.v-btn--disabled) {
-  border-color: var(--outlined-hover-border) !important;
+  border-color: var(--outlined-hover-border);
   background-color: var(--primary-hover-overlay) !important;
   transform: scale(1.05);
 }
 
+:root .v-btn.button--outlined[aria-pressed="true"]:not(.v-btn--disabled) {
+  border-color: var(--primary);
+  background-color: var(--primary-hover-overlay);
+  color: var(--primary);
+}
 :root .v-btn.button--outlined:active:not(.v-btn--disabled) {
   background-color: var(--primary-pressed-overlay) !important;
   transform: scale(0.98);

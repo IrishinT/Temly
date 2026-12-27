@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseButton from '@/common/components/BaseButton.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
@@ -38,7 +40,7 @@ const workspaceStore = useWorkspaceStore()
 const search = ref('')
 const isMenuOpen = ref(false)
 
-const { data: loadedProjects, isLoading } = useQuery({
+const { data: loadedProjects, isLoading, isError, refetch } = useQuery({
   queryKey: ['projects', 'active', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=false')
@@ -123,11 +125,12 @@ function selectProject(id: number | null) {
     location="bottom start"
     offset="4"
     min-width="auto"
+    content-class="entity-selector-menu"
   >
     <template #activator="{ props: menuProps }">
       <div
         v-bind="menuProps"
-        class="client-project-selector"
+        class="entity-selector client-project-selector"
         :class="[`density-${density}`, { 'is-active': isMenuOpen, 'is-disabled': disabled }]"
       >
         <v-icon
@@ -163,7 +166,7 @@ function selectProject(id: number | null) {
         <v-btn
           v-if="selectedProject"
           icon="mdi-close"
-          size="18"
+          size="24"
           variant="text"
           class="clear-btn ml-1 flex-shrink-0"
           @click.stop="selectProject(null)"
@@ -173,12 +176,12 @@ function selectProject(id: number | null) {
     </template>
 
     <v-card
-      class="bg-surface border rounded-lg d-flex flex-column w-100"
-      style="min-width: 280px;"
+      class="border rounded-lg d-flex flex-column w-100"
+      min-width="280"
       max-height="380"
       elevation="6"
     >
-      <div class="custom-search-wrapper border-b">
+      <div class="custom-search-wrapper">
         <v-icon icon="mdi-magnify" size="18" class="text-medium-emphasis flex-shrink-0" />
         <input
           v-model="search"
@@ -190,9 +193,10 @@ function selectProject(id: number | null) {
       </div>
 
       <div class="overflow-y-auto py-2">
-        <div v-if="isLoading" class="d-flex align-center justify-center pa-4 text-medium-emphasis">
-          <v-progress-circular indeterminate size="20" color="primary" class="mr-3" />
-          <span class="text-caption">{{ t('common.loading') }}</span>
+        <LoadingIndicator v-if="isLoading" :size="20" class="pa-4 text-medium-emphasis">{{ t('common.loading') }}</LoadingIndicator>
+        <div v-else-if="isError && !projects" class="pa-4 text-center">
+          <p>{{ t('common.errors.server') }}</p>
+          <BaseButton kind="outlined" size="small" class="mt-2" @click="refetch()">{{ t('common.retry') }}</BaseButton>
         </div>
 
         <div v-else-if="groupedProjects.length === 0" class="pa-4 text-center text-medium-emphasis text-caption">
@@ -211,7 +215,7 @@ function selectProject(id: number | null) {
             <div
               v-for="project in group.projects"
               :key="project.id"
-              class="project-item px-4 py-2 cursor-pointer text-body-2 d-flex align-center"
+              class="project-item px-4 cursor-pointer text-body-2 d-flex align-center"
               :class="{ 'is-selected': modelValue === project.id }"
               @click="selectProject(project.id)"
             >
@@ -225,27 +229,10 @@ function selectProject(id: number | null) {
 </template>
 
 <style scoped>
-.bg-surface { background: var(--surface) !important; }
 .text-h { color: var(--text-primary); }
 .min-w-0 { min-width: 0; }
-.border-b { border-bottom: 1px solid var(--border); }
 
 .client-project-selector.is-disabled { opacity: 0.5; cursor: not-allowed; }
-
-.client-project-selector {
-  display: flex;
-  align-items: center;
-  background-color: var(--surface);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  padding: 0 8px 0 12px;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-  font-size: 0.9rem;
-  width: 100%;
-}
-.client-project-selector:hover { border-color: rgba(255, 255, 255, 0.5); }
-.client-project-selector.is-active { border-color: var(--primary); }
 
 .density-compact { height: 40px; }
 .density-comfortable { height: 48px; }
@@ -255,34 +242,8 @@ function selectProject(id: number | null) {
   opacity: 0.55;
 }
 
-.clear-btn { color: var(--text-secondary); width: 24px !important; height: 24px !important; }
+.clear-btn { color: var(--text-secondary); width: 24px; height: 24px; }
 .clear-btn:hover { color: var(--text-primary); }
 
-.custom-search-wrapper {
-  display: flex;
-  align-items: center;
-  padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.custom-search-input {
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  color: var(--text-primary);
-  flex: 1;
-  min-width: 0;
-  font-size: 0.9rem;
-  margin-left: 8px;
-  text-overflow: ellipsis;
-}
-
-.custom-search-input:focus { outline: none !important; box-shadow: none !important; }
-.custom-search-input::placeholder { color: rgba(255, 255, 255, 0.4); text-overflow: ellipsis; }
-
-.project-item { transition: background 0.15s; padding-left: 20px !important; }
-.project-item:hover { background: rgba(255, 255, 255, 0.05); }
-.project-item.is-selected { background: rgba(var(--v-theme-primary), 0.15); }
 .project-item.is-selected .text-h { color: var(--primary); }
 </style>

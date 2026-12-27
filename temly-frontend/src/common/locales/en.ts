@@ -8,6 +8,7 @@ export default {
     dateLocale: enUS
   },
   common: {
+    retry: 'Retry',
     limitReached: 'Workspace limit reached',
     save: 'Save',
     cancel: 'Cancel',
@@ -252,7 +253,12 @@ export default {
     goToCurrentWeek: 'Current week',
     weekTotal: 'Total for week:',
     loading: 'Loading data...',
-    emptyWeek: 'No entries for this week.',
+    emptyWeek: 'No entries yet',
+    emptyWeekHint: 'No time was tracked this week',
+    weekError: 'Could not load weekly entries',
+    noAccess: 'No access to time entries',
+    prevWeek: 'Previous week',
+    nextWeek: 'Next week',
     returnToCurrentWeek: 'Back to current week',
     workingOn: 'What are you working on?',
     workedOn: 'What were you working on?',
@@ -284,6 +290,9 @@ export default {
     minuteShort: 'm',
     archivedProjectTooltip: 'Cannot continue: project is archived',
     audit: {
+      before: 'Before',
+      after: 'After',
+      emptyHint: 'Changes to this entry will appear here.',
       title: 'Change history',
       open: 'Change history',
       loading: 'Loading history…',

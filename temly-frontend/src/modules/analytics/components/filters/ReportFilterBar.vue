@@ -251,7 +251,7 @@ function toggleIncludeWithoutProject(event?: MouseEvent) {
           :placeholder="t('tags.allTags')"
           :allow-create="false"
           :hide-search="true"
-          :ui-kit-demo="props.uiKitDemo"
+          :menu-class="props.uiKitDemo ? 'selection-menu--report ui-type-control' : undefined"
           :class="props.uiKitDemo && 'ui-type-control'"
         />
       </div>

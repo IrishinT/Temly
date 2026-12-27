@@ -3,16 +3,22 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 
+import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import WeekHeader from './WeekHeader.vue'
 import TimeEntryDay from './TimeEntryDay.vue'
 
-import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, TimerWeekResponse } from '@/modules/tracker/types'
+import type { SuggestedTask, TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, TimerWeekResponse } from '@/modules/tracker/types'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const props = defineProps<{
   weekSummary?: TimerWeekResponse
   isLoading: boolean
+  error?: boolean
+  denied?: boolean
   targetDate: Date
 }>()
 
@@ -25,34 +31,18 @@ const emit = defineEmits<{
   (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'change-date', date: Date): void
   (e: 'update-group-tags', payload: { group: TimerEntryGroupDto; tagIds: number[] }): void
-  (e: 'stop', entry: TimeEntryResponse): void
+  (e: 'retry'): void
+  (e: 'update-group-task', payload: { group: TimerEntryGroupDto; task: SuggestedTask }): void
 }>()
 
 const isCurrentWeek = computed(() => dayjs(props.targetDate).isSame(dayjs(), 'isoWeek'))
 
-const visibleDays = computed(() => {
-  if (!props.weekSummary) return []
-
-  const today = dayjs().startOf('day')
-
-  return props.weekSummary.days.filter(day => {
-    const dayDate = dayjs(day.date).startOf('day')
-
-    // Отсекаем будущее (дни после сегодня не показываем, если в них нет записей)
-    if (dayDate.isAfter(today) && day.groups.length === 0) {
-      return false
-    }
-
-    // Скрываем пустые дни (показываем только те, где реально есть задачи)
-    return day.groups.length > 0
-  })
-})
+const visibleDays = computed(() => props.weekSummary?.days.filter(day => day.groups.length > 0) ?? [])
 
 const weekLabel = computed(() => {
   if (!props.weekSummary) return ''
-  const s = dayjs(props.weekSummary.startDate).format('D MMM')
-  const e = dayjs(props.weekSummary.endDate).format('D MMM YYYY')
-  return `${s} — ${e}`
+  const format = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' })
+  return format.formatRange(dayjs(props.weekSummary.startDate).toDate(), dayjs(props.weekSummary.endDate).toDate())
 })
 
 const totalDuration = computed(() => props.weekSummary?.weekTotalDurationSeconds || 0)
@@ -66,12 +56,6 @@ function nextWeek() {
 function thisWeek() {
   emit('change-date', new Date())
 }
-
-// Извлекаем все плоские записи для проброса в TimeEntryDay
-const allEntriesFlat = computed(() => {
-  if (!props.weekSummary) return []
-  return props.weekSummary.days.flatMap(d => d.groups.flatMap(g => g.entries))
-})
 </script>
 
 <template>
@@ -80,72 +64,45 @@ const allEntriesFlat = computed(() => {
       :week-label="weekLabel"
       :total-duration="totalDuration"
       :is-current-week="isCurrentWeek"
-      class="mb-6"
       @prev-week="prevWeek"
       @next-week="nextWeek"
       @this-week="thisWeek"
     />
 
-    <div v-if="isLoading" class="loading-state text-medium-emphasis">
-      <v-progress-circular indeterminate size="24" class="mr-3" color="primary"></v-progress-circular>
-      <span>{{ t('tracker.loading') }}</span>
-    </div>
-
-    <!-- Заглушка, если за неделю нет ни одной записи -->
-    <div v-else-if="visibleDays.length === 0" class="empty-state">
-      <p>{{ t('tracker.emptyWeek') }}</p>
-      <v-btn
-        v-if="!isCurrentWeek"
-        variant="outlined"
-        color="var(--text-secondary)"
-        class="mt-4 text-none"
-        @click="thisWeek"
-      >
-        {{ t('tracker.returnToCurrentWeek') }}
-      </v-btn>
-    </div>
+    <LoadingIndicator v-if="isLoading" class="py-10">{{ t('tracker.loading') }}</LoadingIndicator>
+    <EmptyState v-else-if="denied" bare size="section" icon="mdi-lock-outline" :title="t('tracker.noAccess')" />
+    <EmptyState v-else-if="error" bare size="section" icon="mdi-alert-circle-outline" :title="t('tracker.weekError')">
+      <template #actions>
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="emit('retry')">{{ t('common.retry') }}</BaseButton>
+      </template>
+    </EmptyState>
+    <EmptyState v-else-if="!visibleDays.length" size="section" icon="mdi-clock-outline" :title="t('tracker.emptyWeek')" :subtitle="t('tracker.emptyWeekHint')">
+      <template v-if="!isCurrentWeek" #actions>
+        <BaseButton kind="outlined" @click="thisWeek">{{ t('tracker.returnToCurrentWeek') }}</BaseButton>
+      </template>
+    </EmptyState>
 
     <!-- Список дней с записями -->
-    <div v-else class="days-list">
-      <TimeEntryDay
-        v-for="day in visibleDays"
-        :key="day.date"
-        :day="day"
-        :all-entries="allEntriesFlat"
-        @update="emit('update', $event)"
-        @delete-entry="emit('delete-entry', $event)"
-        @delete-group="emit('delete-group', $event)"
-        @update-group-project="emit('update-group-project', $event)"
-        @update-group-tags="emit('update-group-tags', $event)"
-        @update-group-description="emit('update-group-description', $event)"
-        @continue="emit('continue', $event)"
-        @stop="emit('stop', $event)"
-      />
-    </div>
+    <FormControls v-else fill="light">
+      <div class="days-list">
+        <TimeEntryDay
+          v-for="day in visibleDays"
+          :key="day.date"
+          :day="day"
+          @update="emit('update', $event)"
+          @delete-entry="emit('delete-entry', $event)"
+          @delete-group="emit('delete-group', $event)"
+          @update-group-project="emit('update-group-project', $event)"
+          @update-group-tags="emit('update-group-tags', $event)"
+          @update-group-description="emit('update-group-description', $event)"
+          @continue="emit('continue', $event)"
+          @update-group-task="emit('update-group-task', $event)"
+        />
+      </div>
+    </FormControls>
   </section>
 </template>
 
 <style scoped>
-.history-section {
-  background: transparent;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.days-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.empty-state, .loading-state {
-  text-align: center;
-  padding: 3rem 2rem;
-  color: var(--text-secondary);
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-}
-.mb-6 { margin-bottom: 1.5rem; }
-.mt-4 { margin-top: 1rem; }
+.history-section, .days-list { display: flex; flex-direction: column; gap: var(--space-4); }
 </style>

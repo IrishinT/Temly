@@ -14,6 +14,7 @@ import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import TimeRangeInput from './TimeRangeInput.vue'
 
@@ -31,14 +32,12 @@ const props = withDefaults(
     maxTags?: number
     createTag?: (tag: CreateTagRequest) => TagResponse
     createEntry?: (entry: CreateTimeEntryRequest) => void
-    uiKitDemo?: boolean
   }>(),
   {
     allEntries: () => [],
     description: '',
     projectId: null,
-    tagIds: () => [],
-    uiKitDemo: false
+    tagIds: () => []
   }
 )
 
@@ -115,7 +114,6 @@ async function handleSubmit() {
           :model-value="props.description"
           density="comfortable"
           :placeholder="t('tracker.workedOn')"
-          :class="props.uiKitDemo ? 'form-field' : undefined"
           @update:model-value="emit('update:description', $event)"
           @task-selected="onTaskSelected"
         />
@@ -157,24 +155,17 @@ async function handleSubmit() {
           />
         </div>
 
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus"
-          size="large"
-          elevation="2"
-          :loading="isSubmitting"
-          :class="['font-weight-bold btn-add', props.uiKitDemo && 'button--primary-filled']"
-          @click="handleSubmit"
+        <BaseButton kind="primary" prepend-icon="mdi-plus" size="large" :loading="isSubmitting" class="timer-action" @click="handleSubmit"
         >
           {{ t('tracker.add') }}
-        </v-btn>
+        </BaseButton>
       </v-col>
     </v-row>
 
     <!-- Баннер ошибки -->
     <v-slide-y-transition>
-      <div v-if="validationError" class="manual-error-banner" :class="props.uiKitDemo ? 'ui-kit-context-error' : undefined">
-        <v-icon icon="mdi-alert-circle-outline" size="18" :color="props.uiKitDemo ? undefined : 'error'" />
+      <div v-if="validationError" class="manual-error-banner">
+        <v-icon icon="mdi-alert-circle-outline" size="18" color="semantic-danger" />
         <span>{{ validationError }}</span>
       </div>
     </v-slide-y-transition>
@@ -187,21 +178,6 @@ async function handleSubmit() {
   width: 100%;
 }
 
-.actions-wrapper {
-  gap: 1.25rem;
-  flex-shrink: 0;
-}
-
-.btn-add {
-  color: white !important;
-  border-radius: 10px;
-  width: 135px;
-  min-width: 135px;
-  flex-shrink: 0;
-  text-transform: none;
-  font-size: 1rem;
-}
-
 .manual-time-picker :deep(.time-cell) {
   width: 48px;
   height: 44px;
@@ -209,20 +185,19 @@ async function handleSubmit() {
   border-radius: 8px;
 }
 
-.manual-time-picker :deep(.colon),
-.manual-time-picker :deep(.dash) {
-  font-size: 1.25rem;
-}
-
 .manual-error-banner {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  margin-top: 0.5rem;
-  border-top: 1px dashed rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--semantic-danger) 48%, var(--border));
+  border-radius: var(--radius-menu);
+  background: color-mix(in srgb, var(--semantic-danger) 14%, var(--surface));
+  color: var(--text-primary);
+  font-family: var(--v-font-body);
+  font-size: var(--type-secondary-size);
   font-weight: 500;
+  line-height: 1.45;
 }
 </style>

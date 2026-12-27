@@ -1,16 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatDurationClock, formatDayTitle } from '@/modules/tracker/utils/history'
-import type { TimeEntryResponse, UpdateTimeEntryRequest, TimerDayGroupDto, TimerEntryGroupDto } from '@/modules/tracker/types'
+import type { SuggestedTask, TimeEntryResponse, UpdateTimeEntryRequest, TimerDayGroupDto, TimerEntryGroupDto } from '@/modules/tracker/types'
 import TimeEntryGroupRow from './TimeEntryGroupRow.vue'
 
-const props = withDefaults(
-  defineProps<{
-    day: TimerDayGroupDto
-    allEntries?: TimeEntryResponse[]
-  }>(),
-  { allEntries: () => [] }
-)
+const props = defineProps<{ day: TimerDayGroupDto }>()
 
 const emit = defineEmits<{
   (e: 'update', payload: { id: number; data: UpdateTimeEntryRequest }): void
@@ -20,7 +14,7 @@ const emit = defineEmits<{
   (e: 'update-group-project', payload: { group: TimerEntryGroupDto; projectId: number | null }): void
   (e: 'update-group-description', payload: { group: TimerEntryGroupDto; description: string | null }): void
   (e: 'update-group-tags', payload: { group: TimerEntryGroupDto; tagIds: number[] }): void
-  (e: 'stop', entry: TimeEntryResponse): void
+  (e: 'update-group-task', payload: { group: TimerEntryGroupDto; task: SuggestedTask }): void
 }>()
 
 const formattedDayTotal = computed(() => formatDurationClock(props.day.totalDurationSeconds))
@@ -28,7 +22,7 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
 </script>
 
 <template>
-  <section class="d-flex flex-column ga-2 mb-6">
+  <section class="d-flex flex-column ga-2">
     <!-- Шапка дня на Vuetify -->
     <v-card
       variant="flat"
@@ -44,7 +38,6 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
         v-for="entryGroup in day.groups"
         :key="entryGroup.groupKey"
         :group="entryGroup"
-        :allEntries="allEntries"
         @update="emit('update', $event)"
         @delete-entry="emit('delete-entry', $event)"
         @delete-group="emit('delete-group', $event)"
@@ -52,7 +45,7 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
         @update-group-description="emit('update-group-description', $event)"
         @continue="emit('continue', $event)"
         @update-group-tags="emit('update-group-tags', $event)"
-        @stop="emit('stop', $event)"
+        @update-group-task="emit('update-group-task', $event)"
       />
     </div>
   </section>
@@ -60,18 +53,19 @@ const displayDayTitle = computed(() => formatDayTitle(props.day.date))
 
 <style scoped>
 .day-header {
-  background: var(--surface) !important;
-  border-left: 3px solid var(--primary) !important;
+  background: var(--surface);
   border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
 }
 
 .day-title {
-  font-size: 0.9rem;
+  font-size: var(--type-control-size);
   color: var(--text-primary);
 }
 
 .day-total {
-  font-size: 0.95rem;
+  font-size: var(--type-card-size);
+  font-variant-numeric: tabular-nums;
   font-family: var(--v-font-body);
   color: var(--text-secondary);
 }

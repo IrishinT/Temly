@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/common/components/BaseButton.vue'
 import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
@@ -128,7 +129,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 <template>
   <v-card
     variant="flat"
-    class="entry-row pa-3 px-4 rounded-xl"
+    class="entry-card entry-row pa-3 px-4"
     :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext, 'has-status': hasStatus }"
   >
     <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
@@ -137,45 +138,45 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
 
     <!-- Участник, проект и теги: в трекере прямые ячейки сетки, в отчётах — строка под описанием -->
     <div class="entry-meta">
-    <v-text-field
-      v-if="isReportContext && !isSubRow"
-      :model-value="entry.userName"
-      class="member-field"
-      disabled
-      density="compact"
-      variant="outlined"
-      rounded="lg"
-      hide-details
-      prepend-inner-icon="mdi-account-outline"
-    />
-    <div
-      class="field-project-wrapper min-w-0"
-      :title="lockedTitle"
-    >
-      <ClientProjectSelector
-        :projects="options?.projects"
-        :model-value="entry.projectId"
-        :project-name="entry.projectName"
-        :client-name="entry.clientName"
-        :client-color="entry.clientColor"
-        :is-archived="isArchived"
-        :disabled="isFieldsLocked || isEntryLocked"
+      <v-text-field
+        v-if="isReportContext && !isSubRow"
+        :model-value="entry.userName"
+        class="member-field form-field"
+        disabled
         density="compact"
-        @update:model-value="onProjectSelected"
+        variant="outlined"
+        rounded="lg"
+        hide-details
+        prepend-inner-icon="mdi-account-outline"
       />
-    </div>
+      <div
+        class="field-project-wrapper min-w-0"
+        :title="lockedTitle"
+      >
+        <ClientProjectSelector
+          :projects="options?.projects"
+          :model-value="entry.projectId"
+          :project-name="entry.projectName"
+          :client-name="entry.clientName"
+          :client-color="entry.clientColor"
+          :is-archived="isArchived"
+          :disabled="isFieldsLocked || isEntryLocked"
+          density="compact"
+          @update:model-value="onProjectSelected"
+        />
+      </div>
 
-    <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
-      <TagSelector
-        :tags="options?.tags"
-        :max-tags="options ? 4 : undefined"
-        :model-value="tagIds"
-        density="compact"
-        limit-entry-tags
-        :allow-create="workspaceStore.canManageEntities"
-        @update:model-value="onTagsSelected"
-      />
-    </div>
+      <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
+        <TagSelector
+          :tags="options?.tags"
+          :max-tags="options ? 4 : undefined"
+          :model-value="tagIds"
+          density="compact"
+          limit-entry-tags
+          :allow-create="workspaceStore.canManageEntities"
+          @update:model-value="onTagsSelected"
+        />
+      </div>
     </div>
 
     <div class="entry-time">
@@ -193,13 +194,13 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-duration-wrapper d-flex justify-end min-w-0">
-      <span class="duration-text">{{ formattedDuration }}</span>
+      <span class="entry-duration">{{ formattedDuration }}</span>
     </div>
     </div>
 
     <div v-if="hasStatus" class="entry-status text-medium-emphasis">
       <span v-if="entry.isManual === true" class="entry-status-item">
-        <v-icon icon="mdi-pencil-outline" size="18" color="warning" aria-hidden="true" />
+        <v-icon icon="mdi-pencil-outline" size="18" color="semantic-warning" aria-hidden="true" />
         <span>{{ t('tracker.manualTimeEntryStatus') }}</span>
       </span>
       <span v-if="externalEditLabel" class="entry-status-item">
@@ -209,11 +210,10 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <v-btn
+      <BaseButton kind="ghost" compact
         v-if="!options && isReportContext && workspaceStore.canViewTimeEntryAudit"
         icon="mdi-history"
         size="small"
-        variant="text"
         :title="t('tracker.audit.open')"
         :aria-label="t('tracker.audit.open')"
         @click="emit('audit', entry)"
@@ -224,68 +224,38 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         icon="mdi-play"
         size="default"
         variant="text"
-        :color="isArchived ? 'medium-emphasis' : 'success'"
+        class="entry-action entry-action--play"
         :disabled="isArchived"
         :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')"
         @click="!isArchived && emit('continue', entry)"
       />
       <!-- Вместо корзины показываем замок: кнопки рядом не помещаются в колонку действий -->
       <v-icon v-if="isWorkspaceLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.workspaceLocked')" />
-      <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
+      <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
     </div>
 
     <div v-if="validationError" class="row-error-banner">
-      <v-icon icon="mdi-alert-circle-outline" size="18" color="error" />
+      <v-icon icon="mdi-alert-circle-outline" size="18" color="semantic-danger" />
       <span>{{ validationError }}</span>
     </div>
   </v-card>
 </template>
 
+<style src="./TimeEntryCard.css"></style>
 <style scoped>
-.entry-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;
-  align-items: center;
-  gap: 1.25rem;
-  background: var(--surface) !important;
-  border: 1px solid var(--border);
-  transition: all 0.2s ease;
-}
-
-.entry-row:hover { border-color: var(--primary-border); }
-.entry-row.is-sub-row { background: var(--surface) !important; border-left: 3px solid var(--primary); border-radius: 0 8px 8px 0; margin-left: 2rem; }
-.entry-row.has-error { border-color: #ef4444 !important; }
+.entry-row.is-sub-row { border-left: 3px solid var(--primary); border-radius: 0 var(--radius-control) var(--radius-control) 0; margin-left: var(--space-6); }
+.entry-row.has-error { border-color: var(--semantic-danger-border); }
 
 /* Контейнеры строки: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
 .entry-meta, .entry-time { display: contents; }
 /* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
 .member-field { width: 100%; }
-.entry-status {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-.entry-status-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.entry-status-item .v-icon { flex-shrink: 0; }
 @media (min-width: 1025px) {
   .entry-row.with-member {
     /* Колонка времени фиксирована: иначе заголовок группы и дочерние записи дают разную ширину и сетка едет */
     grid-template-columns: minmax(0, 1fr) 400px 80px;
     grid-template-areas: "desc time actions" "meta time actions";
-    gap: 10px 20px;
+    gap: var(--space-2-5) var(--space-5);
   }
   .entry-row.with-member .field-desc-wrapper { grid-area: desc; }
   .entry-row.with-member.has-status { grid-template-areas: "desc time actions" "meta time actions" "status status status"; }
@@ -297,14 +267,9 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   .entry-row.with-member .field-actions-wrapper { grid-area: actions; }
 }
 
-.duration-text { font-family: var(--v-font-body); font-weight: 700; font-size: 1.2rem; color: var(--text-primary); min-width: 75px; text-align: right; }
-.min-w-0 { min-width: 0; }
-.is-locked { opacity: 0.5; }
-
-.row-error-banner { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; padding-top: 0.5rem; margin-top: -0.25rem; border-top: 1px dashed rgba(239, 68, 68, 0.3); color: #ef4444; font-size: 0.85rem; font-weight: 500; }
+.row-error-banner { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); color: var(--semantic-danger); font-size: var(--type-secondary-size); font-weight: 500; }
 
 @media (max-width: 1024px) {
-  .entry-row { grid-template-columns: 1fr; gap: 0.5rem; }
-  .field-duration-wrapper, .field-time-wrapper, .field-actions-wrapper { justify-content: flex-start !important; }
+  .field-duration-wrapper, .field-time-wrapper, .field-actions-wrapper { justify-content: flex-start; }
 }
 </style>
