@@ -49,6 +49,7 @@ export const vuetify = createVuetify({
   },
   defaults: {
     VBtn: { class: 'button--default' },
+    VTooltip: { location: 'top', openDelay: 500, contentClass: 'edited-tooltip' },
     VDivider: { color: 'border' }
   }
 })

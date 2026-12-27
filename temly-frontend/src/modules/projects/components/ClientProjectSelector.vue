@@ -163,14 +163,9 @@ function selectProject(id: number | null) {
           </template>
         </div>
 
-        <v-btn
-          v-if="selectedProject"
-          icon="mdi-close"
-          size="24"
-          variant="text"
-          class="clear-btn ml-1 flex-shrink-0"
-          @click.stop="selectProject(null)"
-        />
+        <v-tooltip v-if="selectedProject" :text="t('common.clear')">
+          <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-close" size="24" variant="text" class="clear-btn ml-1 flex-shrink-0" :aria-label="t('common.clear')" @click.stop="selectProject(null)" /></template>
+        </v-tooltip>
         <v-icon v-else icon="mdi-chevron-down" size="18" class="text-medium-emphasis ml-2 flex-shrink-0" />
       </div>
     </template>

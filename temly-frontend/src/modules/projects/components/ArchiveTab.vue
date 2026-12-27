@@ -48,8 +48,8 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
           </div>
 
           <div v-if="canManage" class="entity-actions d-flex align-center">
-            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
-            <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action-delete" :aria-label="t('common.delete')" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : t('common.delete')" @click="emit('delete-project', project)" />
+            <v-tooltip :text="t('common.restoreFromArchive')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="entity-action-restore" :aria-label="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" /></template></v-tooltip>
+            <v-tooltip :text="preventProjectDelete ? t('settings.projectDeleteBlocked') : t('common.delete')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action-delete" :aria-label="t('common.delete')" :disabled="preventProjectDelete" @click="emit('delete-project', project)" /></template></v-tooltip>
           </div>
         </div>
       </div>
@@ -68,8 +68,8 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
           <div v-if="canManage" class="entity-actions d-flex align-center">
-            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
-            <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action-delete" :aria-label="t('common.delete')" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : t('common.delete')" @click="emit('delete-client', client)" />
+            <v-tooltip :text="t('common.restoreFromArchive')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="entity-action-restore" :aria-label="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" /></template></v-tooltip>
+            <v-tooltip :text="preventClientDelete ? t('settings.clientDeleteBlocked') : t('common.delete')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action-delete" :aria-label="t('common.delete')" :disabled="preventClientDelete" @click="emit('delete-client', client)" /></template></v-tooltip>
           </div>
         </div>
       </div>

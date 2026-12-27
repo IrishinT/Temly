@@ -61,8 +61,8 @@ function saveInlineProject(clientId: number, name: string) {
           </div>
         </div>
         <div v-if="canManage" class="entity-actions d-flex align-center">
-          <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-client', client)" />
-          <BaseButton kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="entity-action entity-action-archive" :aria-label="t('common.archiveAction')" :title="t('common.archiveAction')" @click="emit('archive-client', client.id)" />
+          <v-tooltip :text="t('common.edit')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" @click="emit('edit-client', client)" /></template></v-tooltip>
+          <v-tooltip :text="t('common.archiveAction')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="entity-action entity-action-archive" :aria-label="t('common.archiveAction')" @click="emit('archive-client', client.id)" /></template></v-tooltip>
         </div>
       </div>
 
@@ -73,8 +73,8 @@ function saveInlineProject(clientId: number, name: string) {
             <span class="text-body-2 font-weight-medium text-h text-truncate">{{ project.name }}</span>
           </div>
           <div v-if="canManage" class="entity-actions d-flex align-center">
-            <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-project', project)" />
-            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="entity-action entity-action-archive" :aria-label="t('common.archiveAction')" :title="t('common.archiveAction')" @click="emit('archive-project', project.id)" />
+            <v-tooltip :text="t('common.edit')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" @click="emit('edit-project', project)" /></template></v-tooltip>
+            <v-tooltip :text="t('common.archiveAction')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="entity-action entity-action-archive" :aria-label="t('common.archiveAction')" @click="emit('archive-project', project.id)" /></template></v-tooltip>
           </div>
         </div>
         <div v-if="client.projects.length === 0 && creatingProjectFor !== client.id" key="no-projects" class="text-caption text-medium-emphasis py-2 px-1">

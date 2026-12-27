@@ -22,6 +22,7 @@ export default {
     add: 'Add',
     create: 'Create',
     close: 'Close',
+    clear: 'Clear',
     reset: 'Reset',
     loading: 'Loading...',
     searching: 'Searching...',
@@ -240,6 +241,8 @@ export default {
     projects: 'Projects',
     team: 'Team',
     settings: 'Settings',
+    expand: 'Expand sidebar',
+    collapse: 'Collapse sidebar',
     logout: 'Logout',
     reports: 'Reports',
     dashboard: 'Overview'

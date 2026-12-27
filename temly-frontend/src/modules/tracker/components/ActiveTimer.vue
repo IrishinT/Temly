@@ -240,17 +240,24 @@ async function toggleTimer() {
 
       <!-- Кнопки переключения режимов -->
       <div class="mode-switchers d-flex flex-column justify-center ga-2">
-        <BaseButton
+        <v-tooltip
           v-for="value in (['timer', 'manual'] as const)"
           :key="value"
-          :icon="value === 'timer' ? 'mdi-timer-outline' : 'mdi-clock-outline'"
-          kind="outlined"
-          compact
-          :aria-pressed="mode === value"
-          :title="t(value === 'timer' ? 'tracker.timerMode' : 'tracker.manualMode')"
-          :disabled="timer.isRunning"
-          @click="mode = value"
-        />
+          :text="t(value === 'timer' ? 'tracker.timerMode' : 'tracker.manualMode')"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <BaseButton
+              v-bind="tooltipProps"
+              :icon="value === 'timer' ? 'mdi-timer-outline' : 'mdi-clock-outline'"
+              kind="outlined"
+              compact
+              :aria-label="t(value === 'timer' ? 'tracker.timerMode' : 'tracker.manualMode')"
+              :aria-pressed="mode === value"
+              :disabled="timer.isRunning"
+              @click="mode = value"
+            />
+          </template>
+        </v-tooltip>
       </div>
     </div>
   </v-card>

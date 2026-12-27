@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, useSlots, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import BaseButton from './BaseButton.vue'
 import { clampNumber, isNumberInputAllowed } from './numberFieldModel'
 
@@ -30,6 +31,7 @@ const props = withDefaults(defineProps<{
   density: 'compact'
 })
 
+const { t } = useI18n()
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<number | null>({ required: true })
@@ -125,7 +127,7 @@ function handleBlur() {
     :style="rootStyle"
   >
     <template v-if="mode === 'stepper'">
-      <BaseButton kind="secondary" type="button" aria-label="Уменьшить значение" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</BaseButton>
+      <v-tooltip :text="t('common.decreaseValue')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="secondary" type="button" :aria-label="t('common.decreaseValue')" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</BaseButton></template></v-tooltip>
       <v-text-field
         v-bind="attrs"
         :model-value="inputValue"
@@ -149,7 +151,7 @@ function handleBlur() {
           <slot :name="slotName" v-bind="slotProps ?? {}" />
         </template>
       </v-text-field>
-      <BaseButton kind="secondary" type="button" aria-label="Увеличить значение" :disabled="stepperButtonsDisabled" @click="adjust(increment ?? step)">+</BaseButton>
+      <v-tooltip :text="t('common.increaseValue')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="secondary" type="button" :aria-label="t('common.increaseValue')" :disabled="stepperButtonsDisabled" @click="adjust(increment ?? step)">+</BaseButton></template></v-tooltip>
     </template>
     <v-text-field
       v-else
@@ -174,8 +176,8 @@ function handleBlur() {
       <template v-if="mode === 'arrows'" #append-inner="slotProps">
         <slot name="append-inner" v-bind="slotProps ?? {}" />
         <span class="number-field__arrows">
-          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :disabled="stepperButtonsDisabled" :aria-label="`Увеличить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(increment ?? step)" />
-          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :disabled="stepperButtonsDisabled" :aria-label="`Уменьшить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(-(increment ?? step))" />
+          <v-tooltip :text="t('common.increaseValue')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :disabled="stepperButtonsDisabled" :aria-label="t('common.increaseValue')" @click.stop="adjust(increment ?? step)" /></template></v-tooltip>
+          <v-tooltip :text="t('common.decreaseValue')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :disabled="stepperButtonsDisabled" :aria-label="t('common.decreaseValue')" @click.stop="adjust(-(increment ?? step))" /></template></v-tooltip>
         </span>
       </template>
       <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">

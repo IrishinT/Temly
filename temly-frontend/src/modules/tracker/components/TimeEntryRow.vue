@@ -210,28 +210,16 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
     </div>
 
     <div class="field-actions-wrapper d-flex align-center justify-end ga-1 min-w-0">
-      <BaseButton kind="ghost" compact
-        v-if="!options && isReportContext && workspaceStore.canViewTimeEntryAudit"
-        icon="mdi-history"
-        size="small"
-        :title="t('tracker.audit.open')"
-        :aria-label="t('tracker.audit.open')"
-        @click="emit('audit', entry)"
-      />
+      <v-tooltip v-if="!options && isReportContext && workspaceStore.canViewTimeEntryAudit" :text="t('tracker.audit.open')">
+        <template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-history" size="small" :aria-label="t('tracker.audit.open')" @click="emit('audit', entry)" /></template>
+      </v-tooltip>
       <!-- Кнопка Play заблокирована для архивных задач; в отчётах запуск чужой записи не предлагаем -->
-      <v-btn
-        v-if="entryContext.mode !== 'report'"
-        icon="mdi-play"
-        size="default"
-        variant="text"
-        class="entry-action entry-action--play"
-        :disabled="isArchived"
-        :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')"
-        @click="!isArchived && emit('continue', entry)"
-      />
+      <v-tooltip v-if="entryContext.mode !== 'report'" :text="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')">
+        <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-play" size="default" variant="text" class="entry-action entry-action--play" :aria-label="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTracking')" :disabled="isArchived" @click="!isArchived && emit('continue', entry)" /></template>
+      </v-tooltip>
       <!-- Вместо корзины показываем замок: кнопки рядом не помещаются в колонку действий -->
       <v-icon v-if="isWorkspaceLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.workspaceLocked')" />
-      <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :title="t('tracker.deleteEntry')" @click="emit('delete', entry)" />
+      <v-tooltip v-else-if="entryContext.canDelete && !isReadOnly" :text="t('tracker.deleteEntry')"><template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :aria-label="t('tracker.deleteEntry')" @click="emit('delete', entry)" /></template></v-tooltip>
     </div>
 
     <div v-if="validationError" class="row-error-banner">

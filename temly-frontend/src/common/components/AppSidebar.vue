@@ -59,23 +59,18 @@ function changeLanguage(code: string) {
   >
     <!-- Шапка сайдбара (Логотип и кнопка сворачивания) -->
     <div v-if="isRail" class="d-flex justify-center py-2">
-      <v-btn
-        icon="mdi-menu"
-        variant="text"
-        @click="isRail = false"
-      ></v-btn>
+      <v-tooltip :text="t('sidebar.expand')">
+        <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-menu" variant="text" :aria-label="t('sidebar.expand')" @click="isRail = false" /></template>
+      </v-tooltip>
     </div>
 
     <!-- В развернутом состоянии: логотип, кнопка сворачивания и меню пространств -->
     <div v-else class="sidebar-header pb-2">
       <div class="d-flex align-center justify-space-between px-3 py-2">
         <span class="text-h6 font-weight-bold">Temly</span>
-        <v-btn
-          icon="mdi-chevron-left"
-          variant="text"
-          size="small"
-          @click="isRail = true"
-        ></v-btn>
+        <v-tooltip :text="t('sidebar.collapse')">
+          <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" size="small" :aria-label="t('sidebar.collapse')" @click="isRail = true" /></template>
+        </v-tooltip>
       </div>
 
       <!-- Вынесенный селектор пространства -->

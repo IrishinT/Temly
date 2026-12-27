@@ -155,10 +155,9 @@ function onGroupDescriptionSave(newDesc: string) {
         :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : isGroupLocked ? t('tracker.groupWorkspaceLocked') : undefined"
       >
         <div class="group-head d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
-          <button type="button" :aria-expanded="isExpanded" :aria-label="t('tracker.expandCollapse')" class="group-expand-btn" :class="{ 'is-active': isExpanded }" :title="t('tracker.expandCollapse')" @click.stop="toggleExpand">
-            <span class="group-count-number">{{ count }}</span>
-            <v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" />
-          </button>
+          <v-tooltip :text="t('tracker.expandCollapse')">
+            <template #activator="{ props: tooltipProps }"><button v-bind="tooltipProps" type="button" :aria-expanded="isExpanded" :aria-label="t('tracker.expandCollapse')" class="group-expand-btn" :class="{ 'is-active': isExpanded }" @click.stop="toggleExpand"><span class="group-count-number">{{ count }}</span><v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" /></button></template>
+          </v-tooltip>
 
           <div class="field-desc-wrapper min-w-0 flex-grow-1" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
             <DescriptionInput :model-value="group.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onGroupDescriptionSave" @task-selected="onGroupTaskSelected" />
@@ -213,18 +212,11 @@ function onGroupDescriptionSave(newDesc: string) {
         </div>
 
         <div class="group-actions d-flex align-center justify-end ga-1 min-w-0">
-          <v-btn
-            v-if="entryContext.mode !== 'report'"
-            icon="mdi-play"
-            size="default"
-            variant="text"
-            class="entry-action entry-action--play"
-            :disabled="isArchived"
-            :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')"
-            @click="handleContinueGroup"
-          />
+          <v-tooltip v-if="entryContext.mode !== 'report'" :text="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')">
+            <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-play" size="default" variant="text" class="entry-action entry-action--play" :aria-label="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')" :disabled="isArchived" @click="handleContinueGroup" /></template>
+          </v-tooltip>
           <v-icon v-if="isGroupLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.groupWorkspaceLocked')" />
-          <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
+          <v-tooltip v-else-if="entryContext.canDelete && !isReadOnly" :text="t('tracker.deleteGroup')"><template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :aria-label="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" /></template></v-tooltip>
         </div>
 
         <div v-if="hasStatus && !isExpanded" class="entry-status text-medium-emphasis">

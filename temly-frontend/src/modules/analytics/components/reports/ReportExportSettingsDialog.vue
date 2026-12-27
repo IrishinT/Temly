@@ -121,11 +121,7 @@ function toggleColumn(column: ReportColumn) {
         <span class="title-icon"><v-icon icon="mdi-microsoft-excel" size="21" /></span>
         {{ t('reports.export.settingsTitle') }}
         <v-spacer />
-        <BaseButton kind="ghost" compact icon="mdi-close"
-          :aria-label="t('common.close')"
-          :disabled="isExporting"
-          @click="emit('update:modelValue', false)"
-        />
+        <v-tooltip :text="t('common.close')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-close" :aria-label="t('common.close')" :disabled="isExporting" @click="emit('update:modelValue', false)" /></template></v-tooltip>
       </template>
       <template #content>
         <div class="d-flex flex-column ga-4">

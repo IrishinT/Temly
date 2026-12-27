@@ -60,8 +60,8 @@ const creatingTag = ref(false)
         </div>
 
         <div v-if="canManage" class="entity-actions d-flex align-center">
-          <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-tag', tag)" />
-          <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action entity-action-delete" :aria-label="t('common.delete')" :title="t('common.delete')" @click="emit('delete-tag', tag.id)" />
+          <v-tooltip :text="t('common.edit')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" @click="emit('edit-tag', tag)" /></template></v-tooltip>
+          <v-tooltip :text="t('common.delete')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action entity-action-delete" :aria-label="t('common.delete')" @click="emit('delete-tag', tag.id)" /></template></v-tooltip>
         </div>
       </div>
     </TransitionGroup>

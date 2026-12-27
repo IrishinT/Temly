@@ -24,9 +24,9 @@ const formattedWeekTotal = computed(() => formatDurationClock(props.totalDuratio
 <template>
   <v-card variant="flat" class="week-header-card pa-3 px-4 rounded-lg d-flex align-center justify-space-between flex-wrap ga-3">
     <div class="d-flex align-center ga-2">
-      <BaseButton kind="ghost" compact icon="mdi-chevron-left" :aria-label="t('tracker.prevWeek')" @click="emit('prev-week')" />
+      <v-tooltip :text="t('tracker.prevWeek')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-left" :aria-label="t('tracker.prevWeek')" @click="emit('prev-week')" /></template></v-tooltip>
       <span class="week-range-label px-2">{{ weekLabel }}</span>
-      <BaseButton kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.nextWeek')" @click="emit('next-week')" />
+      <v-tooltip :text="t('tracker.nextWeek')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.nextWeek')" @click="emit('next-week')" /></template></v-tooltip>
       <BaseButton v-if="!isCurrentWeek" kind="outlined" size="small" prepend-icon="mdi-calendar-outline" class="ml-2 week-current" @click="emit('this-week')">
         {{ t('tracker.goToCurrentWeek') }}
       </BaseButton>

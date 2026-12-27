@@ -137,14 +137,7 @@ async function handleSubmit() {
           <v-icon icon="mdi-shield-lock-outline" size="24" color="primary" />
           {{ t('profile.changePassword') }}
         </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          size="small"
-          density="comfortable"
-          :disabled="isLoading"
-          @click="close"
-        />
+        <v-tooltip :text="t('common.close')"><template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" size="small" density="comfortable" :aria-label="t('common.close')" :disabled="isLoading" @click="close" /></template></v-tooltip>
       </v-card-title>
 
       <form @submit.prevent="handleSubmit">

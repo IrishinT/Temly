@@ -184,7 +184,7 @@ function handleDialogUpdate(open: boolean) {
         <v-icon :icon="deadline ? 'mdi-clock-alert-outline' : 'mdi-alert-octagon'" size="24" :color="deadline ? 'warning' : 'error'" />
         <span>{{ t(deadline ? 'accountClosure.sentTitle' : 'accountClosure.dialogTitle') }}</span>
         <v-spacer />
-        <v-btn icon="mdi-close" variant="text" density="compact" class="button--ghost" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" />
+        <v-tooltip :text="t('accountClosure.closeDialog')"><template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" density="compact" class="button--ghost" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" /></template></v-tooltip>
       </v-card-title>
 
       <v-card-text :class="['px-5 pt-2 pb-3 d-flex flex-column', deadline ? 'ga-2' : 'ga-3', { 'account-closure-dialog-content': !deadline }]">

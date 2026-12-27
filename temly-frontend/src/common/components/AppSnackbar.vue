@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { VSnackbarQueue } from 'vuetify/components'
+import { useI18n } from 'vue-i18n'
 import { useNotificationStore } from '@/common/stores/notification'
 
+const { t } = useI18n()
 const notify = useNotificationStore()
 const items = computed(() => notify.queue.map(item => ({
   ...item,
@@ -34,12 +36,11 @@ const notificationIcons = {
     </template>
 
     <template #actions="{ props }">
-      <v-btn
-        variant="text"
-        icon="mdi-close"
-        size="small"
-        @click="props.onClick"
-      />
+      <v-tooltip :text="t('common.close')">
+        <template #activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" variant="text" icon="mdi-close" size="small" :aria-label="t('common.close')" @click="props.onClick" />
+        </template>
+      </v-tooltip>
     </template>
   </VSnackbarQueue>
 </template>

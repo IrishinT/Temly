@@ -23,6 +23,7 @@ export default {
     add: 'Добавить',
     create: 'Создать',
     close: 'Закрыть',
+    clear: 'Очистить',
     reset: 'Сбросить',
     loading: 'Загрузка...',
     searching: 'Поиск...',
@@ -241,6 +242,8 @@ export default {
     projects: 'Проекты',
     team: 'Команда',
     settings: 'Настройки',
+    expand: 'Развернуть боковую панель',
+    collapse: 'Свернуть боковую панель',
     logout: 'Выйти',
     reports: 'Отчеты',
     dashboard: 'Обзор'

@@ -47,16 +47,21 @@ function toggleVisibility() {
     @update:model-value="emit('update:modelValue', String($event ?? ''))"
   >
     <template #append-inner>
-      <BaseButton
-        kind="ghost"
-        type="button"
-        size="small"
-        :icon="isVisible ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
-        :aria-label="isVisible ? t('auth.hidePassword') : t('auth.showPassword')"
-        :aria-pressed="isVisible"
-        :disabled="disabled"
-        @click.stop="toggleVisibility"
-      />
+      <v-tooltip :text="isVisible ? t('auth.hidePassword') : t('auth.showPassword')">
+        <template #activator="{ props: tooltipProps }">
+          <BaseButton
+            v-bind="tooltipProps"
+            kind="ghost"
+            type="button"
+            size="small"
+            :icon="isVisible ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
+            :aria-label="isVisible ? t('auth.hidePassword') : t('auth.showPassword')"
+            :aria-pressed="isVisible"
+            :disabled="disabled"
+            @click.stop="toggleVisibility"
+          />
+        </template>
+      </v-tooltip>
     </template>
   </v-text-field>
 </template>

@@ -271,13 +271,7 @@ watch(normalizedSearch, query => {
         <template #header>
           <div class="export-filter-heading">
             <h4 :id="filterTitleId">{{ t('reports.exportHistory.filterTitle') }}</h4>
-            <BaseButton
-              kind="ghost"
-              compact
-              icon="mdi-close"
-              :aria-label="t('reports.exportHistory.closeFilters')"
-              @click="filtersOpen = false"
-            />
+            <v-tooltip :text="t('reports.exportHistory.closeFilters')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-close" :aria-label="t('reports.exportHistory.closeFilters')" @click="filtersOpen = false" /></template></v-tooltip>
           </div>
           <div class="export-filter-period">
             <v-icon icon="mdi-calendar-range-outline" size="17" />

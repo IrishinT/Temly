@@ -87,7 +87,7 @@ const timeline = computed(() => props.events.map(event => {
 <template>
   <header class="audit-header">
     <h2>{{ t('tracker.audit.title') }}</h2>
-    <BaseButton kind="ghost" compact icon="mdi-close" size="small" :aria-label="t('common.close')" @click="emit('close')" />
+    <v-tooltip :text="t('common.close')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-close" size="small" :aria-label="t('common.close')" @click="emit('close')" /></template></v-tooltip>
   </header>
   <div ref="scroll" class="audit-scroll">
     <div class="audit-entry">
