@@ -40,6 +40,7 @@ const creatingTag = ref(false)
       :add-label="t('tags.addBtn')"
       :save-label="t('common.save')"
       :cancel-label="t('common.cancel')"
+      :max-length="50"
       :disabled="limitReached"
       appearance="accent"
       @start="creatingTag = true"

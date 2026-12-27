@@ -174,6 +174,7 @@ function handleCreate() {
         <input
           v-model="search"
           type="text"
+          :maxlength="canCreate ? 50 : undefined"
           :placeholder="canCreate ? t('tags.selector.searchOrCreate') : t('tags.selector.searchOnly')"
           class="custom-search-input"
           autofocus

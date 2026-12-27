@@ -52,7 +52,7 @@ function handleSave() {
       <template #content>
         <FormControls>
           <label class="form-field-label d-block mb-3">{{ t('projects.dialog.nameLabel') }}</label>
-          <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
+          <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" maxlength="100" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
         </FormControls>
       </template>
 

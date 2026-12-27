@@ -88,6 +88,7 @@ function saveInlineProject(clientId: number, name: string) {
           :add-label="t('projects.active.addProject')"
           :save-label="t('common.save')"
           :cancel-label="t('common.cancel')"
+          :max-length="100"
           :disabled="projectsLimitReached"
           @start="startInlineProjectCreation(client.id)"
           @save="saveInlineProject(client.id, $event)"

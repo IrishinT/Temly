@@ -96,13 +96,13 @@ function handleSave() {
         <FormControls fill="light">
           <div>
             <label class="form-field-label d-block mb-2">{{ t('clients.nameLabel') }}</label>
-            <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('clients.namePlaceholder')" :error="!!error" hide-details autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
+            <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('clients.namePlaceholder')" :maxlength="100" :error="!!error" hide-details autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
             <p v-if="error" class="text-error text-caption mt-1 mb-0">{{ error }}</p>
           </div>
 
           <div>
             <label class="form-field-label d-block mb-2">{{ t('clients.notesLabel') }}</label>
-            <v-textarea v-model="notes" class="form-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" hide-details />
+            <v-textarea v-model="notes" class="form-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" :maxlength="2000" hide-details />
           </div>
 
           <div v-if="workspaceStore.canViewRates">

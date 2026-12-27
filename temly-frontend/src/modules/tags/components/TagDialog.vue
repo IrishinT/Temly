@@ -63,7 +63,7 @@ function handleSave() {
         <FormControls>
           <div>
             <label class="form-field-label d-block mb-3">{{ t('tags.dialog.nameLabel') }}</label>
-            <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('tags.dialog.namePlaceholder')" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
+            <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('tags.dialog.namePlaceholder')" maxlength="50" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
           </div>
           <div>
             <label class="form-field-label d-block mb-3">{{ t('tags.dialog.colorLabel') }}</label>

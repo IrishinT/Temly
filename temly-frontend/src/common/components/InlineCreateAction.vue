@@ -8,6 +8,7 @@ const props = defineProps<{
   saveLabel: string
   cancelLabel: string
   disabled?: boolean
+  maxLength?: number
   appearance?: 'neutral' | 'accent'
 }>()
 
@@ -39,6 +40,12 @@ function save() {
   if (name && !props.disabled) emit('save', name)
 }
 
+function updateValue(event: Event) {
+  const field = event.target as HTMLInputElement
+  value.value = props.maxLength === undefined ? field.value : field.value.slice(0, props.maxLength)
+  field.value = value.value
+}
+
 function handleFocusOut(event: FocusEvent) {
   const nextTarget = event.relatedTarget
   if (nextTarget instanceof Node && (event.currentTarget as HTMLElement).contains(nextTarget)) return
@@ -54,7 +61,7 @@ function handleFocusOut(event: FocusEvent) {
         <span>{{ addLabel }}</span>
       </button>
       <form v-else key="form" class="inline-create-form" @submit.prevent="save" @focusout="handleFocusOut">
-        <input ref="input" v-model="value" type="text" class="inline-create-input" :placeholder="placeholder" :disabled="disabled" @keydown.esc.prevent="emit('cancel')" />
+        <input ref="input" :value="value" type="text" class="inline-create-input" :placeholder="placeholder" :maxlength="maxLength" :disabled="disabled" @input="updateValue" @keydown.esc.prevent="emit('cancel')" />
         <div class="inline-create-actions">
           <v-tooltip :text="saveLabel">
             <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" type="submit" icon="mdi-check" variant="text" class="button--ghost button--compact inline-create-save" :disabled="disabled || !value.trim()" :aria-label="saveLabel" /></template>
