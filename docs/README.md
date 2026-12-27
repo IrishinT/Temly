@@ -9,5 +9,8 @@
 - [Клиенты, проекты и теги](domain/clients-and-projects.md)
 - [Аналитика](domain/analytics.md)
 - [Ставки и выставление счетов](domain/billing.md)
+
+## Архитектура
+
 - [Архитектура бэкенда](architecture/backend.md)
 - [Модель данных](architecture/data-model.md)
