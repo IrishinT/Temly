@@ -41,7 +41,7 @@ function closeDialog() {
 
 async function handleCreate() {
   const name = workspaceName.value.trim()
-  if (!name) return
+  if (!name || isCreating.value) return
 
   isCreating.value = true
   errorMessage.value = ''
@@ -99,7 +99,7 @@ async function handleCreate() {
           kind="primary"
           intent="confirm"
           :loading="isCreating"
-          :disabled="!workspaceName.trim()"
+          :disabled="!workspaceName.trim() || isCreating"
           @click="handleCreate"
         >
           {{ t('team.create') }}
