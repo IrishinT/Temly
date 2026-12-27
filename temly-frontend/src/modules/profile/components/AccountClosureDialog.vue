@@ -291,12 +291,6 @@ function handleDialogUpdate(open: boolean) {
   user-select: none;
 }
 
-.hold-progress-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  pointer-events: none;
-}
-
 .hold-button-label {
   position: relative;
   z-index: 1;

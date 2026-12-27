@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BaseButton from '@/common/components/BaseButton.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
 import InlineCreateAction from '@/common/components/InlineCreateAction.vue'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
@@ -10,9 +12,7 @@ const props = withDefaults(defineProps<{
   clients: ClientResponse[]
   canManage?: boolean
   projectsLimitReached?: boolean
-  uiKitDemo?: boolean
-  inlineProjectCreation?: boolean
-}>(), { canManage: undefined, uiKitDemo: false, inlineProjectCreation: false })
+}>(), { canManage: undefined })
 
 const emit = defineEmits<{
   (e: 'edit-client', client: ClientResponse): void
@@ -26,16 +26,7 @@ const workspaceStore = useWorkspaceStore()
 const canManage = computed(() => props.canManage ?? workspaceStore.canManageEntities)
 const { t } = useI18n()
 const getEntityColor = useEntityColor()
-const newProjectNames = ref<Record<string, string>>({})
 const creatingProjectFor = ref<number | null>(null)
-
-function handleAddProject(clientId: number) {
-  const name = (newProjectNames.value[String(clientId)] || '').trim()
-  if (name) {
-    emit('add-project', clientId, name)
-    newProjectNames.value[String(clientId)] = ''
-  }
-}
 
 function startInlineProjectCreation(clientId: number) {
   creatingProjectFor.value = clientId
@@ -54,11 +45,7 @@ function saveInlineProject(clientId: number, name: string) {
 
 <template>
   <div class="d-flex flex-column ga-5">
-    <div v-if="clients.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface">
-      <v-icon icon="mdi-folder-outline" size="48" class="mb-2 opacity-50" />
-      <div class="text-body-1 font-weight-medium">{{ t('clients.noClients') }}</div>
-      <div class="text-caption">{{ t('clients.noClientsSub') }}</div>
-    </div>
+    <EmptyState v-if="clients.length === 0" icon="mdi-folder-outline" :title="t('clients.noClients')" :subtitle="t('clients.noClientsSub')" />
 
     <v-card v-for="client in clients" :key="client.id" class="pa-4 rounded-xl border bg-surface" elevation="0">
       <div class="d-flex align-center justify-space-between flex-wrap ga-2 pb-3 border-b mb-3">
@@ -73,28 +60,28 @@ function saveInlineProject(clientId: number, name: string) {
             </div>
           </div>
         </div>
-        <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
-          <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-client', client)" />
-          <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-archive'" :aria-label="uiKitDemo ? t('common.archiveAction') : undefined" :title="uiKitDemo ? t('common.archiveAction') : undefined" @click="emit('archive-client', client.id)" />
+        <div v-if="canManage" class="ui-kit-entity-actions d-flex align-center">
+          <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="ui-kit-entity-action ui-kit-entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-client', client)" />
+          <BaseButton kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="ui-kit-entity-action ui-kit-entity-action-archive" :aria-label="t('common.archiveAction')" :title="t('common.archiveAction')" @click="emit('archive-client', client.id)" />
         </div>
       </div>
 
-      <TransitionGroup :name="inlineProjectCreation ? 'ui-kit-entity-row' : undefined" :css="inlineProjectCreation" :class="['d-flex flex-column ga-2 mb-3', inlineProjectCreation && 'ui-kit-entity-list']" tag="div">
+      <TransitionGroup name="entity-row" class="entity-list d-flex flex-column ga-2 mb-3" tag="div">
         <div v-for="project in client.projects" :key="project.id" class="project-item d-flex align-center justify-space-between px-3 py-2 rounded-lg border">
           <div class="d-flex align-center ga-2 min-w-0">
             <v-icon icon="mdi-folder-outline" size="18" class="text-medium-emphasis" />
             <span class="text-body-2 font-weight-medium text-h text-truncate">{{ project.name }}</span>
           </div>
-          <div v-if="canManage" :class="['d-flex align-center ga-1', uiKitDemo && 'ui-kit-entity-actions']">
-            <v-btn icon="mdi-pencil-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-edit'" :aria-label="uiKitDemo ? t('common.edit') : undefined" :title="uiKitDemo ? t('common.edit') : undefined" @click="emit('edit-project', project)" />
-            <v-btn icon="mdi-archive-arrow-down-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'medium-emphasis'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-archive'" :aria-label="uiKitDemo ? t('common.archiveAction') : undefined" :title="uiKitDemo ? t('common.archiveAction') : undefined" @click="emit('archive-project', project.id)" />
+          <div v-if="canManage" class="ui-kit-entity-actions d-flex align-center">
+            <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="ui-kit-entity-action ui-kit-entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-project', project)" />
+            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-down-outline" class="ui-kit-entity-action ui-kit-entity-action-archive" :aria-label="t('common.archiveAction')" :title="t('common.archiveAction')" @click="emit('archive-project', project.id)" />
           </div>
         </div>
-        <div v-if="client.projects.length === 0 && (!inlineProjectCreation || creatingProjectFor !== client.id)" key="no-projects" class="text-caption text-medium-emphasis py-2 px-1">
+        <div v-if="client.projects.length === 0 && creatingProjectFor !== client.id" key="no-projects" class="text-caption text-medium-emphasis py-2 px-1">
           {{ t('clients.noProjects') }}
         </div>
         <InlineCreateAction
-          v-if="inlineProjectCreation && canManage"
+          v-if="canManage"
           :key="`project-create-${client.id}`"
           :editing="creatingProjectFor === client.id"
           :placeholder="t('projects.active.newProjectPlaceholder')"
@@ -107,27 +94,6 @@ function saveInlineProject(clientId: number, name: string) {
           @cancel="cancelInlineProjectCreation"
         />
       </TransitionGroup>
-
-      <form v-if="canManage && !inlineProjectCreation" class="d-flex ga-2 align-center pt-2" @submit.prevent="handleAddProject(client.id)">
-        <input
-          v-model="newProjectNames[String(client.id)]"
-          type="text"
-          :placeholder="t('projects.active.newProjectPlaceholder')"
-          class="quick-input flex-grow-1"
-          :disabled="projectsLimitReached"
-        />
-        <v-btn
-          type="submit"
-          color="primary"
-          variant="flat"
-          height="38"
-          class="text-none font-weight-bold px-4 rounded-lg"
-          :disabled="projectsLimitReached || !newProjectNames[String(client.id)]?.trim()"
-          :title="projectsLimitReached ? t('common.limitReached') : undefined"
-        >
-          {{ t('projects.active.addProject') }}
-        </v-btn>
-      </form>
     </v-card>
   </div>
 </template>
@@ -138,8 +104,12 @@ function saveInlineProject(clientId: number, name: string) {
 .min-w-0 { min-width: 0; }
 .border-b { border-bottom: 1px solid var(--border); }
 .color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.project-item { background: var(--surface); border-color: rgba(255, 255, 255, 0.05) !important; transition: background 0.15s; }
-.project-item:hover { background: rgba(255, 255, 255, 0.03); }
-.quick-input { height: 38px; padding: 0 0.85rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
-.quick-input:focus { border-color: var(--primary); }
+.project-item { background: var(--surface); border-color: var(--border) !important; transition: background 0.15s; }
+.project-item:hover { background: var(--surface-hover-overlay); }
+.entity-list { position: relative; --field-fill: var(--field-fill-light); }
+.entity-list > * { max-height: 72px; overflow: hidden; }
+.entity-row-enter-active, .entity-row-leave-active { overflow: hidden; transition: opacity var(--motion-standard) ease, transform var(--motion-standard) ease, max-height var(--motion-standard) ease; }
+.entity-row-move { transition: transform var(--motion-standard) ease; }
+.entity-row-enter-from, .entity-row-leave-to { max-height: 0 !important; opacity: 0; transform: translateY(4px); }
+.entity-row-leave-active { position: absolute; inset-inline: 0; }
 </style>

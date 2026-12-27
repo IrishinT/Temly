@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PaletteColor } from '@/common/types/colors'
-import { PALETTE_MAP } from '@/common/utils/colors'
+import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 
 defineProps<{
@@ -11,7 +11,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: PaletteColor): void
 }>()
 
-const colors = Object.keys(PALETTE_MAP) as PaletteColor[]
+const colors = Object.keys(ENTITY_PALETTE) as PaletteColor[]
 const getEntityColor = useEntityColor()
 </script>
 

@@ -327,7 +327,7 @@ export default {
     hourlyRateLabel: 'Hourly rate',
     hourlyRatePlaceholder: 'Same as workspace',
     hourlyRateHint: 'If not set, the workspace hourly rate is used for this client.',
-    hourlyRateInvalid: 'Enter a number from 0 with at most two decimal places',
+    hourlyRateInvalid: 'Enter a rate from 0 to 999,999 with at most two decimal places',
     colorLabel: 'Client color',
     noClient: 'No client',
     unknownClient: 'Unknown client'
@@ -335,6 +335,8 @@ export default {
   projects: {
     title: 'Work Organization',
     subtitle: 'Manage clients, projects, and global tags',
+    loadError: 'Could not load clients, projects, and tags',
+    retry: 'Retry',
     noProject: 'No project',
     searchPlaceholder: 'Search project...',
     notFound: 'No projects found',
@@ -512,7 +514,7 @@ export default {
     hourlyRateLabel: 'Default hourly rate',
     hourlyRatePlaceholder: 'Not set',
     hourlyRateHint: 'Used for clients without their own rate.',
-    hourlyRateInvalid: 'Enter a number from 0 with at most two decimal places',
+    hourlyRateInvalid: 'Enter a rate from 0 to 999,999 with at most two decimal places',
     saveSuccess: 'Settings saved',
     saveFailed: 'Failed to save settings',
     locksTitle: 'Data protection',

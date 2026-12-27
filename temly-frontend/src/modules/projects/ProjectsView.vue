@@ -11,6 +11,9 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspaceSettings'
 import { useWorkspaceUsage, isUsageFull } from '@/modules/limits/composables/useWorkspaceUsage'
 import UsageChips from '@/modules/limits/components/UsageChips.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 
 import ActiveTab from './components/ActiveTab.vue'
 import TagsTab from './components/TagsTab.vue'
@@ -68,27 +71,36 @@ const isTagDialogOpen = ref(false)
 const editingTag = ref<TagResponse | null>(null)
 const tagError = ref('')
 
-const { data: rawClients, isLoading: isClientsLoading } = useQuery({
+const { data: rawClients, isLoading: isClientsLoading, isError: clientsFailed, error: clientsError, refetch: refetchClients } = useQuery({
   queryKey: computed(() => ['clients', currentTab.value === 'archived']),
   queryFn: async () => (await api.get<ClientResponse[]>('/clients', { params: { includeArchived: currentTab.value === 'archived' } })).data,
   enabled: computed(() => workspaceStore.canManageEntities),
   staleTime: 0
 })
 
-const { data: allProjects, isLoading: isProjectsLoading } = useQuery({
+const { data: allProjects, isLoading: isProjectsLoading, isError: projectsFailed, error: projectsError, refetch: refetchProjects } = useQuery({
   queryKey: computed(() => ['projects', currentTab.value === 'archived']),
   queryFn: async () => (await api.get<ProjectResponse[]>('/projects', { params: { includeArchived: currentTab.value === 'archived' } })).data,
   enabled: computed(() => workspaceStore.canManageEntities),
   staleTime: 0
 })
 
-const { data: tags, isLoading: isTagsLoading } = useQuery({
+const { data: tags, isLoading: isTagsLoading, isError: tagsFailed, error: tagsError, refetch: refetchTags } = useQuery({
   queryKey: ['tags'],
   queryFn: async () => (await api.get<TagResponse[]>('/tags')).data,
   enabled: computed(() => workspaceStore.canManageEntities)
 })
 
 const isLoading = computed(() => isClientsLoading.value || isProjectsLoading.value || isTagsLoading.value)
+const hasLoadError = computed(() => clientsFailed.value || projectsFailed.value || tagsFailed.value)
+const loadErrorDetails = computed(() => {
+  const error = clientsError.value ?? projectsError.value ?? tagsError.value
+  return getApiErrorMessage(error) || t('common.errors.server')
+})
+
+function retryLoad() {
+  void Promise.all([refetchClients(), refetchProjects(), refetchTags()])
+}
 
 const clients = computed(() => {
   if (!rawClients.value) return []
@@ -234,13 +246,7 @@ function handleConfirmDeleteClient() { if (clientToDelete.value) deleteClientMut
 <template>
   <div class="clients-projects-view">
     <!-- Защитная заглушка при отсутствии прав -->
-    <v-card v-if="!canAccess" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
-      <v-icon icon="mdi-shield-lock-outline" size="56" color="error" class="mb-3 opacity-60" />
-      <h3 class="text-h6 font-weight-bold mb-2">{{ t('live.accessDeniedTitle') }}</h3>
-      <p class="text-body-2 text-medium-emphasis mb-0" style="max-width: 480px; margin: 0 auto;">
-        {{ t('common.errors.accessDenied') }}
-      </p>
-    </v-card>
+    <EmptyState v-if="!canAccess" icon="mdi-lock-outline" :title="t('live.accessDeniedTitle')" :subtitle="t('common.errors.accessDenied')" />
 
     <template v-else>
       <header class="d-flex align-center justify-space-between flex-wrap ga-4 mb-4">
@@ -249,18 +255,16 @@ function handleConfirmDeleteClient() { if (clientToDelete.value) deleteClientMut
           <p class="text-caption text-medium-emphasis mb-0">{{ t('projects.subtitle') }}</p>
         </div>
 
-        <v-btn
+        <BaseButton
           v-if="currentTab === 'active'"
-          color="primary"
-          variant="flat"
+          kind="primary"
           prepend-icon="mdi-plus"
-          class="text-none font-weight-bold px-4 rounded-lg"
           :disabled="isClientsLimitReached"
           :title="isClientsLimitReached ? t('common.limitReached') : undefined"
           @click="editingClient = null; clientError = ''; isClientDialogOpen = true"
         >
           {{ t('clients.newClient') }}
-        </v-btn>
+        </BaseButton>
       </header>
 
       <UsageChips :items="usageItems" class="mb-4" />
@@ -295,10 +299,15 @@ function handleConfirmDeleteClient() { if (clientToDelete.value) deleteClientMut
         </div>
       </div>
 
-      <div v-if="isLoading" class="d-flex align-center justify-center pa-12 text-medium-emphasis">
-        <v-progress-circular indeterminate size="28" color="primary" class="mr-3" />
-        <span>{{ t('common.loading') }}</span>
+      <div v-if="isLoading" class="d-flex align-center justify-center py-12 text-medium-emphasis">
+        <LoadingIndicator :size="28">{{ t('common.loading') }}</LoadingIndicator>
       </div>
+
+      <EmptyState v-else-if="hasLoadError" size="section" icon="mdi-alert-circle-outline" :title="t('projects.loadError')" :subtitle="loadErrorDetails">
+        <template #actions>
+          <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="retryLoad">{{ t('projects.retry') }}</BaseButton>
+        </template>
+      </EmptyState>
 
       <template v-else>
         <ActiveTab

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseButton from '@/common/components/BaseButton.vue'
 import JournalExamples from './JournalExamples.vue'
 import WorkspaceSwitcher from '@/modules/workspace/components/WorkspaceSwitcher.vue'
@@ -7,6 +7,7 @@ import CreateWorkspaceDialog from '@/modules/workspace/components/CreateWorkspac
 import WorkspaceSettingsFields from './components/WorkspaceSettingsFields.vue'
 import WorkspaceLimitsContent from '@/modules/workspace/components/WorkspaceLimitsContent.vue'
 import WorkspaceInvitationPrompt from '@/modules/workspace/components/WorkspaceInvitationPrompt.vue'
+import { isHourlyRateValid } from '@/modules/workspace/hourlyRate'
 import {
   workspaceInvitationDemo,
   workspaceLimitDemoItems,
@@ -29,6 +30,7 @@ const companyName = ref(workspaceSettingsDemoValues.companyName)
 const taxId = ref(workspaceSettingsDemoValues.taxId)
 const hourlyRate = ref<number | null>(workspaceSettingsDemoValues.hourlyRate)
 const workspaceCurrency = ref(workspaceSettingsDemoValues.currency)
+const hourlyRateValid = computed(() => isHourlyRateValid(String(hourlyRate.value ?? '')))
 
 function switchWorkspace(id: number) {
   if (switchingWorkspace.value || id === activeWorkspace.value) return
@@ -40,6 +42,7 @@ function switchWorkspace(id: number) {
 }
 
 function saveSettings() {
+  if (!hourlyRateValid.value) return
   settingsState.value = 'saving'
   window.setTimeout(() => { settingsState.value = 'editing' }, 900)
 }
@@ -95,7 +98,7 @@ function createDemoWorkspace(name: string) {
           <div v-else-if="settingsState === 'saving'" class="d-flex align-center ga-2 text-medium-emphasis mt-3" role="status"><v-progress-circular indeterminate size="18" />Сохраняем настройки…</div>
           <div class="d-flex justify-end ga-2 mt-4">
             <BaseButton kind="secondary" @click="settingsState = 'readonly'">Отмена</BaseButton>
-            <BaseButton kind="primary" :loading="settingsState === 'saving'" :disabled="settingsState === 'readonly'" @click="saveSettings">Сохранить</BaseButton>
+            <BaseButton kind="primary" :loading="settingsState === 'saving'" :disabled="settingsState === 'readonly' || !hourlyRateValid" @click="saveSettings">Сохранить</BaseButton>
           </div>
         </v-col>
         <v-col cols="12" md="5">

@@ -169,8 +169,6 @@ function finishWorkspaceAction() {
       <ActiveTab
         :clients="activeClients"
         can-manage
-        ui-kit-demo
-        inline-project-creation
         @edit-client="selectedClient = $event"
         @edit-project="selectedProject = $event"
         @archive-client="setArchived('client', $event, true)"
@@ -182,8 +180,6 @@ function finishWorkspaceAction() {
       v-else-if="view === 'tags'"
       :tags="tags"
       can-manage
-      ui-kit-demo
-      inline-tag-creation
       @edit-tag="selectedTag = $event; tagDialogOpen = true"
       @delete-tag="tags = tags.filter(tag => tag.id !== $event)"
       @add-tag="selectedTag = null; saveTag({ name: $event, color: pickColorForName($event) })"
@@ -193,7 +189,6 @@ function finishWorkspaceAction() {
       :archived-projects="archivedProjects"
       :archived-clients="archivedClients"
       can-manage
-      ui-kit-demo
       @restore-project="setArchived('project', $event, false)"
       @restore-client="setArchived('client', $event, false)"
       @delete-project="deleteTarget = { kind: 'project', id: $event.id, name: $event.name }"
@@ -282,16 +277,15 @@ function finishWorkspaceAction() {
     <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
     <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
 
-    <ClientDialog :model-value="!!selectedClient" :client="selectedClient" ui-kit-demo @update:model-value="selectedClient = null" @save="saveClient" />
-    <ClientDialog :model-value="createClientDialogOpen" ui-kit-demo @update:model-value="createClientDialogOpen = $event" @save="createClient" />
-    <ProjectDialog :model-value="!!selectedProject" :project="selectedProject" ui-kit-demo @update:model-value="selectedProject = null" @save="saveProject" />
-    <TagDialog v-model="tagDialogOpen" :tag="selectedTag" ui-kit-demo @save="saveTag" />
+    <ClientDialog :model-value="!!selectedClient" :client="selectedClient" @update:model-value="selectedClient = null" @save="saveClient" />
+    <ClientDialog :model-value="createClientDialogOpen" @update:model-value="createClientDialogOpen = $event" @save="createClient" />
+    <ProjectDialog :model-value="!!selectedProject" :project="selectedProject" @update:model-value="selectedProject = null" @save="saveProject" />
+    <TagDialog v-model="tagDialogOpen" :tag="selectedTag" @save="saveTag" />
     <DeleteProjectDialog
       v-if="deleteTarget"
       :model-value="true"
       :item-name="deleteTarget.name"
       :i18n-prefix="deleteTarget.kind === 'client' ? 'projects.deleteClientDialog' : 'projects.deleteDialog'"
-      ui-kit-demo
       @update:model-value="deleteTarget = null"
       @confirm="removeEntity"
     />

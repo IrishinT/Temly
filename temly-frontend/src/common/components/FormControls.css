@@ -2,9 +2,8 @@
 :root .ui-kit-fill-demo .form-field .v-field,
 :root .ui-kit-fill-demo .report-search-field .v-field,
 :root .ui-kit-selections .form-select .v-field,
-:root .ui-kit-inline-create .form-field .v-field,
+:root .inline-create .form-field .v-field,
 :root .form-controls .form-field .v-field,
-.v-overlay .ui-kit-client-dialog .form-field .v-field,
 .v-overlay .dialog-frame .form-field .v-field,
 .v-overlay .dialog-frame .form-controls .form-field .v-field,
 .ui-kit-selector-preview .custom-search-wrapper {
@@ -25,9 +24,8 @@
 :root .ui-kit-fill-demo .form-field .v-field__input,
 :root .ui-kit-fill-demo .report-search-field .v-field__input,
 :root .ui-kit-selections .form-select .v-field__input,
-:root .ui-kit-inline-create .form-field .v-field__input,
+:root .inline-create .form-field .v-field__input,
 :root .form-controls .form-field .v-field__input,
-.v-overlay .ui-kit-client-dialog .form-field .v-field__input,
 .v-overlay .dialog-frame .form-field .v-field__input,
 .v-overlay .dialog-frame .form-controls .form-field .v-field__input,
 .ui-kit-selector-preview .custom-search-wrapper .custom-search-input {
@@ -38,12 +36,10 @@
 :root .ui-kit-fill-demo input::placeholder,
 :root .ui-kit-fill-demo textarea::placeholder,
 :root .ui-kit-selections .form-select input::placeholder,
-:root .ui-kit-inline-create .form-field input::placeholder,
-:root .ui-kit-inline-create .form-field textarea::placeholder,
+:root .inline-create .form-field input::placeholder,
+:root .inline-create .form-field textarea::placeholder,
 :root .form-controls .form-field input::placeholder,
 :root .form-controls .form-field textarea::placeholder,
-.v-overlay .ui-kit-client-dialog .form-field input::placeholder,
-.v-overlay .ui-kit-client-dialog .form-field textarea::placeholder,
 .v-overlay .dialog-frame .form-field input::placeholder,
 .v-overlay .dialog-frame .form-field textarea::placeholder,
 .v-overlay .dialog-frame .form-controls .form-field input::placeholder,
@@ -56,9 +52,8 @@
 :root .ui-kit-fill-demo .form-field .v-field__outline,
 :root .ui-kit-fill-demo .report-search-field .v-field__outline,
 :root .ui-kit-selections .form-select .v-field__outline,
-:root .ui-kit-inline-create .form-field .v-field__outline,
+:root .inline-create .form-field .v-field__outline,
 :root .form-controls .form-field .v-field__outline,
-.v-overlay .ui-kit-client-dialog .form-field .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field__outline,
 .v-overlay .dialog-frame .form-controls .form-field .v-field__outline,
 .ui-kit-selector-preview .custom-search-wrapper {
@@ -70,9 +65,8 @@
 
 :root .ui-kit-fill-demo .v-field:hover:not(.v-field--disabled) .v-field__outline,
 :root .ui-kit-selections .form-select .v-field:hover:not(.v-field--disabled) .v-field__outline,
-:root .ui-kit-inline-create .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
+:root .inline-create .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 :root .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
-.v-overlay .ui-kit-client-dialog .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 .v-overlay .dialog-frame .form-controls .form-field .v-field:hover:not(.v-field--disabled) .v-field__outline,
 .ui-kit-selector-preview .custom-search-wrapper:hover {
@@ -82,12 +76,10 @@
 :root .ui-kit-fill-demo .v-field--focused .v-field__outline,
 :root .ui-kit-fill-demo .v-field:focus-within .v-field__outline,
 :root .ui-kit-selections .form-select .v-field--focused .v-field__outline,
-:root .ui-kit-inline-create .form-field .v-field--focused .v-field__outline,
-:root .ui-kit-inline-create .form-field .v-field:focus-within .v-field__outline,
+:root .inline-create .form-field .v-field--focused .v-field__outline,
+:root .inline-create .form-field .v-field:focus-within .v-field__outline,
 :root .form-controls .form-field .v-field--focused .v-field__outline,
 :root .form-controls .form-field .v-field:focus-within .v-field__outline,
-.v-overlay .ui-kit-client-dialog .form-field .v-field--focused .v-field__outline,
-.v-overlay .ui-kit-client-dialog .form-field .v-field:focus-within .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field--focused .v-field__outline,
 .v-overlay .dialog-frame .form-field .v-field:focus-within .v-field__outline,
 .v-overlay .dialog-frame .form-controls .form-field .v-field--focused .v-field__outline,
@@ -123,7 +115,6 @@
 
 :root .ui-kit-fill-label,
 :root .ui-kit-selection-label,
-.v-overlay .ui-kit-client-dialog .ui-kit-fill-label,
 .v-overlay .dialog-frame .ui-kit-fill-label {
   color: var(--field-label);
   font-size: var(--type-control-size);
@@ -147,21 +138,8 @@
   appearance: textfield;
 }
 
-.v-overlay .ui-kit-client-dialog input[type='number'] {
-  -moz-appearance: textfield;
-  -webkit-appearance: none;
-  appearance: textfield;
-}
-
 :root .ui-kit-fill-demo .number-demo input[type='number']::-webkit-inner-spin-button,
 :root .ui-kit-fill-demo .number-demo input[type='number']::-webkit-outer-spin-button {
-  appearance: none;
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.v-overlay .ui-kit-client-dialog input[type='number']::-webkit-inner-spin-button,
-.v-overlay .ui-kit-client-dialog input[type='number']::-webkit-outer-spin-button {
   appearance: none;
   -webkit-appearance: none;
   margin: 0;

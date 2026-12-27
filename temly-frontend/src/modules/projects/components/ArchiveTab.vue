@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BaseButton from '@/common/components/BaseButton.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ClientResponse, ProjectResponse } from '@/modules/projects/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
@@ -11,8 +13,7 @@ const props = withDefaults(defineProps<{
   archivedClients: ClientResponse[]
   preventProjectDelete?: boolean
   preventClientDelete?: boolean
-  uiKitDemo?: boolean
-}>(), { canManage: undefined, uiKitDemo: false })
+}>(), { canManage: undefined })
 
 const emit = defineEmits<{
   (e: 'restore-project', id: number): void
@@ -29,10 +30,7 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
 
 <template>
   <div class="d-flex flex-column ga-6">
-    <div v-if="archivedProjects.length === 0 && archivedClients.length === 0" class="text-center py-12 text-medium-emphasis border rounded-xl bg-surface">
-      <v-icon icon="mdi-archive-outline" size="48" class="mb-2 opacity-50" />
-      <div class="text-body-1 font-weight-medium">{{ t('projects.archive.empty') }}</div>
-    </div>
+    <EmptyState v-if="archivedProjects.length === 0 && archivedClients.length === 0" icon="mdi-archive-outline" :title="t('projects.archive.empty')" />
 
     <!-- ПРОЕКТЫ -->
     <div v-if="archivedProjects.length > 0">
@@ -49,12 +47,9 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <span class="text-body-2 font-weight-medium text-truncate">{{ project.name }}</span>
           </div>
 
-          <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
-            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="button--ghost ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
-            <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-project', project.id)">
-              {{ t('projects.archive.restoreBtn') }}
-            </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-project', project)" />
+          <div v-if="canManage" class="entity-actions d-flex align-center">
+            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-project', project.id)" />
+            <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="ui-kit-entity-action-delete" :aria-label="t('common.delete')" :disabled="preventProjectDelete" :title="preventProjectDelete ? t('settings.projectDeleteBlocked') : t('common.delete')" @click="emit('delete-project', project)" />
           </div>
         </div>
       </div>
@@ -72,12 +67,9 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
             <span class="color-badge" :style="{ backgroundColor: getEntityColor(client.color) }"></span>
             <div class="text-body-2 font-weight-bold text-h">{{ client.name }}</div>
           </div>
-          <div v-if="canManage" :class="['d-flex align-center ga-2', uiKitDemo && 'ui-kit-entity-actions']">
-            <v-btn v-if="uiKitDemo" icon="mdi-archive-arrow-up-outline" size="small" variant="text" class="button--ghost ui-kit-entity-action ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
-            <v-btn v-else color="primary" variant="flat" size="small" prepend-icon="mdi-package-up" class="text-none font-weight-bold rounded-lg px-4" @click="emit('restore-client', client.id)">
-              {{ t('projects.archive.restoreBtn') }}
-            </v-btn>
-            <v-btn icon="mdi-trash-can-outline" size="small" variant="text" :color="uiKitDemo ? undefined : 'error'" :class="uiKitDemo && 'button--ghost ui-kit-entity-action ui-kit-entity-action-delete'" :aria-label="uiKitDemo ? t('common.delete') : undefined" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : (uiKitDemo ? t('common.delete') : undefined)" @click="emit('delete-client', client)" />
+          <div v-if="canManage" class="entity-actions d-flex align-center">
+            <BaseButton kind="ghost" compact icon="mdi-archive-arrow-up-outline" class="ui-kit-entity-action-restore" :aria-label="t('common.restoreFromArchive')" :title="t('common.restoreFromArchive')" @click="emit('restore-client', client.id)" />
+            <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="ui-kit-entity-action-delete" :aria-label="t('common.delete')" :disabled="preventClientDelete" :title="preventClientDelete ? t('settings.clientDeleteBlocked') : t('common.delete')" @click="emit('delete-client', client)" />
           </div>
         </div>
       </div>
@@ -90,6 +82,6 @@ const canManage = computed(() => props.canManage ?? workspaceStore.canManageEnti
 .text-h { color: var(--text-primary); }
 .min-w-0 { min-width: 0; }
 .color-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-.archive-item { border-color: rgba(255, 255, 255, 0.05) !important; }
+.archive-item { border-color: var(--border) !important; }
 .opacity-60 { opacity: 0.6; }
 </style>

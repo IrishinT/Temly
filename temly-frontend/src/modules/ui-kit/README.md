@@ -183,3 +183,9 @@ Filled использовать для акцентного семантичес
 3. Новые согласованные значения добавлять в `common/ui/tokens.css`; состояния и общие правила — в центральный stylesheet, не в стили вкладки-примера.
 4. Локальные стили демонстрационных экранов оставлять только для сетки, раскладки и данных. Перед добавлением стиля проверить, нет ли уже подходящего токена или класса.
 5. Перенос в рабочий экран выполнять отдельной задачей после согласования; в ней подключать существующие классы и токены, не копировать значения в локальный CSS.
+
+### Display of limits
+
+`UsageChips` renders unlimited values as a neutral infinity icon with the existing localized tooltip. The `inline` layout is used for compact natural-width groups on the organization page; `grid` uses two equal columns in workspace settings. Both layouts share the same value renderer, and each limited-resource progress bar stays inside its own grid column.
+
+For bounded decimal entry, `NumberField` accepts `maxIntegerDigits` and `precision` in addition to `min` and `max`. Apply these only to fields that need that format; hourly-rate fields share six integer digits, two decimal places, and a maximum of 999999. The field rejects invalid inserted values before they can replace the current model, and retains an empty value as `null`.

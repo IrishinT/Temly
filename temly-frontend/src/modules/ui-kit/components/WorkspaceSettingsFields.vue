@@ -28,7 +28,6 @@ const workspaceCurrency = defineModel<string>('workspaceCurrency', { required: t
         v-model:currency="workspaceCurrency"
         rate-label="Почасовая ставка"
         currency-label="Валюта"
-        :max="1_000_000"
         :readonly="readOnly"
       />
       <v-divider />

@@ -10,7 +10,7 @@ defineProps<{
 </script>
 
 <template>
-  <UsageChips v-if="state === 'content'" :warning-at="80" :items="items" />
+  <UsageChips v-if="state === 'content'" layout="grid" :warning-at="80" :items="items" />
   <v-progress-linear
     v-if="state === 'content' && overallUsage !== undefined"
     class="mt-4"

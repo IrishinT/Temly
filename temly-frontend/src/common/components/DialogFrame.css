@@ -128,10 +128,6 @@
   gap: var(--space-3);
   font-family: var(--v-font-body);
 }
-.v-overlay .ui-kit-client-dialog {
-  --field-fill: var(--field-fill-light);
-}
-.v-overlay .ui-kit-client-dialog .text-error { color: var(--semantic-danger) !important; }
 .v-overlay .dialog-frame .text-h { color: var(--text-primary) !important; }
 .v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) > .v-card-actions {
   display: flex;
@@ -177,7 +173,14 @@
   transform: scale(0.98);
   transition-duration: var(--motion-fast);
 }
-.v-overlay .dialog-frame--danger .ui-kit-hold-action .hold-progress-fill { background: rgba(255, 255, 255, 0.22) !important; }
+.v-overlay .dialog-frame--danger .ui-kit-hold-action .hold-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 16ms linear;
+}
 .v-overlay .dialog-frame--danger .ui-kit-hold-action .hold-button-label { color: var(--primary-button-text); font-size: var(--type-control-size); font-weight: 600; }
 .v-overlay .dialog-frame--danger .ui-kit-hold-action.is-loading { box-shadow: none; transform: none; }
 .v-overlay .dialog-frame--danger .ui-kit-hold-action.v-btn--disabled:not(.v-btn--loading) { opacity: 1 !important; color: var(--disabled-text) !important; background: var(--primary-disabled-bg) !important; box-shadow: none; transform: none; filter: none; }

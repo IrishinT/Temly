@@ -156,7 +156,6 @@ function showNotificationStack() {
       <DeleteProjectDialog
         :model-value="deleteDialogOpen"
         item-name="Лендинг ЖК «Северный парк»"
-        ui-kit-demo
         @update:model-value="deleteDialogOpen = $event"
         @confirm="deleteDialogOpen = false; notify.success('Демонстрационное подтверждение удаления')"
       />

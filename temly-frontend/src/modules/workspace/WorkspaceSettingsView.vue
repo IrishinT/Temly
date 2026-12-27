@@ -24,6 +24,7 @@ import WorkspaceRateFields from './components/WorkspaceRateFields.vue'
 import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import DeleteWorkspaceDialog from './components/DeleteWorkspaceDialog.vue'
 import LeaveWorkspaceDialog from './components/LeaveWorkspaceDialog.vue'
+import { isHourlyRateValid } from './hourlyRate'
 
 const { t, locale } = useI18n()
 const workspaceStore = useWorkspaceStore()
@@ -137,7 +138,7 @@ const hourlyRateInput = computed<number | null>({
 })
 const hourlyRateValid = computed(() => {
   const raw = String(requisitesForm.value.hourlyRate ?? '').trim()
-  return raw === '' || /^\d{1,10}(\.\d{1,2})?$/.test(raw)
+  return isHourlyRateValid(raw)
 })
 
 // Подставляем данные с сервера при загрузке и при смене пространства
@@ -245,7 +246,7 @@ function handleSaveRequisites() {
 const locksForm = ref({ preventProjectDelete: false, editLockDays: '' })
 
 const editLockDaysValue = computed(() => {
-  // v-model на input type="number" отдаёт число, поэтому приводим к строке
+  // Пустая строка означает, что блокировка выключена.
   const raw = String(locksForm.value.editLockDays ?? '').trim()
   return raw === '' ? null : Number(raw)
 })
@@ -255,7 +256,7 @@ const editLockDaysInput = computed<number | null>({
 })
 const editLockValid = computed(() => {
   const v = editLockDaysValue.value
-  return v === null || (Number.isInteger(v) && v >= 1 && v <= 3650)
+  return v === null || (Number.isInteger(v) && v >= 1 && v <= 999)
 })
 
 watch(
@@ -564,7 +565,7 @@ const readonlyRows = computed(() => {
             <div class="text-caption text-medium-emphasis">{{ t('settings.editLockHint') }}</div>
           </div>
           <FormControls fill="light" typography="control">
-            <NumberField v-model="editLockDaysInput" mode="stepper" fill="light" :min="1" :max="3650" :step="1" :increment="1" :allow-decimal="false" class="lock-days-input" :aria-label="t('settings.editLockLabel')" :disabled="!canEditRequisites" />
+            <NumberField v-model="editLockDaysInput" mode="stepper" fill="light" :min="1" :max="999" :max-integer-digits="3" :precision="0" :step="1" :increment="1" :allow-decimal="false" class="lock-days-input" :aria-label="t('settings.editLockLabel')" :disabled="!canEditRequisites" />
           </FormControls>
         </div>
         <p v-if="!editLockValid" class="text-caption text-error mt-n3 mb-0">

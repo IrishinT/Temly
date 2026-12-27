@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
+import { computed, ref, useAttrs, useSlots, watch } from 'vue'
 import BaseButton from './BaseButton.vue'
-import { clampNumber, isNumberPasteAllowed } from './numberFieldModel'
+import { clampNumber, isNumberInputAllowed } from './numberFieldModel'
 
 const props = withDefaults(defineProps<{
   mode?: 'arrows' | 'stepper' | 'plain'
   fill?: 'dark' | 'light'
   min?: number
   max?: number
+  maxIntegerDigits?: number
+  precision?: number
   step?: number
   increment?: number
   unit?: string
   showUnit?: boolean
   allowDecimal?: boolean
+  snapOnChange?: boolean
   ariaLabel?: string
   variant?: 'outlined'
   density?: 'compact'
@@ -22,6 +25,7 @@ const props = withDefaults(defineProps<{
   min: 0,
   step: 1,
   allowDecimal: true,
+  snapOnChange: true,
   variant: 'outlined',
   density: 'compact'
 })
@@ -31,53 +35,81 @@ defineOptions({ inheritAttrs: false })
 const model = defineModel<number | null>({ required: true })
 const attrs = useAttrs()
 const slots = useSlots()
+const inputValue = ref(model.value == null ? '' : String(model.value))
+const inputFocused = ref(false)
 const forwardedSlotNames = computed(() => Object.keys(slots).filter(name => props.mode !== 'arrows' || name !== 'append-inner'))
-const inputValue = computed<string>({
-  get: () => model.value == null ? '' : String(model.value),
-  set: (raw) => {
-    const normalized = raw.trim().replace(',', '.')
-    if (!normalized) {
-      model.value = null
-      return
-    }
-    const value = Number(normalized)
-    if (Number.isFinite(value)) model.value = value
-  }
-})
 const suffix = computed(() => (props.showUnit ?? props.mode !== 'stepper') ? props.unit : undefined)
 const rootStyle = computed(() => ({ '--field-fill': `var(--field-fill-${props.fill})` }))
 const stepperButtonsDisabled = computed(() => Boolean(attrs.disabled || attrs.readonly))
 
+watch(model, value => {
+  if (!inputFocused.value) inputValue.value = value == null ? '' : String(value)
+})
+
+function valueIsAllowed(value: string) {
+  return isNumberInputAllowed(value, {
+    allowDecimal: props.allowDecimal,
+    allowNegative: props.min < 0,
+    max: props.max,
+    maxIntegerDigits: props.maxIntegerDigits,
+    precision: props.precision
+  })
+}
+
+function insertCandidate(input: HTMLInputElement, inserted: string) {
+  const start = input.selectionStart ?? input.value.length
+  const end = input.selectionEnd ?? start
+  return input.value.slice(0, start) + inserted + input.value.slice(end)
+}
+
+function updateInput(raw: string) {
+  if (!valueIsAllowed(raw)) return
+  inputValue.value = raw
+  const normalized = raw.trim().replace(',', '.')
+  if (!normalized) model.value = null
+  else if (/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) model.value = Number(normalized)
+}
+
 function commitValue() {
-  if (model.value == null) return
-  model.value = clampNumber(model.value, props.min, props.max, props.step)
+  if (model.value != null) model.value = clampNumber(model.value, props.min, props.max, props.step)
+  inputValue.value = model.value == null ? '' : String(model.value)
 }
 
 function adjust(amount: number) {
   const current = model.value ?? props.min
   model.value = clampNumber(current + amount, props.min, props.max, props.step)
+  inputValue.value = model.value == null ? '' : String(model.value)
 }
 
 function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault()
+    adjust((event.key === 'ArrowUp' ? 1 : -1) * (props.increment ?? props.step))
+    return
+  }
   if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || /\d/.test(event.key)) return
   const input = event.target as HTMLInputElement
-  const allowsDecimal = props.allowDecimal && /^[.,]$/.test(event.key) && !/[.,]/.test(input.value)
-  const allowsNegative = props.min < 0 && event.key === '-' && input.selectionStart === 0 && !input.value.includes('-')
-  if (!allowsDecimal && !allowsNegative) event.preventDefault()
+  const candidate = insertCandidate(input, event.key)
+  const allowsNegative = props.min < 0 && event.key === '-' && candidate.startsWith('-')
+  if (!allowsNegative && !valueIsAllowed(candidate)) event.preventDefault()
 }
 
 function handleBeforeInput(event: InputEvent) {
   if (!event.inputType.startsWith('insert') || !event.data) return
-  if (/^\d+$/.test(event.data)) return
   const input = event.target as HTMLInputElement
-  const allowsDecimal = props.allowDecimal && /^[.,]$/.test(event.data) && !/[.,]/.test(input.value)
-  const allowsNegative = props.min < 0 && event.data === '-' && input.selectionStart === 0 && !input.value.includes('-')
-  if (!allowsDecimal && !allowsNegative) event.preventDefault()
+  if (!valueIsAllowed(insertCandidate(input, event.data))) event.preventDefault()
 }
 
 function handlePaste(event: ClipboardEvent) {
-  const value = event.clipboardData?.getData('text').trim() ?? ''
-  if (!isNumberPasteAllowed(value, props.allowDecimal, props.min < 0)) event.preventDefault()
+  const input = event.target as HTMLInputElement
+  const value = event.clipboardData?.getData('text') ?? ''
+  if (!valueIsAllowed(insertCandidate(input, value))) event.preventDefault()
+}
+
+function handleBlur() {
+  inputFocused.value = false
+  if (props.snapOnChange) commitValue()
+  inputValue.value = model.value == null ? '' : String(model.value)
 }
 </script>
 
@@ -96,19 +128,18 @@ function handlePaste(event: ClipboardEvent) {
       <BaseButton kind="secondary" type="button" aria-label="Уменьшить значение" :disabled="stepperButtonsDisabled" @click="adjust(-(increment ?? step))">−</BaseButton>
       <v-text-field
         v-bind="attrs"
-        v-model="inputValue"
+        :model-value="inputValue"
         class="form-field"
         :variant="variant"
         :density="density"
-        type="number"
+        type="text"
         :inputmode="allowDecimal ? 'decimal' : 'numeric'"
-        :min="min"
-        :max="max"
-        :step="step"
         :suffix="suffix"
         :aria-label="ariaLabel"
         hide-details
-        @change="commitValue"
+        @focus="inputFocused = true"
+        @update:model-value="updateInput"
+        @blur="handleBlur"
         @keydown="handleKeydown"
         @beforeinput="handleBeforeInput"
         @paste="handlePaste"
@@ -123,19 +154,18 @@ function handlePaste(event: ClipboardEvent) {
     <v-text-field
       v-else
       v-bind="attrs"
-      v-model="inputValue"
+      :model-value="inputValue"
       class="form-field"
       :variant="variant"
       :density="density"
-      type="number"
+      type="text"
       :inputmode="allowDecimal ? 'decimal' : 'numeric'"
-      :min="min"
-      :max="max"
-      :step="step"
       :suffix="suffix"
       :aria-label="ariaLabel"
       hide-details
-      @change="commitValue"
+      @focus="inputFocused = true"
+      @update:model-value="updateInput"
+      @blur="handleBlur"
       @keydown="handleKeydown"
       @beforeinput="handleBeforeInput"
       @paste="handlePaste"
@@ -144,8 +174,8 @@ function handlePaste(event: ClipboardEvent) {
       <template v-if="mode === 'arrows'" #append-inner="slotProps">
         <slot name="append-inner" v-bind="slotProps ?? {}" />
         <span class="number-field__arrows">
-          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :aria-label="`Увеличить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(increment ?? step)" />
-          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :aria-label="`Уменьшить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(-(increment ?? step))" />
+          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-up" :disabled="stepperButtonsDisabled" :aria-label="`Увеличить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(increment ?? step)" />
+          <BaseButton kind="ghost" type="button" size="x-small" icon="mdi-chevron-down" :disabled="stepperButtonsDisabled" :aria-label="`Уменьшить ${ariaLabel ?? 'значение'}`" @click.stop="adjust(-(increment ?? step))" />
         </span>
       </template>
       <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
