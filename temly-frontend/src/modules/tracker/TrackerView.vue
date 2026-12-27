@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getApiErrorMessage } from '@/common/api/errors'
+import { getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref, onMounted, computed, provide } from 'vue'
 import dayjs from 'dayjs'
 import { useTimerStore } from '@/modules/tracker/stores/timer'
@@ -32,7 +32,7 @@ const targetDate = ref(new Date())
 const formattedDate = computed(() => dayjs(targetDate.value).format('YYYY-MM-DD'))
 const queryKey = computed(() => ['timer-week', formattedDate.value])
 
-const { data: weekData, isLoading } = useQuery({
+const { data: weekData, isLoading, isError, error, refetch } = useQuery({
   queryKey: queryKey,
   queryFn: async () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -281,26 +281,27 @@ useEventListener(document, 'visibilitychange', () => {
       />
     </header>
 
-    <main>
-      <HistorySection
-        :week-summary="weekData"
-        :is-loading="isLoading"
-        :target-date="targetDate"
-        @update="handleUpdateEntry"
-        @delete-entry="handleDeleteEntry"
-        @delete-group="handleDeleteGroup"
-        @continue="handleContinue"
-        @update-group-project="handleUpdateGroupProject"
-        @update-group-tags="handleUpdateGroupTags"
-        @update-group-description="handleUpdateGroupDescription"
-        @update-group-task="handleUpdateGroupTask"
-        @change-date="targetDate = $event"
-      />
-    </main>
+    <HistorySection
+      :week-summary="weekData"
+      :is-loading="isLoading"
+      :error="isError && !weekData"
+      :denied="isError && !weekData && getApiErrorStatus(error) === 403"
+      @retry="refetch()"
+      :target-date="targetDate"
+      @update="handleUpdateEntry"
+      @delete-entry="handleDeleteEntry"
+      @delete-group="handleDeleteGroup"
+      @continue="handleContinue"
+      @update-group-project="handleUpdateGroupProject"
+      @update-group-tags="handleUpdateGroupTags"
+      @update-group-description="handleUpdateGroupDescription"
+      @update-group-task="handleUpdateGroupTask"
+      @change-date="targetDate = $event"
+    />
   </div>
 </template>
 
 <style scoped>
-.tracker-view { display: flex; flex-direction: column; gap: 1.5rem; flex: 1; }
+.tracker-view { display: flex; flex-direction: column; gap: var(--space-4); flex: 1; }
 .tracker-header { width: 100%; }
 </style>

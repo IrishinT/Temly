@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import '@/modules/analytics/components/charts/Chart.css'
 import type { TooltipComponentFormatterCallbackParams } from 'echarts'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
+import { CHART_TOOLTIP, CHART_ACCENTS, CHART_GRID, CHART_NO_OUTLINE_STYLE, chartTooltipPosition, CHART_TEXT } from '@/common/ui/chartTokens'
 import type { AveragePulseDto } from '../../types'
 
 const props = defineProps<{
@@ -11,6 +13,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+const chartHost = ref<HTMLElement | null>(null)
 
 const chartOption = computed(() => {
   const seriesData = HOURS.map((_, h) => {
@@ -19,7 +22,7 @@ const chartOption = computed(() => {
     return {
       value: Math.round(rawSeconds / 60),
       rawSeconds,
-      itemStyle: { color: 'rgba(170, 59, 255, 0.7)', borderRadius: [4, 4, 0, 0] }
+      itemStyle: { ...CHART_NO_OUTLINE_STYLE, color: CHART_ACCENTS.pulse, borderRadius: [4, 4, 0, 0] }
     }
   })
 
@@ -27,9 +30,8 @@ const chartOption = computed(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(32, 34, 44, 0.95)',
-      borderColor: 'rgba(255, 255, 255, 0.1)',
-      textStyle: { color: '#fff' },
+      ...CHART_TOOLTIP,
+      position: chartTooltipPosition(() => chartHost.value),
       formatter: (params: TooltipComponentFormatterCallbackParams) => {
         const list = Array.isArray(params) ? params : [params]
         const p = list[0]
@@ -40,7 +42,7 @@ const chartOption = computed(() => {
 
         return `<div style="font-weight:bold;margin-bottom:6px;">${timeSlot}</div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span style="opacity:0.7;">${t('dashboard.charts.avgTooltip')}</span> 
+                  <span style="opacity:0.7;">${t('dashboard.charts.avgTooltip')}</span>
                   <b>${formatSummaryDuration(data.rawSeconds)}</b>
                 </div>`
       }
@@ -49,19 +51,19 @@ const chartOption = computed(() => {
     xAxis: {
       type: 'category',
       data: HOURS,
-      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)', interval: 2 }
+      axisLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: { ...CHART_TEXT, interval: 2 }
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.minutes'),
       nameTextStyle: {
-        color: 'rgba(255,255,255,0.5)',
+        ...CHART_TEXT,
         align: 'left',
         padding: [0, 0, 8, 0]
       },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: { color: 'rgba(255,255,255,0.5)' }
+      splitLine: { lineStyle: { color: CHART_GRID, type: 'dashed' } },
+      axisLabel: CHART_TEXT
     },
     series: [
       {
@@ -76,18 +78,13 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4" elevation="0">
+  <v-card class="chart-card border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-chart-bell-curve" color="#aa3bff" size="24" />
-      <h3 class="text-h6 font-weight-bold mb-0">{{ t('dashboard.charts.pulseTitle') }}</h3>
+      <v-icon icon="mdi-chart-bell-curve" :color="CHART_ACCENTS.pulse" size="22" />
+      <h3 class="ma-0 ui-type-card-title">{{ t('dashboard.charts.pulseTitle') }}</h3>
     </div>
-    <div class="chart-container">
+    <div ref="chartHost" class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>
   </v-card>
 </template>
-
-<style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.chart-container { height: 320px; width: 100%; }
-</style>

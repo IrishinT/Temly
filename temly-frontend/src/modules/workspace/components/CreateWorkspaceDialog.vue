@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
+import DialogFrame from '@/common/components/DialogFrame.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const props = defineProps<{
   modelValue: boolean
+  createWorkspace?: (name: string) => void
 }>()
 
 const emit = defineEmits<{
@@ -36,12 +41,17 @@ function closeDialog() {
 
 async function handleCreate() {
   const name = workspaceName.value.trim()
-  if (!name) return
+  if (!name || isCreating.value) return
 
   isCreating.value = true
   errorMessage.value = ''
 
   try {
+    if (props.createWorkspace) {
+      props.createWorkspace(name)
+      closeDialog()
+      return
+    }
     const newWs = await workspaceStore.createWorkspace(name)
     closeDialog()
     emit('created', newWs.id)
@@ -60,74 +70,49 @@ async function handleCreate() {
     max-width="400"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card class="bg-surface rounded-xl border">
-      <v-card-title class="pt-5 px-5 text-h6 font-weight-bold">
+    <DialogFrame variant="form" class="bg-surface rounded-xl border" header-class="pt-5 px-5 text-h6 font-weight-bold" content-class="px-5 pt-3 pb-2" actions-class="px-5 pb-5 pt-2">
+      <template #header>
         {{ t('team.newWorkspaceTitle') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-3 pb-2">
-        <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
+      <template #content>
+        <label class="d-block mb-1 form-field-label">
           {{ t('team.workspaceNameLabel') }}
         </label>
-        <input
-          v-model="workspaceName"
-          type="text"
-          :placeholder="t('team.workspaceNamePlaceholder')"
-          class="dialog-input"
-          @input="errorMessage = ''"
-          @keyup.enter="handleCreate"
-          autofocus
-        />
+        <FormControls fill="light" typography="control">
+          <v-text-field v-model="workspaceName" hide-details :placeholder="t('team.workspaceNamePlaceholder')" autofocus @update:model-value="errorMessage = ''" @keydown.enter="handleCreate" />
+        </FormControls>
         <div v-if="errorMessage" class="text-error text-caption mt-1">{{ errorMessage }}</div>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-5 pt-2">
-        <v-spacer></v-spacer>
-        <v-btn
-          variant="text"
-          class="text-none"
+      <template #actions>
+        <DialogActions layout="form" class="w-100">
+        <BaseButton
+          kind="outlined"
+          intent="cancel"
           :disabled="isCreating"
           @click="closeDialog"
         >
           {{ t('team.cancel') }}
-        </v-btn>
-        <v-btn
-          color="primary"
-          variant="flat"
-          class="text-none font-weight-bold px-4 rounded-lg"
+        </BaseButton>
+        <BaseButton
+          kind="primary"
+          intent="confirm"
           :loading="isCreating"
-          :disabled="!workspaceName.trim()"
+          :disabled="!workspaceName.trim() || isCreating"
           @click="handleCreate"
         >
           {{ t('team.create') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+        </BaseButton>
+        </DialogActions>
+      </template>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--surface) !important;
 }
 
-.dialog-input {
-  width: 100%;
-  padding: 0.6rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  transition: border-color 0.2s;
-  font-size: 0.95rem;
-}
-
-.dialog-input:focus {
-  border-color: var(--accent);
-}
-
-.text-error {
-  color: #ef4444 !important;
-}
 </style>

@@ -2,10 +2,18 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ColorPickerPalette from '@/common/components/ColorPickerPalette.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import NumberField from '@/common/components/NumberField.vue'
+import { CURRENCY_OPTIONS } from '@/modules/workspace/regionMeta'
 import type { PaletteColor } from '@/common/types/colors'
 import type { ClientResponse, CreateClientRequest } from '@/modules/projects/types'
-import { PALETTE_MAP } from '@/common/utils/colors'
+import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
+import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspaceSettings'
+import { HOURLY_RATE_MAX, isHourlyRateValid } from '@/modules/workspace/hourlyRate'
 
 const props = defineProps<{
   modelValue: boolean
@@ -22,17 +30,23 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
+const { data: workspaceSettings } = useWorkspaceSettings()
+const hourlyRateUnit = computed(() => {
+  const currencyCode = workspaceSettings.value?.currencyCode ?? 'RUB'
+  const symbol = CURRENCY_OPTIONS.find(currency => currency.code === currencyCode)?.symbol ?? currencyCode
+  return `${symbol}/ч`
+})
 
 const name = ref('')
 const notes = ref('')
 const color = ref<PaletteColor>('COLOR_01')
 // input type="number" отдаёт число или пустую строку
-const hourlyRate = ref<number | string>('')
+const hourlyRate = ref<number | null>(null)
 
 // Ставку видят RATES_VIEW, меняют RATES_MANAGE. Пусто — ставка пространства
 const hourlyRateValid = computed(() => {
-  const raw = String(hourlyRate.value ?? '').trim()
-  return raw === '' || /^\d{1,10}(\.\d{1,2})?$/.test(raw)
+  const raw = hourlyRate.value == null ? '' : String(hourlyRate.value)
+  return isHourlyRateValid(raw)
 })
 
 watch(
@@ -44,12 +58,12 @@ watch(
         name.value = props.client.name
         notes.value = props.client.notes || ''
         color.value = props.client.color
-        hourlyRate.value = props.client.hourlyRate?.toString() ?? ''
+        hourlyRate.value = props.client.hourlyRate
       } else {
         name.value = ''
         notes.value = ''
-        hourlyRate.value = ''
-        const paletteKeys = Object.keys(PALETTE_MAP) as PaletteColor[]
+        hourlyRate.value = null
+        const paletteKeys = Object.keys(ENTITY_PALETTE) as PaletteColor[]
         const randomColor = paletteKeys[Math.floor(Math.random() * paletteKeys.length)]
         color.value = randomColor
       }
@@ -60,7 +74,7 @@ watch(
 function handleSave() {
   if (!name.value.trim() || !hourlyRateValid.value) return
   // Без права RATES_VIEW ставку не показываем, поэтому отправляем сохранённую (у таких ролей она null)
-  const raw = String(hourlyRate.value ?? '').trim()
+  const raw = hourlyRate.value == null ? '' : String(hourlyRate.value)
   const rateValue = workspaceStore.canViewRates
     ? (raw === '' ? null : Number(raw))
     : (props.client?.hourlyRate ?? null)
@@ -75,103 +89,44 @@ function handleSave() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="540" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface border rounded-xl pa-3">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
+    <DialogFrame variant="form" class="rounded-xl pa-3" header-class="pt-4 px-5 text-h6" content-class="px-5 pt-3 pb-5 d-flex flex-column ga-5" actions-class="px-5 pb-4 pt-0">
+      <template #header>
         {{ client ? t('clients.editClient') : t('clients.newClient') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-3 pb-5 d-flex flex-column ga-5">
-        <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.nameLabel') }}</label>
-          <input
-            v-model="name"
-            type="text"
-            :placeholder="t('clients.namePlaceholder')"
-            class="custom-input"
-            autofocus
-            @input="emit('clear-error')"
-            @keydown.enter="handleSave"
-          />
-          <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
-        </div>
+      <template #content>
+        <FormControls fill="light">
+          <div>
+            <label class="form-field-label d-block mb-2">{{ t('clients.nameLabel') }}</label>
+            <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('clients.namePlaceholder')" :maxlength="100" :error="!!error" hide-details autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
+            <p v-if="error" class="text-error text-caption mt-1 mb-0">{{ error }}</p>
+          </div>
 
-        <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.notesLabel') }}</label>
-          <textarea
-            v-model="notes"
-            :placeholder="t('clients.notesPlaceholder')"
-            class="custom-textarea"
-          ></textarea>
-        </div>
+          <div>
+            <label class="form-field-label d-block mb-2">{{ t('clients.notesLabel') }}</label>
+            <v-textarea v-model="notes" class="form-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" :maxlength="2000" hide-details />
+          </div>
 
-        <div v-if="workspaceStore.canViewRates">
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('clients.hourlyRateLabel') }}</label>
-          <input
-            v-model="hourlyRate"
-            type="number"
-            min="0"
-            step="0.01"
-            class="custom-input"
-            :placeholder="t('clients.hourlyRatePlaceholder')"
-            :disabled="!workspaceStore.canManageRates"
-            @keydown.enter="handleSave"
-          />
-          <div v-if="!hourlyRateValid" class="text-error text-caption mt-1">{{ t('clients.hourlyRateInvalid') }}</div>
-          <div v-else class="text-caption text-medium-emphasis mt-1">{{ t('clients.hourlyRateHint') }}</div>
-        </div>
+          <div v-if="workspaceStore.canViewRates">
+            <label class="form-field-label d-block mb-2">{{ t('clients.hourlyRateLabel') }}</label>
+            <NumberField v-model="hourlyRate" mode="arrows" fill="light" :min="0" :max="HOURLY_RATE_MAX" :max-integer-digits="6" :precision="2" :step="0.01" :increment="100" :allow-decimal="true" :snap-on-change="false" :unit="hourlyRateUnit" show-unit :aria-label="t('clients.hourlyRateLabel')" :error="!hourlyRateValid" :disabled="!workspaceStore.canManageRates" @keydown.enter="handleSave" />
+            <p v-if="!hourlyRateValid" class="text-error text-caption mt-1 mb-0">{{ t('clients.hourlyRateInvalid') }}</p>
+            <p v-else class="text-caption text-medium-emphasis mt-1 mb-0">{{ t('clients.hourlyRateHint') }}</p>
+          </div>
 
-        <div>
-          <label class="d-block text-caption text-medium-emphasis mb-3 font-weight-medium">{{ t('clients.colorLabel') }}</label>
-          <ColorPickerPalette v-model="color" />
-        </div>
-      </v-card-text>
+          <div>
+            <label class="form-field-label d-block mb-3">{{ t('clients.colorLabel') }}</label>
+            <ColorPickerPalette v-model="color" />
+          </div>
+        </FormControls>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
-        <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
-          {{ t('common.cancel') }}
-        </v-btn>
-        <v-btn
-          color="primary"
-          variant="flat"
-          class="text-none font-weight-bold px-6 rounded-lg"
-          :loading="loading"
-          :disabled="!name.trim() || !hourlyRateValid"
-          @click="handleSave"
-        >
-          {{ t('common.save') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+      <template #actions>
+        <DialogActions layout="form">
+          <BaseButton kind="secondary" intent="cancel" :disabled="loading" @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</BaseButton>
+          <BaseButton kind="primary" intent="confirm" :loading="loading" :disabled="!name.trim() || !hourlyRateValid" @click="handleSave">{{ t('common.save') }}</BaseButton>
+        </DialogActions>
+      </template>
+    </DialogFrame>
   </v-dialog>
 </template>
-
-<style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.custom-input {
-  width: 100%;
-  padding: 0.75rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-}
-.custom-input:focus { border-color: var(--accent); }
-
-.custom-textarea {
-  width: 100%;
-  padding: 0.75rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-  resize: none;
-  height: 120px;
-  overflow-y: auto;
-}
-.custom-textarea:focus { border-color: var(--accent); }
-.text-error { color: #ef4444 !important; }
-</style>

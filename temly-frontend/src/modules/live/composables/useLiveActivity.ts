@@ -26,7 +26,7 @@ export function useLiveActivity() {
     enabled: computed(() => !!workspaceStore.activeWorkspaceId && workspaceStore.canViewLive),
   })
 
-  const { data: activityData, isLoading, isError } = useQuery({
+  const { data: activityData, isLoading, isError, refetch } = useQuery({
     queryKey: [
       'team-activity',
       workspaceStore.activeWorkspaceId,
@@ -133,6 +133,7 @@ export function useLiveActivity() {
     filteredMembers,
     displayNames,
     isLoading,
-    isError
+    isError,
+    refetch
   }
 }

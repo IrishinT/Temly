@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import BaseButton from '@/common/components/BaseButton.vue'
 import { ref, computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import DialogActions from '@/common/components/DialogActions.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import dayjs from 'dayjs'
 import type { TimerEntryGroupDto, TimeEntryResponse, UpdateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
@@ -14,7 +17,7 @@ import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
 import { useUserLimits } from '@/modules/limits/composables/useUserLimits'
 import { useTimeLock } from '@/modules/workspace/composables/useTimeLock'
-import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey } from '@/modules/tracker/utils/entryContext'
+import { TRACKER_ENTRY_CONTEXT, isReadOnlyEntry, timeEntryContextKey, timeEntryOptionsKey } from '@/modules/tracker/utils/entryContext'
 
 const workspaceStore = useWorkspaceStore()
 const { t } = useI18n()
@@ -23,6 +26,7 @@ const props = defineProps<{ group: TimerEntryGroupDto }>()
 
 // Контекст списка: в отчётах показываем участника группы и не даём запускать чужие записи
 const entryContext = inject(timeEntryContextKey, computed(() => TRACKER_ENTRY_CONTEXT))
+const options = inject(timeEntryOptionsKey, undefined)
 const isReportContext = computed(() => entryContext.value.mode === 'report')
 
 const emit = defineEmits<{
@@ -57,11 +61,11 @@ const tagIds = computed(() => props.group.tags?.map(t => t.id) || [])
 const isArchived = computed(() => Boolean(props.group.isProjectArchived))
 
 // Групповые действия уходят одним batch-запросом, который бэкенд принимает не больше maxBatchSize записей
-const { maxBatchSize } = useUserLimits()
-const isBatchLocked = computed(() => maxBatchSize.value !== null && count.value > maxBatchSize.value)
+const { maxBatchSize } = useUserLimits(() => !options)
+const isBatchLocked = computed(() => !options && maxBatchSize.value !== null && count.value > maxBatchSize.value)
 
 // Групповые правки уходят одним batch-запросом: если заблокирована хоть одна запись, бэкенд отклоняет всю группу
-const { isStartLocked } = useTimeLock()
+const { isStartLocked } = useTimeLock(() => !options)
 const isGroupLocked = computed(() => props.group.entries.some(e => isStartLocked(e.startTime)))
 // Чужая группа в отчётах: поля только для просмотра, разворачивание остаётся доступным
 const isReadOnly = computed(() => isReadOnlyEntry(entryContext.value, props.group.userId))
@@ -146,17 +150,16 @@ function onGroupDescriptionSave(newDesc: string) {
     <template v-else>
       <v-card
         variant="flat"
-        class="group-header-card pa-3 px-4 rounded-xl"
-        :class="{ 'is-open': isExpanded, 'with-member': isReportContext, 'has-status': hasStatus && !isExpanded }"
+        class="entry-card group-header-card pa-3 px-4"
+        :class="{ 'is-open': isExpanded, 'with-member': isReportContext, 'is-read-only': isReadOnly, 'has-status': hasStatus && !isExpanded }"
         :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : isGroupLocked ? t('tracker.groupWorkspaceLocked') : undefined"
       >
         <div class="group-head d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
-          <div class="group-expand-btn" :class="{ 'is-active': isExpanded }" :title="t('tracker.expandCollapse')" @click.stop="toggleExpand">
-            <span class="group-count-number">{{ count }}</span>
-            <v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" />
-          </div>
+          <v-tooltip :text="t('tracker.expandCollapse')">
+            <template #activator="{ props: tooltipProps }"><button v-bind="tooltipProps" type="button" :aria-expanded="isExpanded" :aria-label="t('tracker.expandCollapse')" class="group-expand-btn" :class="{ 'is-active': isExpanded }" @click.stop="toggleExpand"><span class="group-count-number">{{ count }}</span><v-icon :icon="isExpanded ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="16" class="group-expand-icon" /></button></template>
+          </v-tooltip>
 
-          <div class="field-desc-wrapper min-w-0 w-100" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
+          <div class="field-desc-wrapper min-w-0 flex-grow-1" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
             <DescriptionInput :model-value="group.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onGroupDescriptionSave" @task-selected="onGroupTaskSelected" />
           </div>
         </div>
@@ -165,65 +168,60 @@ function onGroupDescriptionSave(newDesc: string) {
           <v-text-field
             v-if="isReportContext"
             :model-value="group.userName"
-            class="member-field"
-            disabled
+            class="member-field form-field"
+            readonly
             density="compact"
             variant="outlined"
             rounded="lg"
             hide-details
             prepend-inner-icon="mdi-account-outline"
           />
-        <div class="field-project-wrapper min-w-0" @click.stop>
-          <ClientProjectSelector
-            :model-value="group.projectId"
-            :project-name="group.projectName"
-            :client-name="group.clientName"
-            :client-color="group.clientColor"
-            :is-archived="isArchived"
-            :disabled="isBatchLocked || isFieldsLocked"
-            density="compact"
-            @update:model-value="onGroupProjectChanged"
-          />
-        </div>
+          <div class="field-project-wrapper min-w-0" :inert="isReadOnly" @click.stop>
+            <ClientProjectSelector
+              :projects="options?.projects"
+              :model-value="group.projectId"
+              :project-name="group.projectName"
+              :client-name="group.clientName"
+              :client-color="group.clientColor"
+              :is-archived="isArchived"
+              :disabled="isBatchLocked || isFieldsLocked"
+              density="compact"
+              @update:model-value="onGroupProjectChanged"
+            />
+          </div>
 
-        <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
-          <TagSelector
-            :model-value="tagIds"
-            density="compact"
-            limit-entry-tags
-            :allow-create="workspaceStore.canManageEntities"
-            @update:model-value="onGroupTagsChanged"
-          />
-        </div>
-
+          <div class="field-tags-wrapper min-w-0" :class="{ 'is-locked': isBatchLocked || isFieldsLocked }" :inert="isFieldsLocked" @click.stop>
+            <TagSelector
+              :tags="options?.tags"
+              :max-tags="options ? 4 : undefined"
+              :model-value="tagIds"
+              density="compact"
+              limit-entry-tags
+              :allow-create="workspaceStore.canManageEntities"
+              @update:model-value="onGroupTagsChanged"
+            />
+          </div>
         </div>
 
         <div class="group-time">
           <div class="min-w-0 group-spacer"></div>
 
           <div class="d-flex align-center justify-end ga-2 min-w-0">
-            <span class="group-total-time">{{ formattedTotalDuration }}</span>
+            <span class="entry-duration">{{ formattedTotalDuration }}</span>
           </div>
         </div>
 
         <div class="group-actions d-flex align-center justify-end ga-1 min-w-0">
-          <v-btn
-            v-if="entryContext.mode !== 'report'"
-            icon="mdi-play"
-            size="default"
-            variant="text"
-            :color="isArchived ? 'medium-emphasis' : 'success'"
-            :disabled="isArchived"
-            :title="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')"
-            @click="handleContinueGroup"
-          />
+          <v-tooltip v-if="entryContext.mode !== 'report'" :text="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')">
+            <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-play" size="default" variant="text" class="entry-action entry-action--play" :aria-label="isArchived ? t('tracker.archivedProjectTooltip') : t('tracker.continueTask')" :disabled="isArchived" @click="handleContinueGroup" /></template>
+          </v-tooltip>
           <v-icon v-if="isGroupLocked" icon="mdi-lock-outline" size="18" class="text-medium-emphasis" :title="t('tracker.groupWorkspaceLocked')" />
-          <v-btn v-else-if="entryContext.canDelete && !isReadOnly" icon="mdi-trash-can-outline" size="default" variant="text" color="error" :title="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" />
+          <v-tooltip v-else-if="entryContext.canDelete && !isReadOnly" :text="t('tracker.deleteGroup')"><template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-trash-can-outline" size="default" variant="text" class="entry-action entry-action--delete" :aria-label="t('tracker.deleteGroup')" :disabled="isBatchLocked" @click="handleDeleteGroup" /></template></v-tooltip>
         </div>
 
         <div v-if="hasStatus && !isExpanded" class="entry-status text-medium-emphasis">
           <span v-if="manualEntryCount > 0" class="entry-status-item">
-            <v-icon icon="mdi-pencil-outline" size="18" color="warning" aria-hidden="true" />
+            <v-icon icon="mdi-pencil-outline" size="18" color="semantic-warning" aria-hidden="true" />
             <span>{{ t('tracker.manualTimeEntriesCount', { count: manualEntryCount }) }}</span>
           </span>
           <span v-if="lastEditLabel" class="entry-status-item">
@@ -255,96 +253,42 @@ function onGroupDescriptionSave(newDesc: string) {
       @update:model-value="setAuditOpen"
     />
     <v-dialog v-model="deleteGroupDialogOpen" max-width="440">
-      <v-card class="bg-surface rounded-xl border pa-2 danger-dialog" elevation="6">
-        <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+      <DialogFrame variant="danger">
+        <template #header>
           <v-icon icon="mdi-alert-octagon" size="24" color="error" />
           {{ t('tracker.deleteGroup') }}
-        </v-card-title>
-        <v-card-text class="px-5 pt-2 pb-4 text-body-2 text-medium-emphasis">
+        </template>
+        <template #content>
           {{ t('tracker.deleteGroupConfirm', {
             count,
             desc: props.group.description || t('tracker.noDescription')
           }) }}
-        </v-card-text>
-        <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
-          <v-btn
-            variant="tonal"
-            size="large"
-            class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
-            @click="deleteGroupDialogOpen = false"
-          >
-            {{ t('common.cancel') }}
-          </v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            size="large"
-            class="text-none font-weight-bold flex-1-1 rounded-lg"
-            @click="confirmDeleteGroup"
-          >
-            {{ t('common.delete') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
+        </template>
+        <template #actions>
+          <DialogActions>
+            <BaseButton kind="secondary" intent="cancel" @click="deleteGroupDialogOpen = false">{{ t('common.cancel') }}</BaseButton>
+            <BaseButton kind="semantic-filled" semantic="error" intent="confirm" @click="confirmDeleteGroup">{{ t('common.delete') }}</BaseButton>
+          </DialogActions>
+        </template>
+      </DialogFrame>
     </v-dialog>
   </div>
 </template>
 
+<style src="./TimeEntryCard.css"></style>
 <style scoped>
-.bg-surface {
-  background: var(--code-bg) !important;
-}
-
-.danger-dialog {
-  border-color: rgba(239, 68, 68, 0.35) !important;
-}
-
-.cancel-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
-}
-
-.group-header-card {
-  display: grid;
-  grid-template-columns: minmax(150px, 1fr) 200px 190px 240px 90px 80px;
-  align-items: center;
-  gap: 1.25rem;
-  background: var(--code-bg) !important;
-  border: 1px solid var(--border);
-  transition: all 0.2s ease;
-}
-
-.group-header-card:hover { border-color: var(--accent-border); }
+.group-header-card.is-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
 /* Контейнеры группы: в трекере прозрачны для сетки, в отчётах — блоки (вариант B) */
 .group-meta, .group-time { display: contents; }
 /* Фиксированные ширины колонок метаданных: поля стоят вплотную и выровнены между строками */
 .member-field { width: 100%; }
-.entry-status {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 24px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-.entry-status-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.entry-status-item .v-icon { flex-shrink: 0; }
 @media (min-width: 1025px) {
   .group-header-card.with-member {
     /* Та же фиксированная колонка времени, что и у дочерних записей (см. TimeEntryRow) */
     grid-template-columns: minmax(0, 1fr) 400px 80px;
     grid-template-areas: "head time actions" "meta time actions";
-    gap: 10px 20px;
+    gap: var(--space-2-5) var(--space-5);
   }
   .group-header-card.with-member.has-status { grid-template-areas: "head time actions" "meta time actions" "status status status"; }
   .group-header-card.with-member .group-head { grid-area: head; min-width: 0; }
@@ -354,19 +298,11 @@ function onGroupDescriptionSave(newDesc: string) {
   .group-header-card.with-member .group-actions { grid-area: actions; }
   .group-header-card.with-member .entry-status { grid-area: status; }
 }
-.group-header-card .is-locked { pointer-events: none; opacity: 0.5; }
-.group-header-card.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-
-.group-total-time { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; color: var(--text-h); min-width: 75px; text-align: right; }
-.min-w-0 { min-width: 0; }
 .cursor-pointer { cursor: pointer; }
 
-.group-expand-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); border-radius: 6px; color: var(--text-h); font-family: var(--mono); font-size: 0.9rem; font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
-.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
-.group-expand-icon { color: var(--text); transition: transform 0.2s ease, color 0.2s ease; }
-.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--accent); }
+.group-expand-btn { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--surface-elevated); border: 1px solid var(--border); border-radius: var(--radius-chip); color: var(--text-primary); font-family: var(--v-font-body); font-size: var(--type-control-size); font-weight: 700; flex-shrink: 0; user-select: none; transition: all 0.2s ease; }
+.group-expand-btn:hover, .group-expand-btn.is-active { border-color: var(--primary); background: var(--selection-bg); color: var(--primary); }
+.group-expand-icon { color: var(--text-secondary); transition: transform 0.2s ease, color 0.2s ease; }
+.group-expand-btn:hover .group-expand-icon, .group-expand-btn.is-active .group-expand-icon { color: var(--primary); }
 
-@media (max-width: 1024px) {
-  .group-header-card { grid-template-columns: 1fr; gap: 0.5rem; }
-}
 </style>

@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useNotificationStore } from '@/common/stores/notification'
 import { isValidPersonName, normalizePersonName } from '@/common/utils/validation'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import ChangePasswordDialog from './components/ChangePasswordDialog.vue'
 import AccountClosureDialog from './components/AccountClosureDialog.vue'
 
@@ -76,71 +78,48 @@ async function handleSave() {
       <h3 class="text-h6 font-weight-bold mb-4">{{ t('profile.personalInfo') }}</h3>
       <v-divider class="mb-5"></v-divider>
 
-      <form @submit.prevent="handleSave" class="profile-form">
-        <!-- Сетка: Имя и Фамилия -->
-        <div class="d-flex ga-4 flex-wrap flex-sm-nowrap">
-          <div class="flex-1-1">
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-              {{ t('auth.firstName') }}
-            </label>
-            <input
-              v-model="firstName"
-              type="text"
-              maxlength="100"
-              required
-              class="custom-input"
-              :class="{ 'is-invalid': firstName && !isFirstNameValid }"
-            />
-            <div v-if="firstName && !isFirstNameValid" class="field-error">
-              {{ t('auth.nameInvalid') }}
-            </div>
+      <FormControls fill="light" typography="control">
+        <form @submit.prevent="handleSave" class="profile-form">
+          <v-row dense>
+            <v-col cols="12" md="6">
+              <label class="d-block form-field-label mb-1">{{ t('auth.firstName') }}</label>
+              <v-text-field
+                v-model="firstName"
+                maxlength="100"
+                required
+                :error="!!firstName && !isFirstNameValid"
+                :error-messages="firstName && !isFirstNameValid ? [t('auth.nameInvalid')] : []"
+                hide-details="auto"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <label class="d-block form-field-label mb-1">{{ t('auth.lastName') }}</label>
+              <v-text-field
+                v-model="lastName"
+                maxlength="100"
+                required
+                :error="!!lastName && !isLastNameValid"
+                :error-messages="lastName && !isLastNameValid ? [t('auth.nameInvalid')] : []"
+                hide-details="auto"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <label class="d-block form-field-label mb-1">{{ t('auth.email') }}</label>
+              <v-text-field :model-value="auth.user?.email || ''" type="email" disabled hide-details />
+            </v-col>
+          </v-row>
+          <div class="pt-2">
+            <BaseButton
+              kind="primary"
+              type="submit"
+              :loading="isSaving"
+              :disabled="!isChanged || !isValid || isSaving"
+            >
+              {{ t('common.save') }}
+            </BaseButton>
           </div>
-
-          <div class="flex-1-1">
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-              {{ t('auth.lastName') }}
-            </label>
-            <input
-              v-model="lastName"
-              type="text"
-              maxlength="100"
-              required
-              class="custom-input"
-              :class="{ 'is-invalid': lastName && !isLastNameValid }"
-            />
-            <div v-if="lastName && !isLastNameValid" class="field-error">
-              {{ t('auth.nameInvalid') }}
-            </div>
-          </div>
-        </div>
-
-        <!-- Email (только для чтения) -->
-        <div>
-          <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-            {{ t('auth.email') }}
-          </label>
-          <input
-            :value="auth.user?.email || ''"
-            type="email"
-            class="custom-input"
-            disabled
-          />
-        </div>
-
-        <!-- Кнопка сохранения -->
-        <div class="pt-2">
-          <v-btn
-            type="submit"
-            color="primary"
-            variant="flat"
-            class="text-none font-weight-bold px-5 rounded-lg action-btn"
-            :loading="isSaving"
-            :disabled="!isChanged || !isValid || isSaving"
-          >
-            {{ t('common.save') }}
-          </v-btn>
-        </div>
-      </form>
+        </form>
+      </FormControls>
     </v-card>
 
     <!-- Карточка 2: Опасная зона -->
@@ -164,15 +143,14 @@ async function handleSave() {
           </div>
         </div>
 
-        <v-btn
-          color="error"
-          variant="flat"
-          class="text-none font-weight-bold px-4 rounded-lg"
+        <BaseButton
+          kind="semantic-filled"
+          semantic="warning"
           prepend-icon="mdi-key-outline"
           @click="isChangePasswordDialogOpen = true"
         >
           {{ t('profile.changePasswordBtn') }}
-        </v-btn>
+        </BaseButton>
       </div>
 
       <v-divider class="my-4"></v-divider>
@@ -182,10 +160,9 @@ async function handleSave() {
           <div class="font-weight-bold text-body-1">{{ t('accountClosure.actionTitle') }}</div>
           <div class="text-caption text-medium-emphasis">{{ t('accountClosure.actionDesc') }}</div>
         </div>
-        <v-btn color="error" variant="tonal" class="text-none font-weight-bold px-4 rounded-lg"
-          prepend-icon="mdi-account-remove-outline" @click="isAccountClosureOpen = true">
+        <BaseButton kind="semantic-filled" semantic="error" prepend-icon="mdi-account-remove-outline" @click="isAccountClosureOpen = true">
           {{ t('accountClosure.actionButton') }}
-        </v-btn>
+        </BaseButton>
       </div>
 
       <v-divider class="my-4"></v-divider>
@@ -199,15 +176,14 @@ async function handleSave() {
           </div>
         </div>
 
-        <v-btn
-          color="error"
-          variant="tonal"
-          class="text-none font-weight-bold px-4 rounded-lg"
+        <BaseButton
+          kind="semantic-filled"
+          semantic="error"
           prepend-icon="mdi-logout"
           @click="auth.logout()"
         >
           {{ t('profile.logoutBtn') }}
-        </v-btn>
+        </BaseButton>
       </div>
     </v-card>
 
@@ -224,53 +200,14 @@ async function handleSave() {
   flex: 1;
 }
 
-.bg-surface {
-  background: var(--code-bg) !important;
-}
-
 .profile-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-4);
   max-width: 680px;
 }
 
-.custom-input {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-  transition: border-color 0.2s;
-}
-
-.custom-input:focus {
-  border-color: var(--accent);
-}
-
-.custom-input:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.action-btn {
-  height: 40px !important;
-}
-
 .danger-zone-card {
-  border-color: rgba(239, 68, 68, 0.3) !important;
-}
-
-.custom-input.is-invalid {
-  border-color: #ef4444;
-}
-
-.field-error {
-  margin-top: 0.35rem;
-  color: #ef4444;
-  font-size: 0.75rem;
+  border-color: var(--semantic-danger-border);
 }
 </style>

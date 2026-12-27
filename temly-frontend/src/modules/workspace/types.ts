@@ -15,6 +15,12 @@ export interface WorkspaceResponse {
   permissions?: string[]
 }
 
+export type WorkspaceSwitcherOption = {
+  id: number
+  title: string
+  personal: boolean
+}
+
 export interface CreateWorkspaceRequest {
   name: string
 }

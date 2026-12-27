@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import DonutChart from '@/modules/analytics/components/charts/DonutChart.vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { getPaletteColorHex, hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
+import { CHART_TOOLTIP, CHART_GRID, CHART_ACCENTS, CHART_OUTLINE_STYLE, CHART_SEGMENT_PAD_ANGLE, CHART_TEXT, CHART_TEXT_PRIMARY } from '@/common/ui/chartTokens'
 import { formatSummaryDuration, formatDurationClock } from '@/modules/tracker/utils/history'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveProjectShareDto, LiveMemberDto } from '../types'
 import type { ProjectResponse } from '@/modules/projects/types'
-import type VChart from 'vue-echarts'
-import type { DefaultLabelFormatterCallbackParams } from 'echarts'
+import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts'
 
 interface ProjectPoint {
   name?: string
@@ -23,22 +25,24 @@ const props = defineProps<{
   shares: LiveProjectShareDto[]
   summaryTotal: number
   members: LiveMemberDto[]
+  projects?: ProjectResponse[]
 }>()
 
 const { t } = useI18n()
 const ticker = useLiveTicker()
 const workspaceStore = useWorkspaceStore()
-const chartRef = ref<InstanceType<typeof VChart> | null>(null)
+const getEntityColor = useEntityColor()
 
 // Загружаем проекты воркспейса для получения реальных клиентов и их цветов
-const { data: projects } = useQuery({
+const { data: loadedProjects } = useQuery({
   queryKey: ['projects', 'all', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<ProjectResponse[]>('/projects?includeArchived=true')
     return res.data
   },
-  enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+  enabled: computed(() => props.projects === undefined && !!workspaceStore.activeWorkspaceId)
 })
+const projects = computed(() => props.projects ?? loadedProjects.value)
 
 interface ClientGroup {
   clientId: number | null
@@ -105,10 +109,10 @@ const stats = computed(() => {
     const clientId = isNoProject ? null : (projectEntity?.clientId ?? null)
     const clientName = isNoProject
       ? t('live.noProject')
-      : (projectEntity?.clientName || 'Без клиента')
+      : (projectEntity?.clientName || t('reports.summary.noClient'))
     const colorHex = isNoProject
       ? NO_ENTITY_COLOR
-      : getPaletteColorHex(projectEntity?.clientColor)
+      : getEntityColor(projectEntity?.clientColor)
 
     const groupKey = `${clientId ?? 'none'}-${clientName}`
 
@@ -177,26 +181,7 @@ const projectItems = computed(() => {
   return list.sort((a, b) => b.totalSeconds - a.totalSeconds)
 })
 
-function highlightSector(name: string) {
-  if (!chartRef.value) return
-  chartRef.value.dispatchAction({
-    type: 'highlight',
-    seriesName: 'Проекты',
-    name
-  })
-}
-
-function downplaySector(name: string) {
-  if (!chartRef.value) return
-  chartRef.value.dispatchAction({
-    type: 'downplay',
-    seriesName: 'Проекты',
-    name
-  })
-}
-
-// 3. Опции ECharts
-const chartOption = computed(() => {
+const chartOption = computed<EChartsOption>(() => {
   const items = projectItems.value
   const totalTracked = stats.value.totalTracked
 
@@ -216,17 +201,15 @@ const chartOption = computed(() => {
       subtext: t('live.todayTotal'),
       left: 'center',
       top: '38%',
-      textStyle: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: 'monospace' },
-      subtextStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 12, textTransform: 'uppercase' }
+      textStyle: { color: CHART_TEXT_PRIMARY, fontSize: 20, fontWeight: 'bold', fontFamily: CHART_TEXT.fontFamily },
+      subtextStyle: { color: CHART_TEXT.color, fontSize: 12, fontFamily: CHART_TEXT.fontFamily }
     },
     tooltip: {
       show: hasData,
       trigger: 'item',
-      confine: true,
-      backgroundColor: 'rgba(32, 34, 44, 0.95)',
-      borderColor: 'rgba(255, 255, 255, 0.1)',
-      textStyle: { color: '#fff' },
-      formatter: (p: DefaultLabelFormatterCallbackParams) => {
+      ...CHART_TOOLTIP,
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const p = Array.isArray(params) ? params[0] : params
         const d = p.data as ProjectPoint
         const title = d.clientName ? `${d.clientName} / ${d.name}` : d.name
 
@@ -235,11 +218,11 @@ const chartOption = computed(() => {
                   <div style="font-weight:bold;word-break:break-word;">${title}</div>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;">
-                  <span style="opacity:0.7;">${t('live.pulseTooltip.tracked')}</span> 
+                  <span style="opacity:0.7;">${t('live.pulseTooltip.tracked')}</span>
                   <b>${formatSummaryDuration(d.value)}</b>
                 </div>
                 <div style="display:flex;justify-content:space-between;gap:16px;">
-                  <span style="opacity:0.7;">Доля:</span> 
+                  <span style="opacity:0.7;">${t('dashboard.charts.share')}:</span>
                   <b>${d.percentage}%</b>
                 </div>`
       }
@@ -249,20 +232,17 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'Проекты',
+        name: t('reports.charts.projects'),
         type: 'pie',
         radius: ['60%', '85%'],
         center: ['50%', '50%'],
         avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 4,
-          borderColor: '#20222c',
-          borderWidth: 2
-        },
+        itemStyle: { ...CHART_OUTLINE_STYLE, borderRadius: 4 },
+        padAngle: CHART_SEGMENT_PAD_ANGLE,
         label: { show: false },
         data: hasData
           ? data
-          : [{ value: 1, name: '', itemStyle: { color: 'rgba(255, 255, 255, 0.05)' } }],
+          : [{ value: 1, name: '', itemStyle: { color: CHART_GRID } }],
         animationDurationUpdate: 0
       }
     ]
@@ -271,188 +251,17 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <div class="d-flex align-center ga-2 mb-3">
-      <v-icon icon="mdi-chart-donut" color="#aa3bff" size="22" />
-      <span class="text-subtitle-1 font-weight-bold text-h">{{ t('live.distributionTitle') }}</span>
+  <v-card class="chart-card border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
+    <div class="d-flex align-center ga-2 mb-4">
+      <v-icon icon="mdi-chart-donut" :color="CHART_ACCENTS.projects" size="22" />
+      <span class="ui-type-card-title">{{ t('live.distributionTitle') }}</span>
     </div>
 
-    <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">
-      <!-- Увеличенный бублик -->
-      <div class="chart-wrapper flex-shrink-0">
-        <v-chart ref="chartRef" :option="chartOption" autoresize />
-      </div>
-
-      <!-- Легенда строго максимум в 2 колонки -->
-      <div class="legend-list-container flex-grow-1 min-w-0 ml-sm-5 mt-3 mt-sm-0 w-100">
-        <div
-          v-if="projectItems.length === 0"
-          class="d-flex align-center justify-center h-100 text-caption text-medium-emphasis opacity-60 py-4 text-center"
-        >
-          {{ t('live.emptyPulse') }}
-        </div>
-
-        <div v-else class="legend-scroll-area">
-          <div
-            v-for="item in projectItems"
-            :key="item.key"
-            class="legend-item d-flex align-center px-3 py-1 rounded-lg cursor-pointer min-w-0"
-            :title="item.subtitle ? `${item.subtitle} / ${item.title}` : item.title"
-            @mouseenter="highlightSector(item.chartName)"
-            @mouseleave="downplaySector(item.chartName)"
-          >
-            <!-- Маркер цвета клиента -->
-            <span class="legend-color-dot flex-shrink-0 mr-2" :style="{ backgroundColor: item.color }"></span>
-
-            <!-- Название проекта и клиент без искусственного ограничения ширины -->
-            <div class="min-w-0 item-text-container flex-shrink-1">
-              <span class="text-caption font-weight-bold text-h text-truncate d-block line-height-tight">
-                {{ item.title }}
-              </span>
-              <span v-if="item.subtitle" class="client-subtext text-truncate d-block">
-                {{ item.subtitle }}
-              </span>
-            </div>
-
-            <!-- Пунктирная линия-заполнитель -->
-            <div class="leader-line flex-grow-1 mx-2"></div>
-
-            <!-- Числовое значение и процент -->
-            <div class="d-flex align-center ga-2 flex-shrink-0">
-              <span class="text-caption font-mono font-weight-medium text-h duration-col">
-                {{ formatSummaryDuration(item.totalSeconds) }}
-              </span>
-              <span class="percentage-badge">
-                {{ Math.round(item.percentage) }}%
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <DonutChart
+      :option="chartOption"
+      :items="projectItems"
+      :series-name="t('reports.charts.projects')"
+      :empty-text="t('live.emptyPulse')"
+    />
   </v-card>
 </template>
-
-<style scoped>
-.bg-surface {
-  background: var(--code-bg) !important;
-}
-.text-h {
-  color: var(--text-h);
-}
-.min-w-0 {
-  min-width: 0;
-}
-.cursor-pointer {
-  cursor: pointer;
-}
-.font-mono {
-  font-family: var(--mono);
-}
-
-.donut-with-legend {
-  height: 100%;
-  min-height: 260px;
-}
-.chart-wrapper {
-  width: 260px;
-  height: 260px;
-}
-.legend-list-container {
-  max-height: 260px;
-  overflow-y: auto;
-  padding-right: 6px;
-}
-
-.legend-list-container::-webkit-scrollbar {
-  width: 4px;
-}
-.legend-list-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-.legend-list-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-}
-.legend-list-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-/* Строго максимум 2 колонки на десктопе */
-.legend-scroll-area {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 24px;
-}
-
-@media (max-width: 860px) {
-  .legend-scroll-area {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-}
-
-.legend-item {
-  transition: background 0.15s ease;
-  min-height: 38px;
-}
-.legend-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-.legend-color-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-.line-height-tight {
-  line-height: 1.25;
-}
-.client-subtext {
-  font-size: 0.72rem !important;
-  color: var(--text);
-  opacity: 0.65;
-  line-height: 1.2;
-}
-
-.item-text-container {
-  min-width: 0;
-}
-
-/* Направляющая линия */
-.leader-line {
-  height: 1px;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
-  min-width: 10px;
-  align-self: center;
-}
-.legend-item:hover .leader-line {
-  border-bottom-color: rgba(255, 255, 255, 0.25);
-}
-
-/* Бейдж процента */
-.percentage-badge {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-  padding: 1px 5px;
-  line-height: 1.2;
-}
-.legend-item:hover .percentage-badge {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-h);
-}
-
-.duration-col {
-  text-align: right;
-  white-space: nowrap;
-}
-
-@media (max-width: 600px) {
-  .chart-wrapper {
-    width: 100%;
-    height: 220px;
-  }
-}
-</style>

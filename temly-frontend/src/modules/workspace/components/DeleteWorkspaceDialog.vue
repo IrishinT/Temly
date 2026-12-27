@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
+import DialogFrame from '@/common/components/DialogFrame.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMutation } from '@tanstack/vue-query'
@@ -12,6 +16,7 @@ const { t } = useI18n()
 const props = defineProps<{
   modelValue: boolean
   workspaceName?: string
+  deleteWorkspace?: () => void
 }>()
 
 const emit = defineEmits<{
@@ -41,10 +46,14 @@ const isNameMatched = computed(() => {
 const isDeleteAllowed = computed(() => isNameMatched.value && isConfirmed.value)
 
 const deleteMutation = useMutation({
-  mutationFn: () => api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`),
+  mutationFn: async () => {
+    if (props.deleteWorkspace) props.deleteWorkspace()
+    else await api.delete(`/workspaces/${workspaceStore.activeWorkspaceId}`)
+  },
   onSuccess: async () => {
     notify.success(t('settings.deleteSuccess'))
     emit('update:modelValue', false)
+    if (props.deleteWorkspace) return
 
     const personal = workspaceStore.workspaces.find((w) => w.isPersonal)
     if (personal) {
@@ -64,28 +73,30 @@ function close() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="480" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface rounded-xl border pa-2 danger-dialog">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2">
+    <DialogFrame
+      variant="danger"
+      class="bg-surface rounded-xl border pa-2 danger-dialog"
+      header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
+      content-class="px-5 pt-2 pb-3 d-flex flex-column ga-4"
+      actions-class="px-5 pb-4 pt-2 d-flex ga-3"
+    >
+      <template #header>
         <v-icon icon="mdi-alert-octagon" size="24" color="error" />
         {{ t('settings.deleteDialogTitle') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-2 pb-3 d-flex flex-column ga-4">
+      <template #content>
         <p class="text-body-2 text-medium-emphasis mb-0">
           {{ t('settings.deleteDialogDesc') }}
         </p>
 
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block mb-2 form-field-label">
             {{ t('settings.deleteConfirmPrompt') }} <b class="text-h">{{ workspaceName }}</b>
           </label>
-          <input
-            v-model="confirmName"
-            type="text"
-            class="custom-input w-100"
-            :placeholder="t('settings.deleteInputPlaceholder')"
-            autofocus
-          />
+          <FormControls fill="dark" typography="control">
+            <v-text-field v-model="confirmName" hide-details :placeholder="t('settings.deleteInputPlaceholder')" autofocus />
+          </FormControls>
         </div>
 
         <!-- Аккуратный блок подтверждения последствий -->
@@ -105,40 +116,40 @@ function close() {
             {{ t('settings.deleteCheckbox') }}
           </span>
         </div>
-      </v-card-text>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+      <template #actions>
+        <DialogActions layout="confirmation">
         <!-- Безопасная, приоритетная кнопка Отмена -->
-        <v-btn
-          variant="tonal"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
+        <BaseButton
+          kind="secondary"
+          intent="cancel"
           :disabled="deleteMutation.isPending.value"
           @click="close"
         >
           {{ t('settings.cancel') }}
-        </v-btn>
+        </BaseButton>
 
         <!-- Опасная деструктивная кнопка -->
-        <v-btn
-          color="error"
-          variant="flat"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg"
+        <BaseButton
+          kind="semantic-filled"
+          semantic="error"
+          intent="confirm"
           :loading="deleteMutation.isPending.value"
           :disabled="!isDeleteAllowed"
           @click="deleteMutation.mutate()"
         >
           {{ t('settings.deleteConfirmBtn') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+        </BaseButton>
+        </DialogActions>
+      </template>
+    </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
 .bg-surface {
-  background: var(--code-bg) !important;
+  background: var(--surface) !important;
 }
 
 .danger-dialog {
@@ -146,22 +157,7 @@ function close() {
 }
 
 .text-h {
-  color: var(--text-h);
-}
-
-.custom-input {
-  width: 100%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-}
-
-.custom-input:focus {
-  border-color: var(--accent);
+  color: var(--text-primary);
 }
 
 .confirm-block {
@@ -175,13 +171,8 @@ function close() {
 }
 
 .confirm-block.is-checked {
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.08);
-}
-
-.cancel-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-h) !important;
+  border-color: var(--semantic-danger);
+  background: color-mix(in srgb, var(--semantic-danger) 10%, transparent);
 }
 
 .user-select-none {

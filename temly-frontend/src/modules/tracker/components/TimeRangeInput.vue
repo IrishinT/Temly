@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import dayjs from 'dayjs'
+import { buildIsoFromParts, clampDigits, isoToTimeParts, resolveEndIso } from '../utils/timeInput'
 
 const { t } = useI18n()
 
@@ -32,37 +32,20 @@ const inputEndM = ref<HTMLInputElement | null>(null)
 let lastSavedRange = ''
 
 function syncFromProps() {
-  if (props.startTime) {
-    const d = dayjs(props.startTime)
-    startH.value = d.format('HH')
-    startM.value = d.format('mm')
-  }
-  if (props.endTime) {
-    const d = dayjs(props.endTime)
-    endH.value = d.format('HH')
-    endM.value = d.format('mm')
-  } else {
-    endH.value = startH.value
-    endM.value = startM.value
-  }
+  const start = isoToTimeParts(props.startTime)
+  const end = props.endTime ? isoToTimeParts(props.endTime) : start
+  startH.value = start.h
+  startM.value = start.m
+  endH.value = end.h
+  endM.value = end.m
   lastSavedRange = `${startH.value}:${startM.value}-${endH.value}:${endM.value}`
 }
 
 watch(() => [props.startTime, props.endTime], syncFromProps, { immediate: true })
 
 function getIsoDates() {
-  const baseDate = dayjs(props.startTime).format('YYYY-MM-DD')
-  let start = dayjs(baseDate).hour(Number(startH.value)).minute(Number(startM.value)).second(0).millisecond(0)
-  let end = dayjs(baseDate).hour(Number(endH.value)).minute(Number(endM.value)).second(0).millisecond(0)
-
-  if (end.isBefore(start) || end.isSame(start)) {
-    end = end.add(1, 'day')
-  }
-
-  return {
-    startTime: start.toISOString(),
-    endTime: end.toISOString()
-  }
+  const startTime = buildIsoFromParts(props.startTime, startH.value, startM.value)
+  return { startTime, endTime: resolveEndIso(startTime, endH.value, endM.value) }
 }
 
 function triggerSave() {
@@ -93,7 +76,7 @@ function handleInput(field: 'startH' | 'startM' | 'endH' | 'endM') {
   if (field === 'endH') val = endH.value
   if (field === 'endM') val = endM.value
 
-  val = val.replace(/\D/g, '').slice(0, 2)
+  val = clampDigits(val, 2)
 
   if (isHour) {
     if (Number(val) > 23) val = '23'
@@ -178,16 +161,21 @@ const displayDaysOffset = computed(() => {
 
 <template>
   <div class="time-range-cells d-flex align-center" @focusout="handleContainerBlur">
-    <input ref="inputStartH" v-model="startH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('startH')" @keydown="handleKeydown('startH', $event)" @focus="handleFocus" />
+    <input ref="inputStartH" v-model="startH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :aria-label="t('tracker.audit.fields.startTime') + ' · ' + t('tracker.hourShort')" :disabled="disabled" @input="handleInput('startH')" @keydown="handleKeydown('startH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
-    <input ref="inputStartM" v-model="startM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('startM')" @keydown="handleKeydown('startM', $event)" @focus="handleFocus" />
+    <input ref="inputStartM" v-model="startM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :aria-label="t('tracker.audit.fields.startTime') + ' · ' + t('tracker.minuteShort')" :disabled="disabled" @input="handleInput('startM')" @keydown="handleKeydown('startM', $event)" @focus="handleFocus" />
     <span class="dash">–</span>
-    <input ref="inputEndH" v-model="endH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('endH')" @keydown="handleKeydown('endH', $event)" @focus="handleFocus" />
+    <input ref="inputEndH" v-model="endH" type="text" inputmode="numeric" maxlength="2" class="time-cell" :aria-label="t('tracker.audit.fields.endTime') + ' · ' + t('tracker.hourShort')" :disabled="disabled" @input="handleInput('endH')" @keydown="handleKeydown('endH', $event)" @focus="handleFocus" />
     <span class="colon">:</span>
-    <input ref="inputEndM" v-model="endM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :disabled="disabled" @input="handleInput('endM')" @keydown="handleKeydown('endM', $event)" @focus="handleFocus" />
+    <input ref="inputEndM" v-model="endM" type="text" inputmode="numeric" maxlength="2" class="time-cell" :aria-label="t('tracker.audit.fields.endTime') + ' · ' + t('tracker.minuteShort')" :disabled="disabled" @input="handleInput('endM')" @keydown="handleKeydown('endM', $event)" @focus="handleFocus" />
 
-    <span v-if="displayDaysOffset > 0" class="next-day-badge" :title="t('tracker.nextDayBadge')">
-      +{{ displayDaysOffset }}
+    <span
+      class="next-day-badge"
+      :class="{ 'next-day-badge--hidden': displayDaysOffset <= 0 }"
+      :title="displayDaysOffset > 0 ? t('tracker.nextDayBadge') : undefined"
+      :aria-hidden="displayDaysOffset <= 0"
+    >
+      +{{ displayDaysOffset || 1 }}
     </span>
   </div>
 </template>
@@ -198,28 +186,32 @@ const displayDaysOffset = computed(() => {
   align-self: flex-start;
   font-size: 0.75rem;
   line-height: 1;
-  font-family: var(--mono);
+  font-family: var(--v-font-body);
   font-weight: bold;
-  color: var(--accent);
+  color: var(--primary);
   user-select: none;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
+.next-day-badge--hidden { visibility: hidden; }
 .time-range-cells {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-tight);
 }
 .time-cell {
   width: 42px; height: 38px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border); border-radius: 5px;
-  color: var(--text-h); font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
+  background: var(--field-fill, var(--field-fill-light));
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary); font-family: var(--v-font-body); font-size: 1.15rem; font-weight: 600;
   text-align: center; outline: none; padding: 0; margin: 0; transition: all 0.15s ease;
 }
-.time-cell:hover { border-color: var(--text); background: rgba(255, 255, 255, 0.07); }
+.time-cell:hover:not(:disabled) { border-color: var(--field-border); background: var(--surface-elevated); }
 .time-cell:disabled { opacity: 0.5; cursor: not-allowed; }
-.time-cell:disabled:hover { border-color: inherit; background: transparent; }
-.time-cell:focus { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent); }
-.colon { color: var(--text); font-family: var(--mono); font-size: 1.1rem; font-weight: bold; user-select: none; }
-.dash { color: var(--text); font-size: 1.1rem; margin: 0 4px; user-select: none; }
+.time-cell:focus { border-color: var(--primary); background: var(--selection-bg); box-shadow: inset 0 0 0 1px var(--primary); }
+.colon, .dash { color: var(--text-secondary); font-family: var(--v-font-body); font-size: var(--type-control-size); font-weight: 500; user-select: none; }
+.dash { margin-inline: var(--space-1); }
+
 </style>

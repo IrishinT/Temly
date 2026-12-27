@@ -6,6 +6,12 @@ import dayjs from 'dayjs'
 import { api } from '@/common/api/client'
 import { getApiErrorStatus } from '@/common/api/errors'
 import DateRangePicker from '@/common/components/DateRangePicker.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import WorkspaceJournalEventRow from './components/WorkspaceJournalEventRow.vue'
+import WorkspaceJournalPanel from './components/WorkspaceJournalPanel.vue'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
 import { useWorkspaceStore } from './stores/workspace'
 import type { WorkspaceMemberResponse } from './types'
@@ -21,17 +27,17 @@ const eventGroups = {
 type EventGroup = keyof typeof eventGroups
 type EventType = (typeof eventGroups)[EventGroup][number]
 
-const eventIcons: Record<EventType, string> = {
-  TIME_ENTRY_CREATED: 'mdi-timer-outline',
-  TIME_ENTRY_DELETED: 'mdi-timer-outline',
-  PROJECT_CREATED: 'mdi-folder-outline',
-  PROJECT_DELETED: 'mdi-folder-outline',
-  CLIENT_CREATED: 'mdi-domain',
-  CLIENT_DELETED: 'mdi-domain',
-  MEMBER_ADDED: 'mdi-account-outline',
-  MEMBER_REMOVED: 'mdi-account-outline',
-  MEMBER_ROLE_CHANGED: 'mdi-account-outline',
-  WORKSPACE_SETTINGS_CHANGED: 'mdi-cog-outline'
+const eventPresentation: Record<EventType, { icon: string; tone: EventGroup }> = {
+  TIME_ENTRY_CREATED: { icon: 'mdi-timer-outline', tone: 'timeEntries' },
+  TIME_ENTRY_DELETED: { icon: 'mdi-timer-outline', tone: 'timeEntries' },
+  PROJECT_CREATED: { icon: 'mdi-folder-outline', tone: 'projects' },
+  PROJECT_DELETED: { icon: 'mdi-folder-outline', tone: 'projects' },
+  CLIENT_CREATED: { icon: 'mdi-domain', tone: 'clients' },
+  CLIENT_DELETED: { icon: 'mdi-domain', tone: 'clients' },
+  MEMBER_ADDED: { icon: 'mdi-account-outline', tone: 'members' },
+  MEMBER_REMOVED: { icon: 'mdi-account-outline', tone: 'members' },
+  MEMBER_ROLE_CHANGED: { icon: 'mdi-account-outline', tone: 'members' },
+  WORKSPACE_SETTINGS_CHANGED: { icon: 'mdi-cog-outline', tone: 'settings' }
 }
 
 interface JournalEvent {
@@ -59,9 +65,6 @@ const page = ref(1)
 const pageCount = ref(0)
 const knownActors = ref(new Map<number, string>())
 const canView = computed(() => workspace.canViewWorkspaceJournal)
-const dateTimeFormat = computed(() => new Intl.DateTimeFormat(locale.value, {
-  dateStyle: 'medium', timeStyle: 'short'
-}))
 const period = computed(() => {
   if (!dateRange.value?.[0] || !dateRange.value[1]) return null
   return {
@@ -102,7 +105,7 @@ const query = useQuery({
 
 const events = computed(() => query.data.value?.content ?? [])
 const pageInfo = computed(() => query.data.value?.page)
-const firstRow = computed(() => pageInfo.value ? pageInfo.value.number * pageInfo.value.size + 1 : 0)
+const invalidPeriodError = computed(() => getApiErrorStatus(query.error.value) === 400)
 const actorOptions = computed(() => {
   const options = new Map(knownActors.value)
   for (const member of members.value ?? []) options.set(member.userId, member.userName || member.email)
@@ -187,7 +190,7 @@ function eventChanges({ details, eventType }: JournalEvent): { field: string; fr
   return []
 }
 
-function eventDetails(event: JournalEvent): { text: string; icon?: string }[] {
+function eventDetails(event: JournalEvent): { text: string; icon?: string; label?: string }[] {
   const { details, subjectId, eventType } = event
   if (eventType === 'MEMBER_ADDED' || eventType === 'MEMBER_REMOVED' || eventType === 'MEMBER_ROLE_CHANGED') {
     const name = typeof details?.name === 'string' && details.name.trim()
@@ -196,19 +199,19 @@ function eventDetails(event: JournalEvent): { text: string; icon?: string }[] {
     if (!name) return []
     if (eventType !== 'MEMBER_ROLE_CHANGED') {
       const role = roleLabel(details?.role)
-      return role ? [{ text: name }, { text: t('workspaceJournal.memberRole', { role }) }] : [{ text: name }]
+      return role ? [{ text: name }, { text: t('workspaceJournal.memberRole', { role }), icon: 'mdi-account-outline', label: t('workspaceJournal.role') }] : [{ text: name }]
     }
     return [{ text: name }]
   }
   const name = [details?.name, details?.description]
     .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
   if (eventType === 'TIME_ENTRY_CREATED' || eventType === 'TIME_ENTRY_DELETED') {
-    const context: { text: string; icon?: string }[] = []
+    const context: { text: string; icon?: string; label?: string }[] = []
     if (typeof details?.projectName === 'string' && details.projectName.trim()) {
-      context.push({ text: details.projectName, icon: 'mdi-folder-outline' })
+      context.push({ text: details.projectName, icon: 'mdi-folder-outline', label: t('workspaceJournal.project') })
     }
     if (typeof details?.duration === 'number' && details.duration >= 0) {
-      context.push({ text: formatDurationClock(details.duration), icon: 'mdi-clock-outline' })
+      context.push({ text: formatDurationClock(details.duration), icon: 'mdi-clock-outline', label: t('workspaceJournal.duration') })
     }
     if (name) return [{ text: name }, ...context]
     if (context.length) return context
@@ -216,21 +219,48 @@ function eventDetails(event: JournalEvent): { text: string; icon?: string }[] {
   }
   return name ? [{ text: name }] : []
 }
+
+function displayDateTime(value: string) {
+  const date = new Date(value)
+  const now = new Date()
+  const dayNumber = (item: Date) => Date.UTC(item.getFullYear(), item.getMonth(), item.getDate())
+  const dayDifference = Math.round((dayNumber(now) - dayNumber(date)) / 86_400_000)
+  const time = new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }).format(date)
+  if (dayDifference === 0) return `${t('tracker.today')}, ${time}`
+  if (dayDifference === 1) return `${t('tracker.yesterday')}, ${time}`
+  const calendarDate = new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(date)
+  return `${calendarDate}, ${time}`
+}
+
 const rows = computed(() => events.value.map(event => ({
   event,
   details: eventDetails(event),
-  changes: eventChanges(event)
+  changes: eventChanges(event),
+  displayedDate: displayDateTime(event.occurredAt)
 })))
+const journalState = computed<'content' | 'loading' | 'empty' | 'error' | 'forbidden'>(() => {
+  if (!workspace.currentWorkspace && !workspace.workspaces.length) return 'loading'
+  if (!canView.value) return 'forbidden'
+  if (query.isPending.value) return 'loading'
+  if (query.isError.value && !events.value.length) return 'error'
+  if (!events.value.length) return 'empty'
+  return 'content'
+})
 </script>
 
 <template>
-  <v-container fluid class="workspace-journal mx-0 py-5 px-4 px-md-7">
-    <h1 class="text-h5 font-weight-bold mb-5">{{ t('workspaceJournal.title') }}</h1>
-    <v-progress-linear v-if="!workspace.currentWorkspace && !workspace.workspaces.length" indeterminate color="primary" />
-    <v-alert v-else-if="!canView" variant="tonal" type="info">{{ t('workspaceJournal.forbidden') }}</v-alert>
-    <template v-else>
-      <div class="journal-filters mb-4">
-        <DateRangePicker v-model="dateRange" :display-value="periodLabel" />
+  <div class="workspace-journal py-5">
+    <WorkspaceJournalPanel
+      :title="t('workspaceJournal.panelTitle')"
+      :description="t('workspaceJournal.description')"
+      :state="journalState"
+      :event-heading="t('workspaceJournal.event')"
+      :author-heading="t('workspaceJournal.author')"
+      :date-heading="t('workspaceJournal.dateTime')"
+    >
+      <template #filters>
+      <FormControls fill="light" typography="control" menu-typography="menu">
+        <DateRangePicker v-model="dateRange" :display-value="periodLabel" field-variant="light" />
         <v-autocomplete
           v-model="actorId" :items="actorOptions" :aria-label="t('workspaceJournal.author')"
           :placeholder="t('workspaceJournal.allAuthors')" persistent-placeholder
@@ -250,248 +280,70 @@ const rows = computed(() => events.value.map(event => ({
             </span>
           </template>
         </v-select>
-        <v-btn
-          v-if="period || actorId != null || groups.length"
-          variant="text"
-          class="text-none"
+      </FormControls>
+      </template>
+      <template #filterActions>
+        <v-tooltip :text="t('workspaceJournal.reset')" content-class="edited-tooltip">
+        <template #activator="{ props }"><BaseButton
+          v-bind="props"
+          kind="ghost"
+          compact
+          icon="mdi-filter-remove-outline"
+          :aria-label="t('workspaceJournal.reset')"
+          :disabled="!(period || actorId != null || groups.length) || query.isFetching.value"
           @click="resetFilters"
-        >{{ t('workspaceJournal.reset') }}</v-btn>
-      </div>
-
-      <v-card variant="flat" border rounded="lg">
-        <v-progress-linear v-if="query.isPending.value" indeterminate color="primary" />
-        <v-alert v-else-if="query.isError.value && !events.length" variant="tonal" type="error">
-          {{ t(getApiErrorStatus(query.error.value) === 400 ? 'workspaceJournal.invalidPeriod' : 'workspaceJournal.loadError') }}
-          <template #append>
-            <v-btn variant="text" class="text-none" @click="query.refetch()">{{ t('workspaceJournal.retry') }}</v-btn>
+        /></template>
+        </v-tooltip>
+      </template>
+      <template #loading><LoadingIndicator>{{ t('common.loading') }}</LoadingIndicator></template>
+      <template #empty><EmptyState size="section" bare icon="mdi-history" :title="t('workspaceJournal.empty')" min-height="var(--journal-state-min-height)" /></template>
+      <template #error>
+        <EmptyState
+          size="section"
+          bare
+          icon="mdi-alert-circle-outline"
+          :title="t('workspaceJournal.loadError')"
+          :subtitle="t(invalidPeriodError ? 'workspaceJournal.invalidPeriod' : 'workspaceJournal.loadErrorDetails')"
+          min-height="var(--journal-state-min-height)"
+        >
+          <template #actions>
+            <BaseButton v-if="!invalidPeriodError" kind="outlined" prepend-icon="mdi-refresh" @click="query.refetch()">{{ t('workspaceJournal.retry') }}</BaseButton>
           </template>
-        </v-alert>
-        <v-table v-else hover class="journal-table">
-          <colgroup>
-            <col />
-            <col class="journal-author-col" />
-            <col class="journal-date-col" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">{{ t('workspaceJournal.event') }}</th>
-              <th scope="col">{{ t('workspaceJournal.author') }}</th>
-              <th scope="col">{{ t('workspaceJournal.dateTime') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="{ event, details, changes } in rows" :key="event.id">
-              <td>
-                <div class="journal-event">
-                  <span class="journal-event-icon" aria-hidden="true">
-                    <v-icon :icon="eventIcons[event.eventType]" size="19" />
-                  </span>
-                  <div class="journal-event-body">
-                    <div class="journal-event-title">{{ t('workspaceJournal.events.' + event.eventType) }}</div>
-                    <div v-for="(line, index) in details" :key="index" class="journal-event-detail">
-                      <v-icon v-if="line.icon" :icon="line.icon" size="15" aria-hidden="true" />
-                      <span>{{ line.text }}</span>
-                    </div>
-                    <dl v-if="changes.length" class="journal-changes">
-                      <div v-for="change in changes" :key="change.field" class="journal-change">
-                        <dt>
-                          <span>{{ change.field }}:</span>
-                        </dt>
-                        <dd class="journal-change-values">
-                          <span v-if="change.from !== null" class="journal-change-old">
-                            <del>{{ change.from }}</del>
-                          </span>
-                          <span v-if="change.to !== null" class="journal-change-new">
-                            {{ change.to }}
-                          </span>
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
-              </td>
-              <td class="journal-author">{{ event.actorName || (event.actorUserId == null
-                ? t('workspaceJournal.system') : t('workspaceJournal.reference', { id: event.actorUserId })) }}</td>
-              <td class="journal-date">
-                <time :datetime="event.occurredAt">{{ dateTimeFormat.format(new Date(event.occurredAt)) }}</time>
-              </td>
-            </tr>
-            <tr v-if="!events.length">
-              <td colspan="3" class="journal-empty text-center">{{ t('workspaceJournal.empty') }}</td>
-            </tr>
-          </tbody>
-        </v-table>
-        <div v-if="pageCount > 1" class="journal-pagination d-flex align-center justify-space-between flex-wrap ga-2 px-4 py-2">
-          <div class="text-caption text-medium-emphasis" role="status">
-            {{ events.length ? t('workspaceJournal.count', { from: firstRow, to: firstRow + events.length - 1, total: pageInfo?.totalElements }) : '' }}
-          </div>
-          <v-pagination
-            v-model="page"
-            :length="pageCount"
-            :total-visible="5"
-            :aria-label="t('workspaceJournal.pagination')"
-            density="compact"
-          />
-        </div>
-      </v-card>
-    </template>
-  </v-container>
+        </EmptyState>
+      </template>
+      <template #forbidden><EmptyState size="section" bare icon="mdi-lock-outline" :title="t('workspaceJournal.accessDeniedTitle')" :subtitle="t('workspaceJournal.forbidden')" min-height="var(--journal-state-min-height)" /></template>
+      <template #rows>
+        <WorkspaceJournalEventRow
+          v-for="{ event, details, changes, displayedDate } in rows"
+          :key="event.id"
+          :event-tone="eventPresentation[event.eventType].tone"
+          :event-icon="eventPresentation[event.eventType].icon"
+          :title="t('workspaceJournal.events.' + event.eventType)"
+          :details="details"
+          :changes="changes"
+          :actor="event.actorName || (event.actorUserId == null ? t('workspaceJournal.system') : t('workspaceJournal.reference', { id: event.actorUserId }))"
+          :displayed-date="displayedDate"
+          :datetime="event.occurredAt"
+        />
+      </template>
+      <template #pagination>
+        <v-pagination
+          v-if="pageCount > 1"
+          v-model="page"
+          :length="pageCount"
+          :total-visible="5"
+          :aria-label="t('workspaceJournal.pagination')"
+          density="compact"
+          class="workspace-journal-pagination-control"
+        />
+      </template>
+      <template #page-status>
+        <span role="status">{{ events.length ? t('workspaceJournal.count', { from: (pageInfo?.number ?? 0) * (pageInfo?.size ?? PAGE_SIZE) + 1, to: (pageInfo?.number ?? 0) * (pageInfo?.size ?? PAGE_SIZE) + events.length, total: pageInfo?.totalElements }) : '' }}</span>
+      </template>
+    </WorkspaceJournalPanel>
+  </div>
 </template>
 
 <style scoped>
-.workspace-journal {
-  max-width: 1200px;
-}
-
-.journal-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 280px) repeat(2, minmax(0, 250px)) auto;
-  justify-content: start;
-  align-items: center;
-  gap: 16px;
-}
-
-.journal-filters :deep(.v-field) {
-  background-color: var(--card-bg);
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-
-.journal-filters :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.journal-table :deep(table) {
-  table-layout: fixed;
-}
-
-.journal-author-col {
-  width: 23%;
-}
-
-.journal-date-col {
-  width: 25%;
-}
-
-.journal-table :deep(th) {
-  --v-table-header-height: 42px;
-  color: var(--text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.journal-table :deep(td) {
-  padding-block: 12px;
-  overflow-wrap: anywhere;
-}
-
-.journal-event {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.journal-event-icon {
-  display: grid;
-  flex: 0 0 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
-.journal-event-title {
-  color: var(--text-h);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.journal-event-detail,
-.journal-author,
-.journal-date,
-.journal-empty {
-  color: var(--text);
-}
-
-.journal-event-detail {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-}
-
-.journal-event-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.journal-changes {
-  display: grid;
-  gap: 4px;
-  margin: 6px 0 0;
-}
-
-.journal-change {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 3px 4px;
-  min-width: 0;
-  font-size: 0.84rem;
-}
-
-.journal-change dt {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-}
-
-.journal-change-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 8px;
-  margin: 0;
-}
-
-.journal-change-old {
-  color: var(--text);
-  opacity: 0.72;
-}
-
-.journal-change-new,
-.journal-change-old {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.journal-date {
-  font-variant-numeric: tabular-nums;
-}
-
-.journal-pagination {
-  border-top: 1px solid var(--border);
-}
-
-@media (max-width: 760px) {
-  .journal-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 540px) {
-  .journal-filters {
-    grid-template-columns: 1fr;
-  }
-
-  .journal-table :deep(th),
-  .journal-table :deep(td) {
-    padding-inline: 8px;
-  }
-
-  .journal-event-icon {
-    display: none;
-  }
-}
+.workspace-journal { max-width: 1200px; }
 </style>

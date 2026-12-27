@@ -16,7 +16,7 @@ const auth = useAuthStore()
     </div>
 
     <!-- Основной интерфейс приложения -->
-    <v-layout v-else class="fill-height">
+    <v-layout v-else class="app-layout">
       <AppSidebar v-if="auth.isAuthenticated" />
 
       <v-main>
@@ -25,7 +25,6 @@ const auth = useAuthStore()
         </div>
       </v-main>
     </v-layout>
-
     <PendingInviteDialog />
     <AppSnackbar />
   </div>
@@ -43,11 +42,16 @@ const auth = useAuthStore()
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  background: var(--background);
 }
 
-.fill-height {
-  height: 100%;
+.app-layout {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-layout > .v-main {
+  min-width: 0;
 }
 
 .content {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormControls from '@/common/components/FormControls.vue'
 import DateRangePresetPicker from '../DateRangePresetPicker.vue'
 import type { DashboardFilterState } from '../../types'
 
@@ -12,21 +13,14 @@ function patch(values: Partial<DashboardFilterState>) {
 </script>
 
 <template>
-  <v-card class="filter-panel pa-4 rounded-xl border mb-6" elevation="0">
-    <DateRangePresetPicker
-      :from="filters.from"
-      :to="filters.to"
-      @update:from="patch({ from: $event })"
-      @update:to="patch({ to: $event })"
-    />
-  </v-card>
+  <FormControls fill="light" typography="control" menu-typography="menu">
+    <v-card class="pa-4 rounded-xl border d-inline-flex" elevation="0">
+      <DateRangePresetPicker
+        :from="filters.from"
+        :to="filters.to"
+        @update:from="patch({ from: $event })"
+        @update:to="patch({ to: $event })"
+      />
+    </v-card>
+  </FormControls>
 </template>
-
-<style scoped>
-.filter-panel {
-  background: var(--code-bg) !important;
-  border-color: var(--border) !important;
-  display: inline-flex;
-  align-items: center;
-}
-</style>

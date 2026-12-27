@@ -1,0 +1,169 @@
+/* Центральные значения UI-kit. Цвета палитры берутся из темы Vuetify. */
+:root {
+  --background: rgb(var(--v-theme-background));
+  --primary-border: rgba(var(--v-theme-primary), 0.5);
+  --surface: rgb(var(--v-theme-surface));
+  --surface-elevated: rgb(var(--v-theme-surface-elevated));
+  --border: rgb(var(--v-theme-border));
+  --control-border: rgb(var(--v-theme-control-border));
+  --primary: rgb(var(--v-theme-primary));
+  --primary-pressed: rgb(var(--v-theme-primary-pressed));
+  --text-primary: rgb(var(--v-theme-text-primary));
+  --text-secondary: rgb(var(--v-theme-text-secondary));
+  --semantic-success: rgb(var(--v-theme-semantic-success));
+  --semantic-warning: rgb(var(--v-theme-semantic-warning));
+  --semantic-danger: rgb(var(--v-theme-semantic-danger));
+  --semantic-success-border: #56866F;
+  --semantic-danger-border: #9D5E62;
+  --semantic-warning-border: #91794F;
+  --overlay-surface: var(--surface-elevated);
+  --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --popup-item-height: 38px;
+  --selector-hover: rgba(var(--v-theme-on-surface), 0.09);
+  --selector-selected: rgba(var(--v-theme-primary), 0.17);
+  --selector-selected-hover: rgba(var(--v-theme-primary), 0.23);
+  --selector-inset: 8px;
+  --selector-row-radius: 8px;
+
+  --field-fill-dark: #20252C;
+  --field-fill-light: #2C323A;
+  --field-border: #566170;
+  --field-placeholder: #C0CAD6;
+  --field-label: #D1D8E2;
+  --field-font-size: 0.9rem;
+
+  --secondary-gradient-deep: linear-gradient(135deg, #394452 0%, #2A323D 100%);
+  --secondary-gradient-deep-hover: linear-gradient(135deg, #434E5C 0%, #343D48 100%);
+  --secondary-gradient-deep-pressed: linear-gradient(135deg, #303A46 0%, #252D37 100%);
+  --secondary-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  --secondary-shadow-deep: 0 4px 10px rgba(0, 0, 0, 0.26);
+  --secondary-shadow-deep-hover: 0 6px 15px rgba(0, 0, 0, 0.34);
+  --secondary-disabled-bg: #2D3540;
+  --secondary-disabled-text: #8D9AA9;
+  --primary-disabled-bg: #3A4048;
+  --primary-button-fill: linear-gradient(135deg, #5BB4F1 0%, #397FC3 100%);
+  --primary-button-hover: linear-gradient(135deg, #73C1F4 0%, #478FD0 100%);
+  --primary-button-pressed: linear-gradient(135deg, #438FCB 0%, #2F6EA9 100%);
+  --primary-button-text: #F7FBFF;
+  --primary-button-height: 42px;
+  --primary-button-padding: 20px;
+  --primary-button-radius: 12px;
+  --primary-button-shadow: 0 4px 12px rgba(41, 111, 172, 0.34);
+  --primary-button-shadow-hover: 0 7px 18px rgba(41, 111, 172, 0.44);
+  --primary-button-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  --primary-button-focus: #90CDF5;
+  --secondary-text: #DDE5EE;
+  --disabled-text: #929AA5;
+  --outlined-border: #657181;
+  --outlined-hover-border: #7A899B;
+  --outlined-disabled-border: #46515E;
+  --outlined-disabled-text: #8D99A8;
+  --ghost-text: #B5C0CD;
+  --ghost-disabled-text: #7E8997;
+  --chip-bg: #303743;
+  --chip-border: #46515E;
+  --chip-text: #DDE5EE;
+  --primary-hover-overlay: rgba(var(--v-theme-primary), 0.08);
+  --primary-pressed-overlay: rgba(var(--v-theme-primary), 0.14);
+  --selection-bg: rgba(var(--v-theme-primary), 0.14);
+  --selection-hover: rgba(var(--v-theme-primary), 0.06);
+  --selection-focus: rgba(var(--v-theme-primary), 0.55);
+  --surface-hover-overlay: rgba(var(--v-theme-on-surface), 0.06);
+  --surface-pressed-overlay: rgba(var(--v-theme-on-surface), 0.1);
+
+  --radius-card: 24px;
+  --radius-subcard: 12px;
+  --radius-control: 8px;
+  --radius-menu: 8px;
+  --radius-list-item: 4px;
+  --radius-chip: 6px;
+  --radius-demo-panel: 10px;
+  --project-selector-width: 400px;
+  --tag-selector-width: 290px;
+  --selector-list-height: 246px;
+  --selector-scrollbar-width: 8px;
+  --selector-row-padding: 9px;
+  --selector-row-gap: 3px;
+  --switch-track: #424B57;
+  --list-row-height: 40px;
+  --choice-row-height: 48px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-tight: 3px;
+  --space-micro: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --journal-event-icon-size: 34px;
+  --auth-status-icon-box-size: 64px;
+  --auth-card-radius: 16px;
+  --journal-state-min-height: 280px;
+  --workspace-menu-min-width: 280px;
+  --workspace-invitation-width: 460px;
+  --workspace-limit-skeleton-min-width: 160px;
+  --workspace-limit-skeleton-max-width: 280px;
+
+  --type-display-size: 40px;
+  --type-page-size: 28px;
+  --type-section-size: 20px;
+  --type-card-size: 16px;
+  --type-body-size: 14px;
+  --type-long-size: 16px;
+  --type-secondary-size: 13px;
+  --type-caption-size: 13px;
+  --type-control-size: 14px;
+  --type-kpi-size: 24px;
+  --type-timer-size: 32px;
+  --type-metadata-size: 12px;
+  --chart-height: 260px;
+  --space-scenario: 18px;
+
+  --motion-fast: 80ms;
+  --motion-standard: 150ms;
+  --motion-selection: 160ms;
+  --motion-radio: 180ms;
+  --notification-tint: 16%;
+  --notification-border-mix: 58%;
+  --notification-radius: 14px;
+  --notification-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --calendar-range-start: #3476AF;
+  --calendar-range-end: #2F6EA9;
+  --calendar-range-text: #F7FBFF;
+  --calendar-range-fill: rgba(var(--v-theme-primary), 0.12);
+  --calendar-today: var(--primary);
+}
+
+.ui-type-display { font-size: var(--type-display-size); font-weight: 600; line-height: 1.15; }
+.ui-type-page-title { font-size: var(--type-page-size); font-weight: 600; line-height: 1.25; }
+.ui-type-section-heading { font-size: var(--type-section-size); font-weight: 600; line-height: 1.35; }
+.ui-type-card-title,
+.ui-type-section-title { font-size: var(--type-card-size); font-weight: 600; line-height: 1.4; }
+.ui-type-heading { font-weight: 600; line-height: 1.3; }
+.ui-type-work-body { font-size: var(--type-body-size); font-weight: 400; line-height: 1.5; }
+.ui-type-long-body { font-size: var(--type-long-size); font-weight: 400; line-height: 1.6; }
+.ui-type-secondary { font-size: var(--type-secondary-size); font-weight: 400; line-height: 1.45; }
+.ui-type-caption { font-size: var(--type-caption-size); font-weight: 500; line-height: 1.4; }
+.ui-type-control { font-size: var(--type-control-size); font-weight: 500; line-height: 1.4; }
+.ui-type-menu { font-size: var(--type-long-size); font-weight: 400; line-height: 1.5; }
+.ui-type-kpi { font-size: var(--type-kpi-size); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ui-type-table-number { font-size: var(--type-control-size); font-weight: 400; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ui-type-nav,
+.ui-type-nav-active { font-size: var(--type-control-size); font-weight: 500; line-height: 1.4; }
+.ui-type-nav { color: var(--text-secondary); }
+.ui-type-nav-active { color: var(--primary); }
+.ui-type-timer { margin: 20px 0; font-size: var(--type-timer-size); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ui-type-number-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); font-size: var(--type-control-size); line-height: 1.5; }
+.ui-type-number-row strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ui-type-table { font-size: var(--type-control-size); }
+.ui-type-table td:last-child,
+.ui-type-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.ui-type-example { min-width: 0; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-subcard); }
+.ui-type-example > :is(.ui-type-work-body, .ui-type-long-body) { margin-top: var(--space-2); }
+
+@media (max-width: 600px) {
+  .ui-type-display { font-size: 32px; }
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/common/components/BaseButton.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
@@ -22,68 +23,31 @@ const formattedWeekTotal = computed(() => formatDurationClock(props.totalDuratio
 
 <template>
   <v-card variant="flat" class="week-header-card pa-3 px-4 rounded-lg d-flex align-center justify-space-between flex-wrap ga-3">
-    <!-- Навигация по неделям -->
     <div class="d-flex align-center ga-2">
-      <v-btn
-        icon="mdi-chevron-left"
-        size="small"
-        variant="tonal"
-        color="var(--text-h)"
-        @click="emit('prev-week')"
-      />
-
-      <span class="week-range-label px-2 font-weight-bold">{{ weekLabel }}</span>
-
-      <v-btn
-        icon="mdi-chevron-right"
-        size="small"
-        variant="tonal"
-        color="var(--text-h)"
-        @click="emit('next-week')"
-      />
-
-      <v-btn
-        v-if="!isCurrentWeek"
-        size="small"
-        variant="tonal"
-        color="var(--accent)"
-        class="font-weight-bold ml-2 text-none"
-        @click="emit('this-week')"
-      >
-        {{ t('tracker.thisWeek') }}
-      </v-btn>
+      <v-tooltip :text="t('tracker.prevWeek')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-left" :aria-label="t('tracker.prevWeek')" @click="emit('prev-week')" /></template></v-tooltip>
+      <span class="week-range-label px-2">{{ weekLabel }}</span>
+      <v-tooltip :text="t('tracker.nextWeek')"><template #activator="{ props: tooltipProps }"><BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.nextWeek')" @click="emit('next-week')" /></template></v-tooltip>
+      <BaseButton v-if="!isCurrentWeek" kind="outlined" size="small" prepend-icon="mdi-calendar-outline" class="ml-2 week-current" @click="emit('this-week')">
+        {{ t('tracker.goToCurrentWeek') }}
+      </BaseButton>
     </div>
-
-    <!-- Общее время за неделю -->
     <div class="d-flex align-center ga-2">
-      <span class="text-body-2 text-medium-emphasis">{{ t('tracker.weekTotal') }}</span>
-      <v-chip
-        variant="flat"
-        color="var(--card-bg)"
-        class="font-weight-bold total-time-chip"
-        size="large"
-      >
-        {{ formattedWeekTotal }}
-      </v-chip>
+      <span class="week-total-label">{{ t('tracker.weekTotal') }}</span>
+      <span class="week-total-value">{{ formattedWeekTotal }}</span>
     </div>
   </v-card>
 </template>
 
 <style scoped>
-.week-header-card {
-  background: var(--code-bg) !important;
-  border: 1px solid var(--border);
+.week-header-card { background: var(--surface); border: 1px solid var(--border); }
+.week-current.v-btn--size-small {
+  height: 32px;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--type-secondary-size);
 }
-
-.week-range-label {
-  font-size: 1rem;
-  color: var(--text-h);
-}
-
-.total-time-chip {
-  font-family: var(--mono);
-  font-size: 1.1rem !important;
-  color: var(--accent) !important;
-  border: 1px solid var(--border);
-}
+.week-range-label { color: var(--text-primary); font-size: var(--type-card-size); font-weight: 600; }
+.week-total-label { color: var(--text-secondary); font-size: var(--type-control-size); }
+.week-total-value { color: var(--primary); font-family: var(--v-font-body); font-size: var(--type-section-size); font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>

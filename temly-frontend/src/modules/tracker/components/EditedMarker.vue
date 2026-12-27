@@ -43,15 +43,3 @@ const tooltip = computed(() => {
   margin-right: 8px;
 }
 </style>
-
-<!-- Подсказка уходит в оверлей Vuetify, поэтому стиль глобальный, но только для своего класса -->
-<style>
-.edited-tooltip {
-  background: var(--card-bg) !important;
-  color: var(--text-h) !important;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  font-size: 0.8rem;
-}
-</style>

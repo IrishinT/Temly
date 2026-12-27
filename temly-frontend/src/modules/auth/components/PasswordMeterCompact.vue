@@ -12,12 +12,14 @@ const { t } = useI18n()
 
 const strengthColor = computed(() => {
   switch (props.strength) {
-    case 'weak': return '#ef4444'
-    case 'medium': return '#f59e0b'
-    case 'strong': return '#22c55e'
-    default: return 'rgba(255, 255, 255, 0.12)'
+    case 'weak': return 'var(--semantic-danger)'
+    case 'medium': return 'var(--semantic-warning)'
+    case 'strong': return 'var(--semantic-success)'
+    default: return 'var(--text-secondary)'
   }
 })
+
+const trackColor = 'var(--primary-hover-overlay)'
 
 const strengthLabel = computed(() => {
   switch (props.strength) {
@@ -41,7 +43,7 @@ const strengthLabel = computed(() => {
             ? strengthColor
             : idx === 1 && strength === 'weak'
               ? strengthColor
-              : 'rgba(255, 255, 255, 0.12)'
+              : trackColor
         }"
       ></div>
     </div>

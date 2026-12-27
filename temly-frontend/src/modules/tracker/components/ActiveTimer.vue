@@ -10,15 +10,26 @@ import { useDebounceFn } from '@vueuse/core'
 import ClientProjectSelector from '@/modules/projects/components/ClientProjectSelector.vue'
 import TagSelector from '@/modules/tags/components/TagSelector.vue'
 import DescriptionInput from './DescriptionInput.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import { formatDurationClock } from '../utils/history'
 import ManualTimer from './ManualTimer.vue'
-import type { TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
+import type { CreateTimeEntryRequest, TimeEntryResponse, SuggestedTask } from '@/modules/tracker/types'
+import type { ProjectResponse } from '@/modules/projects/types'
+import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
 
-defineProps<{
+const props = defineProps<{
   allEntries?: TimeEntryResponse[]
+  timer?: Pick<ReturnType<typeof useTimerStore>, 'activeEntry' | 'isRunning' | 'elapsedSeconds' | 'start' | 'stop' | 'updateActive'>
+  projects?: ProjectResponse[]
+  tags?: TagResponse[]
+  maxTags?: number
+  createTag?: (tag: CreateTagRequest) => TagResponse
+  createEntry?: (entry: CreateTimeEntryRequest) => void
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +38,7 @@ const emit = defineEmits<{
   (e: 'entry-created'): void
 }>()
 
-const timer = useTimerStore()
+const timer = props.timer ?? useTimerStore()
 const notify = useNotificationStore()
 const queryClient = useQueryClient()
 
@@ -109,13 +120,7 @@ async function onTaskSelected(task: SuggestedTask) {
   }
 }
 
-const formattedTime = computed(() => {
-  const total = timer.elapsedSeconds
-  const hours = Math.floor(total / 3600).toString().padStart(2, '0')
-  const minutes = Math.floor((total % 3600) / 60).toString().padStart(2, '0')
-  const seconds = (total % 60).toString().padStart(2, '0')
-  return `${hours}:${minutes}:${seconds}`
-})
+const formattedTime = computed(() => formatDurationClock(timer.elapsedSeconds))
 
 async function toggleTimer() {
   if (timer.isRunning) {
@@ -154,138 +159,124 @@ async function toggleTimer() {
 </script>
 
 <template>
-  <v-card class="pa-4 rounded-xl timer-card" elevation="4">
+  <v-card class="pa-4 rounded-xl timer-card" elevation="0">
     <div class="d-flex align-center ga-3">
       <div class="flex-grow-1 min-w-0">
-        <!-- Режим ручного ввода -->
-        <ManualTimer
-          v-if="mode === 'manual'"
-          v-model:description="description"
-          v-model:project-id="selectedProjectId"
-          v-model:tag-ids="selectedTagIds"
-          :all-entries="allEntries"
-          @created="emit('entry-created')"
-        />
+        <FormControls fill="light">
+          <!-- Режим ручного ввода -->
+          <ManualTimer
+            v-if="mode === 'manual'"
+            v-model:description="description"
+            v-model:project-id="selectedProjectId"
+            v-model:tag-ids="selectedTagIds"
+            :all-entries="allEntries"
+            :projects="props.projects"
+            :tags="props.tags"
+            :max-tags="props.maxTags"
+            :create-tag="props.createTag"
+            :create-entry="props.createEntry"
+            @created="emit('entry-created')"
+          />
 
-        <!-- Режим живого таймера -->
-        <v-row v-else align="center">
-          <!-- Описание -->
-          <v-col cols="12" class="py-1">
-            <DescriptionInput
-              v-model="description"
-              density="comfortable"
-              :placeholder="t('tracker.workingOn')"
-              @change="onDescriptionInput"
-              @task-selected="onTaskSelected"
-            />
-          </v-col>
+          <!-- Режим живого таймера -->
+          <v-row v-else align="center">
+            <!-- Описание -->
+            <v-col cols="12" class="py-1">
+              <DescriptionInput
+                v-model="description"
+                density="comfortable"
+                :placeholder="t('tracker.workingOn')"
+                @change="onDescriptionInput"
+                @task-selected="onTaskSelected"
+              />
+            </v-col>
 
-          <!-- Проект -->
-          <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
-            <ClientProjectSelector
-              v-model="selectedProjectId"
-              density="comfortable"
-              @change="onProjectChange"
-            />
-          </v-col>
+            <!-- Проект -->
+            <v-col cols="12" sm="7" md="5" lg="4" class="py-1">
+              <ClientProjectSelector
+                v-model="selectedProjectId"
+                :projects="props.projects"
+                density="comfortable"
+                @change="onProjectChange"
+              />
+            </v-col>
 
-          <!-- Теги -->
-          <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
-            <TagSelector
-              v-model="selectedTagIds"
-              density="comfortable"
-              limit-entry-tags
-              :allow-create="workspaceStore.canManageEntities"
-              @update:model-value="onTagsChange"
-            />
-          </v-col>
+            <!-- Теги -->
+            <v-col cols="12" sm="5" md="4" lg="3" class="py-1">
+              <TagSelector
+                v-model="selectedTagIds"
+                :tags="props.tags"
+                :max-tags="props.maxTags"
+                :create-tag="props.createTag"
+                density="comfortable"
+                limit-entry-tags
+                :allow-create="props.tags === undefined ? workspaceStore.canManageEntities : !!props.createTag"
+                @update:model-value="onTagsChange"
+              />
+            </v-col>
 
-          <v-spacer class="d-none d-md-block" />
+            <v-spacer class="d-none d-md-block" />
 
-          <!-- Время и Кнопка Старт/Стоп -->
-          <v-col cols="12" md="auto" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
-            <div class="time-display" :class="{ 'time-running': timer.isRunning }">
-              {{ formattedTime }}
-            </div>
+            <!-- Время и Кнопка Старт/Стоп -->
+            <v-col cols="12" md="auto" class="py-1 d-flex align-center justify-space-between justify-md-end actions-wrapper">
+              <div class="time-display" :class="{ 'time-running': timer.isRunning }">
+                {{ formattedTime }}
+              </div>
 
-            <v-btn
-              :color="timer.isRunning ? '#ef4444' : '#22c55e'"
-              :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
-              size="large"
-              elevation="2"
-              class="font-weight-bold btn-toggle"
-              @click="toggleTimer"
-            >
-              {{ timer.isRunning ? t('tracker.stop') : t('tracker.start') }}
-            </v-btn>
-          </v-col>
-        </v-row>
+              <BaseButton
+                kind="semantic-filled"
+                :semantic="timer.isRunning ? 'warning' : 'success'"
+                :prepend-icon="timer.isRunning ? 'mdi-stop' : 'mdi-play'"
+                size="large"
+                class="timer-action"
+                @click="toggleTimer"
+              >
+                {{ timer.isRunning ? t('tracker.stop') : t('tracker.start') }}
+              </BaseButton>
+            </v-col>
+          </v-row>
+        </FormControls>
       </div>
 
       <!-- Кнопки переключения режимов -->
       <div class="mode-switchers d-flex flex-column justify-center ga-2">
-        <v-btn
-          icon="mdi-timer-outline"
-          size="small"
-          :variant="mode === 'timer' ? 'flat' : 'text'"
-          :color="mode === 'timer' ? 'primary' : 'default'"
-          :title="t('tracker.timerMode')"
-          :disabled="timer.isRunning"
-          @click="mode = 'timer'"
-        />
-        <v-btn
-          icon="mdi-clock-outline"
-          size="small"
-          :variant="mode === 'manual' ? 'flat' : 'text'"
-          :color="mode === 'manual' ? 'primary' : 'default'"
-          :title="t('tracker.manualMode')"
-          :disabled="timer.isRunning"
-          @click="mode = 'manual'"
-        />
+        <v-tooltip
+          v-for="value in (['timer', 'manual'] as const)"
+          :key="value"
+          :text="t(value === 'timer' ? 'tracker.timerMode' : 'tracker.manualMode')"
+        >
+          <template #activator="{ props: tooltipProps }">
+            <BaseButton
+              v-bind="tooltipProps"
+              :icon="value === 'timer' ? 'mdi-timer-outline' : 'mdi-clock-outline'"
+              kind="outlined"
+              compact
+              :aria-label="t(value === 'timer' ? 'tracker.timerMode' : 'tracker.manualMode')"
+              :aria-pressed="mode === value"
+              :disabled="timer.isRunning"
+              @click="mode = value"
+            />
+          </template>
+        </v-tooltip>
       </div>
     </div>
   </v-card>
 </template>
 
 <style scoped>
-.timer-card {
-  background: var(--code-bg) !important;
-  border: 1px solid var(--border) !important;
-  color: var(--text-h) !important;
-}
-
-.actions-wrapper {
-  gap: 1.25rem;
-  flex-shrink: 0;
-}
-
+.timer-card { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); }
+.timer-card :deep(.actions-wrapper) { gap: var(--space-5); flex-shrink: 0; }
+.timer-card :deep(.timer-action) { width: 135px; flex-shrink: 0; }
 .time-display {
-  font-family: var(--mono);
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--text-h);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  transition: color 0.2s ease;
+  color: var(--text-primary);
+  font-family: var(--v-font-body);
+  font-size: var(--type-timer-size);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
+.time-display.time-running { color: var(--primary); }
 
-.time-running {
-  color: var(--accent) !important;
-}
-
-.btn-toggle {
-  color: white !important;
-  border-radius: 10px;
-  width: 135px;
-  min-width: 135px;
-  flex-shrink: 0;
-  text-transform: none;
-  font-size: 1rem;
-}
-
-.mode-switchers {
-  border-left: 1px solid var(--border);
-  padding-left: 0.75rem;
-  align-self: stretch;
-}
+.mode-switchers { border-left: 1px solid var(--border); padding-left: var(--space-3); align-self: stretch; }
 </style>

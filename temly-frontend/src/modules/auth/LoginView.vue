@@ -7,7 +7,9 @@ import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useInstanceConfig } from '@/modules/auth/composables/useInstanceConfig'
 import VerifyEmailPending from '@/modules/auth/components/VerifyEmailPending.vue'
-import PasswordInput from '@/common/components/PasswordInput.vue'
+import PasswordField from '@/common/components/PasswordField.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import type { AuthResponse } from '@/modules/auth/types'
 
 const { t } = useI18n()
@@ -67,34 +69,35 @@ async function handleLogin() {
       <p class="text-caption text-medium-emphasis mb-4">{{ t('auth.loginSubtitle') }}</p>
 
       <form @submit.prevent="handleLogin" class="form">
-        <div v-if="error" class="error-msg pa-2 rounded mb-2">
-          {{ error }}
-        </div>
+        <v-alert v-if="error" type="error" variant="tonal" class="mb-2">{{ error }}</v-alert>
 
-        <div>
-          <label class="text-caption text-medium-emphasis">{{ t('auth.email') }}</label>
-          <input v-model="email" type="email" required placeholder="ivan@example.com" />
-        </div>
+        <FormControls fill="light">
+          <div class="d-flex flex-column ga-3">
+            <div>
+              <label for="login-email" class="d-block text-caption text-medium-emphasis mb-1">{{ t('auth.email') }}</label>
+              <v-text-field id="login-email" v-model="email" type="email" required placeholder="ivan@example.com" hide-details />
+            </div>
 
-        <div>
-          <label class="text-caption text-medium-emphasis">{{ t('auth.password') }}</label>
-          <PasswordInput v-model="password" required />
-          <div class="forgot-row">
-            <RouterLink to="/forgot-password" class="forgot-link text-caption text-primary">
-              {{ t('auth.forgotPassword') }}
-            </RouterLink>
+            <div>
+              <label for="login-password" class="d-block text-caption text-medium-emphasis mb-1">{{ t('auth.password') }}</label>
+              <PasswordField id="login-password" v-model="password" :aria-label="t('auth.password')" required />
+              <div class="forgot-row">
+                <RouterLink to="/forgot-password" class="forgot-link text-caption text-primary">
+                  {{ t('auth.forgotPassword') }}
+                </RouterLink>
+              </div>
+            </div>
           </div>
-        </div>
+        </FormControls>
 
-        <v-btn
+        <BaseButton
           type="submit"
-          color="primary"
+          kind="primary"
           block
-          class="text-none font-weight-bold mt-2"
           :loading="isLoading"
         >
           {{ t('auth.loginBtn') }}
-        </v-btn>
+        </BaseButton>
 
         <p v-if="!isConfigPending && !isRegistrationClosed" class="switch-link mt-4 mb-0">
           {{ t('auth.noAccount') }}
@@ -119,7 +122,7 @@ async function handleLogin() {
   width: 100%;
   max-width: 400px;
   padding: 2.25rem;
-  background: var(--code-bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -129,28 +132,6 @@ async function handleLogin() {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-}
-
-input {
-  width: 100%;
-  padding: 0.65rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-}
-
-input:focus {
-  border-color: var(--accent);
-}
-
-.error-msg {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  font-size: 0.85rem;
 }
 
 .switch-link {
@@ -173,7 +154,7 @@ input:focus {
 }
 
 .text-primary {
-  color: var(--accent);
+  color: var(--primary);
   text-decoration: none;
 }
 

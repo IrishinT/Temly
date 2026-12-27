@@ -25,13 +25,15 @@ const { presetsList, selectedPreset, dateRange, formattedDateRange } = useDatePr
         item-value="value"
         density="compact"
         variant="outlined"
+        :menu-props="{ contentClass: 'selection-menu selection-menu--report ui-type-menu' }"
+        class="form-field ui-type-control"
         hide-details
         prepend-inner-icon="mdi-format-list-bulleted"
       />
     </div>
 
     <div class="date-picker-wrapper">
-      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" />
+      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" field-variant="light" />
     </div>
   </div>
 </template>
