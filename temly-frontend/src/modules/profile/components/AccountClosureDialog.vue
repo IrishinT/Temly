@@ -8,6 +8,7 @@ import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useNotificationStore } from '@/common/stores/notification'
 import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
 import DialogFrame from '@/common/components/DialogFrame.vue'
 import FormControls from '@/common/components/FormControls.vue'
 import type { WorkspaceMemberResponse, WorkspaceResponse } from '@/modules/workspace/types'
@@ -15,7 +16,6 @@ import type { WorkspaceMemberResponse, WorkspaceResponse } from '@/modules/works
 const props = defineProps<{
   modelValue: boolean
   scenario?: { owners: WorkspaceResponse[]; members: Record<number, WorkspaceMemberResponse[]>; deadline: string }
-  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const { t, d } = useI18n()
@@ -31,14 +31,13 @@ const loading = ref(false)
 const submitting = ref(false)
 const error = ref('')
 const deadline = ref<string | null>(null)
-const isDemoScheduled = computed(() => props.uiKitDemo && Boolean(deadline.value))
 const confirmed = ref(false)
 const isHolding = ref(false)
 const holdProgress = ref(0)
 const HOLD_DURATION_MS = 3000
 
 let holdStartTime = 0
-let animationFrameId: number | null = null
+let progressTimer: ReturnType<typeof setInterval> | null = null
 
 watch(() => props.modelValue, async open => {
   if (!open) {
@@ -103,17 +102,15 @@ function startHold() {
   isHolding.value = true
   holdStartTime = performance.now()
 
-  function updateProgress(now: number) {
+  function updateProgress() {
     if (!isHolding.value) return
-    holdProgress.value = Math.min(100, ((now - holdStartTime) / HOLD_DURATION_MS) * 100)
+    holdProgress.value = Math.min(100, ((performance.now() - holdStartTime) / HOLD_DURATION_MS) * 100)
     if (holdProgress.value >= 100) {
       completeHold()
-      return
     }
-    animationFrameId = requestAnimationFrame(updateProgress)
   }
 
-  animationFrameId = requestAnimationFrame(updateProgress)
+  progressTimer = setInterval(updateProgress, 16)
 }
 
 function startPointerHold(event: PointerEvent) {
@@ -140,14 +137,14 @@ function completeHold() {
   if (!isHolding.value) return
   isHolding.value = false
   holdProgress.value = 100
-  if (animationFrameId !== null) cancelAnimationFrame(animationFrameId)
-  animationFrameId = null
+  if (progressTimer !== null) clearInterval(progressTimer)
+  progressTimer = null
   void submit()
 }
 
 function cancelHold() {
-  if (animationFrameId !== null) cancelAnimationFrame(animationFrameId)
-  animationFrameId = null
+  if (progressTimer !== null) clearInterval(progressTimer)
+  progressTimer = null
   isHolding.value = false
   holdProgress.value = 0
 }
@@ -182,15 +179,15 @@ function handleDialogUpdate(open: boolean) {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="680" @update:model-value="handleDialogUpdate">
-    <DialogFrame :ui-kit="props.uiKitDemo" :variant="isDemoScheduled ? 'warning' : 'danger'" :class="['bg-surface rounded-xl border pa-2 ui-kit-confirmation-dialog', { 'danger-dialog ui-kit-confirmation-danger': !isDemoScheduled, 'ui-kit-closure-demo': props.uiKitDemo }]" elevation="6">
-      <v-card-title :class="['pt-4 px-5 text-h6 font-weight-bold d-flex align-center ga-2 ui-kit-confirmation-title', isDemoScheduled ? 'text-warning' : 'text-error']">
-        <v-icon :icon="isDemoScheduled ? 'mdi-clock-alert-outline' : 'mdi-alert-octagon'" size="24" :color="isDemoScheduled ? 'warning' : 'error'" />
+    <DialogFrame :variant="deadline ? 'warning' : 'danger'" :class="['bg-surface rounded-xl border pa-2', { 'danger-dialog ui-kit-confirmation-danger': !deadline, 'ui-kit-closure-dialog': !deadline }]" elevation="6">
+      <v-card-title :class="['pt-4 px-5 text-h6 font-weight-bold d-flex align-center ga-2', deadline ? 'text-warning' : 'text-error']">
+        <v-icon :icon="deadline ? 'mdi-clock-alert-outline' : 'mdi-alert-octagon'" size="24" :color="deadline ? 'warning' : 'error'" />
         <span>{{ t(deadline ? 'accountClosure.sentTitle' : 'accountClosure.dialogTitle') }}</span>
         <v-spacer />
         <v-btn icon="mdi-close" variant="text" density="compact" class="button--ghost" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" />
       </v-card-title>
 
-      <v-card-text :class="['px-5 pt-2 pb-3 d-flex flex-column', uiKitDemo ? (deadline ? 'ga-2' : 'ga-3') : 'ga-4', { 'ui-kit-closure-demo-content': uiKitDemo }]">
+      <v-card-text :class="['px-5 pt-2 pb-3 d-flex flex-column', deadline ? 'ga-2' : 'ga-3', { 'ui-kit-closure-dialog-content': !deadline }]">
         <template v-if="deadline">
           <i18n-t keypath="accountClosure.sentDesc" tag="p" class="text-body-2 mb-0">
             <template #date><strong class="font-weight-bold">{{ d(new Date(deadline), { dateStyle: 'long', timeStyle: 'short' }) }}</strong></template>
@@ -219,15 +216,14 @@ function handleDialogUpdate(open: boolean) {
           <div v-for="workspace in owners" :key="workspace.id" class="workspace-choice border rounded-lg pa-4">
             <div class="font-weight-bold mb-3">{{ workspace.name }}</div>
             <v-radio-group v-model="actions[workspace.id]" inline hide-details class="ui-kit-closure-radio-group mb-2">
-              <v-radio :label="t('accountClosure.transfer')" value="TRANSFER" :color="uiKitDemo ? 'primary' : undefined" class="ui-kit-closure-radio--transfer" :disabled="!members[workspace.id]?.length" />
-              <v-radio :label="t('accountClosure.deleteWorkspace')" value="DELETE" color="error" class="text-error ui-kit-closure-radio--delete" />
+              <v-radio :label="t('accountClosure.transfer')" value="TRANSFER" color="primary" class="ui-kit-closure-radio--transfer" :disabled="!members[workspace.id]?.length" />
+              <v-radio :label="t('accountClosure.deleteWorkspace')" value="DELETE" color="error" class="ui-kit-closure-radio--delete" />
             </v-radio-group>
             <div v-if="actions[workspace.id] === 'TRANSFER'">
-              <label v-if="uiKitDemo" class="ui-kit-fill-label d-block mb-1">{{ t('accountClosure.successor') }}</label>
-              <FormControls v-if="uiKitDemo" fill="dark">
-                <v-select v-model="successors[workspace.id]" :items="members[workspace.id] || []" item-title="userName" item-value="userId" :disabled="loading" hide-details />
+              <label :for="`successor-${workspace.id}`" class="ui-kit-fill-label d-block mb-1">{{ t('accountClosure.successor') }}</label>
+              <FormControls fill="dark">
+                <v-select :id="`successor-${workspace.id}`" v-model="successors[workspace.id]" :items="members[workspace.id] || []" item-title="userName" item-value="userId" :disabled="loading" hide-details />
               </FormControls>
-              <v-select v-else v-model="successors[workspace.id]" :items="members[workspace.id] || []" item-title="userName" item-value="userId" :label="t('accountClosure.successor')" :disabled="loading" density="compact" hide-details />
             </div>
             <div v-if="!loading && !members[workspace.id]?.length" class="text-caption text-medium-emphasis mt-2">
               {{ t('accountClosure.inviteSuccessorHint') }}
@@ -242,22 +238,17 @@ function handleDialogUpdate(open: boolean) {
         </template>
       </v-card-text>
 
-      <v-card-actions class="px-5 pb-4 pt-2 d-flex ga-3">
+      <v-card-actions class="px-5 pb-4 pt-2">
         <template v-if="deadline">
-          <BaseButton v-if="uiKitDemo" kind="secondary" block @click="finish">{{ t('accountClosure.close') }}</BaseButton>
-          <template v-else>
-            <v-spacer />
-            <v-btn color="error" variant="flat" size="large" class="text-none font-weight-bold rounded-lg delete-btn dialog-action--result button--secondary button--secondary-neutral" @click="finish">
-              {{ t('accountClosure.close') }}
-            </v-btn>
-          </template>
+          <BaseButton kind="secondary" block @click="finish">{{ t('accountClosure.close') }}</BaseButton>
         </template>
-        <template v-else>
-          <v-btn variant="tonal" size="large" :class="['text-none font-weight-bold rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral', { 'flex-1-1': uiKitDemo }]"
-            :disabled="submitting" @click="handleDialogUpdate(false)">
+        <DialogActions v-else layout="form">
+          <template #cancel>
+            <BaseButton kind="outlined" intent="cancel" :disabled="submitting" @click="handleDialogUpdate(false)">
             {{ t('accountClosure.cancelDialog') }}
-          </v-btn>
-          <v-btn color="error" variant="flat" size="large" :class="['text-none font-weight-bold rounded-lg delete-btn dialog-action--confirm ui-kit-hold-action button--semantic-filled button--semantic-filled-balanced button--danger', { 'flex-1-1': uiKitDemo }]"
+            </BaseButton>
+          </template>
+          <BaseButton kind="semantic-filled" semantic="error" intent="confirm" class="delete-btn ui-kit-hold-action"
             :disabled="!canSubmit || submitting" :loading="submitting"
             @pointerdown="startPointerHold" @pointerup="finishHold" @pointercancel="cancelHold"
             @keydown.space.prevent="startHold" @keyup.space.prevent="finishHold">
@@ -265,24 +256,16 @@ function handleDialogUpdate(open: boolean) {
             <span class="hold-button-label" :aria-live="isHolding ? 'polite' : undefined">
               {{ isHolding ? t('accountClosure.holdProgress') : t('accountClosure.submit') }}
             </span>
-          </v-btn>
-        </template>
+          </BaseButton>
+        </DialogActions>
       </v-card-actions>
     </DialogFrame>
   </v-dialog>
 </template>
 
 <style scoped>
-.bg-surface {
-  background: var(--surface) !important;
-}
-
-.danger-dialog {
-  border-color: rgba(239, 68, 68, 0.35) !important;
-}
-
 .deletion-summary {
-  padding: 0.25rem 0;
+  padding: var(--space-1) 0;
 }
 
 .deletion-summary ul {
@@ -290,7 +273,7 @@ function handleDialogUpdate(open: boolean) {
 }
 
 .deletion-summary li + li {
-  margin-top: 0.3rem;
+  margin-top: var(--space-1);
 }
 
 .workspace-choice {
@@ -298,18 +281,10 @@ function handleDialogUpdate(open: boolean) {
 }
 
 .confirm-block {
-  background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
 }
 
-.cancel-btn {
-  flex: 1.4 1 0 !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-primary) !important;
-}
-
 .delete-btn {
-  flex: 1 1 0 !important;
   position: relative;
   overflow: hidden;
   touch-action: none;
@@ -319,9 +294,7 @@ function handleDialogUpdate(open: boolean) {
 .hold-progress-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(255, 255, 255, 0.22);
   pointer-events: none;
-  transition: width 0.04s linear;
 }
 
 .hold-button-label {

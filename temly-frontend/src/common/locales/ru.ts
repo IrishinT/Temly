@@ -158,7 +158,7 @@ export default {
     cancelTitle: 'Отменить удаление аккаунта?', cancelDesc: 'После отмены вы сможете снова войти в аккаунт.',
     cancelButton: 'Отменить удаление', cancelledTitle: 'Удаление отменено', cancelledDesc: 'Удаление аккаунта отменено.',
     redirectingToLogin: 'Сейчас перенаправим вас ко входу в аккаунт.',
-    cancelFailedTitle: 'Не удалось отменить запрос', cancelError: 'Ссылка недействительна или срок отмены истёк.',
+    cancelFailedTitle: 'Не удалось отменить запрос', cancelError: 'Ссылка недействительна или срок отмены истёк.', cancelInvalidTitle: 'Ссылка недействительна',
     invalidLink: 'Ссылка отсутствует или имеет неверный формат.', backToLogin: 'Перейти ко входу'
   },
   workspace: {

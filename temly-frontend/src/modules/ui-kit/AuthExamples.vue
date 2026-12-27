@@ -104,7 +104,8 @@ onUnmounted(() => {
         </v-btn-toggle>
       </div>
 
-      <v-row>
+      <!-- Панель сама задаёт внутренние отступы, поэтому её колонка занимает край карточки. -->
+      <v-row :class="{ 'mr-n5': mode === 'register' }">
         <v-col cols="12" :md="mode === 'register' ? 7 : 12">
           <div class="ui-kit-fill-demo">
             <FormControls fill="light">
@@ -158,7 +159,6 @@ onUnmounted(() => {
 
         <v-col v-if="mode === 'register'" cols="12" md="5" class="pa-0">
           <RegisterProgressPanel
-            ui-kit-demo
             :progress-percent="progress"
             :is-name-valid="nameValid"
             :is-email-valid="emailValid"
@@ -184,15 +184,14 @@ onUnmounted(() => {
           <PasswordField id="ui-kit-auth-demo-password" v-model="password" autocomplete="off" />
         </FormControls>
       </div>
-      <PasswordMeterCompact :strength="strength" :score="diversityScore" ui-kit-demo />
+      <PasswordMeterCompact :strength="strength" :score="diversityScore" />
       <div class="d-flex flex-wrap ga-2 mt-4">
         <BaseButton kind="outlined" @click="passwordDialog = true">Открыть форму смены пароля</BaseButton>
         <BaseButton kind="semantic-soft" semantic="error" @click="closureDialog = true">Закрытие аккаунта</BaseButton>
       </div>
-      <ChangePasswordDialog v-model="passwordDialog" :change-password="() => { passwordDialog = false }" ui-kit-demo />
+      <ChangePasswordDialog v-model="passwordDialog" :change-password="() => { passwordDialog = false }" />
       <AccountClosureDialog
         v-model="closureDialog"
-        ui-kit-demo
         :scenario="{
           owners: [{ id: 1, name: 'Демонстрационное пространство', isPersonal: false, role: 'OWNER' }],
           members: { 1: demoMembers },

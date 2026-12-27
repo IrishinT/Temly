@@ -20,8 +20,11 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const input = ref<{ focus: () => void } | null>(null)
 const ownVisible = ref(false)
 const isVisible = computed(() => props.visible ?? ownVisible.value)
+
+defineExpose({ focus: () => input.value?.focus() })
 
 function toggleVisibility() {
   const next = !isVisible.value
@@ -33,6 +36,7 @@ function toggleVisibility() {
 
 <template>
   <v-text-field
+    ref="input"
     v-bind="$attrs"
     :model-value="modelValue"
     :type="isVisible ? 'text' : 'password'"

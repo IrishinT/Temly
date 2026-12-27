@@ -6,6 +6,9 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import type { AuthResponse, VerifyEmailRequest } from '@/modules/auth/types'
+import AuthStatusIcon from '@/common/components/AuthStatusIcon.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -48,15 +51,13 @@ onMounted(async () => {
     <div class="auth-card text-center">
       <!-- 1. Процесс верификации -->
       <div v-if="state === 'loading'" class="py-4">
-        <v-progress-circular indeterminate size="48" color="primary" class="mb-4" />
+        <LoadingIndicator :size="48" class="mb-4" />
         <h3 class="text-h6 font-weight-bold mb-1">{{ t('auth.verifying') }}</h3>
       </div>
 
       <!-- 2. Успех -->
       <div v-else-if="state === 'success'" class="py-4">
-        <div class="icon-circle success-circle mb-4">
-          <v-icon icon="mdi-check-decagram" size="44" color="success" />
-        </div>
+        <AuthStatusIcon tone="success" icon="mdi-check-decagram" />
         <h3 class="text-h6 font-weight-bold mb-2">{{ t('auth.verifiedSuccess') }}</h3>
         <p class="text-caption text-medium-emphasis mb-0">
           {{ t('auth.redirecting') }}
@@ -65,16 +66,14 @@ onMounted(async () => {
 
       <!-- 3. Ошибка -->
       <div v-else class="py-4">
-        <div class="icon-circle error-circle mb-4">
-          <v-icon icon="mdi-alert-circle-outline" size="44" color="error" />
-        </div>
+        <AuthStatusIcon tone="error" icon="mdi-alert-circle-outline" />
         <h3 class="text-h6 font-weight-bold mb-2">{{ t('auth.verifyFailedTitle') }}</h3>
         <p class="text-body-2 text-medium-emphasis mb-5">
           {{ errorMessage }}
         </p>
-        <v-btn to="/login" color="primary" block variant="flat" class="text-none font-weight-bold">
+        <BaseButton to="/login" kind="primary" block>
           {{ t('auth.backToLogin') }}
-        </v-btn>
+        </BaseButton>
       </div>
     </div>
   </div>
@@ -97,21 +96,4 @@ onMounted(async () => {
   border-radius: 16px;
 }
 
-.icon-circle {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.success-circle {
-  background: rgba(34, 197, 94, 0.12);
-}
-
-.error-circle {
-  background: rgba(239, 68, 68, 0.12);
-}
 </style>

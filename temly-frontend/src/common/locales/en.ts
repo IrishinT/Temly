@@ -157,7 +157,7 @@ export default {
     cancelTitle: 'Cancel account deletion?', cancelDesc: 'After cancellation, you can sign in again.',
     cancelButton: 'Cancel deletion', cancelledTitle: 'Deletion cancelled', cancelledDesc: 'Your account deletion request has been cancelled.',
     redirectingToLogin: 'Taking you to sign in now.',
-    cancelFailedTitle: 'Could not cancel request', cancelError: 'The link is invalid or the cancellation period has expired.',
+    cancelFailedTitle: 'Could not cancel request', cancelError: 'The link is invalid or the cancellation period has expired.', cancelInvalidTitle: 'Invalid link',
     invalidLink: 'The link is missing or has an invalid format.', backToLogin: 'Go to sign in'
   },
   workspace: {

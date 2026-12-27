@@ -4,6 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { getApiErrorMessage } from '@/common/api/errors'
+import AuthStatusIcon from '@/common/components/AuthStatusIcon.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,40 +40,53 @@ async function cancel() {
 </script>
 
 <template>
-  <main class="d-flex align-center justify-center pa-6" style="min-height: 75vh">
-    <v-card max-width="520" width="100%" class="pa-6">
+  <main class="cancel-closure-page d-flex align-center justify-center pa-6">
+    <v-card max-width="520" width="100%" class="cancel-closure-card bg-surface border text-center">
       <template v-if="state === 'success'">
-        <h1 class="text-h5 mb-3">{{ t('accountClosure.cancelledTitle') }}</h1>
-        <p class="text-body-1">{{ t('accountClosure.cancelledDesc') }}</p>
-        <p class="text-medium-emphasis">{{ t('accountClosure.redirectingToLogin') }}</p>
-        <v-btn color="primary" to="/login">{{ t('accountClosure.backToLogin') }}</v-btn>
+        <AuthStatusIcon tone="success" icon="mdi-check-decagram-outline" />
+        <h1 class="text-h5 font-weight-bold mb-2">{{ t('accountClosure.cancelledTitle') }}</h1>
+        <p class="text-body-2 text-medium-emphasis mb-2">{{ t('accountClosure.cancelledDesc') }}</p>
+        <p class="text-body-2 text-medium-emphasis mb-5">{{ t('accountClosure.redirectingToLogin') }}</p>
+        <BaseButton kind="primary" block to="/login">{{ t('accountClosure.backToLogin') }}</BaseButton>
+      </template>
+      <template v-else-if="!hasToken">
+        <AuthStatusIcon tone="warning" icon="mdi-link-variant-off" />
+        <h1 class="text-h5 font-weight-bold mb-2">{{ t('accountClosure.cancelInvalidTitle') }}</h1>
+        <p class="text-body-2 text-medium-emphasis mb-5">{{ t('accountClosure.invalidLink') }}</p>
+        <BaseButton kind="primary" block to="/login">{{ t('accountClosure.backToLogin') }}</BaseButton>
       </template>
       <template v-else>
-        <h1 class="text-h5 mb-3">{{ t(state === 'error' ? 'accountClosure.cancelFailedTitle' : 'accountClosure.cancelTitle') }}</h1>
-        <p v-if="!hasToken" class="text-body-1">{{ t('accountClosure.invalidLink') }}</p>
-        <template v-else>
-          <p class="text-body-1">{{ t('accountClosure.cancelDesc') }}</p>
-          <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
-          <div class="d-flex ga-3 cancel-actions">
-            <v-btn color="primary" class="cancel-action" :loading="state === 'loading'" @click="cancel">{{ t('accountClosure.cancelButton') }}</v-btn>
-            <v-btn variant="text" class="login-action" to="/login">{{ t('accountClosure.backToLogin') }}</v-btn>
-          </div>
+        <template v-if="state === 'loading'">
+          <LoadingIndicator :size="32" class="mb-4" />
+          <h1 class="text-h5 font-weight-bold mb-2">{{ t('accountClosure.cancelTitle') }}</h1>
+          <p class="text-body-2 text-medium-emphasis mb-5">{{ t('accountClosure.cancelDesc') }}</p>
         </template>
+        <template v-else-if="state === 'error'">
+          <AuthStatusIcon tone="error" icon="mdi-alert-circle-outline" />
+          <h1 class="text-h5 font-weight-bold mb-2">{{ t('accountClosure.cancelFailedTitle') }}</h1>
+          <p class="text-body-2 text-medium-emphasis mb-5">{{ error }}</p>
+        </template>
+        <template v-else>
+          <AuthStatusIcon tone="warning" icon="mdi-delete-clock-outline" />
+          <h1 class="text-h5 font-weight-bold mb-2">{{ t('accountClosure.cancelTitle') }}</h1>
+          <p class="text-body-2 text-medium-emphasis mb-5">{{ t('accountClosure.cancelDesc') }}</p>
+        </template>
+        <DialogActions layout="form">
+          <template #cancel><BaseButton kind="secondary" intent="cancel" to="/login">{{ t('accountClosure.backToLogin') }}</BaseButton></template>
+          <BaseButton kind="primary" intent="confirm" :loading="state === 'loading'" @click="cancel">{{ state === 'error' ? t('common.retry') : t('accountClosure.cancelButton') }}</BaseButton>
+        </DialogActions>
       </template>
     </v-card>
   </main>
 </template>
 
 <style scoped>
-.cancel-actions {
-  align-items: center;
+.cancel-closure-page {
+  min-height: 75vh;
 }
 
-.cancel-action {
-  flex: 1 1 65%;
-}
-
-.login-action {
-  flex: 0 1 35%;
+.cancel-closure-card {
+  padding: var(--space-6);
+  border-radius: var(--auth-card-radius);
 }
 </style>

@@ -10,7 +10,10 @@ import { useRegistrationProgress } from './composables/useRegistrationProgress'
 import { useInstanceConfig } from './composables/useInstanceConfig'
 import RegisterProgressPanel from './components/RegisterProgressPanel.vue'
 import VerifyEmailPending from './components/VerifyEmailPending.vue'
-import PasswordInput from '@/common/components/PasswordInput.vue'
+import PasswordField from '@/common/components/PasswordField.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import AuthStatusIcon from '@/common/components/AuthStatusIcon.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -34,10 +37,10 @@ const isLoading = ref(false)
 const isSubmitted = ref(false)
 const error = ref('')
 
-const lastNameRef = ref<HTMLInputElement | null>(null)
-const emailRef = ref<HTMLInputElement | null>(null)
-const passwordRef = ref<InstanceType<typeof PasswordInput> | null>(null)
-const confirmPasswordRef = ref<InstanceType<typeof PasswordInput> | null>(null)
+const lastNameRef = ref<{ focus: () => void } | null>(null)
+const emailRef = ref<{ focus: () => void } | null>(null)
+const passwordRef = ref<InstanceType<typeof PasswordField> | null>(null)
+const confirmPasswordRef = ref<InstanceType<typeof PasswordField> | null>(null)
 
 const progress = useRegistrationProgress({
   firstName,
@@ -91,9 +94,7 @@ async function handleRegister() {
     <VerifyEmailPending v-if="isSubmitted" :email="email" @back="router.push('/login')" />
 
     <div v-else-if="isRegistrationClosed" class="auth-card-pending text-center">
-      <div class="icon-circle mb-4">
-        <v-icon icon="mdi-lock-outline" size="40" color="primary" />
-      </div>
+      <AuthStatusIcon tone="info" icon="mdi-lock-outline" />
       <h2 class="text-h5 font-weight-bold mb-2">{{ t('auth.registrationClosedTitle') }}</h2>
       <p class="text-medium-emphasis text-body-2 mb-6">{{ t('auth.registrationClosedDesc') }}</p>
 
@@ -107,121 +108,97 @@ async function handleRegister() {
         <p class="text-body-2 text-medium-emphasis mb-6">{{ t('auth.registerSubtitle') }}</p>
 
         <form @submit.prevent="handleRegister" class="form">
-          <div v-if="error" class="error-msg pa-2 rounded mb-2">{{ error }}</div>
+          <v-alert v-if="error" type="error" variant="tonal" class="mb-2">{{ error }}</v-alert>
 
-          <!-- Имя и фамилия -->
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">
-              {{ t('auth.namePrompt') }}
-            </label>
-            <div class="d-flex ga-3 align-start">
-              <div class="flex-1-1">
-                <input
-                  v-model="firstName"
-                  type="text"
-                  class="custom-input"
-                  :class="{ 'is-invalid': firstNameTouched && !progress.isFirstNameValid.value }"
-                  placeholder="Иван"
-                  autofocus
-                  @blur="firstNameTouched = true"
-                  @keydown.enter.prevent="lastNameRef?.focus()"
-                />
-                <div v-if="firstNameTouched && !progress.isFirstNameValid.value" class="field-error">
-                  {{ t('auth.nameInvalid') }}
+          <FormControls fill="light">
+            <div class="d-flex flex-column ga-3">
+              <div>
+                <label for="register-first-name" class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.namePrompt') }}</label>
+                <div class="register-name-fields">
+                  <v-text-field
+                    id="register-first-name"
+                    v-model="firstName"
+                    :aria-label="t('auth.firstName')"
+                    placeholder="Иван"
+                    autofocus
+                    hide-details="auto"
+                    :error="firstNameTouched && !progress.isFirstNameValid.value"
+                    :error-messages="firstNameTouched && !progress.isFirstNameValid.value ? [t('auth.nameInvalid')] : []"
+                    @blur="firstNameTouched = true"
+                    @keydown.enter.prevent="lastNameRef?.focus()"
+                  />
+                  <v-text-field
+                    id="register-last-name"
+                    ref="lastNameRef"
+                    v-model="lastName"
+                    :aria-label="t('auth.lastName')"
+                    placeholder="Иванов"
+                    hide-details="auto"
+                    :error="lastNameTouched && !progress.isLastNameValid.value"
+                    :error-messages="lastNameTouched && !progress.isLastNameValid.value ? [t('auth.nameInvalid')] : []"
+                    @blur="lastNameTouched = true"
+                    @keydown.enter.prevent="emailRef?.focus()"
+                  />
                 </div>
               </div>
 
-              <div class="flex-1-1">
-                <input
-                  ref="lastNameRef"
-                  v-model="lastName"
-                  type="text"
-                  class="custom-input"
-                  :class="{ 'is-invalid': lastNameTouched && !progress.isLastNameValid.value }"
-                  placeholder="Иванов"
-                  @blur="lastNameTouched = true"
-                  @keydown.enter.prevent="emailRef?.focus()"
+              <div>
+                <label for="register-email" class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.email') }}</label>
+                <v-text-field
+                  id="register-email"
+                  ref="emailRef"
+                  v-model="email"
+                  type="email"
+                  placeholder="name@example.com"
+                  hide-details="auto"
+                  :error="emailTouched && (!progress.isEmailValid.value || !isEmailDomainAllowed)"
+                  :error-messages="emailTouched && !progress.isEmailValid.value ? [t('auth.invalidEmail')] : emailTouched && !isEmailDomainAllowed ? [t('auth.emailDomainNotAllowed')] : []"
+                  @blur="emailTouched = true"
+                  @keydown.enter.prevent="passwordRef?.focus()"
                 />
-                <div v-if="lastNameTouched && !progress.isLastNameValid.value" class="field-error">
-                  {{ t('auth.nameInvalid') }}
-                </div>
+              </div>
+
+              <div>
+                <label for="register-password" class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.password') }}</label>
+                <PasswordField
+                  id="register-password"
+                  ref="passwordRef"
+                  v-model="password"
+                  v-model:visible="showPassword"
+                  :aria-label="t('auth.password')"
+                  :invalid="!!(passwordTouched && (progress.passwordStrength.value === 'weak' || progress.passwordLengthError.value))"
+                  :error-messages="[progress.passwordLengthError.value === 'long' ? t('auth.passwordTooLong') : t('auth.passwordTooWeak')]"
+                  @blur="passwordTouched = true"
+                  @keydown.enter.prevent="confirmPasswordRef?.focus()"
+                />
+              </div>
+
+              <div>
+                <label for="register-confirm-password" class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.confirmPassword') }}</label>
+                <PasswordField
+                  id="register-confirm-password"
+                  ref="confirmPasswordRef"
+                  v-model="confirmPassword"
+                  v-model:visible="showPassword"
+                  :aria-label="t('auth.confirmPassword')"
+                  :invalid="confirmPasswordTouched && !progress.isPasswordMatch.value"
+                  :error-messages="[t('auth.passwordsMismatch')]"
+                  @blur="confirmPasswordTouched = true"
+                  @keydown.enter.prevent="handleRegister"
+                />
               </div>
             </div>
-          </div>
+          </FormControls>
 
-          <!-- Email -->
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.email') }}</label>
-            <input
-              ref="emailRef"
-              v-model="email"
-              type="email"
-              class="custom-input"
-              :class="{ 'is-invalid': emailTouched && (!progress.isEmailValid.value || !isEmailDomainAllowed) }"
-              placeholder="name@example.com"
-              @blur="emailTouched = true"
-              @keydown.enter.prevent="passwordRef?.focus()"
-            />
-            <div v-if="emailTouched && !progress.isEmailValid.value" class="field-error">
-              {{ t('auth.invalidEmail') }}
-            </div>
-            <div v-else-if="emailTouched && !isEmailDomainAllowed" class="field-error">
-              {{ t('auth.emailDomainNotAllowed') }}
-            </div>
-          </div>
-
-          <!-- Пароль -->
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.password') }}</label>
-            <div class="input-wrapper">
-              <PasswordInput
-                ref="passwordRef"
-                v-model="password"
-                v-model:visible="showPassword"
-                :invalid="!!(passwordTouched && (progress.passwordStrength.value === 'weak' || progress.passwordLengthError.value))"
-                @blur="passwordTouched = true"
-                @keydown.enter.prevent="confirmPasswordRef?.focus()"
-              />
-            </div>
-            <div v-if="passwordTouched && progress.passwordLengthError.value === 'long'" class="field-error">
-              {{ t('auth.passwordTooLong') }}
-            </div>
-            <div v-else-if="passwordTouched && progress.passwordStrength.value === 'weak'" class="field-error">
-              {{ t('auth.passwordTooWeak') }}
-            </div>
-          </div>
-
-          <!-- Подтверждение пароля -->
-          <div>
-            <label class="d-block text-caption text-medium-emphasis mb-1 font-weight-medium">{{ t('auth.confirmPassword') }}</label>
-            <div class="input-wrapper">
-              <PasswordInput
-                ref="confirmPasswordRef"
-                v-model="confirmPassword"
-                v-model:visible="showPassword"
-                :invalid="confirmPasswordTouched && !progress.isPasswordMatch.value"
-                @blur="confirmPasswordTouched = true"
-                @keydown.enter.prevent="handleRegister"
-              />
-            </div>
-            <div v-if="confirmPasswordTouched && !progress.isPasswordMatch.value" class="field-error">
-              {{ t('auth.passwordsMismatch') }}
-            </div>
-          </div>
-
-          <v-btn
+          <BaseButton
+            kind="primary"
             type="submit"
-            color="primary"
-            variant="flat"
             block
-            size="large"
-            class="text-none font-weight-bold mt-2"
             :loading="isLoading"
             :disabled="!progress.isFormValid.value || !isEmailDomainAllowed"
-            :class="{ 'btn-disabled': !progress.isFormValid.value || !isEmailDomainAllowed }"
           >
             {{ t('auth.registerBtn') }}
-          </v-btn>
+          </BaseButton>
 
           <p class="switch-link mt-4 mb-0 text-center text-caption text-medium-emphasis">
             {{ t('auth.hasAccount') }}
@@ -296,67 +273,15 @@ async function handleRegister() {
   gap: 1.1rem;
 }
 
-.custom-input {
-  width: 100%;
-  padding: 0.75rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--text-primary);
-  outline: none;
-  font-size: 0.95rem;
-  transition: border-color 0.2s;
-}
-
-.custom-input.pr-10 {
-  padding-right: 2.5rem;
-}
-
-.custom-input:focus {
-  border-color: var(--primary);
-}
-
-/* Стилизация невалидного поля */
-.custom-input.is-invalid {
-  border-color: rgba(239, 68, 68, 0.5);
-}
-
-.custom-input.is-invalid:focus {
-  border-color: #ef4444;
-}
-
-/* Инлайн текст ошибки под полем */
-.field-error {
-  color: #ef4444;
-  font-size: 0.75rem;
-  margin-top: 0.3rem;
-  font-weight: 500;
+.register-name-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
 }
 
 .text-primary {
   color: var(--primary);
-}
-
-.btn-disabled {
-  opacity: 0.4 !important;
-}
-
-.icon-circle {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: rgba(170, 59, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.error-msg {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  font-size: 0.85rem;
 }
 
 .back-link {

@@ -8,7 +8,9 @@ import { useNotificationStore } from '@/common/stores/notification'
 import type { ResetPasswordRequest } from '@/modules/auth/types'
 import { usePasswordStrength } from './composables/usePasswordStrength'
 import PasswordMeterCompact from './components/PasswordMeterCompact.vue'
-import PasswordInput from '@/common/components/PasswordInput.vue'
+import PasswordField from '@/common/components/PasswordField.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -74,42 +76,32 @@ async function handleReset() {
       <p class="text-caption text-medium-emphasis mb-4">{{ t('auth.resetPasswordDesc') }}</p>
 
       <form @submit.prevent="handleReset" class="form">
-        <div v-if="error" class="error-msg pa-2 rounded mb-2">{{ error }}</div>
+        <v-alert v-if="error" type="error" variant="tonal" class="mb-2">{{ error }}</v-alert>
 
-        <div>
-          <label class="text-caption text-medium-emphasis">{{ t('auth.newPassword') }}</label>
-          <PasswordInput
-            v-model="newPassword"
-            v-model:visible="showPassword"
-            required
-            minlength="8"
-          />
-          <PasswordMeterCompact
-            :strength="passwordStrength.strength.value"
-            :score="passwordStrength.diversityScore.value"
-          />
-        </div>
+        <FormControls fill="light">
+          <div class="d-flex flex-column ga-3">
+            <div>
+              <label for="reset-new-password" class="d-block text-caption text-medium-emphasis mb-1">{{ t('auth.newPassword') }}</label>
+              <PasswordField id="reset-new-password" v-model="newPassword" v-model:visible="showPassword" :aria-label="t('auth.newPassword')" required minlength="8" />
+              <PasswordMeterCompact :strength="passwordStrength.strength.value" :score="passwordStrength.diversityScore.value" />
+            </div>
 
-        <div>
-          <label class="text-caption text-medium-emphasis">{{ t('auth.confirmPassword') }}</label>
-          <PasswordInput
-            v-model="confirmPassword"
-            v-model:visible="showPassword"
-            required
-            minlength="8"
-          />
-        </div>
+            <div>
+              <label for="reset-confirm-password" class="d-block text-caption text-medium-emphasis mb-1">{{ t('auth.confirmPassword') }}</label>
+              <PasswordField id="reset-confirm-password" v-model="confirmPassword" v-model:visible="showPassword" :aria-label="t('auth.confirmPassword')" required minlength="8" />
+            </div>
+          </div>
+        </FormControls>
 
-        <v-btn
+        <BaseButton
+          kind="primary"
           type="submit"
-          color="primary"
           block
-          class="text-none font-weight-bold mt-2"
           :loading="isLoading"
           :disabled="!passwordStrength.isValidComplexity.value || newPassword !== confirmPassword"
         >
           {{ t('common.save') }}
-        </v-btn>
+        </BaseButton>
       </form>
     </div>
   </div>
@@ -138,25 +130,4 @@ async function handleReset() {
   gap: 0.85rem;
 }
 
-input {
-  width: 100%;
-  padding: 0.65rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--text-primary);
-  outline: none;
-  font-size: 0.95rem;
-}
-
-input:focus {
-  border-color: var(--primary);
-}
-
-.error-msg {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  font-size: 0.85rem;
-}
 </style>

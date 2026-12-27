@@ -102,6 +102,7 @@
   --space-2-5: 10px;
   --journal-event-icon-size: 34px;
   --auth-status-icon-box-size: 64px;
+  --auth-card-radius: 16px;
   --journal-state-min-height: 280px;
   --workspace-menu-min-width: 280px;
   --workspace-invitation-width: 460px;

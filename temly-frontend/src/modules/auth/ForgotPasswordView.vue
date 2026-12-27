@@ -6,6 +6,9 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
 import { useCooldown } from './composables/useCooldown'
 import type { ForgotPasswordRequest, ForgotPasswordResponse } from './types'
+import FormControls from '@/common/components/FormControls.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import AuthStatusIcon from '@/common/components/AuthStatusIcon.vue'
 
 // Запасной интервал, если сервер не вернул retryAfterSeconds (например, 429 от nginx)
 const FALLBACK_COOLDOWN_SECONDS = 60
@@ -45,28 +48,22 @@ async function handleSubmit() {
   <div class="auth-wrapper">
     <div class="auth-card">
       <div v-if="isSubmitted" class="text-center py-2">
-        <div class="icon-circle mb-4">
-          <v-icon icon="mdi-email-fast-outline" size="40" color="primary" />
-        </div>
+        <AuthStatusIcon tone="info" icon="mdi-email-fast-outline" />
         <h2 class="text-h6 font-weight-bold mb-2">{{ t('auth.resetLinkSentTitle') }}</h2>
         <p class="text-body-2 text-medium-emphasis mb-6">
           {{ t('auth.resetLinkSent') }}
         </p>
-        <v-btn
+        <BaseButton
+          kind="primary"
           block
-          variant="tonal"
-          color="primary"
-          class="text-none font-weight-bold mb-3"
           :loading="isLoading"
           :disabled="cooldown > 0"
           @click="handleSubmit"
         >
           <span v-if="cooldown > 0">{{ t('auth.resendWait', { n: cooldown }) }}</span>
           <span v-else>{{ t('auth.resetLinkResendBtn') }}</span>
-        </v-btn>
-        <RouterLink to="/login" class="btn-link">
-          {{ t('auth.backToLogin') }}
-        </RouterLink>
+        </BaseButton>
+        <BaseButton kind="ghost" block class="mt-3" to="/login">{{ t('auth.backToLogin') }}</BaseButton>
       </div>
 
       <div v-else>
@@ -74,24 +71,23 @@ async function handleSubmit() {
         <p class="text-caption text-medium-emphasis mb-4">{{ t('auth.forgotPasswordDesc') }}</p>
 
         <form @submit.prevent="handleSubmit" class="form">
-          <div v-if="error" class="error-msg pa-2 rounded mb-2">{{ error }}</div>
+          <v-alert v-if="error" type="error" variant="tonal" class="mb-2">{{ error }}</v-alert>
 
-          <div>
-            <label class="text-caption text-medium-emphasis">{{ t('auth.email') }}</label>
-            <input v-model="email" type="email" required placeholder="ivan@example.com" />
-          </div>
+          <FormControls fill="light">
+            <label for="forgot-email" class="d-block text-caption text-medium-emphasis mb-1">{{ t('auth.email') }}</label>
+            <v-text-field id="forgot-email" v-model="email" type="email" required placeholder="ivan@example.com" hide-details />
+          </FormControls>
 
-          <v-btn
+          <BaseButton
+            kind="primary"
             type="submit"
-            color="primary"
             block
-            class="text-none font-weight-bold mt-2"
             :loading="isLoading"
             :disabled="cooldown > 0"
           >
             <span v-if="cooldown > 0">{{ t('auth.resendWait', { n: cooldown }) }}</span>
             <span v-else>{{ t('auth.sendResetLink') }}</span>
-          </v-btn>
+          </BaseButton>
 
           <p class="switch-link mt-4 mb-0">
             <RouterLink to="/login" class="text-medium-emphasis">
@@ -127,40 +123,7 @@ async function handleSubmit() {
   gap: 0.85rem;
 }
 
-input {
-  width: 100%;
-  padding: 0.65rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--text-primary);
-  outline: none;
-  font-size: 0.95rem;
-}
-
-input:focus {
-  border-color: var(--primary);
-}
-
-.icon-circle {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: rgba(170, 59, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.error-msg {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  font-size: 0.85rem;
-}
-
-.switch-link, .btn-link {
+.switch-link {
   text-align: center;
   font-size: 0.9rem;
   text-decoration: none;
