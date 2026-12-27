@@ -97,7 +97,7 @@ docker compose up -d --build
 
 | Слой | Технологии |
 | --- | --- |
-| Бэкенд | Java 26, Spring Boot, PostgreSQL 16, Flyway |
+| Бэкенд | Java 27, Spring Boot, PostgreSQL 16, Flyway |
 | Фронтенд | Vue 3, TypeScript, Vite, Vuetify, Pinia |
 | Запуск | Docker Compose |
 
