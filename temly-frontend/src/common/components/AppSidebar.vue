@@ -67,7 +67,7 @@ function changeLanguage(code: string) {
     <!-- В развернутом состоянии: логотип, кнопка сворачивания и меню пространств -->
     <div v-else class="sidebar-header pb-2">
       <div class="d-flex align-center justify-space-between px-3 py-2">
-        <span class="text-h6 font-weight-bold">Temly</span>
+        <span class="sidebar-brand text-h6 font-weight-black text-primary">Temly</span>
         <v-tooltip :text="t('sidebar.collapse')">
           <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" size="small" :aria-label="t('sidebar.collapse')" @click="isRail = true" /></template>
         </v-tooltip>
@@ -80,7 +80,7 @@ function changeLanguage(code: string) {
     <v-divider />
 
     <!-- Основное меню -->
-    <v-list density="compact" nav slim class="mt-2">
+    <v-list density="compact" nav slim class="sidebar-nav mt-2">
       <!-- Секция Трекинг -->
       <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">
         {{ t('sidebar.tracking') }}
@@ -227,10 +227,38 @@ function changeLanguage(code: string) {
   border-right: 1px solid var(--border) !important;
 }
 
+.sidebar-nav :deep(.v-list-item) {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.sidebar-nav :deep(.v-list-item__prepend .v-icon) {
+  transition: color 180ms ease;
+}
+
+.sidebar-nav :deep(.v-list-item--active) {
+  background: var(--selection-bg);
+  color: var(--primary) !important;
+}
+
+.sidebar-nav :deep(.v-list-item--active .v-list-item-title) {
+  font-weight: 600;
+}
+
+.sidebar-nav :deep(.v-list-item:not(.v-list-item--active) .v-list-item__prepend > .v-icon) {
+  color: var(--text-secondary);
+}
+
 .sidebar-drawer :deep(.v-list-item-title),
 .sidebar-drawer :deep(.v-list-subheader__text) {
   line-height: 1.4 !important;
   overflow: visible !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav :deep(.v-list-item),
+  .sidebar-nav :deep(.v-list-item__prepend .v-icon) {
+    transition-duration: 0.01ms;
+  }
 }
 
 .text-error {
