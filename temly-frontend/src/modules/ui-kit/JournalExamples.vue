@@ -6,7 +6,8 @@ import EmptyState from '@/common/components/EmptyState.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import BaseButton from '@/common/components/BaseButton.vue'
 import FormControls from '@/common/components/FormControls.vue'
-import WorkspaceJournalEventRow from './components/WorkspaceJournalEventRow.vue'
+import WorkspaceJournalEventRow from '@/modules/workspace/components/WorkspaceJournalEventRow.vue'
+import WorkspaceJournalPanel from '@/modules/workspace/components/WorkspaceJournalPanel.vue'
 import type { JournalGroup } from './workspaceUiKitTypes'
 import { workspaceJournalActors, workspaceJournalDemoEvents, workspaceJournalEventTitles, workspaceJournalGroups } from './workspaceUiKitDemoData'
 
@@ -20,6 +21,7 @@ const periodLabel = computed(() => dateRange.value
   ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' }).formatRange(...dateRange.value)
   : t('workspaceJournal.defaultPeriod'))
 const filteredEvents = computed(() => workspaceJournalDemoEvents.filter(event => (!actor.value || event.actorId === actor.value) && (!group.value || event.group === group.value)))
+const panelState = computed(() => state.value === 'content' && filteredEvents.value.length === 0 ? 'empty' : state.value)
 
 function showState(value: typeof state.value) {
   state.value = value
@@ -28,56 +30,57 @@ function showState(value: typeof state.value) {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-4 ui-kit-journal-demo">
-    <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
-      <div class="d-flex flex-wrap justify-space-between align-center ga-3 mb-4">
-        <div>
-          <h2 class="text-h6 font-weight-bold">Журнал пространства</h2>
-          <p class="text-body-2 text-medium-emphasis mb-0">События, авторы, объекты и изменения в пространстве.</p>
-        </div>
-        <v-btn-toggle :model-value="state" mandatory divided density="compact" class="flex-wrap h-auto" @update:model-value="showState">
-          <v-btn value="content" class="text-none">Записи</v-btn>
-          <v-btn value="loading" class="text-none">Загрузка</v-btn>
-          <v-btn value="empty" class="text-none">Пусто</v-btn>
-          <v-btn value="error" class="text-none">Ошибка</v-btn>
-          <v-btn value="forbidden" class="text-none">Нет доступа</v-btn>
-        </v-btn-toggle>
-      </div>
-
-      <FormControls v-if="state !== 'forbidden'" fill="light" typography="control" menu-typography="menu">
-        <div class="journal-demo-filters">
-          <DateRangePicker v-model="dateRange" :display-value="periodLabel" ui-kit-demo />
-          <v-select v-model="actor" :items="workspaceJournalActors" item-title="title" item-value="value" aria-label="Автор" prepend-inner-icon="mdi-account-outline" hide-details />
-          <v-select v-model="group" :items="workspaceJournalGroups" item-title="title" item-value="value" aria-label="Группа событий" prepend-inner-icon="mdi-filter-variant" hide-details />
-        </div>
+  <WorkspaceJournalPanel
+    :title="t('workspaceJournal.panelTitle')"
+    :description="t('workspaceJournal.description')"
+    :state="panelState"
+    :event-heading="t('workspaceJournal.event')"
+    :author-heading="t('workspaceJournal.author')"
+    :date-heading="t('workspaceJournal.dateTime')"
+  >
+    <template #header-actions>
+      <v-btn-toggle :model-value="state" mandatory divided density="compact" class="flex-wrap h-auto" @update:model-value="showState">
+        <v-btn value="content" class="text-none">Записи</v-btn>
+        <v-btn value="loading" class="text-none">Загрузка</v-btn>
+        <v-btn value="empty" class="text-none">Пусто</v-btn>
+        <v-btn value="error" class="text-none">Ошибка</v-btn>
+        <v-btn value="forbidden" class="text-none">Нет доступа</v-btn>
+      </v-btn-toggle>
+    </template>
+    <template #filters>
+      <FormControls fill="light" typography="control" menu-typography="menu">
+        <DateRangePicker v-model="dateRange" :display-value="periodLabel" field-variant="light" />
+        <v-select v-model="actor" :items="workspaceJournalActors" item-title="title" item-value="value" aria-label="Автор" prepend-inner-icon="mdi-account-outline" hide-details />
+        <v-select v-model="group" :items="workspaceJournalGroups" item-title="title" item-value="value" aria-label="Группа событий" prepend-inner-icon="mdi-filter-variant" hide-details />
       </FormControls>
-
-      <div v-if="state === 'error'" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state journal-demo-error-state" bare title="Не удалось загрузить журнал" subtitle="Проверьте подключение и повторите попытку." icon="mdi-alert-circle-outline" min-height="var(--journal-state-min-height)" />
-        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="showState('content')">Повторить</BaseButton>
-      </div>
-      <div v-else-if="state === 'forbidden'" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state" bare title="Нет доступа" subtitle="Для просмотра журнала нужна роль владельца или администратора пространства." icon="mdi-lock-outline" min-height="var(--journal-state-min-height)" />
-      </div>
-      <div v-else-if="state === 'empty' || (state === 'content' && filteredEvents.length === 0)" class="journal-demo-state">
-        <EmptyState class="ui-kit-empty-state" bare :title="state === 'empty' ? 'Событий за этот период нет' : 'По этим фильтрам событий нет'" subtitle="Измените период или фильтры журнала." :icon="state === 'empty' ? 'mdi-history' : 'mdi-filter-off-outline'" min-height="var(--journal-state-min-height)" />
-      </div>
-      <div v-else-if="state === 'loading'" class="journal-demo-state"><LoadingIndicator>Загружаем журнал…</LoadingIndicator></div>
-      <v-table v-else class="journal-demo-table ui-type-table">
-        <thead><tr><th>Событие</th><th>Автор</th><th>Дата и время</th></tr></thead>
-        <tbody>
-          <WorkspaceJournalEventRow
-            v-for="event in filteredEvents"
-            :key="event.id"
-            :event="event"
-            :title="workspaceJournalEventTitles[event.eventType]"
-            :displayed-date="page === 1 ? event.date : '12 дек. 2026, 09:14'"
-          />
-        </tbody>
-      </v-table>
-      <div v-if="state === 'content' && filteredEvents.length" class="d-flex justify-center mt-3">
-        <v-pagination v-model="page" :length="2" :total-visible="3" density="compact" class="ui-kit-report-pagination" />
-      </div>
-    </v-card>
-  </div>
+    </template>
+    <template #loading><LoadingIndicator>Загружаем журнал…</LoadingIndicator></template>
+    <template #empty>
+      <EmptyState size="section" bare :title="state === 'empty' ? 'Событий за этот период нет' : 'По этим фильтрам событий нет'" subtitle="Измените период или фильтры журнала." :icon="state === 'empty' ? 'mdi-history' : 'mdi-filter-off-outline'" min-height="var(--journal-state-min-height)" />
+    </template>
+    <template #error>
+      <EmptyState size="section" bare title="Не удалось загрузить журнал" subtitle="Проверьте подключение и повторите попытку." icon="mdi-alert-circle-outline" min-height="var(--journal-state-min-height)">
+        <template #actions><BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="showState('content')">Повторить</BaseButton></template>
+      </EmptyState>
+    </template>
+    <template #forbidden>
+      <EmptyState size="section" bare title="Нет доступа" subtitle="Для просмотра журнала нужна роль владельца или администратора пространства." icon="mdi-lock-outline" min-height="var(--journal-state-min-height)" />
+    </template>
+    <template #rows>
+      <WorkspaceJournalEventRow
+        v-for="event in filteredEvents"
+        :key="event.id"
+        :event-tone="event.group"
+        :event-icon="event.icon"
+        :title="workspaceJournalEventTitles[event.eventType]"
+        :details="event.details.map(detail => ({ text: detail.text, icon: detail.icon, label: detail.label }))"
+        :changes="event.changes ?? []"
+        :actor="event.actor"
+        :displayed-date="page === 1 ? event.date : '12 дек. 2026, 09:14'"
+      />
+    </template>
+    <template #pagination>
+      <v-pagination v-model="page" :length="2" :total-visible="3" density="compact" class="workspace-journal-pagination-control" />
+    </template>
+  </WorkspaceJournalPanel>
 </template>

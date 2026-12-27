@@ -151,8 +151,8 @@ function showNotificationStack() {
           Проверить стек уведомлений
         </BaseButton>
       </div>
-      <ChangeRoleDialog :target="roleChangeTarget" :loading="false" cancel-variant="outlined" ui-kit-demo @close="roleChangeTarget = null" @confirm="confirmDemoRoleChange" />
-      <LeaveWorkspaceDialog :model-value="leaveWorkspaceDialogOpen" workspace-name="Temly Demo" :leave-workspace="confirmDemoLeaveWorkspace" ui-kit-demo @update:model-value="leaveWorkspaceDialogOpen = $event" />
+      <ChangeRoleDialog :target="roleChangeTarget" :loading="false" @close="roleChangeTarget = null" @confirm="confirmDemoRoleChange" />
+      <LeaveWorkspaceDialog :model-value="leaveWorkspaceDialogOpen" workspace-name="Temly Demo" :leave-workspace="confirmDemoLeaveWorkspace" @update:model-value="leaveWorkspaceDialogOpen = $event" />
       <DeleteProjectDialog
         :model-value="deleteDialogOpen"
         item-name="Лендинг ЖК «Северный парк»"

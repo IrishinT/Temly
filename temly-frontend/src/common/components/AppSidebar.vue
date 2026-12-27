@@ -82,7 +82,7 @@ function changeLanguage(code: string) {
       <WorkspaceSelector />
     </div>
 
-    <v-divider></v-divider>
+    <v-divider />
 
     <!-- Основное меню -->
     <v-list density="compact" nav slim class="mt-2">
@@ -149,7 +149,7 @@ function changeLanguage(code: string) {
 
     <!-- Нижняя часть (Пользователь и выход) -->
     <template v-slot:append>
-      <v-divider></v-divider>
+      <v-divider />
       <v-list density="compact" nav slim>
         <!-- Выпадающее меню выбора языка -->
         <v-menu location="end" offset="10">

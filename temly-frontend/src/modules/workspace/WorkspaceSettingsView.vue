@@ -9,7 +9,7 @@ import { useWorkspaceSettings } from '@/modules/workspace/composables/useWorkspa
 import { useNotificationStore } from '@/common/stores/notification'
 import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { TAX_ID_RULES, isValidTaxId } from '@/modules/workspace/taxId'
-import { COUNTRY_FLAGS, CURRENCY_OPTIONS, timeZoneTitle } from '@/modules/workspace/regionMeta'
+import { COUNTRY_FLAGS, timeZoneTitle } from '@/modules/workspace/regionMeta'
 import type {
   WorkspaceResponse,
   UpdateWorkspaceRequest,
@@ -17,6 +17,10 @@ import type {
   UpdateWorkspaceSettingsRequest
 } from '@/modules/workspace/types'
 import WorkspaceLimitsCard from './components/WorkspaceLimitsCard.vue'
+import FormControls from '@/common/components/FormControls.vue'
+import NumberField from '@/common/components/NumberField.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import WorkspaceRateFields from './components/WorkspaceRateFields.vue'
 import TransferOwnershipDialog from './components/TransferOwnershipDialog.vue'
 import DeleteWorkspaceDialog from './components/DeleteWorkspaceDialog.vue'
 import LeaveWorkspaceDialog from './components/LeaveWorkspaceDialog.vue'
@@ -78,7 +82,6 @@ const nz = (v: string | null | undefined) => (v ?? '').trim() || null
 const queryClient = useQueryClient()
 const canEditRequisites = computed(() => workspaceStore.canEditRequisites)
 // Валюты в списке: знак и код, например «₽ RUB»
-const currencyItems = CURRENCY_OPTIONS.map((c) => ({ value: c.code, title: `${c.symbol} ${c.code}` }))
 // Страны для v-select: value — код, title — название на языке интерфейса
 const countryItems = computed(() => countryOptions.value.map((c) => ({ value: c.code, title: c.name })))
 
@@ -127,6 +130,10 @@ const taxIdValid = computed(() =>
 const hourlyRateValue = computed(() => {
   const raw = String(requisitesForm.value.hourlyRate ?? '').trim()
   return raw === '' ? null : Number(raw)
+})
+const hourlyRateInput = computed<number | null>({
+  get: () => hourlyRateValue.value,
+  set: (value) => { requisitesForm.value.hourlyRate = value == null ? '' : String(value) }
 })
 const hourlyRateValid = computed(() => {
   const raw = String(requisitesForm.value.hourlyRate ?? '').trim()
@@ -242,6 +249,10 @@ const editLockDaysValue = computed(() => {
   const raw = String(locksForm.value.editLockDays ?? '').trim()
   return raw === '' ? null : Number(raw)
 })
+const editLockDaysInput = computed<number | null>({
+  get: () => editLockDaysValue.value,
+  set: (value) => { locksForm.value.editLockDays = value == null ? '' : String(value) }
+})
 const editLockValid = computed(() => {
   const v = editLockDaysValue.value
   return v === null || (Number.isInteger(v) && v >= 1 && v <= 3650)
@@ -331,18 +342,18 @@ const readonlyRows = computed(() => {
 
       <!-- Форма: переименование, название компании и страна -->
       <form v-if="canEditRequisites" @submit.prevent="handleSaveGeneral" class="settings-form">
+        <FormControls fill="light" typography="control" menu-typography="menu">
         <v-row dense>
         <v-col cols="12" md="6">
         <div class="input-group">
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ t('settings.workspaceNameLabel') }}
           </label>
-          <input
+          <v-text-field
             v-model="workspaceName"
-            type="text"
-            class="custom-input"
             :placeholder="t('settings.workspaceNamePlaceholder')"
             :disabled="!canEditSettings"
+            hide-details
             required
           />
         </div>
@@ -350,22 +361,21 @@ const readonlyRows = computed(() => {
 
         <v-col cols="12" md="6" v-if="!isPersonal">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ t('settings.companyNameLabel') }}
           </label>
-          <input
+          <v-text-field
             v-model="requisitesForm.companyName"
-            type="text"
-            class="custom-input"
             maxlength="255"
             :disabled="!canEditRequisites"
+            hide-details
           />
         </div>
         </v-col>
 
         <v-col cols="12" md="6">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ t('settings.countryLabel') }}
           </label>
           <v-select
@@ -374,9 +384,6 @@ const readonlyRows = computed(() => {
             item-title="title"
             item-value="value"
             :disabled="!canEditRequisites"
-            class="custom-select-field"
-            density="compact"
-            variant="outlined"
             hide-details
           >
             <template #selection="{ item }">
@@ -398,7 +405,7 @@ const readonlyRows = computed(() => {
 
         <v-col v-if="!isPersonal" cols="12" md="6">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ t('settings.timeZoneLabel') }}
           </label>
           <v-autocomplete
@@ -407,9 +414,6 @@ const readonlyRows = computed(() => {
             item-title="title"
             item-value="value"
             :disabled="!canEditRequisites"
-            class="custom-select-field"
-            density="compact"
-            variant="outlined"
             hide-details
           />
         </div>
@@ -417,49 +421,46 @@ const readonlyRows = computed(() => {
 
         <v-col v-if="!isPersonal" cols="12" md="6">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ taxIdLabel }}
           </label>
-          <input
+          <v-text-field
             v-model="requisitesForm.companyTaxId"
-            type="text"
-            class="custom-input"
             maxlength="32"
             :disabled="!canEditRequisites"
+            :error="!taxIdValid"
+            :error-messages="!taxIdValid ? [t('settings.taxIdInvalid', { format: taxIdHint })] : []"
+            hide-details="auto"
           />
-          <p v-if="!taxIdValid" class="text-caption text-error mt-1 mb-0">
-            {{ t('settings.taxIdInvalid', { format: taxIdHint }) }}
-          </p>
         </div>
         </v-col>
 
         <v-col v-if="!isPersonal" cols="12">
         <div>
-          <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
+          <label class="d-block ui-kit-fill-label mb-1">
             {{ t('settings.companyAddressLabel') }}
           </label>
-          <textarea
+          <v-textarea
             v-model="requisitesForm.companyAddress"
-            class="custom-input custom-textarea"
             rows="2"
             maxlength="500"
             :disabled="!canEditRequisites"
+            hide-details
           />
         </div>
         </v-col>
         </v-row>
+        </FormControls>
 
         <div v-if="canEditRequisites" class="d-flex justify-end mt-4">
-          <v-btn
+          <BaseButton
             type="submit"
-            color="primary"
-            variant="flat"
-            class="text-none font-weight-bold px-5 rounded-lg action-btn"
+            kind="primary"
             :loading="renameMutation.isPending.value || requisitesMutation.isPending.value"
             :disabled="!generalCanSave || (nameReady && !workspaceName.trim())"
           >
             {{ t('settings.save') }}
-          </v-btn>
+          </BaseButton>
         </div>
 
         <!-- Поясняющие подсказки -->
@@ -502,55 +503,28 @@ const readonlyRows = computed(() => {
 
           <p v-if="settingsError" class="text-body-2 text-error mb-0">{{ t('settings.requisitesLoadError') }}</p>
           <form v-else-if="settings" @submit.prevent="handleSaveRequisites" class="d-flex flex-column ga-4 flex-grow-1">
-            <div>
-              <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
-                {{ t('settings.currencyLabel') }}
-              </label>
-              <v-select
-                v-model="requisitesForm.currencyCode"
-                :items="currencyItems"
-                item-title="title"
-                item-value="value"
-                :disabled="!canEditRequisites"
-                class="custom-select-field"
-                density="compact"
-                variant="outlined"
-                hide-details
+            <FormControls fill="light" typography="control" menu-typography="menu">
+              <WorkspaceRateFields
+                v-model:hourly-rate="hourlyRateInput"
+                v-model:currency="requisitesForm.currencyCode"
+                :rate-label="t('settings.hourlyRateLabel')"
+                :currency-label="t('settings.currencyLabel')"
+                :rate-error="hourlyRateValid ? undefined : t('settings.hourlyRateInvalid')"
+                :rate-hint="hourlyRateValid ? t('settings.hourlyRateHint') : undefined"
+                :currency-disabled="!canEditRequisites"
+                :rate-disabled="!workspaceStore.canManageRates"
               />
-            </div>
-
-            <div>
-              <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">
-                {{ t('settings.hourlyRateLabel') }}
-              </label>
-              <input
-                v-model="requisitesForm.hourlyRate"
-                type="number"
-                min="0"
-                step="0.01"
-                class="custom-input"
-                :placeholder="t('settings.hourlyRatePlaceholder')"
-                :disabled="!workspaceStore.canManageRates"
-              />
-              <p v-if="!hourlyRateValid" class="text-caption text-error mt-1 mb-0">
-                {{ t('settings.hourlyRateInvalid') }}
-              </p>
-              <p v-else class="text-caption text-medium-emphasis mt-1 mb-0">
-                {{ t('settings.hourlyRateHint') }}
-              </p>
-            </div>
+            </FormControls>
 
             <div v-if="canEditRequisites" class="d-flex justify-end mt-auto">
-              <v-btn
+              <BaseButton
                 type="submit"
-                color="primary"
-                variant="flat"
-                class="text-none font-weight-bold px-5 rounded-lg action-btn"
+                kind="primary"
                 :loading="requisitesMutation.isPending.value"
                 :disabled="!requisitesChanged || !hourlyRateValid"
               >
                 {{ t('settings.save') }}
-              </v-btn>
+              </BaseButton>
             </div>
           </form>
           <v-progress-circular v-else indeterminate size="20" color="primary" />
@@ -589,32 +563,23 @@ const readonlyRows = computed(() => {
             <div class="font-weight-bold text-body-1">{{ t('settings.editLockLabel') }}</div>
             <div class="text-caption text-medium-emphasis">{{ t('settings.editLockHint') }}</div>
           </div>
-          <input
-            v-model="locksForm.editLockDays"
-            type="number"
-            min="1"
-            max="3650"
-            step="1"
-            class="custom-input lock-days-input"
-            :placeholder="t('settings.editLockPlaceholder')"
-            :disabled="!canEditRequisites"
-          />
+          <FormControls fill="light" typography="control">
+            <NumberField v-model="editLockDaysInput" mode="stepper" fill="light" :min="1" :max="3650" :step="1" :increment="1" :allow-decimal="false" class="lock-days-input" :aria-label="t('settings.editLockLabel')" :disabled="!canEditRequisites" />
+          </FormControls>
         </div>
         <p v-if="!editLockValid" class="text-caption text-error mt-n3 mb-0">
           {{ t('settings.editLockInvalid') }}
         </p>
 
         <div v-if="canEditRequisites" class="d-flex justify-end">
-          <v-btn
+          <BaseButton
             type="submit"
-            color="primary"
-            variant="flat"
-            class="text-none font-weight-bold px-5 rounded-lg action-btn"
+            kind="primary"
             :loading="requisitesMutation.isPending.value"
             :disabled="!locksChanged || !editLockValid"
           >
             {{ t('settings.save') }}
-          </v-btn>
+          </BaseButton>
         </div>
       </form>
 
@@ -643,17 +608,17 @@ const readonlyRows = computed(() => {
           </div>
           <div class="d-flex align-center ga-3">
 
-            <v-btn
+            <BaseButton
               v-if="canEditRequisites"
-              color="error"
-              :variant="settings?.preventClientDelete ? 'tonal' : 'flat'"
-              class="text-none font-weight-bold px-4 rounded-lg"
+              :kind="settings?.preventClientDelete ? 'semantic-filled' : 'semantic-soft'"
+              semantic="error"
+              min-width="170"
               :loading="requisitesMutation.isPending.value"
               :disabled="!settings"
               @click="handleToggleClientDelete"
             >
               {{ settings?.preventClientDelete ? t('settings.dangerDisable') : t('settings.dangerEnable') }}
-            </v-btn>
+            </BaseButton>
           </div>
         </div>
 
@@ -668,14 +633,13 @@ const readonlyRows = computed(() => {
             </div>
           </div>
 
-          <v-btn
-            color="error"
-            variant="tonal"
-            class="text-none font-weight-bold px-4 rounded-lg"
+          <BaseButton
+            kind="semantic-filled"
+            semantic="warning"
             @click="isTransferDialogOpen = true"
           >
             {{ t('settings.transferBtn') }}
-          </v-btn>
+          </BaseButton>
         </div>
 
         <v-divider v-if="workspaceStore.canTransferOwnership"></v-divider>
@@ -689,14 +653,13 @@ const readonlyRows = computed(() => {
             </div>
           </div>
 
-          <v-btn
-            color="error"
-            variant="flat"
-            class="text-none font-weight-bold px-4 rounded-lg"
+          <BaseButton
+            kind="semantic-filled"
+            semantic="error"
             @click="isDeleteDialogOpen = true; deleteConfirmName = ''"
           >
             {{ t('settings.deleteBtn') }}
-          </v-btn>
+          </BaseButton>
         </div>
 
         <!-- 3. Выход из пространства (Для всех кроме Owner) -->
@@ -708,14 +671,13 @@ const readonlyRows = computed(() => {
             </div>
           </div>
 
-          <v-btn
-            color="error"
-            variant="tonal"
-            class="text-none font-weight-bold px-4 rounded-lg"
+          <BaseButton
+            kind="semantic-soft"
+            semantic="warning"
             @click="isLeaveDialogOpen = true"
           >
             {{ t('settings.leaveBtn') }}
-          </v-btn>
+          </BaseButton>
         </div>
       </div>
     </v-card>
@@ -746,61 +708,6 @@ const readonlyRows = computed(() => {
   background: var(--surface) !important;
 }
 
-.custom-input {
-  width: 100%;
-  max-width: 420px;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--background);
-  color: var(--text-primary);
-  outline: none;
-  transition: border-color 0.2s;
-  font-size: 0.95rem;
-}
-
-.custom-input:focus {
-  border-color: var(--primary);
-}
-
-.custom-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Селекты в стиле текстовых полей формы: высота, скругление, фон и рамка как у custom-input */
-.custom-select-field {
-  max-width: 420px;
-}
-
-.custom-select-field :deep(.v-field) {
-  --v-field-padding-start: 0.85rem;
-  --v-field-padding-end: 0.85rem;
-  border-radius: 8px;
-  background: var(--background);
-  font-size: 0.95rem;
-}
-
-.custom-select-field :deep(.v-field__outline) {
-  color: var(--border);
-}
-
-.custom-select-field :deep(.v-field--focused .v-field__outline) {
-  color: var(--primary);
-}
-
-.custom-select-field :deep(.v-field__input) {
-  min-height: 44px;
-  padding-inline: 0.85rem;
-  color: var(--text-primary);
-}
-
-/* Стрелка прижата к отступу поля, как текст внутри текстовых полей */
-.custom-select-field :deep(.v-field__append-inner) {
-  padding-inline-start: 0;
-  padding-inline-end: 0;
-}
-
 .flag {
   width: 20px;
   height: 15px;
@@ -813,17 +720,6 @@ const readonlyRows = computed(() => {
   max-width: 140px;
 }
 
-.custom-textarea {
-  max-width: 420px;
-  height: 64px;
-  resize: none;
-  overflow-y: auto;
-  font-family: inherit;
-}
-
-.action-btn {
-  height: 42px !important;
-}
 
 .danger-zone-card {
   border-color: rgba(239, 68, 68, 0.3) !important;

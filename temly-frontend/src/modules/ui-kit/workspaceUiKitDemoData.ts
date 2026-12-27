@@ -5,8 +5,6 @@ export const workspaceSwitcherDemoOptions: WorkspaceSwitcherOption[] = [
   { id: 2, title: 'Дизайн-студия «Лаванда»', personal: false },
   { id: 3, title: 'Команда разработки', personal: false }
 ]
-export const workspaceCreationDemoId = 3
-
 export const workspaceSettingsDemoValues = {
   workspaceName: 'Дизайн-студия «Лаванда»',
   companyName: 'ООО «Лаванда»',
@@ -20,7 +18,8 @@ export const workspaceInvitationDemo = {
   workspaceName: 'Дизайн-студия «Лаванда»',
   maskedInviteEmail: 'm•••@example.invalid',
   accountEmail: 'alex@example.invalid',
-  invitationText: 'Анна Орлова приглашает вас присоединиться к пространству.'
+  inviterName: 'Анна Орлова',
+  errorMessage: 'Приглашение истекло или больше не существует.'
 }
 
 export const workspaceLimitDemoItems: WorkspaceLimitItem[] = [

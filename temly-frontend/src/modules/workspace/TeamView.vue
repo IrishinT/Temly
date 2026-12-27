@@ -25,6 +25,10 @@ import ChangeRoleDialog from './components/ChangeRoleDialog.vue'
 import TeamMemberRow from './components/TeamMemberRow.vue'
 import { useWorkspaceUsage, isUsageFull } from '@/modules/limits/composables/useWorkspaceUsage'
 import UsageChips from '@/modules/limits/components/UsageChips.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import WorkspaceMembersSkeleton from './components/WorkspaceMembersSkeleton.vue'
 
 const { t } = useI18n()
 const workspaceStore = useWorkspaceStore()
@@ -56,7 +60,7 @@ const displayWorkspaceName = computed(() => {
   return ws.isPersonal ? t('workspace.personal') : ws.name
 })
 
-const { data: members, isLoading, isError } = useQuery({
+const { data: members, isLoading, isError, refetch: refetchMembers } = useQuery({
   queryKey: ['members', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
     const res = await api.get<WorkspaceMemberResponse[]>('/members')
@@ -68,7 +72,8 @@ const { data: members, isLoading, isError } = useQuery({
 const {
   data: invitations,
   isLoading: isInvitationsLoading,
-  isError: isInvitationsError
+  isError: isInvitationsError,
+  refetch: refetchInvitations
 } = useQuery({
   queryKey: ['invitations', workspaceStore.activeWorkspaceId],
   queryFn: async () => {
@@ -199,18 +204,16 @@ function closeReissueDialog() {
         </span>
       </h2>
 
-      <v-btn
+      <BaseButton
         v-if="canManageMembers"
-        color="primary"
+        kind="primary"
         prepend-icon="mdi-account-plus-outline"
-        variant="flat"
-        class="text-none font-weight-bold rounded-lg px-4"
         :disabled="isMembersLimitReached"
         :title="isMembersLimitReached ? t('common.limitReached') : undefined"
         @click="isInviteDialogOpen = true"
       >
         {{ t('team.inviteMember') }}
-      </v-btn>
+      </BaseButton>
     </header>
 
     <UsageChips v-if="!isPersonal" :items="usageItems" class="mb-4" />
@@ -226,29 +229,21 @@ function closeReissueDialog() {
       <p class="text-medium-emphasis mb-5" style="max-width: 440px;">
         {{ t('team.personalDesc') }}
       </p>
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-plus"
-        variant="flat"
-        class="text-none font-weight-bold rounded-lg px-5"
-        @click="isCreateDialogOpen = true"
-      >
+      <BaseButton kind="primary" prepend-icon="mdi-plus" @click="isCreateDialogOpen = true">
         {{ t('team.createWorkspace') }}
-      </v-btn>
+      </BaseButton>
     </v-card>
 
     <!-- Основной контент для командного пространства -->
     <div v-else class="d-flex flex-column ga-6">
       <!-- Таблица текущих участников -->
       <div>
-        <div v-if="isLoading" class="d-flex align-center justify-center pa-10 text-medium-emphasis">
-          <v-progress-circular indeterminate size="24" class="mr-3" color="primary" />
-          <span>{{ t('team.loading') }}</span>
-        </div>
+        <WorkspaceMembersSkeleton v-if="isLoading" />
 
-        <v-alert v-else-if="isError" type="error" variant="tonal" class="rounded-lg">
-          {{ t('team.loadError') }}
-        </v-alert>
+        <div v-else-if="isError" class="d-flex flex-column align-center justify-center ga-3 py-8">
+          <EmptyState bare icon="mdi-alert-circle-outline" :title="t('team.loadError')" />
+          <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="refetchMembers">{{ t('team.retry') }}</BaseButton>
+        </div>
 
         <div v-else class="members-content">
           <v-card variant="flat" class="border rounded-xl bg-surface overflow-hidden">
@@ -292,18 +287,14 @@ function closeReissueDialog() {
             </div>
           </div>
 
-          <div v-if="isInvitationsLoading" class="d-flex align-center justify-center pa-8 text-medium-emphasis">
-            <v-progress-circular indeterminate size="22" class="mr-3" color="primary" />
-            <span class="text-body-2">{{ t('common.loading') }}</span>
+          <div v-if="isInvitationsLoading" class="d-flex align-center justify-center pa-8"><LoadingIndicator>{{ t('common.loading') }}</LoadingIndicator></div>
+
+          <div v-else-if="isInvitationsError" class="d-flex flex-column align-center justify-center ga-3 py-8">
+            <EmptyState bare icon="mdi-alert-circle-outline" :title="t('team.invitationsLoadError')" />
+            <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="refetchInvitations">{{ t('team.retry') }}</BaseButton>
           </div>
 
-          <v-alert v-else-if="isInvitationsError" type="error" variant="tonal" class="ma-4 rounded-lg">
-            {{ t('team.invitationsLoadError') }}
-          </v-alert>
-
-          <div v-else-if="!invitations || invitations.length === 0" class="pa-8 text-center text-medium-emphasis text-body-2">
-            {{ t('team.noPendingInvitations') }}
-          </div>
+          <EmptyState v-else-if="!invitations || invitations.length === 0" bare icon="mdi-email-outline" :title="t('team.noPendingInvitations')" min-height="180px" />
 
           <v-table v-else class="bg-transparent members-table">
             <thead>
@@ -333,22 +324,12 @@ function closeReissueDialog() {
                 </td>
                 <td class="text-right">
                   <div class="d-inline-flex align-center ga-1">
-                    <v-btn
-                      icon="mdi-link-variant-plus"
-                      variant="text"
-                      size="small"
-                      color="primary"
-                      :title="t('team.reissueLink')"
-                      @click="openReissueDialog(inv)"
-                    />
-                    <v-btn
-                      icon="mdi-close-circle-outline"
-                      variant="text"
-                      size="small"
-                      color="error"
-                      :title="t('team.revokeInvite')"
-                      @click="revokeTarget = inv"
-                    />
+                    <v-tooltip :text="t('team.reissueLink')" content-class="edited-tooltip">
+                      <template #activator="{ props }"><BaseButton v-bind="props" kind="ghost" compact icon="mdi-link-variant-plus" :aria-label="t('team.reissueLink')" @click="openReissueDialog(inv)" /></template>
+                    </v-tooltip>
+                    <v-tooltip :text="t('team.revokeInvite')" content-class="edited-tooltip">
+                      <template #activator="{ props }"><BaseButton v-bind="props" kind="ghost" compact icon="mdi-close-circle-outline" class="ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="revokeTarget = inv" /></template>
+                    </v-tooltip>
                   </div>
                 </td>
               </tr>

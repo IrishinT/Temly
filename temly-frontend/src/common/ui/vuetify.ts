@@ -1,5 +1,12 @@
 import { createVuetify } from 'vuetify'
+import { en as vuetifyEn, ru as vuetifyRu } from 'vuetify/locale'
+import { createVueI18nAdapter } from 'vuetify/locale/adapters/vue-i18n'
+import { useI18n } from 'vue-i18n'
+import { i18n } from '@/common/locales'
 import { SEMANTIC_COLORS } from '@/common/ui/semanticColors'
+
+i18n.global.mergeLocaleMessage('en', { $vuetify: vuetifyEn })
+i18n.global.mergeLocaleMessage('ru', { $vuetify: vuetifyRu })
 
 const temly = {
   dark: true,
@@ -36,11 +43,13 @@ const temly = {
 }
 
 export const vuetify = createVuetify({
+  locale: { adapter: createVueI18nAdapter({ i18n, useI18n }) },
   theme: {
     defaultTheme: 'temly',
     themes: { temly }
   },
   defaults: {
-    VBtn: { class: 'button--default' }
+    VBtn: { class: 'button--default' },
+    VDivider: { color: 'border' }
   }
 })

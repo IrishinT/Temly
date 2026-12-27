@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
 import DialogFrame from '@/common/components/DialogFrame.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
 import { useMutation } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/common/api/client'
@@ -14,7 +16,6 @@ const props = defineProps<{
   modelValue: boolean
   workspaceName?: string
   leaveWorkspace?: () => void
-  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -55,7 +56,6 @@ function close() {
 <template>
   <v-dialog :model-value="modelValue" max-width="440" @update:model-value="emit('update:modelValue', $event)">
     <DialogFrame
-      :ui-kit="uiKitDemo"
       variant="warning"
       class="bg-surface rounded-xl border pa-2"
       header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
@@ -72,28 +72,28 @@ function close() {
       </template>
 
       <template #actions>
+        <DialogActions layout="confirmation">
         <!-- Приоритетная безопасная Отмена -->
-        <v-btn
-          variant="tonal"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral"
+        <BaseButton
+          kind="secondary"
+          intent="cancel"
           :disabled="leaveMutation.isPending.value"
           @click="close"
         >
           {{ t('settings.cancel') }}
-        </v-btn>
+        </BaseButton>
 
         <!-- Кнопка подтверждения выхода -->
-        <v-btn
-          color="error"
-          variant="flat"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--warning"
+        <BaseButton
+          kind="semantic-filled"
+          semantic="warning"
+          intent="confirm"
           :loading="leaveMutation.isPending.value"
           @click="leaveMutation.mutate()"
         >
           {{ t('settings.leaveConfirmBtn') }}
-        </v-btn>
+        </BaseButton>
+        </DialogActions>
       </template>
     </DialogFrame>
   </v-dialog>
@@ -108,8 +108,4 @@ function close() {
   color: var(--text-primary);
 }
 
-.cancel-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-primary) !important;
-}
 </style>

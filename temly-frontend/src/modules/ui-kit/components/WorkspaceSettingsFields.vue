@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import FormControls from '@/common/components/FormControls.vue'
-import NumberField from '@/common/components/NumberField.vue'
-import { CURRENCY_OPTIONS } from '@/modules/workspace/regionMeta'
+import WorkspaceRateFields from '@/modules/workspace/components/WorkspaceRateFields.vue'
 
 defineProps<{
   readOnly?: boolean
@@ -15,9 +13,6 @@ const companyName = defineModel<string>('companyName', { required: true })
 const taxId = defineModel<string>('taxId', { required: true })
 const hourlyRate = defineModel<number | null>('hourlyRate', { required: true })
 const workspaceCurrency = defineModel<string>('workspaceCurrency', { required: true })
-
-const currencies = CURRENCY_OPTIONS.map(({ code, symbol }) => ({ value: code, title: `${symbol} ${code}` }))
-const currencyUnit = computed(() => `${CURRENCY_OPTIONS.find(({ code }) => code === workspaceCurrency.value)?.symbol ?? ''}/ч`)
 </script>
 
 <template>
@@ -28,34 +23,14 @@ const currencyUnit = computed(() => `${CURRENCY_OPTIONS.find(({ code }) => code 
         <label for="ui-kit-workspace-name" class="ui-kit-fill-label">Название пространства</label>
         <v-text-field id="ui-kit-workspace-name" v-model="workspaceName" hide-details :readonly="readOnly" />
       </div>
-      <div class="number-demo">
-        <v-row dense>
-          <v-col cols="12" sm="8">
-            <div class="d-flex flex-column ga-1">
-              <label for="ui-kit-workspace-hourly-rate" class="ui-kit-fill-label">Почасовая ставка</label>
-              <NumberField
-                id="ui-kit-workspace-hourly-rate"
-                v-model="hourlyRate"
-                mode="stepper"
-                fill="light"
-                aria-label="Почасовая ставка"
-                :max="1_000_000"
-                :step="0.01"
-                :increment="50"
-                :unit="currencyUnit"
-                show-unit
-                :readonly="readOnly"
-              />
-            </div>
-          </v-col>
-          <v-col cols="12" sm="4">
-            <div class="d-flex flex-column ga-1">
-              <label for="ui-kit-workspace-currency" class="ui-kit-fill-label">Валюта</label>
-              <v-select id="ui-kit-workspace-currency" v-model="workspaceCurrency" :items="currencies" item-title="title" item-value="value" hide-details :readonly="readOnly" />
-            </div>
-          </v-col>
-        </v-row>
-      </div>
+      <WorkspaceRateFields
+        v-model:hourly-rate="hourlyRate"
+        v-model:currency="workspaceCurrency"
+        rate-label="Почасовая ставка"
+        currency-label="Валюта"
+        :max="1_000_000"
+        :readonly="readOnly"
+      />
       <v-divider />
       <div class="ui-kit-fill-label">Реквизиты компании</div>
       <div class="d-flex flex-column ga-1">

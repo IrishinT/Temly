@@ -13,12 +13,6 @@
 
 :root .rounded-xl { border-radius: var(--radius-card) !important; }
 :root .rounded-lg { border-radius: var(--radius-control) !important; }
-:root .dialog-actions { display: flex; width: 100%; min-width: 0; gap: var(--space-3); }
-:root .dialog-actions--confirmation .dialog-action--cancel { flex: 45 1 0 !important; }
-:root .dialog-actions--confirmation .dialog-action--confirm { flex: 55 1 0 !important; }
-:root .dialog-actions--form .dialog-action--cancel,
-:root .dialog-actions--form .dialog-action--confirm { flex: 1 1 0 !important; }
-:root .dialog-actions--custom { justify-content: inherit; }
 :root .number-field--stepper { display: flex; align-items: center; gap: 6px; }
 :root .number-field--stepper > .v-btn { height: 40px; min-height: 40px; min-width: 34px; padding-inline: 8px; }
 :root .number-field--stepper > .v-text-field { width: 0; min-width: 0; flex: 1 1 0; }
@@ -488,21 +482,6 @@
 :root .ui-kit-members-table td { height: 64px !important; border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent) !important; color: var(--text-primary); font-size: var(--type-control-size); }
 :root .ui-kit-members-table tbody tr:last-child td { border-bottom: 0 !important; }
 :root .ui-kit-members-table tbody tr:hover { background: var(--surface-hover-overlay); }
-:root .ui-kit-team-skeleton .v-skeleton-loader { min-width: 0; background: transparent !important; }
-:root .ui-kit-team-skeleton .v-skeleton-loader__avatar,
-:root .ui-kit-team-skeleton .v-skeleton-loader__button,
-:root .ui-kit-team-skeleton .v-skeleton-loader__text { background: color-mix(in srgb, var(--control-border) 32%, var(--surface-elevated)) !important; }
-:root .ui-kit-team-skeleton .v-skeleton-loader__bone::after { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text-secondary) 9%, transparent), transparent) !important; animation-duration: 1.8s !important; }
-:root .ui-kit-team-member-skeleton { display: flex; align-items: center; gap: var(--space-3); }
-:root .ui-kit-team-skeleton-avatar { width: 36px; height: 36px; flex: 0 0 36px; }
-:root .ui-kit-team-skeleton-avatar .v-skeleton-loader__avatar { width: 36px; height: 36px; margin: 0; border-radius: 50%; }
-:root .ui-kit-team-skeleton-name { width: 132px; height: 14px; }
-:root .ui-kit-team-skeleton-email { width: min(100%, 164px); height: 14px; }
-:root .ui-kit-team-skeleton-role { width: min(100%, 150px); height: 40px; }
-:root .ui-kit-team-skeleton-role .v-skeleton-loader__button { width: 100%; max-width: none; height: 40px; margin: 0; border: 1px solid var(--control-border); border-radius: var(--radius-control); }
-:root .ui-kit-team-skeleton-date { width: 104px; height: 14px; }
-:root .ui-kit-team-skeleton-action { width: 36px; height: 36px; margin-left: auto; }
-:root .ui-kit-team-skeleton-action .v-skeleton-loader__avatar { width: 20px; height: 20px; margin: 8px; border-radius: 50%; }
 :root .ui-kit-invitation-groups { display: flex; flex-direction: column; gap: var(--space-4); }
 :root .ui-kit-invitation-group { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 :root .ui-kit-invitation-group-heading { display: flex; min-height: 48px; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); color: var(--primary); }
@@ -736,54 +715,6 @@
 :root .audit-event-enter-from,
 :root .audit-event-leave-to { opacity: 0; transform: translateY(8px); }
 :root .audit-event-leave-active { position: absolute; }
-.ui-kit-workspace-switcher-menu { min-width: var(--workspace-menu-min-width); }
-:root .ui-kit-workspace-invitation-preview { max-width: var(--workspace-invitation-width); }
-:root .workspace-limits-skeleton-item {
-  min-width: var(--workspace-limit-skeleton-min-width);
-  max-width: var(--workspace-limit-skeleton-max-width);
-}
-
-:root .ui-kit-journal-demo .journal-demo-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-:root .ui-kit-journal-demo .journal-demo-filters > * { min-width: 0; align-self: start; }
-:root .ui-kit-journal-demo .journal-demo-state {
-  display: flex;
-  min-height: var(--journal-state-min-height);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-}
-:root .ui-kit-journal-demo .journal-demo-table th { color: var(--text-secondary); font-weight: 600; }
-:root .ui-kit-journal-demo .journal-demo-table td { padding-block: var(--space-2-5); }
-:root .ui-kit-journal-demo .journal-demo-icon {
-  display: grid;
-  width: var(--journal-event-icon-size);
-  height: var(--journal-event-icon-size);
-  flex: 0 0 var(--journal-event-icon-size);
-  place-items: center;
-  border-radius: var(--radius-demo-panel);
-}
-:root .ui-kit-journal-demo .journal-demo-icon--timeEntries { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
-:root .ui-kit-journal-demo :is(.journal-demo-icon--projects, .journal-demo-icon--clients) { color: var(--semantic-success); background: color-mix(in srgb, var(--semantic-success) 14%, transparent); }
-:root .ui-kit-journal-demo .journal-demo-icon--members { color: var(--semantic-warning); background: color-mix(in srgb, var(--semantic-warning) 14%, transparent); }
-:root .ui-kit-journal-demo .journal-demo-icon--settings { color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 12%, transparent); }
-:root .ui-kit-journal-demo .journal-demo-event { display: flex; min-width: 0; flex-direction: column; gap: var(--space-micro); }
-:root .ui-kit-journal-demo .journal-demo-detail { display: flex; align-items: center; gap: var(--space-1-5); }
-:root .ui-kit-journal-demo .journal-demo-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
-:root .ui-kit-journal-demo .journal-demo-error-state > .v-icon { color: var(--semantic-danger) !important; }
-
-@media (max-width: 800px) {
-  :root .ui-kit-journal-demo .journal-demo-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 520px) {
-  :root .ui-kit-journal-demo .journal-demo-filters { grid-template-columns: 1fr; }
-}
 
 :root .ui-kit-auth-confirmation-card { padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-subcard); background: var(--surface-elevated); text-align: center; }
 :root .ui-kit-auth-feedback { border-radius: var(--radius-menu) !important; color: var(--text-primary) !important; }

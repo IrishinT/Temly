@@ -51,7 +51,7 @@
 - Демонстрация «Отчёты» использует рабочие `ReportFilterBar`, `DateRangePresetPicker`, `DateRangePicker`, `ReportSearchInput`, `ReportPipelineBuilder`, `ReportTree` и `ReportEntriesTable`. Для UI-kit включается только их `uiKitDemo`; таблица записей передаёт `readOnly` и использует карточки и селекторы трекера. В обычных экранах режим по умолчанию выключен.
 - Диалоги UI-kit используют `DialogFrame`: общий каркас Vuetify с областями header, content и actions. Вариант задаёт семантику `form`, `confirmation`, `warning` или `danger`; ширину по сценарию задаёт содержащий `VDialog`, а слоты сохраняют возможность произвольного содержимого и собственной механики подтверждения. Оболочка подключена к диалогам управления, приглашений и членства, профиля, экспорта и подтверждения удаления записей.
 - В «Проектах и команде» `ClientDialog` использует `uiKitDemo` для согласованных полей и действий, а `ActiveTab` — `inlineProjectCreation` для демонстрации inline-сценария. Оба режима по умолчанию выключены и не меняют рабочие экраны.
-- В «Настройках и журнале» демонстрационные состояния управляются в `WorkspaceExamples.vue` и `JournalExamples.vue`. Отображение вынесено в `components/WorkspaceSwitcherControl.vue`, `WorkspaceSettingsFields.vue`, `WorkspaceLimitsContent.vue`, `WorkspaceInvitationPreview.vue` и `WorkspaceJournalEventRow.vue`; они получают данные через props/`v-model` и отправляют действия событиями. Демо-фикстуры собраны в `workspaceUiKitDemoData.ts`, общие типы — в `workspaceUiKitTypes.ts`.
+- В «Настройках и журнале» демонстрационные состояния управляются в `WorkspaceExamples.vue` и `JournalExamples.vue`, но визуальные и интерактивные части используют рабочие компоненты модуля workspace: `WorkspaceSwitcher`, `WorkspaceRateFields`, `WorkspaceLimitsContent`, `WorkspaceInvitationPrompt` и `WorkspaceJournalEventRow`. Фикстуры остаются в `workspaceUiKitDemoData.ts`; бизнес-запросы и сторы принадлежат рабочим контейнерам.
 - Рабочие формы авторизации и демонстрация используют общие `FormControls`, `PasswordField` и `BaseButton`; email, пароль и подтверждение подписаны снаружи поля. `PasswordField` основан на `VTextField`, передаёт стандартные атрибуты и события и предоставляет `focus()` для перехода по полям.
 - `RegisterProgressPanel` и `PasswordMeterCompact` — общие компоненты для онбординга регистрации, смены/сброса пароля и каталога. Панель владеет собственными внутренними отступами; не полагайтесь на внешний padding для её содержимого. Критерии пароля переходят в одну колонку в узкой панели, чтобы подписи оставались целыми. Семантические оттенки индикатора берутся из `common/ui/tokens.css`; отдельного режима `uiKitDemo` нет.
 - Экран подтверждения почты и состояния отмены закрытия аккаунта используют общий `AuthStatusIcon`, а кнопки и действия — `BaseButton` и `DialogActions`. Каталог сохраняет локальные фикстуры и таймеры для демонстрации без отправки запросов.
@@ -152,29 +152,29 @@ Filled использовать для акцентного семантичес
 
 ## Переключатель рабочего пространства — согласованный эталон
 
-Демонстрация переключателя находится в `WorkspaceExamples.vue`, а его композиция — в `components/WorkspaceSwitcherControl.vue`. Кнопка показана на теме Sidebar (`bg-sidebar`) для оценки постоянного контраста и использует `BaseButton` с вариантом `secondary` (Secondary Neutral · Deep). Иконка текущего пространства получает Blue-акцент из темы UI-kit.
+Демонстрация переключателя находится в `WorkspaceExamples.vue` и использует рабочий `modules/workspace/components/WorkspaceSwitcher.vue`. Он принимает список пространств, текущий id и состояние переключения, а действия отдаёт событиями. Рабочий `WorkspaceSelector.vue` подключает тот же компонент и сохраняет остановку таймера, обновление активного пространства и перезагрузку приложения.
 
 Меню использует существующий `selection-menu` и роль `ui-type-menu`. Активное пространство задаётся штатными `active` и `color="primary"`, поэтому получает мягкую Blue-заливку, Blue-текст и иконку; заголовок «Ваши пространства» использует `ui-type-card-title`, разделитель — цвет `border` темы.
 
 Действие «Новое пространство» — полноширинный `BaseButton kind="primary"` (Primary Filled) с иконкой плюса. Не добавляйте к нему локальные настройки цвета, размера или скругления.
 
-При переносе в Sidebar используйте ту же композицию и варианты компонентов без визуальных изменений: `BaseButton` для триггера и создания пространства, штатные Vuetify `VMenu`/`VList` для меню и существующие токены UI-kit. Демонстрация не меняет рабочий `WorkspaceSelector`; перенос выполняется отдельной задачей.
+В Sidebar используется эта же композиция; для добавления поведения не копируйте меню или его стили.
 
 ## Настройки пространства и журнал — согласованный эталон
 
-`WorkspaceExamples.vue` содержит переключатели состояний и `v-model` демонстрационных данных. Поля формы вынесены в `WorkspaceSettingsFields.vue`; числовое поле остаётся `NumberField`, валюта и тип заливки берутся из существующих компонентов и токенов. `WorkspaceLimitsContent.vue` отображает `UsageChips` и состояния лимитов, а состояние и значения передаёт демонстрационный контейнер. `WorkspaceInvitationPreview.vue` отображает согласованные состояния приглашения и отдаёт действия событиями.
+`WorkspaceExamples.vue` содержит переключатели состояний и `v-model` демонстрационных данных. Ставка и валюта в UI-kit и рабочей настройке используют общий `WorkspaceRateFields`; он принимает подписи, значения, ошибки, подсказку и публичные состояния `disabled`/`readonly`. `WorkspaceLimitsContent.vue` отображает `UsageChips` и состояния лимитов. `WorkspaceInvitationPrompt.vue` показывает состояния приглашения и отдаёт действия событиями; `PendingInviteDialog.vue` сохраняет запросы и бизнес-логику.
 
-Записи журнала отображает `WorkspaceJournalEventRow.vue`; фильтры, состояния и пагинацию оставляет демонстрационный контейнер `JournalExamples.vue`. Тексты и исходные записи находятся в `workspaceUiKitDemoData.ts`, типы входных данных — в `workspaceUiKitTypes.ts`. Компоненты отображения не владеют переключателями демо-состояний и не содержат рабочей бизнес-логики.
+Записи журнала отображает общий `modules/workspace/components/WorkspaceJournalEventRow.vue`; рабочий журнал и `JournalExamples.vue` передают ему подготовленные детали, изменения и подписи. Запросы, фильтры и пагинация остаются у каждого контейнера.
 
 | Компонент | Публичный контракт |
 | --- | --- |
-| `WorkspaceSwitcherControl` | `workspaces`, `activeId`, `switching`; события `select`, `create` |
+| `WorkspaceSwitcher` | `workspaces`, `activeId`, `switching`; события `select`, `create` |
 | `WorkspaceSettingsFields` | `v-model` для `workspaceName`, `companyName`, `taxId`, `hourlyRate`, `workspaceCurrency`; props `readOnly`, `invalidTaxId`, `taxIdError` |
 | `WorkspaceLimitsContent` | `state`, `items`, `overallUsage` |
-| `WorkspaceInvitationPreview` | `state`, данные приглашения; события `accept`, `decline`, `switchAccount`, `close` |
-| `WorkspaceJournalEventRow` | `event`, `title`, `displayedDate` |
+| `WorkspaceInvitationPrompt` | `state`, данные приглашения, ошибки, `loading`; события `accept`, `decline`, `switchAccount`, `close` |
+| `WorkspaceJournalEventRow` | `eventIcon`, `title`, `details`, `changes`, `actor`, `displayedDate`, `datetime` |
 
-Оформление журнала задано в CSS-файлах `common/components`. Его размеры используют общие spacing- и radius-токены, а также токены утверждённой композиции: `--space-micro`, `--journal-event-icon-size`, `--journal-state-min-height`. Меню переключателя и карточка приглашения используют `--workspace-menu-min-width` и `--workspace-invitation-width`; ширины скелетона лимитов берутся из `--workspace-limit-skeleton-min-width` и `--workspace-limit-skeleton-max-width`. Новые демонстрации должны передавать данные в эти компоненты через публичные props, `v-model` и события; не копировать разметку и не добавлять локальные значения оформления.
+Журнал использует общие размеры фильтров, строк и состояний; сценарии и запросы остаются в контейнерах. Ширина меню переключателя и карточки приглашения задаётся токенами `--workspace-menu-min-width` и `--workspace-invitation-width`. Компоненты состояний лимитов берут минимальную и максимальную ширину строк из `--workspace-limit-skeleton-min-width` и `--workspace-limit-skeleton-max-width`. Новые демонстрации должны передавать данные через публичные props, `v-model` и события; не копировать разметку и не добавлять локальные значения оформления.
 
 ## Порядок добавления компонента
 

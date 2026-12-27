@@ -1,8 +1,10 @@
 :root .dialog-actions { display: flex; width: 100%; min-width: 0; gap: var(--space-3); }
-:root .dialog-actions--confirmation .dialog-action--cancel { flex: 45 1 0 !important; }
-:root .dialog-actions--confirmation .dialog-action--confirm { flex: 55 1 0 !important; }
-:root .dialog-actions--form .dialog-action--cancel,
-:root .dialog-actions--form .dialog-action--confirm { flex: 1 1 0 !important; }
+:root .dialog-actions:is(.dialog-actions--confirmation, .dialog-actions--form) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root .dialog-actions:is(.dialog-actions--confirmation, .dialog-actions--form) > :only-child,
+:root .dialog-actions:is(.dialog-actions--confirmation, .dialog-actions--form) > .dialog-action--result { grid-column: 1 / -1; }
 :root .dialog-actions--custom { justify-content: inherit; }
 .v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) { display: flex; gap: var(--space-3) !important; }
 .v-overlay .dialog-frame--form :is(.ui-kit-client-dialog-actions, .ui-kit-balanced-form-actions) .dialog-action--cancel,

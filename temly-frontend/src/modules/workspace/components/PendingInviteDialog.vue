@@ -11,6 +11,7 @@ import { useTimerStore } from '@/modules/tracker/stores/timer'
 import { useInviteStore, doesEmailMatchMask } from '@/modules/workspace/stores/invite'
 import { useNotificationStore } from '@/common/stores/notification'
 import type { InvitationPreviewResponse, InvitationTokenRequest } from '@/modules/workspace/types'
+import WorkspaceInvitationPrompt from './WorkspaceInvitationPrompt.vue'
 
 type DialogState = 'loading' | 'ready' | 'mismatch' | 'error'
 
@@ -197,172 +198,19 @@ function handleDismiss() {
 
 <template>
   <v-dialog v-model="isOpen" max-width="460" persistent>
-    <v-card class="bg-surface rounded-xl border pa-2" elevation="8">
-      <!-- 1. Загрузка превью -->
-      <div v-if="state === 'loading'" class="pa-8 text-center">
-        <v-progress-circular indeterminate color="primary" size="40" class="mb-4" />
-        <p class="text-body-2 text-medium-emphasis mb-0">{{ t('invite.loading') }}</p>
-      </div>
-
-      <!-- 2. Готово к принятию / отклонению (строго 2 кнопки, без крестика) -->
-      <template v-else-if="state === 'ready' && preview">
-        <v-card-text class="px-6 pt-6 pb-0">
-          <div class="d-flex align-center ga-3 mb-5">
-            <div class="icon-badge">
-              <v-icon icon="mdi-account-plus-outline" size="22" color="primary" />
-            </div>
-            <h2 class="text-h6 font-weight-bold text-h">{{ t('invite.modalTitle') }}</h2>
-          </div>
-
-          <div class="mb-5">
-            <div class="text-caption text-medium-emphasis mb-1">{{ t('invite.workspaceLabel') }}</div>
-            <div class="workspace-name">{{ preview.workspaceName }}</div>
-          </div>
-
-          <p class="text-body-1 text-medium-emphasis mb-0">
-            <i18n-t keypath="invite.invitedByText" tag="span">
-              <template #inviter>
-                <strong class="text-h">{{ preview.inviterName }}</strong>
-              </template>
-            </i18n-t>
-          </p>
-
-          <v-alert v-if="actionError" type="error" variant="tonal" density="compact" class="text-caption mt-4">
-            {{ actionError }}
-          </v-alert>
-        </v-card-text>
-
-        <v-card-actions class="px-6 pb-6 pt-6 ga-3">
-          <v-btn
-            variant="outlined"
-            size="large"
-            class="text-none font-weight-bold rounded-lg flex-1-1"
-            :disabled="isSubmitting"
-            @click="handleDecline"
-          >
-            {{ t('invite.declineBtn') }}
-          </v-btn>
-
-          <v-btn
-            color="primary"
-            variant="flat"
-            size="large"
-            class="text-none font-weight-bold rounded-lg flex-1-1"
-            :loading="isSubmitting"
-            @click="handleAccept"
-          >
-            {{ t('invite.acceptBtn') }}
-          </v-btn>
-        </v-card-actions>
-      </template>
-
-      <!-- 3. Другой аккаунт -->
-      <template v-else-if="state === 'mismatch' && preview">
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-3">
-          <div class="icon-badge warn">
-            <v-icon icon="mdi-account-switch-outline" size="22" color="#f59e0b" />
-          </div>
-          <span>{{ t('invite.mismatchTitle') }}</span>
-        </v-card-title>
-
-        <v-card-text class="px-5 pt-3 pb-4">
-          <p class="text-body-2 text-medium-emphasis mb-0">
-            <i18n-t keypath="invite.mismatchDesc" tag="span">
-              <template #currentEmail>
-                <strong class="text-h">{{ auth.user?.email }}</strong>
-              </template>
-              <template #invitedEmail>
-                <strong class="text-h">{{ preview.emailMasked }}</strong>
-              </template>
-            </i18n-t>
-          </p>
-        </v-card-text>
-
-        <v-card-actions class="px-5 pb-5 pt-1 d-flex ga-3">
-          <v-btn
-            variant="tonal"
-            size="large"
-            class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn"
-            @click="handleDismiss"
-          >
-            {{ t('invite.notNowBtn') }}
-          </v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            size="large"
-            class="text-none font-weight-bold flex-1-1 rounded-lg"
-            @click="handleSwitchAccount"
-          >
-            {{ t('invite.switchAccountBtn') }}
-          </v-btn>
-        </v-card-actions>
-      </template>
-
-      <!-- 4. Ссылка недействительна / истекла -->
-      <template v-else>
-        <v-card-title class="pt-5 px-5 text-h6 font-weight-bold d-flex align-center ga-3">
-          <div class="icon-badge error">
-            <v-icon icon="mdi-link-off" size="22" color="error" />
-          </div>
-          <span>{{ t('invite.invalidLinkTitle') }}</span>
-        </v-card-title>
-
-        <v-card-text class="px-5 pt-3 pb-4">
-          <p class="text-body-2 text-medium-emphasis mb-0">{{ errorMessage }}</p>
-        </v-card-text>
-
-        <v-card-actions class="px-5 pb-5 pt-1">
-          <v-btn
-            color="primary"
-            variant="flat"
-            size="large"
-            block
-            class="text-none font-weight-bold rounded-lg"
-            @click="handleDismiss"
-          >
-            {{ t('common.close') }}
-          </v-btn>
-        </v-card-actions>
-      </template>
-    </v-card>
+    <WorkspaceInvitationPrompt
+      :state="state"
+      :workspace-name="preview?.workspaceName"
+      :inviter-name="preview?.inviterName"
+      :email-masked="preview?.emailMasked"
+      :account-email="auth.user?.email"
+      :error-message="errorMessage"
+      :action-error="actionError"
+      :loading="isSubmitting"
+      @accept="handleAccept"
+      @decline="handleDecline"
+      @switch-account="handleSwitchAccount"
+      @close="handleDismiss"
+    />
   </v-dialog>
 </template>
-
-<style scoped>
-.bg-surface {
-  background: var(--surface) !important;
-}
-.text-h {
-  color: var(--text-primary);
-}
-.text-primary {
-  color: var(--primary);
-}
-.workspace-name {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-.icon-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(170, 59, 255, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.icon-badge.warn {
-  background: rgba(245, 158, 11, 0.12);
-}
-.icon-badge.error {
-  background: rgba(239, 68, 68, 0.12);
-}
-.cancel-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-primary) !important;
-}
-</style>

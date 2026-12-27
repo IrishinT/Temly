@@ -24,6 +24,7 @@ import ReissueInvitationDialog from '@/modules/workspace/components/ReissueInvit
 import RemoveMemberDialog from '@/modules/workspace/components/RemoveMemberDialog.vue'
 import RevokeInvitationDialog from '@/modules/workspace/components/RevokeInvitationDialog.vue'
 import TeamMemberRow from '@/modules/workspace/components/TeamMemberRow.vue'
+import WorkspaceMembersSkeleton from '@/modules/workspace/components/WorkspaceMembersSkeleton.vue'
 import TransferOwnershipDialog from '@/modules/workspace/components/TransferOwnershipDialog.vue'
 import type { CreateInvitationResponse, InvitationResponse, RoleChange, WorkspaceMemberResponse } from '@/modules/workspace/types'
 import { demoClients, demoMembers, demoProjects, demoTags, today } from './demoData'
@@ -208,24 +209,16 @@ function finishWorkspaceAction() {
         <v-btn value="error" class="text-none">Ошибка</v-btn>
       </v-btn-toggle>
     </div>
-    <v-table v-if="memberState === 'loading'" class="ui-kit-members-table ui-kit-team-skeleton ui-type-table">
-      <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col"></th></tr></thead>
-      <tbody>
-        <tr v-for="row in members.length" :key="row">
-          <td><div class="ui-kit-team-member-skeleton"><v-skeleton-loader type="avatar" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-avatar" /><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-name" /></div></td>
-          <td><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-email" /></td>
-          <td><v-skeleton-loader type="button" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-role" /></td>
-          <td><v-skeleton-loader type="text" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-date" /></td>
-          <td class="text-right"><v-skeleton-loader type="avatar" class="ui-kit-team-skeleton-bone ui-kit-team-skeleton-action" /></td>
-        </tr>
-      </tbody>
-    </v-table>
+    <WorkspaceMembersSkeleton v-if="memberState === 'loading'" :rows="members.length" />
     <EmptyState v-else-if="memberState === 'empty'" class="ui-kit-empty-state" title="В пространстве пока нет участников" subtitle="Отправьте приглашение, чтобы добавить коллегу." icon="mdi-account-group-outline" />
-    <v-alert v-else-if="memberState === 'error'" type="warning" variant="tonal">Не удалось загрузить список участников. Попробуйте обновить данные.</v-alert>
+    <div v-else-if="memberState === 'error'" class="d-flex flex-column align-center ga-3">
+      <EmptyState bare icon="mdi-alert-circle-outline" title="Не удалось загрузить список участников" />
+      <BaseButton kind="outlined" prepend-icon="mdi-refresh">Повторить</BaseButton>
+    </div>
     <v-table v-else class="ui-kit-members-table ui-type-table">
       <thead><tr><th scope="col">Участник</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Дата вступления</th><th scope="col"></th></tr></thead>
       <tbody>
-        <TeamMemberRow v-for="member in members" :key="member.userId" :member="member" can-manage-members ui-kit-demo @change-role="roleTarget = $event" @remove="removeTarget = $event" />
+        <TeamMemberRow v-for="member in members" :key="member.userId" :member="member" can-manage-members @change-role="roleTarget = $event" @remove="removeTarget = $event" />
       </tbody>
     </v-table>
     <div class="d-flex flex-wrap ga-3">
@@ -284,10 +277,10 @@ function finishWorkspaceAction() {
       <BaseButton kind="semantic-soft" semantic="warning" @click="workspaceDialog = 'transfer'">Передать права владельца</BaseButton>
       <BaseButton kind="semantic-soft" semantic="error" @click="workspaceDialog = 'delete'">Удалить пространство</BaseButton>
     </div>
-    <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" ui-kit-demo @update:model-value="finishWorkspaceAction" />
-    <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
-    <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
-    <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" ui-kit-demo @update:model-value="finishWorkspaceAction" />
+    <CreateWorkspaceDialog :model-value="workspaceDialog === 'create'" :create-workspace="name => workspaceName = name" @update:model-value="finishWorkspaceAction" />
+    <LeaveWorkspaceDialog :model-value="workspaceDialog === 'leave'" :workspace-name="workspaceName" :leave-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+    <TransferOwnershipDialog :model-value="workspaceDialog === 'transfer'" :members="members" :transfer-ownership="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
+    <DeleteWorkspaceDialog :model-value="workspaceDialog === 'delete'" :workspace-name="workspaceName" :delete-workspace="finishWorkspaceAction" @update:model-value="finishWorkspaceAction" />
 
     <ClientDialog :model-value="!!selectedClient" :client="selectedClient" ui-kit-demo @update:model-value="selectedClient = null" @save="saveClient" />
     <ClientDialog :model-value="createClientDialogOpen" ui-kit-demo @update:model-value="createClientDialogOpen = $event" @save="createClient" />
@@ -302,17 +295,16 @@ function finishWorkspaceAction() {
       @update:model-value="deleteTarget = null"
       @confirm="removeEntity"
     />
-    <RemoveMemberDialog :target="removeTarget" :loading="false" ui-kit-demo @close="removeTarget = null" @confirm="members = members.filter(member => member.userId !== $event); removeTarget = null" />
-    <ChangeRoleDialog :target="roleTarget" :loading="false" cancel-variant="outlined" ui-kit-demo @close="roleTarget = null" @confirm="saveRole" />
+    <RemoveMemberDialog :target="removeTarget" :loading="false" @close="removeTarget = null" @confirm="members = members.filter(member => member.userId !== $event); removeTarget = null" />
+    <ChangeRoleDialog :target="roleTarget" :loading="false" @close="roleTarget = null" @confirm="saveRole" />
     <InviteMemberDialog
       v-model="inviteOpen"
       :loading="false"
       :created-invitation="issued"
-      ui-kit-demo
       @reset="issued = null"
       @submit="issued = { ...demoLink, id: invitation.id, email: $event.email }"
     />
-    <ReissueInvitationDialog :target="reissueOpen ? selectedInvitation : null" :loading="false" :result="reissued ? demoLink : null" ui-kit-demo @close="reissueOpen = false" @confirm="reissued = true" />
-    <RevokeInvitationDialog :target="revokeOpen ? selectedInvitation : null" :loading="false" ui-kit-demo @close="revokeOpen = false" @confirm="revokeOpen = false; notify.success('Демонстрационное приглашение отозвано')" />
+    <ReissueInvitationDialog :target="reissueOpen ? selectedInvitation : null" :loading="false" :result="reissued ? demoLink : null" @close="reissueOpen = false" @confirm="reissued = true" />
+    <RevokeInvitationDialog :target="revokeOpen ? selectedInvitation : null" :loading="false" @close="revokeOpen = false" @confirm="revokeOpen = false; notify.success('Демонстрационное приглашение отозвано')" />
   </div>
 </template>

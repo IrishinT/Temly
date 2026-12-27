@@ -5,6 +5,8 @@ import dayjs from 'dayjs'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import type { RoleChange, WorkspaceMemberResponse, WorkspaceRole } from '@/modules/workspace/types'
 
 const props = withDefaults(defineProps<{
@@ -12,7 +14,6 @@ const props = withDefaults(defineProps<{
   // Идет ли сейчас смена роли именно этого участника
   updating?: boolean
   canManageMembers?: boolean
-  uiKitDemo?: boolean
 }>(), { canManageMembers: undefined })
 
 const emit = defineEmits<{
@@ -143,6 +144,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
     <!-- Роль: редактируемая - селект, нередактируемая - то же поле без стрелки -->
     <td class="py-2">
+      <FormControls fill="dark" typography="control" menu-typography="menu">
       <v-select
         :model-value="member.role"
         :items="canManage ? roleOptions : lockedRoleItems"
@@ -176,6 +178,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
           <v-icon icon="mdi-lock-outline" size="16" class="text-medium-emphasis" :title="t('team.roleLocked')" />
         </template>
       </v-select>
+      </FormControls>
     </td>
 
     <!-- Дата добавления -->
@@ -185,12 +188,11 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
     <!-- Кнопка исключения из команды -->
     <td class="text-right">
-      <v-tooltip v-if="uiKitDemo && canManage" :text="t('team.removeMemberTooltip')" content-class="ui-kit-invitation-tooltip">
+      <v-tooltip v-if="canManage" :text="t('team.removeMemberTooltip')" content-class="edited-tooltip">
         <template #activator="{ props: tooltipProps }">
-          <v-btn v-bind="tooltipProps" icon="mdi-account-remove-outline" variant="text" size="small" class="button--ghost ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
+          <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-account-remove-outline" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
         </template>
       </v-tooltip>
-      <v-btn v-else-if="canManage" icon="mdi-account-remove-outline" variant="text" size="small" color="error" :title="t('team.removeFromTeam')" @click="emit('remove', member)" />
     </td>
   </tr>
 </template>
@@ -220,30 +222,6 @@ function onRoleSelect(newRole: WorkspaceRole) {
 }
 
 /* Поле селекта и поле только для чтения выглядят одинаково */
-.role-select-field :deep(.v-field) {
-  background-color: var(--surface) !important;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  color: var(--text-primary);
-}
-
-
-.role-select-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.role-select-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.5;
-}
-
-.role-select-field :deep(.v-select__selection-text) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
 /* Нередактируемая роль: без стрелки, без реакции на наведение */
 .role-select-locked :deep(.v-select__menu-icon) {
   display: none;

@@ -34,7 +34,7 @@ const { presetsList, selectedPreset, dateRange, formattedDateRange } = useDatePr
     </div>
 
     <div class="date-picker-wrapper">
-      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" :ui-kit-demo="props.uiKitDemo" />
+      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" :field-variant="props.uiKitDemo ? 'light' : 'surface'" />
     </div>
   </div>
 </template>

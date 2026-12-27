@@ -1,8 +1,5 @@
-export type WorkspaceSwitcherOption = {
-  id: number
-  title: string
-  personal: boolean
-}
+import type { WorkspaceSwitcherOption } from '@/modules/workspace/types'
+export type { WorkspaceSwitcherOption }
 
 export type WorkspaceLimitItem = {
   label: string

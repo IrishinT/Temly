@@ -11,12 +11,13 @@ const props = defineProps<{
 
 const { t } = useI18n()
 
-// Показываем только лимиты, которые заданы; данных ещё нет или лимит -1 — шкалу не выводим
+// Для limit -1 показываем счётчик без шкалы заполнения.
 const visibleItems = computed(() =>
-  props.items.filter((entry): entry is { label: string; item: UsageItem } => !!entry.item && entry.item.limit >= 0)
+  props.items.filter((entry): entry is { label: string; item: UsageItem } => !!entry.item)
 )
 
 function usageTone(item: UsageItem): 'primary' | 'warning' | 'error' {
+  if (item.limit < 0) return 'primary'
   if (isUsageFull(item)) return 'error'
   return props.warningAt !== undefined && usagePercent(item) >= props.warningAt ? 'warning' : 'primary'
 }
@@ -40,6 +41,12 @@ function usageProgressColor(item: UsageItem): string {
   if (props.warningAt === undefined || tone === 'primary') return tone
   return tone === 'warning' ? 'semantic-warning' : 'semantic-danger'
 }
+
+function usageText(item: UsageItem): string {
+  const unlimited = t('settings.limitsUnlimited')
+  if (item.limit < 0) return item.used === null ? unlimited : `${item.used} · ${unlimited}`
+  return item.used === null ? '—' : t('settings.limitsOf', { used: item.used, limit: item.limit })
+}
 </script>
 
 <template>
@@ -49,10 +56,11 @@ function usageProgressColor(item: UsageItem): string {
         <div class="d-flex justify-space-between align-baseline ga-3 mb-2">
           <span class="text-body-2 text-medium-emphasis">{{ entry.label }}</span>
           <span class="text-body-2 font-weight-bold" :class="usageValueClass(entry.item)" :style="usageValueStyle(entry.item)">
-            {{ t('settings.limitsOf', { used: entry.item.used ?? 0, limit: entry.item.limit }) }}
+            {{ usageText(entry.item) }}
           </span>
         </div>
         <v-progress-linear
+          v-if="entry.item.limit >= 0 && entry.item.used !== null"
           :model-value="usagePercent(entry.item)"
           :color="usageProgressColor(entry.item)"
           bg-color="primary"

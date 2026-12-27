@@ -131,11 +131,6 @@
   line-height: 1.4;
 }
 
-:root .ui-kit-fill-demo .v-divider {
-  border-color: var(--border);
-  opacity: 1;
-}
-
 :root .ui-kit-fill-demo .v-input--error {
   --v-theme-error: var(--v-theme-semantic-danger);
 }

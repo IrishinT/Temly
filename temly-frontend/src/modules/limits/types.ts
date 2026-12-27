@@ -6,7 +6,7 @@ export interface UserLimitsResponse {
   maxReportRangeDays: number
 }
 
-// Занятость ресурса воркспейса. used = null, если лимит не задан (-1) и количество не считается
+// Занятость ресурса пространства; limit = -1 означает отсутствие верхней границы
 export interface UsageItem {
   used: number | null
   limit: number

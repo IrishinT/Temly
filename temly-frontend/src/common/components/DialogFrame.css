@@ -22,7 +22,6 @@
 }
 .v-menu .v-list .v-list-item:hover { background: var(--surface-hover-overlay); }
 .v-menu .v-list .v-list-item--active { color: var(--primary); background: var(--selection-bg); }
-.v-menu .v-divider { border-color: var(--border); opacity: 1; }
 .v-menu :is(.export-menu, .ui-kit-action-menu) {
   padding: 5px;
   border-radius: 12px;
@@ -150,10 +149,9 @@
   font-size: var(--type-control-size) !important;
   font-weight: 500 !important;
 }
-.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--cancel { flex: 45 1 0 !important; }
-.v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--confirm { flex: 55 1 0 !important; }
 .v-overlay .dialog-frame .v-btn:is(.button--primary-filled, .button--semantic-filled) { font-weight: 600 !important; }
 .v-overlay :is(.dialog-frame--confirmation, .dialog-frame--warning, .dialog-frame--danger) .dialog-action--result { flex: 1 1 100% !important; }
+.v-overlay .dialog-frame :is(.dialog-actions--confirmation, .dialog-actions--form) > .dialog-action--result { grid-column: 1 / -1; }
 .v-overlay .dialog-frame--danger .ui-kit-hold-action {
   min-width: 0;
   height: var(--primary-button-height) !important;

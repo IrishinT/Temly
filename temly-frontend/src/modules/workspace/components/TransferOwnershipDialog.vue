@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '@/common/api/errors'
 import DialogFrame from '@/common/components/DialogFrame.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -16,7 +19,6 @@ const props = defineProps<{
   modelValue: boolean
   members?: WorkspaceMemberResponse[]
   transferOwnership?: (userId: number) => void
-  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -75,10 +77,8 @@ function close() {
 <template>
   <v-dialog :model-value="modelValue" max-width="460" @update:model-value="emit('update:modelValue', $event)">
     <DialogFrame
-      :ui-kit="uiKitDemo"
       variant="warning"
       class="bg-surface rounded-xl border pa-2"
-      :style="uiKitDemo ? { '--field-fill': 'var(--field-fill-dark)' } : undefined"
       header-class="pt-4 px-5 text-h6 font-weight-bold text-error d-flex align-center ga-2"
       content-class="px-5 pt-2 pb-3"
       actions-class="px-5 pb-4 pt-2 d-flex ga-3"
@@ -103,74 +103,50 @@ function close() {
         </div>
 
         <div v-else>
-          <label :class="['d-block mb-2', uiKitDemo ? 'ui-kit-fill-label' : 'text-caption text-medium-emphasis font-weight-medium']">
+          <label class="d-block mb-2 ui-kit-fill-label">
             {{ t('settings.transferEmailLabel') }}
           </label>
-          <v-autocomplete
-            v-model="selectedUserId"
-            :items="eligibleMembers"
-            item-title="email"
-            item-value="userId"
-            :placeholder="t('settings.transferEmailPlaceholder')"
-            :no-data-text="t('settings.transferNotFound')"
-            density="compact"
-            variant="outlined"
-            prepend-inner-icon="mdi-email-outline"
-            hide-details
-            clearable
-            :class="uiKitDemo ? ['form-field', 'form-select'] : 'member-select'"
-            :menu-props="uiKitDemo ? { contentClass: 'selection-menu' } : undefined"
-          />
+          <FormControls fill="dark" typography="control" menu-typography="menu">
+            <v-autocomplete
+              v-model="selectedUserId"
+              :items="eligibleMembers"
+              item-title="email"
+              item-value="userId"
+              :placeholder="t('settings.transferEmailPlaceholder')"
+              :no-data-text="t('settings.transferNotFound')"
+              prepend-inner-icon="mdi-email-outline"
+              hide-details
+              clearable
+            />
+          </FormControls>
         </div>
       </template>
 
       <template #actions>
+        <DialogActions layout="confirmation">
         <!-- Безопасная заметная кнопка Отмена -->
-        <v-btn
-          variant="tonal"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg cancel-btn dialog-action--cancel button--secondary button--secondary-neutral"
+        <BaseButton
+          kind="secondary"
+          intent="cancel"
           :disabled="transferMutation.isPending.value"
           @click="close"
         >
           {{ t('settings.cancel') }}
-        </v-btn>
+        </BaseButton>
 
         <!-- Кнопка передачи прав -->
-        <v-btn
-          color="error"
-          variant="flat"
-          size="large"
-          class="text-none font-weight-bold flex-1-1 rounded-lg dialog-action--confirm button--semantic button--semantic-filled button--semantic-filled-balanced button--warning"
+        <BaseButton
+          kind="semantic-filled"
+          semantic="warning"
+          intent="confirm"
           :loading="transferMutation.isPending.value"
           :disabled="!selectedUserId"
           @click="selectedUserId && transferMutation.mutate(selectedUserId)"
         >
           {{ t('settings.transferConfirmBtn') }}
-        </v-btn>
+        </BaseButton>
+        </DialogActions>
       </template>
     </DialogFrame>
   </v-dialog>
 </template>
-
-<style scoped>
-.bg-surface {
-  background: var(--surface) !important;
-}
-
-.member-select :deep(.v-field) {
-  background-color: var(--background) !important;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  color: var(--text-primary);
-}
-
-.member-select :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.cancel-btn {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-primary) !important;
-}
-</style>

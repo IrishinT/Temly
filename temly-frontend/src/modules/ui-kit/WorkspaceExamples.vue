@@ -2,12 +2,12 @@
 import { ref } from 'vue'
 import BaseButton from '@/common/components/BaseButton.vue'
 import JournalExamples from './JournalExamples.vue'
-import WorkspaceSwitcherControl from './components/WorkspaceSwitcherControl.vue'
+import WorkspaceSwitcher from '@/modules/workspace/components/WorkspaceSwitcher.vue'
+import CreateWorkspaceDialog from '@/modules/workspace/components/CreateWorkspaceDialog.vue'
 import WorkspaceSettingsFields from './components/WorkspaceSettingsFields.vue'
-import WorkspaceLimitsContent from './components/WorkspaceLimitsContent.vue'
-import WorkspaceInvitationPreview from './components/WorkspaceInvitationPreview.vue'
+import WorkspaceLimitsContent from '@/modules/workspace/components/WorkspaceLimitsContent.vue'
+import WorkspaceInvitationPrompt from '@/modules/workspace/components/WorkspaceInvitationPrompt.vue'
 import {
-  workspaceCreationDemoId,
   workspaceInvitationDemo,
   workspaceLimitDemoItems,
   workspaceLimitDemoOverallUsage,
@@ -17,6 +17,9 @@ import {
 } from './workspaceUiKitDemoData'
 
 const activeWorkspace = ref(2)
+const workspaces = ref([...workspaceSwitcherDemoOptions])
+const createWorkspaceDialogOpen = ref(false)
+let nextWorkspaceId = Math.max(...workspaces.value.map(({ id }) => id)) + 1
 const switchingWorkspace = ref(false)
 const settingsState = ref<'editing' | 'readonly' | 'saving' | 'error' | 'save-error'>('editing')
 const limitsState = ref<'content' | 'loading' | 'error'>('content')
@@ -40,6 +43,12 @@ function saveSettings() {
   settingsState.value = 'saving'
   window.setTimeout(() => { settingsState.value = 'editing' }, 900)
 }
+
+function createDemoWorkspace(name: string) {
+  const id = nextWorkspaceId++
+  workspaces.value.push({ id, title: name, personal: false })
+  activeWorkspace.value = id
+}
 </script>
 
 <template>
@@ -47,13 +56,14 @@ function saveSettings() {
     <v-card class="bg-sidebar rounded-xl border pa-5" elevation="0">
       <h2 class="text-h6 font-weight-bold mb-1">Переключение рабочего пространства</h2>
       <p class="text-body-2 text-medium-emphasis mb-4">Локальная версия меню Sidebar: выбор активного пространства не меняет сессию.</p>
-      <WorkspaceSwitcherControl
-        :workspaces="workspaceSwitcherDemoOptions"
+      <WorkspaceSwitcher
+        :workspaces="workspaces"
         :active-id="activeWorkspace"
         :switching="switchingWorkspace"
         @select="switchWorkspace"
-        @create="switchWorkspace(workspaceCreationDemoId)"
+        @create="createWorkspaceDialogOpen = true"
       />
+      <CreateWorkspaceDialog v-model="createWorkspaceDialogOpen" :create-workspace="createDemoWorkspace" />
     </v-card>
 
     <v-card class="bg-surface rounded-xl border pa-5" elevation="0">
@@ -118,12 +128,13 @@ function saveSettings() {
           <v-btn value="error" class="text-none">Ошибка</v-btn>
         </v-btn-toggle>
       </div>
-      <WorkspaceInvitationPreview
+      <WorkspaceInvitationPrompt
         :state="inviteState"
         :workspace-name="workspaceInvitationDemo.workspaceName"
-        :masked-invite-email="workspaceInvitationDemo.maskedInviteEmail"
+        :email-masked="workspaceInvitationDemo.maskedInviteEmail"
         :account-email="workspaceInvitationDemo.accountEmail"
-        :invitation-text="workspaceInvitationDemo.invitationText"
+        :inviter-name="workspaceInvitationDemo.inviterName"
+        :error-message="workspaceInvitationDemo.errorMessage"
         @decline="inviteState = 'error'"
         @accept="inviteState = 'loading'"
         @close="inviteState = 'ready'"

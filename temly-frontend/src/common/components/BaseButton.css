@@ -187,7 +187,7 @@
   font-size: var(--type-control-size);
   font-weight: 500;
   letter-spacing: 0.015em;
-  transition: background-color var(--motion-standard) ease-out, border-color var(--motion-standard) ease-out, color var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, filter var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+  transition: background var(--motion-standard) ease-out, border-color var(--motion-standard) ease-out, color var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, filter var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
 }
 
 .button--semantic-filled-balanced {
