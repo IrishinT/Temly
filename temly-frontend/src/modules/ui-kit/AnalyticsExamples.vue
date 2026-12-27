@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/modules/analytics/components/charts/Chart.css'
 import { computed, provide, ref } from 'vue'
 import { useNotificationStore } from '@/common/stores/notification'
 import AveragePulseChart from '@/modules/analytics/components/charts/AveragePulseChart.vue'
@@ -15,6 +16,7 @@ import ReportExportSettingsDialog from '@/modules/analytics/components/reports/R
 import ReportPipelineBuilder from '@/modules/analytics/components/reports/ReportPipelineBuilder.vue'
 import ReportSearchInput from '@/modules/analytics/components/reports/ReportSearchInput.vue'
 import ReportTree from '@/modules/analytics/components/reports/ReportTree.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import FormControls from '@/common/components/FormControls.vue'
 import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
@@ -121,14 +123,12 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
 <template>
   <div class="d-flex flex-column ga-4">
     <h3 class="text-subtitle-1 font-weight-bold">Отчёты</h3>
-    <div class="d-flex flex-column ga-4">
-      <FormControls fill="light" typography="control" menu-typography="menu">
-        <ReportFilterBar v-model:filters="filters" :options="options" ui-kit-demo />
-        <ReportSearchInput v-model="filters.searchQuery" ui-kit-demo />
-      </FormControls>
-    </div>
-    <ReportPipelineBuilder v-model="filters.groupBy" ui-kit-demo @expand-all="expandTrigger++" @collapse-all="collapseTrigger++" />
-    <ReportTree :roots="tree" :is-loading="false" ui-kit-demo :expand-all-trigger="expandTrigger" :collapse-all-trigger="collapseTrigger" />
+    <ReportFilterBar v-model:filters="filters" :options="options" :reset-range="{ from: weekStart, to: weekEnd }" />
+    <FormControls fill="light" typography="control">
+      <ReportSearchInput v-model="filters.searchQuery" />
+    </FormControls>
+    <ReportPipelineBuilder v-model="filters.groupBy" @expand-all="expandTrigger++" @collapse-all="collapseTrigger++" />
+    <ReportTree :roots="tree" :is-loading="false" :expand-all-trigger="expandTrigger" :collapse-all-trigger="collapseTrigger" />
     <h3 class="text-subtitle-1 font-weight-bold">Записи отчёта</h3>
     <v-btn-toggle v-model="entriesState" mandatory divided density="compact" class="flex-wrap h-auto mb-2">
       <v-btn value="content" class="text-none">Данные</v-btn>
@@ -136,16 +136,14 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="empty" class="text-none">Пусто</v-btn>
       <v-btn value="error" class="text-none">Ошибка</v-btn>
     </v-btn-toggle>
-    <div class="ui-kit-report-entries">
-      <ReportEntriesTable
-        v-model:page="entryPage"
-        :data="displayedReportEntries"
-        :is-loading="entriesState === 'loading'"
-        :is-error="entriesState === 'error'"
-        read-only
-        ui-kit-demo
-      />
-    </div>
+    <ReportEntriesTable
+      v-model:page="entryPage"
+      :data="displayedReportEntries"
+      :is-loading="entriesState === 'loading'"
+      :is-error="entriesState === 'error'"
+      read-only
+      @retry="entriesState = 'content'"
+    />
     <div class="d-flex flex-wrap align-center justify-space-between ga-3">
       <ReportExportMenu @export="exportOpen = true" @export-invoice="exportOpen = true" />
       <v-btn-toggle v-model="historyState" mandatory divided density="compact" class="flex-wrap h-auto">
@@ -158,7 +156,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
     <ReportExportHistory
       :items="historyState === 'empty' ? [] : history"
       :options="options"
-      ui-kit-demo
+
       :is-loading="historyState === 'loading'"
       :is-error="historyState === 'error'"
       :downloading-id="null"
@@ -170,7 +168,7 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       :filters="filters"
       :options="options"
       :is-exporting="false"
-      ui-kit-demo
+
       @export="exportOpen = false; notify.success('Образец настроек экспорта сохранён')"
     />
 
@@ -182,29 +180,29 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="error" class="text-none" @click="dashboardState = 'error'">Ошибка</v-btn>
     </v-btn-toggle>
     <template v-if="dashboardState === 'content'">
-      <FormControls fill="light" typography="control" menu-typography="menu">
-        <DashboardFilterBar v-model:filters="dashboardFilters" ui-kit-demo />
-      </FormControls>
-      <DashboardKpiCards :summary="summary" ui-kit-demo />
+      <DashboardFilterBar v-model:filters="dashboardFilters" />
+      <DashboardKpiCards :summary="summary" />
       <div class="chart-grid">
-        <TimelineStackedChart :timeline="timeline" ui-kit-demo />
-        <CumulativeAreaChart :timeline="timeline" ui-kit-demo />
-        <SharesDonutChart :client-shares="shares" title="Время по клиентам" ui-kit-demo />
-        <AveragePulseChart :pulse="pulse" ui-kit-demo />
+        <TimelineStackedChart :timeline="timeline" />
+        <CumulativeAreaChart :timeline="timeline" />
+        <SharesDonutChart :client-shares="shares" :title="$t('dashboard.charts.distributionTitle')" />
+        <AveragePulseChart :pulse="pulse" />
       </div>
     </template>
-    <div v-if="dashboardState === 'loading'" class="ui-kit-dashboard-state">
-      <LoadingIndicator :size="40" />
-    </div>
+    <LoadingIndicator v-if="dashboardState === 'loading'" />
     <EmptyState
       v-if="dashboardState === 'empty'"
-      class="ui-kit-empty-state"
+      size="section"
       title="Нет данных за выбранный период"
       subtitle="За выбранный период нет записей времени. Измените период или фильтры."
       icon="mdi-chart-box-outline"
       min-height="280px"
     />
-    <v-alert v-if="dashboardState === 'error'" type="warning" variant="tonal">Не удалось загрузить показатели обзора. Попробуйте обновить данные.</v-alert>
+    <EmptyState v-if="dashboardState === 'error'" icon="mdi-alert-circle-outline" :title="$t('dashboard.loadError')">
+      <template #actions>
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="dashboardState = 'content'">{{ $t('common.retry') }}</BaseButton>
+      </template>
+    </EmptyState>
 
     <h3 class="text-subtitle-1 font-weight-bold">Сейчас</h3>
     <v-btn-toggle v-model="liveState" mandatory divided density="compact" class="flex-wrap h-auto">
@@ -215,37 +213,37 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
       <v-btn value="forbidden" class="text-none" @click="liveState = 'forbidden'">Нет доступа</v-btn>
     </v-btn-toggle>
     <template v-if="liveState === 'content'">
-      <FormControls fill="light" typography="control" menu-typography="menu">
-        <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" ui-kit-demo />
-      </FormControls>
+      <LiveFilterBar v-model:filters="liveFilters" :options="options" :summary="{ totalMembersCount: 2, activeMembersCount: 1, totalTrackedTodaySeconds: 10800 }" />
       <div class="chart-grid">
-        <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" ui-kit-demo />
+        <LivePulseChart :pulse="pulse.map(point => ({ hour: point.hour, totalSeconds: point.averageSeconds, activeUsersCount: 2 }))" :members="liveMembers" />
         <LiveProjectDonut
           :shares="[{ projectId: 1, projectName: 'Администрирование', totalSeconds: 7200, percentage: 66.7 }, { projectId: 4, projectName: 'Лендинг ЖК «Северный парк»', totalSeconds: 3600, percentage: 33.3 }]"
           :summary-total="10800"
           :members="liveMembers"
           :projects="demoProjects"
-          ui-kit-demo
+
         />
       </div>
-      <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" ui-kit-demo />
+      <LiveMemberRow v-for="member in filteredMembers" :key="member.userId" :member="member" :display-name="member.userName" :projects="demoProjects" />
       <EmptyState v-if="filteredMembers.length === 0" title="Участники не найдены" subtitle="Измените фильтры или поисковый запрос." icon="mdi-account-search-outline" />
     </template>
-    <div v-if="liveState === 'loading'" class="ui-kit-dashboard-state">
-      <LoadingIndicator :size="40" />
-    </div>
+    <LoadingIndicator v-if="liveState === 'loading'" />
     <EmptyState
       v-if="liveState === 'empty'"
-      class="ui-kit-empty-state"
+      size="section"
       title="Пока нет активности"
       subtitle="Активные таймеры команды появятся здесь."
       icon="mdi-account-clock-outline"
       min-height="280px"
     />
-    <v-alert v-if="liveState === 'error'" type="warning" variant="tonal">Не удалось загрузить данные активности команды.</v-alert>
+    <EmptyState v-if="liveState === 'error'" icon="mdi-alert-circle-outline" :title="$t('live.loadError')">
+      <template #actions>
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="liveState = 'content'">{{ $t('common.retry') }}</BaseButton>
+      </template>
+    </EmptyState>
     <EmptyState
       v-if="liveState === 'forbidden'"
-      class="ui-kit-empty-state"
+      size="section"
       title="Нет доступа"
       subtitle="Для просмотра текущей активности необходимы соответствующие права в пространстве"
       icon="mdi-lock-outline"
@@ -253,27 +251,3 @@ const tree = computed<ReportTreeNodeDto[]>(() => {
     />
   </div>
 </template>
-
-<style scoped>
-.chart-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.chart-grid > * {
-  min-width: 0;
-}
-
-.ui-kit-dashboard-state {
-  display: flex;
-  min-height: 280px;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary);
-}
-
-@media (max-width: 900px) {
-  .chart-grid { grid-template-columns: 1fr; }
-}
-</style>

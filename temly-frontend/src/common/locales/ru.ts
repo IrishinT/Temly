@@ -762,6 +762,7 @@ export default {
     }
   },
   live: {
+    loadError: 'Не удалось загрузить данные активности команды',
     connecting: 'Соединение...',
     pulseTitle: 'Пульс суток',
     distributionTitle: 'Распределение по проектам',

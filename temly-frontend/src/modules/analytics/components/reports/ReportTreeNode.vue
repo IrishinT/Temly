@@ -3,8 +3,6 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { formatDurationClock } from '@/modules/tracker/utils/history'
-import { hexToRgba } from '@/common/utils/colors'
-import { useEntityColor } from '@/common/composables/useEntityColor'
 import type { ReportTreeNodeDto, ReportDimension } from '../../types'
 import type { TimeEntryResponse } from '@/modules/tracker/types'
 import BaseButton from '@/common/components/BaseButton.vue'
@@ -13,7 +11,6 @@ const props = withDefaults(
   defineProps<{
     node: ReportTreeNodeDto
     level?: number
-    uiKitDemo?: boolean
     expandAllTrigger?: number
     collapseAllTrigger?: number
   }>(),
@@ -23,7 +20,6 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const getEntityColor = useEntityColor()
 const isExpanded = ref(false)
 
 const hasChildren = computed(() => Boolean(props.node.children && props.node.children.length > 0))
@@ -35,6 +31,7 @@ const hasEntries = computed(() => rawEntries.value.length > 0)
 const isExpandable = computed(() => hasChildren.value || hasEntries.value)
 
 const formattedDuration = computed(() => formatDurationClock(props.node.totalDurationSeconds))
+const treeIndent = (depth: number) => `${depth * 22 + 12}px`
 
 watch(
   () => props.expandAllTrigger,
@@ -91,21 +88,18 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 <template>
   <div class="tree-node-wrapper">
     <div
-      class="tree-node-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
+      class="tree-node-row d-flex align-center justify-space-between px-3 py-1"
       :class="{ 'cursor-pointer': isExpandable, 'is-root': level === 0 }"
-      :style="{ paddingLeft: `${level * 22 + 12}px` }"
+      :style="{ paddingLeft: treeIndent(level) }"
       @click="isExpandable && (isExpanded = !isExpanded)"
     >
       <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
         <template v-if="isExpandable">
-          <v-tooltip v-if="props.uiKitDemo" :text="t('tracker.expandCollapse')">
+          <v-tooltip :text="t('tracker.expandCollapse')">
             <template #activator="{ props: tooltipProps }">
-              <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.expandCollapse')" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded" />
+              <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-chevron-right" :aria-label="t('tracker.expandCollapse')" class="expand-icon-btn flex-shrink-0" :aria-expanded="isExpanded" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded" />
             </template>
           </v-tooltip>
-          <v-btn v-else icon variant="text" size="x-small" class="expand-icon-btn flex-shrink-0" :class="{ 'is-open': isExpanded }" @click.stop="isExpanded = !isExpanded">
-            <v-icon icon="mdi-chevron-right" size="18" />
-          </v-btn>
         </template>
         <span v-else class="expand-placeholder flex-shrink-0"></span>
 
@@ -116,11 +110,11 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           :class="level === 0 ? 'text-primary' : 'text-medium-emphasis'"
         />
 
-        <span class="node-label text-truncate font-weight-medium" :class="props.uiKitDemo ? (level === 0 ? 'ui-type-section-heading' : 'ui-type-card-title') : (level === 0 ? 'text-h font-weight-bold' : '')">
+        <span class="node-label text-truncate" :class="{ 'node-label--root': level === 0 }">
           {{ displayLabel }}
         </span>
 
-        <span v-if="node.entriesCount > 1" class="text-medium-emphasis flex-shrink-0" :class="props.uiKitDemo ? 'ui-type-work-body' : 'text-caption'">
+        <span v-if="node.entriesCount > 1" class="text-medium-emphasis flex-shrink-0 ui-type-work-body">
           ({{ node.entriesCount }})
         </span>
       </div>
@@ -128,9 +122,9 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
       <div class="d-flex align-center ga-4 flex-shrink-0">
         <div class="percentage-wrapper d-none d-sm-flex align-center ga-2">
           <v-progress-linear :model-value="node.percentage" color="primary" height="5" rounded class="percentage-bar" />
-          <span class="percentage-text" :class="props.uiKitDemo ? 'ui-type-menu' : 'text-caption font-weight-medium'">{{ Math.round(node.percentage) }}%</span>
+          <span class="percentage-text">{{ Math.round(node.percentage) }}%</span>
         </div>
-        <span class="node-duration" :class="props.uiKitDemo ? 'ui-type-card-title' : 'font-weight-bold'">{{ formattedDuration }}</span>
+        <span class="node-duration">{{ formattedDuration }}</span>
       </div>
     </div>
 
@@ -142,7 +136,7 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
           :key="String(child.id ?? '') + String(child.label ?? '') + child.dimension"
           :node="child"
           :level="level + 1"
-          :ui-kit-demo="props.uiKitDemo"
+
           :expand-all-trigger="expandAllTrigger"
           :collapse-all-trigger="collapseAllTrigger"
         />
@@ -154,42 +148,20 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
         <div
           v-for="entry in rawEntries"
           :key="entry.id"
-          class="entry-leaf-row d-flex align-center justify-space-between px-3 py-2 rounded-lg"
-          :style="{ paddingLeft: `${(level + 1) * 22 + 12}px` }"
+          class="entry-leaf-row d-flex align-center justify-space-between px-3 py-1"
+          :style="{ paddingLeft: treeIndent(level + 1) }"
         >
           <div class="d-flex align-center ga-2 min-w-0 flex-grow-1 pr-3">
+            <span class="expand-placeholder flex-shrink-0" aria-hidden="true"></span>
             <v-icon icon="mdi-calendar-clock" size="16" class="text-medium-emphasis flex-shrink-0" />
 
-            <div class="d-flex align-center flex-shrink-0 font-mono text-medium-emphasis" :class="props.uiKitDemo ? 'ui-type-work-body' : 'text-caption'">
+            <div class="d-flex align-center flex-shrink-0 font-mono text-medium-emphasis ui-type-work-body">
               <span>{{ getEntryTimeInfo(entry.startTime, entry.endTime).text }}</span>
               <span v-if="getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff > 0" class="next-day-badge ml-1" :title="t('tracker.nextDayBadge')">
                 +{{ getEntryTimeInfo(entry.startTime, entry.endTime).daysDiff }}
               </span>
             </div>
 
-            <div v-if="entry.tags?.length" class="d-flex align-center ga-1 ml-2 flex-nowrap min-w-0">
-              <span
-                v-for="tag in entry.tags.slice(0, 3)"
-                :key="tag.id"
-                class="entry-tag-badge entity-tag text-truncate"
-                :class="props.uiKitDemo && 'ui-type-work-body'"
-                :title="tag.name"
-                :style="{
-                  color: getEntityColor(tag.color),
-                  backgroundColor: hexToRgba(getEntityColor(tag.color), 0.15)
-                }"
-              >
-                {{ tag.name }}
-              </span>
-
-              <span
-                v-if="entry.tags.length > 3"
-                class="entry-tag-badge entry-tag-more flex-shrink-0"
-                :title="entry.tags.slice(3).map(t => t.name).join(', ')"
-              >
-                +{{ entry.tags.length - 3 }}
-              </span>
-            </div>
           </div>
 
           <div class="d-flex align-center flex-shrink-0">
@@ -204,24 +176,25 @@ function getEntryTimeInfo(startTime: string, endTime: string | null) {
 </template>
 
 <style scoped>
-.tree-node-wrapper { position: relative; }
-.tree-node-row { transition: background 0.15s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
-.tree-node-row:hover { background: rgba(255, 255, 255, 0.04); }
-.tree-node-row.is-root { background: rgba(255, 255, 255, 0.02); margin-top: 4px; }
-.expand-icon-btn { width: 20px !important; height: 20px !important; color: var(--text-secondary) !important; transition: transform 0.2s ease; }
-.expand-icon-btn.is-open { transform: rotate(90deg); color: var(--primary) !important; }
-.expand-placeholder { width: 20px; }
-.node-label { font-size: 0.95rem; color: var(--text-primary); }
-.text-primary { color: var(--primary) !important; }
-.percentage-wrapper { width: 125px; flex-shrink: 0; }
-.percentage-bar { width: 70px; background: rgba(255, 255, 255, 0.08); }
-.percentage-text { font-family: var(--v-font-body); color: var(--text-secondary); min-width: 42px; text-align: right; white-space: nowrap !important; }
-.node-duration { font-family: var(--v-font-body); font-size: 1rem; color: var(--text-primary); min-width: 80px; text-align: right; }
-.entry-leaf-row { background: rgba(255, 255, 255, 0.015); border-left: 2px solid rgba(var(--v-theme-primary), 0.4); transition: background 0.15s ease; }
-.entry-leaf-row:hover { background: rgba(255, 255, 255, 0.035); }
-.next-day-badge { font-size: 0.75rem; font-weight: 700; color: var(--primary); background: rgba(var(--v-theme-primary), 0.15); padding: 1px 4px; border-radius: 4px; line-height: 1; }
-.entry-duration { font-family: var(--v-font-body); font-size: 0.9rem; color: var(--text-secondary); min-width: 75px; text-align: right; }
-.cursor-pointer { cursor: pointer; }
-.entry-tag-badge { border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; max-width: 110px; }
-.entry-tag-more { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); cursor: help; }
+.tree-node-row {
+  height: var(--list-row-height);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: var(--radius-control);
+}
+.tree-node-row.is-root { background: color-mix(in srgb, var(--surface-elevated) 35%, transparent); }
+.tree-node-row:hover, .entry-leaf-row:hover { background: var(--surface-hover-overlay); }
+.expand-icon-btn { transition: transform var(--motion-standard) ease; }
+.expand-icon-btn.is-open { transform: rotate(90deg); }
+.expand-placeholder { width: 32px; }
+.node-label { color: var(--text-primary); font-size: var(--type-body-size); font-weight: 500; line-height: 1.4; }
+.node-label--root { font-weight: 600; }
+.percentage-wrapper { width: 116px; }
+.percentage-bar { width: 64px; }
+.percentage-text, .node-duration, .entry-duration { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.percentage-text { min-width: 44px; color: var(--text-secondary); }
+.node-duration { min-width: 80px; color: var(--text-primary); font-size: var(--type-control-size); font-weight: 600; }
+.entry-leaf-row { height: var(--list-row-height); }
+.next-day-badge { font-size: var(--type-secondary-size); color: var(--primary); }
+.entry-duration { min-width: 75px; color: var(--text-secondary); font-size: var(--type-control-size); }
+.min-w-0 { min-width: 0; }
 </style>

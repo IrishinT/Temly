@@ -5,7 +5,6 @@ import { useDatePresets } from '../composables/useDatePresets'
 const props = defineProps<{
   from: string
   to: string
-  uiKitDemo?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,15 +25,15 @@ const { presetsList, selectedPreset, dateRange, formattedDateRange } = useDatePr
         item-value="value"
         density="compact"
         variant="outlined"
-        :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
-        :class="props.uiKitDemo && 'form-field ui-type-control'"
+        :menu-props="{ contentClass: 'selection-menu selection-menu--report ui-type-menu' }"
+        class="form-field ui-type-control"
         hide-details
         prepend-inner-icon="mdi-format-list-bulleted"
       />
     </div>
 
     <div class="date-picker-wrapper">
-      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" :field-variant="props.uiKitDemo ? 'light' : 'surface'" />
+      <DateRangePicker v-model="dateRange" :display-value="formattedDateRange" field-variant="light" />
     </div>
   </div>
 </template>

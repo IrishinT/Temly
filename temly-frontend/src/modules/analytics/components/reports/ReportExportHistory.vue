@@ -19,7 +19,6 @@ const props = defineProps<{
   isError: boolean
   downloadingId: number | null
   options?: { clients: ClientResponse[]; projects: ProjectResponse[]; tags: TagResponse[] }
-  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'retry'): void
@@ -141,32 +140,26 @@ watch(normalizedSearch, query => {
 
 <template>
   <div>
-    <h3 class="text-h6 font-weight-bold mb-3">{{ t('reports.exportHistory.title') }}</h3>
+    <h3 class="ui-type-section-heading mb-3">{{ t('reports.exportHistory.title') }}</h3>
 
-    <LoadingIndicator v-if="isLoading && props.uiKitDemo" />
-    <v-skeleton-loader v-else-if="isLoading" class="border rounded-xl" type="table-heading, table-row@3" />
-    <v-alert
-      v-else-if="isError"
-      type="warning"
-      variant="tonal"
-      :text="t('reports.exportHistory.loadError')"
-    >
-      <template #append>
-        <v-btn variant="text" class="text-none" @click="emit('retry')">
+    <LoadingIndicator v-if="isLoading" />
+    <EmptyState v-else-if="isError" icon="mdi-alert-circle-outline" :title="t('reports.exportHistory.loadError')">
+      <template #actions>
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="emit('retry')">
           {{ t('reports.exportHistory.retry') }}
-        </v-btn>
+        </BaseButton>
       </template>
-    </v-alert>
+    </EmptyState>
     <EmptyState
-      v-else-if="rows.length === 0"
+      v-else-if="rows.length === 0" size="section"
       icon="mdi-microsoft-excel"
       :title="t('reports.exportHistory.empty')"
     />
 
     <v-table
       v-else
-      class="border rounded-xl"
-      density="comfortable"
+      class="border rounded-xl ui-type-work-body"
+      density="compact"
     >
       <thead>
         <tr>
@@ -183,7 +176,7 @@ watch(normalizedSearch, query => {
           :key="item.id"
           :class="{ 'export-row-active': filtersOpen && activeExportId === item.id }"
         >
-          <td class="export-period py-3">
+          <td class="export-period py-2">
             <div v-if="snapshot" class="d-flex align-center ga-2 font-weight-medium">
               <v-icon icon="mdi-calendar-range-outline" size="18" class="text-medium-emphasis" />
               <span>{{ snapshot.period }}</span>
@@ -193,7 +186,7 @@ watch(normalizedSearch, query => {
               <span class="d-sr-only">{{ t('reports.exportHistory.noPeriod') }}</span>
             </span>
           </td>
-          <td class="export-filters py-3">
+          <td class="export-filters py-2">
             <div v-if="snapshot && snapshot.filters.length > inlineFilterLimit" class="d-flex align-center flex-wrap ga-1">
               <span
                 v-for="group in snapshot.groups"
@@ -245,7 +238,8 @@ watch(normalizedSearch, query => {
               <template #activator="{ props: tooltipProps }">
                 <BaseButton
                   v-bind="tooltipProps"
-                  kind="secondary"
+                  kind="ghost"
+                  size="small"
                   prepend-icon="mdi-download-outline"
                   :aria-label="t('reports.exportHistory.downloadCreatedAt', { date: createdAt })"
                   :loading="downloadingId === item.id"
@@ -273,21 +267,24 @@ watch(normalizedSearch, query => {
       :aria-labelledby="filterTitleId"
       scrollable
     >
-      <DialogFrame :ui-kit="props.uiKitDemo" variant="form" class="export-filter-dialog" rounded="0">
-        <div class="d-flex align-start justify-space-between ga-3 px-5 pt-4 pb-3">
-          <div>
-            <h4 :id="filterTitleId" class="text-h6 font-weight-bold">{{ t('reports.exportHistory.filterTitle') }}</h4>
-            <div class="text-body-2 text-medium-emphasis mt-1">{{ activeSnapshot?.period }}</div>
+      <DialogFrame variant="form" class="export-filter-dialog" header-class="export-filter-header" content-class="export-filter-content">
+        <template #header>
+          <div class="export-filter-heading">
+            <h4 :id="filterTitleId">{{ t('reports.exportHistory.filterTitle') }}</h4>
+            <BaseButton
+              kind="ghost"
+              compact
+              icon="mdi-close"
+              :aria-label="t('reports.exportHistory.closeFilters')"
+              @click="filtersOpen = false"
+            />
           </div>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            size="small"
-            :aria-label="t('reports.exportHistory.closeFilters')"
-            @click="filtersOpen = false"
-          />
-        </div>
-        <v-card-text class="px-5 pt-2">
+          <div class="export-filter-period">
+            <v-icon icon="mdi-calendar-range-outline" size="17" />
+            <span>{{ activeSnapshot?.period }}</span>
+          </div>
+        </template>
+        <template #content>
           <v-text-field
             v-model="search"
             prepend-inner-icon="mdi-magnify"
@@ -295,16 +292,16 @@ watch(normalizedSearch, query => {
             variant="outlined"
             clearable
             hide-details
-            class="mb-4"
+            class="export-filter-search form-field"
             :placeholder="t('reports.exportHistory.searchFilters')"
             :aria-label="t('reports.exportHistory.searchFilters')"
           />
-          <v-expansion-panels v-if="matchingGroups.length" v-model="expandedGroups" multiple variant="accordion">
+          <v-expansion-panels v-if="matchingGroups.length" v-model="expandedGroups" multiple variant="accordion" class="export-filter-groups">
             <v-expansion-panel v-for="group in matchingGroups" :key="group.key" :value="group.key">
               <v-expansion-panel-title static>
                 <span class="filter-group-heading" :style="{ '--export-filter-color': group.color }">
                   <v-icon :icon="group.icon" size="18" class="filter-group-icon" />
-                  <span class="font-weight-medium">{{ group.label }}</span>
+                  <span class="filter-group-title">{{ group.label }}</span>
                   <span class="filter-label filter-count filter-group-count">{{ group.items.length }}</span>
                 </span>
               </v-expansion-panel-title>
@@ -324,7 +321,7 @@ watch(normalizedSearch, query => {
             </v-expansion-panel>
           </v-expansion-panels>
           <p v-else-if="normalizedSearch" class="text-medium-emphasis">{{ t('reports.exportHistory.noMatchingFilters') }}</p>
-        </v-card-text>
+        </template>
       </DialogFrame>
     </v-dialog>
   </div>
@@ -372,7 +369,19 @@ watch(normalizedSearch, query => {
   margin-inline-end: 12px;
 }
 .filter-group-count { justify-content: center; padding: 1px 4px; }
-.filter-group-values { list-style: none; max-height: 15rem; overflow: auto; overflow-wrap: anywhere; }
-.filter-group-values li + li { border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+.filter-group-values { list-style: none; margin: 0; padding: 0 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--type-secondary-size); line-height: 1.45; overflow-wrap: anywhere; }
+.filter-group-title { color: var(--text-primary); font-weight: 600; }
+.export-filter-dialog { height: 100%; }
+.export-filter-header { padding: var(--space-4) var(--space-4) var(--space-2); }
+.export-filter-content { padding: 0 var(--space-4) var(--space-4); }
+.export-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.export-filter-heading h4 { margin: 0; color: var(--text-primary); font-size: var(--type-section-size); font-weight: 600; }
+.export-filter-period { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--text-secondary); font-size: var(--type-secondary-size); font-weight: 400; }
+.export-filter-period .v-icon { color: var(--text-secondary); }
+.export-filter-search { margin-bottom: var(--space-3); }
+.export-filter-groups { background: transparent; }
+.export-filter-groups :deep(.v-expansion-panel) { background: transparent; color: var(--text-primary); }
+.export-filter-groups :deep(.v-expansion-panel-title) { min-height: 44px; padding-inline: var(--space-2); }
+.export-filter-groups :deep(.v-expansion-panel-text__wrapper) { padding: 0 var(--space-2) var(--space-2); }
 :global(.v-dialog > .export-filter-dialog-content) { height: 100%; margin: 0; }
 </style>

@@ -130,7 +130,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
   <v-card
     variant="flat"
     class="entry-card entry-row pa-3 px-4"
-    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext, 'has-status': hasStatus }"
+    :class="{ 'is-sub-row': isSubRow, 'has-error': !!validationError, 'with-member': isReportContext, 'is-read-only': isReadOnly, 'has-status': hasStatus }"
   >
     <div class="field-desc-wrapper min-w-0" :class="{ 'is-locked': isFieldsLocked }" :inert="isFieldsLocked">
       <DescriptionInput :model-value="entry.description" density="compact" :placeholder="t('tracker.noDescription')" @save="onSaveDescription" @task-selected="onTaskSelected" />
@@ -142,7 +142,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         v-if="isReportContext && !isSubRow"
         :model-value="entry.userName"
         class="member-field form-field"
-        disabled
+        readonly
         density="compact"
         variant="outlined"
         rounded="lg"
@@ -150,7 +150,7 @@ function onSaveTimeRange(range: { startTime: string; endTime: string }) {
         prepend-inner-icon="mdi-account-outline"
       />
       <div
-        class="field-project-wrapper min-w-0"
+        class="field-project-wrapper min-w-0" :inert="isReadOnly"
         :title="lockedTitle"
       >
         <ClientProjectSelector

@@ -36,7 +36,10 @@
   color: var(--text-primary);
   text-align: right;
 }
-.entry-card .is-locked { opacity: 0.5; pointer-events: none; }
+.entry-card:not(.is-read-only) .is-locked { opacity: 0.5; pointer-events: none; }
+.entry-card.is-read-only .entity-selector.is-disabled,
+.entry-card.is-read-only .time-cell:disabled { opacity: 1; cursor: default; }
+.entry-card.is-read-only .time-cell:disabled { border-color: var(--control-border); }
 .entry-card .min-w-0 { min-width: 0; }
 .entry-card .entry-action { color: var(--action-color); width: 40px; height: 40px; }
 .entry-card .entry-action:hover:not(:disabled) { background: color-mix(in srgb, var(--action-color) 14%, transparent); }

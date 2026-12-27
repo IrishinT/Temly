@@ -25,7 +25,7 @@ export function useReportEntries(filters: ReportFilterState, enabled: Readonly<R
     page.value = 1
   })
 
-  const { data, isLoading, isError, isPlaceholderData } = useQuery({
+  const { data, isLoading, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: computed(() => ['reports-entries', workspaceStore.activeWorkspaceId, query.value, page.value] as const),
     queryFn: async ({ queryKey: [, , filter, currentPage] }) => {
       const { data } = await api.post<ReportEntriesPage>('/reports/entries', {
@@ -44,5 +44,5 @@ export function useReportEntries(filters: ReportFilterState, enabled: Readonly<R
     return data.value?.page.totalElements
   })
 
-  return { page, data, isLoading, isError, totalCount }
+  return { page, data, isLoading, isError, totalCount, refetch }
 }

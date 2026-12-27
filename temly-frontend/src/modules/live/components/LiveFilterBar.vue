@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormControls from '@/common/components/FormControls.vue'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuery } from '@tanstack/vue-query'
@@ -13,7 +14,6 @@ const props = defineProps<{
   filters: LiveFilterState
   summary: LiveSummaryDto
   options?: { clients: ClientResponse[]; projects: ProjectResponse[] }
-  uiKitDemo?: boolean
 }>()
 const emit = defineEmits<{ (e: 'update:filters', value: LiveFilterState): void }>()
 
@@ -61,7 +61,7 @@ const clientOptions = computed(() => {
   const active = list.filter((c) => !c.isArchived)
   const archived = list.filter((c) => c.isArchived)
   if (archived.length === 0) return active
-  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+  return [...active, { isHeader: true, id: -1, name: t('common.inArchive') }, ...archived]
 })
 
 // Опции проектов с разделением архивных
@@ -70,7 +70,7 @@ const projectOptions = computed(() => {
   const active = list.filter((p) => !p.isArchived)
   const archived = list.filter((p) => p.isArchived)
   if (archived.length === 0) return active
-  return [...active, { isHeader: true, id: -1, name: 'В архиве' }, ...archived]
+  return [...active, { isHeader: true, id: -1, name: t('common.inArchive') }, ...archived]
 })
 
 // Если сменился клиент, а выбранный проект к нему не относится — сбрасываем проект
@@ -92,156 +92,138 @@ function getRaw(item: unknown): SelectOption {
 </script>
 
 <template>
-  <div :class="['d-flex align-center justify-space-between flex-wrap ga-4 mb-4', props.uiKitDemo && 'ui-kit-live-filter-bar']">
-    <!-- Индикатор онлайна команды -->
-    <div class="d-flex align-center ga-3">
-      <div class="active-badge d-flex align-center ga-2" :class="props.uiKitDemo && 'ui-kit-live-active-badge'">
-        <span class="live-pulse-dot"></span>
-        <span class="text-body-2 font-weight-bold text-active">
-          {{ t('live.activeCount', { active: summary.activeMembersCount, total: summary.totalMembersCount }) }}
-        </span>
+  <FormControls fill="light" typography="control" menu-typography="menu">
+    <div class="live-filters mb-4">
+      <!-- Индикатор онлайна команды -->
+      <div class="d-flex align-center ga-3">
+        <div class="active-badge d-flex align-center ga-2">
+          <span class="live-pulse-dot"></span>
+          <span class="text-body-2 font-weight-bold text-active">
+            {{ t('live.activeCount', { active: summary.activeMembersCount, total: summary.totalMembersCount }) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Управление (Клиент -> Проект -> Поиск) -->
+      <div class="d-flex align-center ga-3 min-w-0">
+        <!-- 1. Фильтр по клиентам -->
+        <v-select
+          :model-value="filters.clientId"
+          @update:model-value="patch({ clientId: $event })"
+          :items="clientOptions"
+          item-title="name"
+          item-value="id"
+          density="compact"
+          variant="outlined"
+          hide-details
+          clearable
+          :placeholder="t('live.allClients')"
+          prepend-inner-icon="mdi-domain"
+          :menu-props="{ contentClass: 'selection-menu selection-menu--report ui-type-menu' }"
+          class="filter-select"
+        >
+          <template #item="{ props: itemProps, item }">
+            <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+              <v-divider class="mb-2 opacity-20" />
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+                {{ t('common.inArchive') }}
+              </span>
+            </div>
+            <v-list-item v-else v-bind="itemProps" :title="''">
+              <div class="d-flex align-center ga-2">
+                <span
+                  class="color-dot"
+                  :style="{ backgroundColor: getEntityColor(getRaw(item).color) }"
+                ></span>
+                <span>{{ getRaw(item).name }}</span>
+              </div>
+            </v-list-item>
+          </template>
+        </v-select>
+
+        <!-- 2. Фильтр по проектам -->
+        <v-select
+          :model-value="filters.projectId"
+          @update:model-value="patch({ projectId: $event })"
+          :items="projectOptions"
+          item-title="name"
+          item-value="id"
+          density="compact"
+          variant="outlined"
+          hide-details
+          clearable
+          :placeholder="t('live.allProjects')"
+          prepend-inner-icon="mdi-folder-outline"
+          :menu-props="{ contentClass: 'selection-menu selection-menu--report ui-type-menu' }"
+          class="filter-select"
+        >
+          <template #item="{ props: itemProps, item }">
+            <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
+              <v-divider class="mb-2 opacity-20" />
+              <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
+                {{ t('common.inArchive') }}
+              </span>
+            </div>
+            <v-list-item v-else v-bind="itemProps" :title="''">
+              <div class="d-flex align-center ga-2">
+                <span
+                  class="color-dot"
+                  :style="{ backgroundColor: getEntityColor(getRaw(item).clientColor) }"
+                ></span>
+                <span>{{ getRaw(item).name }}</span>
+              </div>
+            </v-list-item>
+          </template>
+        </v-select>
+
+        <!-- 3. Поиск по сотрудникам и задачам -->
+        <v-text-field
+          :model-value="filters.searchQuery"
+          @update:model-value="patch({ searchQuery: $event })"
+          :placeholder="t('live.searchPlaceholder')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-magnify"
+          clearable
+          class="filter-search"
+        />
       </div>
     </div>
-
-    <!-- Управление (Клиент -> Проект -> Поиск) -->
-    <div class="d-flex align-center ga-3 flex-wrap">
-      <!-- 1. Фильтр по клиентам -->
-      <v-select
-        :model-value="filters.clientId"
-        @update:model-value="patch({ clientId: $event })"
-        :items="clientOptions"
-        item-title="name"
-        item-value="id"
-        density="compact"
-        variant="outlined"
-        hide-details
-        clearable
-        :placeholder="t('live.allClients')"
-        prepend-inner-icon="mdi-domain"
-        :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
-        :class="['filter-select', props.uiKitDemo && 'form-field ui-type-control']"
-      >
-        <template #item="{ props: itemProps, item }">
-          <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
-            <v-divider class="mb-2 opacity-20" />
-            <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
-              {{ t('common.inArchive') }}
-            </span>
-          </div>
-          <v-list-item v-else v-bind="itemProps" :title="''">
-            <div class="d-flex align-center ga-2">
-              <span
-                class="color-dot"
-                :style="{ backgroundColor: getEntityColor(getRaw(item).color) }"
-              ></span>
-              <span>{{ getRaw(item).name }}</span>
-            </div>
-          </v-list-item>
-        </template>
-      </v-select>
-
-      <!-- 2. Фильтр по проектам -->
-      <v-select
-        :model-value="filters.projectId"
-        @update:model-value="patch({ projectId: $event })"
-        :items="projectOptions"
-        item-title="name"
-        item-value="id"
-        density="compact"
-        variant="outlined"
-        hide-details
-        clearable
-        :placeholder="t('live.allProjects')"
-        prepend-inner-icon="mdi-folder-outline"
-        :menu-props="props.uiKitDemo ? { contentClass: 'selection-menu selection-menu--report ui-type-menu' } : undefined"
-        :class="['filter-select', props.uiKitDemo && 'form-field ui-type-control']"
-      >
-        <template #item="{ props: itemProps, item }">
-          <div v-if="getRaw(item).isHeader" class="px-3 pt-2 pb-1" style="pointer-events: none;">
-            <v-divider class="mb-2 opacity-20" />
-            <span class="text-caption font-weight-bold text-uppercase text-medium-emphasis">
-              {{ t('common.inArchive') }}
-            </span>
-          </div>
-          <v-list-item v-else v-bind="itemProps" :title="''">
-            <div class="d-flex align-center ga-2">
-              <span
-                class="color-dot"
-                :style="{ backgroundColor: getEntityColor(getRaw(item).clientColor) }"
-              ></span>
-              <span>{{ getRaw(item).name }}</span>
-            </div>
-          </v-list-item>
-        </template>
-      </v-select>
-
-      <!-- 3. Поиск по сотрудникам и задачам -->
-      <v-text-field
-        :model-value="filters.searchQuery"
-        @update:model-value="patch({ searchQuery: $event })"
-        :placeholder="t('live.searchPlaceholder')"
-        density="compact"
-        variant="outlined"
-        hide-details
-        prepend-inner-icon="mdi-magnify"
-        clearable
-        :class="['filter-search', props.uiKitDemo && 'form-field ui-type-control']"
-      />
-    </div>
-  </div>
+  </FormControls>
 </template>
 
 <style scoped>
+.live-filters {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
 .active-badge {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  padding: 6px 12px;
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--semantic-success) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--semantic-success) 28%, transparent);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--semantic-success);
 }
-
-.text-active {
-  color: #22c55e;
-}
-
 .live-pulse-dot {
-  width: 8px;
-  height: 8px;
-  background-color: #22c55e;
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--semantic-success);
   border-radius: 50%;
-  animation: pulse-green 2s infinite;
+  animation: live-pulse 2s infinite;
 }
+.filter-select, .filter-search { min-width: 0; flex: 1; }
+.filter-search { flex-grow: 1.4; }
+.color-dot { width: var(--space-2); height: var(--space-2); border-radius: 50%; flex-shrink: 0; }
+.min-w-0 { min-width: 0; }
+</style>
 
-@keyframes pulse-green {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-}
-
-.filter-select {
-  width: 210px;
-}
-.filter-search {
-  width: 280px;
-}
-
-.color-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.min-w-0 {
-  min-width: 0;
-}
-
-:deep(.v-field) {
-  background-color: var(--surface) !important;
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-}
-:deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
+<style>
+@keyframes live-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 color-mix(in srgb, var(--semantic-success) 58%, transparent); }
+  70% { transform: scale(1); box-shadow: 0 0 0 5px transparent; }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 transparent; }
 }
 </style>

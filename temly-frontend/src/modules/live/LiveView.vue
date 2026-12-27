@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import '@/modules/analytics/components/charts/Chart.css'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useLiveActivity } from './composables/useLiveActivity'
 
+import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
+import BaseButton from '@/common/components/BaseButton.vue'
 import LivePulseChart from './components/LivePulseChart.vue'
 import LiveProjectDonut from './components/LiveProjectDonut.vue'
 import LiveFilterBar from './components/LiveFilterBar.vue'
@@ -16,80 +20,45 @@ const workspaceStore = useWorkspaceStore()
 const canAccess = computed(() => workspaceStore.canViewLive)
 
 // Если есть доступ, запускаем композибл (внутри него стоит enabled: canAccess)
-const { activityData, filteredMembers, filters, isLoading, displayNames } = useLiveActivity()
-
+const { activityData, filteredMembers, filters, isLoading, isError, refetch, displayNames } = useLiveActivity()
 </script>
 
 <template>
   <div class="live-view">
-    <!-- Защитная заглушка при отсутствии прав -->
-    <v-card v-if="!canAccess" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
-      <v-icon icon="mdi-shield-lock-outline" size="56" color="error" class="mb-3 opacity-60" />
-      <h3 class="text-h6 font-weight-bold mb-2">{{ t('live.accessDeniedTitle') }}</h3>
-      <p class="text-body-2 text-medium-emphasis mb-0" style="max-width: 480px; margin: 0 auto;">
-        {{ t('live.accessDeniedDesc') }}
-      </p>
-    </v-card>
-
-    <div v-else>
-      <!-- Состояние первой загрузки -->
-      <v-card v-if="isLoading && !activityData" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
-        <v-progress-circular indeterminate color="#22c55e" size="48" class="mb-4" />
-        <p class="text-medium-emphasis mb-0">{{ t('live.connecting') }}</p>
-      </v-card>
-
-      <template v-else-if="activityData">
-        <!-- ВЕРХНИЙ БЛОК АНАЛИТИКИ (Пульс суток, а под ним распределение по проектам) -->
-        <v-row class="mb-4">
-          <v-col cols="12">
-            <LivePulseChart
-              :pulse="activityData.hourlyPulse"
-              :members="activityData.members"
-            />
-          </v-col>
-          <v-col cols="12">
-            <LiveProjectDonut
-              :shares="activityData.projectShare"
-              :summary-total="activityData.summary.totalTrackedTodaySeconds"
-              :members="activityData.members"
-            />
-          </v-col>
-        </v-row>
-
-        <!-- ПАНЕЛЬ ФИЛЬТРОВ И СПИСОК КОМАНДЫ -->
-        <div class="mt-6">
-          <LiveFilterBar :filters="filters" :summary="activityData.summary" @update:filters="Object.assign(filters, $event)" />
-
-          <div v-if="filteredMembers.length === 0" class="py-8 text-center text-medium-emphasis border rounded-xl bg-surface">
-            <v-icon icon="mdi-account-search" size="32" class="mb-2 opacity-50" />
-            <div>{{ t('live.noMembersFound') }}</div>
-          </div>
-
-          <!-- Автоматическая анимация строк при фильтрации -->
-          <div v-else v-auto-animate class="d-flex flex-column">
-            <LiveMemberRow
-              v-for="member in filteredMembers"
-              :key="member.userId"
-              :member="member"
-              :display-name="displayNames.get(member.userId) ?? member.userName"
-            />
-          </div>
-        </div>
+    <EmptyState v-if="!canAccess" size="section" icon="mdi-lock-outline" :title="t('live.accessDeniedTitle')" :subtitle="t('live.accessDeniedDesc')" />
+    <LoadingIndicator v-else-if="isLoading && !activityData" />
+    <EmptyState v-else-if="isError && !activityData" icon="mdi-alert-circle-outline" :title="t('live.loadError')">
+      <template #actions>
+        <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="refetch()">{{ t('common.retry') }}</BaseButton>
       </template>
-
-    </div>
+    </EmptyState>
+    <template v-else-if="activityData">
+      <LiveFilterBar :filters="filters" :summary="activityData.summary" @update:filters="Object.assign(filters, $event)" />
+      <div class="chart-grid mb-4">
+        <LivePulseChart :pulse="activityData.hourlyPulse" :members="activityData.members" />
+        <LiveProjectDonut
+          :shares="activityData.projectShare"
+          :summary-total="activityData.summary.totalTrackedTodaySeconds"
+          :members="activityData.members"
+        />
+      </div>
+      <EmptyState v-if="filteredMembers.length === 0" size="section" icon="mdi-account-search-outline" :title="t('live.noMembersFound')" />
+      <!-- Автоматическая анимация строк при фильтрации -->
+      <div v-else v-auto-animate class="d-flex flex-column">
+        <LiveMemberRow
+          v-for="member in filteredMembers"
+          :key="member.userId"
+          :member="member"
+          :display-name="displayNames.get(member.userId) ?? member.userName"
+        />
+      </div>
+    </template>
   </div>
 </template>
-
-<style scoped>
-.live-view {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.bg-surface {
-  background: var(--surface) !important;
-  border-color: var(--border) !important;
+<style>
+@keyframes live-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 color-mix(in srgb, var(--semantic-success) 58%, transparent); }
+  70% { transform: scale(1); box-shadow: 0 0 0 5px transparent; }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 transparent; }
 }
 </style>

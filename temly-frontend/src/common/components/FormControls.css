@@ -1,6 +1,5 @@
 :root .form-controls { display: contents; }
 :root .ui-kit-fill-demo .form-field .v-field,
-:root .ui-kit-fill-demo .report-search-field .v-field,
 :root .ui-kit-selections .form-select .v-field,
 :root .inline-create .form-field .v-field,
 :root .form-controls .form-field .v-field,
@@ -21,7 +20,6 @@
 }
 
 :root .ui-kit-fill-demo .form-field .v-field__input,
-:root .ui-kit-fill-demo .report-search-field .v-field__input,
 :root .ui-kit-selections .form-select .v-field__input,
 :root .inline-create .form-field .v-field__input,
 :root .form-controls .form-field .v-field__input,
@@ -47,7 +45,6 @@
 }
 
 :root .ui-kit-fill-demo .form-field .v-field__outline,
-:root .ui-kit-fill-demo .report-search-field .v-field__outline,
 :root .ui-kit-selections .form-select .v-field__outline,
 :root .inline-create .form-field .v-field__outline,
 :root .form-controls .form-field .v-field__outline,
@@ -95,6 +92,17 @@
   --v-field-border-opacity: 100%;
 }
 
+:root .form-controls .v-input--error {
+  --v-theme-error: var(--v-theme-semantic-danger);
+}
+:root .form-controls .v-input--error :is(.v-field--focused, .v-field:focus-within) .v-field__outline {
+  --field-border-color: var(--semantic-danger);
+  --field-border-opacity: 100%;
+  --v-field-border-opacity: 100%;
+  color: var(--semantic-danger);
+}
+:root .form-controls .v-input--error .v-messages { color: var(--semantic-danger); }
+
 :root .ui-kit-fill-label,
 :root .ui-kit-selection-label,
 .v-overlay .dialog-frame .ui-kit-fill-label {
@@ -129,7 +137,23 @@
 
 
 .selection-menu { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-menu); background: var(--field-fill-dark); }
-.selection-menu .v-list { padding: var(--space-1); background: var(--field-fill-dark) !important; color: var(--text-primary); }
+.selection-menu .v-list { padding: var(--space-1); background: var(--menu-fill, var(--field-fill-dark)); color: var(--text-primary); }
+.selection-menu.selection-menu--report { background: var(--overlay-surface); }
+.selection-menu.selection-menu--report .v-list {
+  overflow-y: auto;
+  padding: var(--selector-inset);
+  --menu-fill: var(--overlay-surface);
+  font-family: inherit;
+  font-size: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+.selection-menu--report .v-list::-webkit-scrollbar { width: var(--selector-scrollbar-width); }
+.selection-menu--report .v-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--radius-menu); background: var(--control-border); background-clip: padding-box; }
+.selection-menu.selection-menu--report .v-list-item { min-height: var(--choice-row-height); margin-block: 0; padding-block: var(--space-1); font-family: inherit; font-size: inherit; font-weight: inherit; }
+.selection-menu.selection-menu--report .v-list-item-title { font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
+.selection-menu--report .tag-item { min-height: var(--choice-row-height); }
+.selection-menu--report .tag-item + .tag-item { margin-block-start: 0; }
 .selection-menu .v-list-item { min-height: var(--list-row-height); border-radius: var(--radius-list-item); color: var(--text-primary); }
 .selection-menu .v-list-item:hover { background: var(--chip-bg); }
 .selection-menu .v-list-item--active { background: var(--selection-bg); color: var(--primary); }
@@ -150,6 +174,8 @@
   font-size: var(--type-control-size);
   transition: border-color var(--motion-standard) ease;
 }
+[inert] .entity-selector { cursor: default; }
+[inert] .entity-selector > :is(.clear-btn, .mdi-chevron-down) { display: none; }
 .entity-selector:hover { border-color: var(--field-border); }
 .entity-selector:is(.is-active, :focus-within) { border-color: var(--primary); }
 .entity-selector-menu .custom-search-wrapper {

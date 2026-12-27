@@ -762,6 +762,7 @@ export default {
     }
   },
   live: {
+    loadError: 'Could not load team activity',
     connecting: 'Connecting...',
     pulseTitle: '24-hour pulse',
     distributionTitle: 'Project distribution',

@@ -1,20 +1,21 @@
 <script setup lang="ts">
+import '@/modules/analytics/components/charts/Chart.css'
 import type { TooltipComponentFormatterCallbackParams } from 'echarts'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
-import { CHART_ACCENTS, CHART_BLUE, CHART_GRID, CHART_NO_OUTLINE_STYLE, CHART_OUTLINE_STYLE, CHART_TEXT } from '@/common/ui/chartTokens'
+import { CHART_TOOLTIP, CHART_ACCENTS, CHART_BLUE, CHART_GRID, CHART_NO_OUTLINE_STYLE, CHART_SEGMENT_SEPARATOR_STYLE, chartTooltipPosition, CHART_TEXT } from '@/common/ui/chartTokens'
 import type { TimelinePointDto } from '../../types'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   timeline: TimelinePointDto[]
-  uiKitDemo?: boolean
-}>(), { uiKitDemo: false })
+}>()
 
 const { t } = useI18n()
 const getEntityColor = useEntityColor()
+const chartHost = ref<HTMLElement | null>(null)
 
 const chartOption = computed(() => {
   // 1. Проверяем, есть ли дубликаты названий проектов у разных клиентов
@@ -60,24 +61,32 @@ const chartOption = computed(() => {
   })
 
   // 3. Формируем серии
+  const projectKeys = Array.from(projectsMap.keys())
+  const topProjectByDay = props.timeline.map(day => {
+    const activeKeys = new Set(day.projectBreakdown.filter(project => project.seconds > 0).map(project => `${project.clientId}_${project.projectId}`))
+    return [...projectKeys].reverse().find(key => activeKeys.has(key))
+  })
+
   const series = Array.from(projectsMap.entries()).map(([key, meta]) => {
     return {
       name: meta.seriesName,
       type: 'bar',
       stack: 'Total',
       barMaxWidth: 32,
-      itemStyle: { ...(props.uiKitDemo ? CHART_OUTLINE_STYLE : {}), color: meta.color, borderRadius: [0, 0, 0, 0] },
-      data: props.timeline.map(day => {
+      itemStyle: { color: meta.color },
+      data: props.timeline.map((day, index) => {
         const pb = day.projectBreakdown.find(p => `${p.clientId}_${p.projectId}` === key)
         const value = pb ? pb.seconds / 3600 : 0
-        return props.uiKitDemo && value === 0 ? { value, itemStyle: CHART_NO_OUTLINE_STYLE } : value
+        return {
+          value,
+          itemStyle: {
+            ...CHART_SEGMENT_SEPARATOR_STYLE,
+            ...(topProjectByDay[index] === key ? { borderRadius: [4, 4, 0, 0] } : {})
+          }
+        }
       })
     }
   })
-
-  if (series.length > 0) {
-    series[series.length - 1].itemStyle.borderRadius = [4, 4, 0, 0]
-  }
 
   const xAxisData = props.timeline.map(d => dayjs(d.date).format('D MMM'))
 
@@ -94,9 +103,8 @@ const chartOption = computed(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: 'rgba(32, 34, 44, 0.95)',
-      borderColor: 'rgba(255, 255, 255, 0.1)',
-      textStyle: { color: '#fff' },
+      ...CHART_TOOLTIP,
+      position: chartTooltipPosition(() => chartHost.value),
       formatter: (params: TooltipComponentFormatterCallbackParams) => {
         const list = Array.isArray(params) ? params : [params]
         let res = `<div style="font-weight:bold;margin-bottom:8px;">${dayjs(props.timeline[list[0].dataIndex].date).format('D MMMM YYYY')}</div>`
@@ -119,12 +127,12 @@ const chartOption = computed(() => {
                           ${clientSubtitle}
                         </div>
                       </div>
-                      <b style="font-family:monospace;white-space:nowrap;margin-left:auto;">${formatSummaryDuration(sec)}</b>
+                      <b style="white-space:nowrap;margin-left:auto;">${formatSummaryDuration(sec)}</b>
                     </div>`
           }
         })
 
-        res += '<hr style="margin:8px 0; border:0; border-top:1px solid rgba(255,255,255,0.1);" />'
+        res += `<hr style="margin:8px 0; border:0; border-top:1px solid ${CHART_GRID};" />`
         res += `<div style="display:flex;justify-content:space-between;"><span>${t('dashboard.charts.total')}</span> <b>${formatSummaryDuration(totalSec)}</b></div>`
         return res
       }
@@ -135,12 +143,11 @@ const chartOption = computed(() => {
       orient: 'horizontal',
       bottom: 0,
       left: 'center',
-      formatter: (name: string) => props.uiKitDemo || name.length <= 24 ? name : name.slice(0, 22) + '…',
-      textStyle: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
-      ...(props.uiKitDemo ? { itemStyle: CHART_NO_OUTLINE_STYLE } : {}),
-      pageTextStyle: { color: '#fff' },
-      pageIconColor: props.uiKitDemo ? CHART_BLUE[0] : '#aa3bff',
-      pageIconInactiveColor: 'rgba(255,255,255,0.2)',
+      textStyle: CHART_TEXT,
+      itemStyle: CHART_NO_OUTLINE_STYLE,
+      pageTextStyle: CHART_TEXT,
+      pageIconColor: CHART_BLUE[0],
+      pageIconInactiveColor: CHART_GRID,
       itemWidth: 10,
       itemHeight: 10
     },
@@ -148,15 +155,15 @@ const chartOption = computed(() => {
     xAxis: {
       type: 'category',
       data: xAxisData,
-      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      axisLine: { lineStyle: { color: CHART_GRID } },
+      axisLabel: CHART_TEXT
     },
     yAxis: {
       type: 'value',
       name: t('dashboard.charts.hours'),
-      nameTextStyle: { ...(props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }), padding: [0, 20, 0, 0] },
-      splitLine: { lineStyle: { color: props.uiKitDemo ? CHART_GRID : 'rgba(255,255,255,0.05)', type: 'dashed' } },
-      axisLabel: props.uiKitDemo ? CHART_TEXT : { color: 'rgba(255,255,255,0.5)' }
+      nameTextStyle: { ...CHART_TEXT, padding: [0, 20, 0, 0] },
+      splitLine: { lineStyle: { color: CHART_GRID, type: 'dashed' } },
+      axisLabel: CHART_TEXT
     },
     series
   }
@@ -164,18 +171,13 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card :class="['chart-card bg-surface border rounded-xl pa-4', uiKitDemo && 'ui-kit-chart-card']" elevation="0">
+  <v-card class="chart-card border rounded-xl pa-4" elevation="0">
     <div class="d-flex align-center ga-2 mb-4">
-      <v-icon icon="mdi-chart-bar" :color="uiKitDemo ? CHART_ACCENTS.projects : 'primary'" :size="uiKitDemo ? 22 : 24" />
-      <h3 :class="['mb-0', uiKitDemo ? 'ui-type-card-title' : 'text-h6 font-weight-bold']">{{ t('dashboard.charts.timelineTitle') }}</h3>
+      <v-icon icon="mdi-chart-bar" :color="CHART_ACCENTS.projects" size="22" />
+      <h3 class="ma-0 ui-type-card-title">{{ t('dashboard.charts.timelineTitle') }}</h3>
     </div>
-    <div class="chart-container">
+    <div ref="chartHost" class="chart-container">
       <v-chart :option="chartOption" autoresize />
     </div>
   </v-card>
 </template>
-
-<style scoped>
-.bg-surface { background: var(--surface) !important; }
-.chart-container { height: 340px; width: 100%; }
-</style>

@@ -7,7 +7,7 @@ import isToday from 'dayjs/plugin/isToday'
 import isYesterday from 'dayjs/plugin/isYesterday'
 import { api } from '@/common/api/client'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
-import { hexToRgba, NO_ENTITY_COLOR } from '@/common/utils/colors'
+import { NO_ENTITY_COLOR } from '@/common/utils/colors'
 import { useEntityColor } from '@/common/composables/useEntityColor'
 import { useLiveTicker } from '../composables/useLiveTicker'
 import type { LiveMemberDto } from '../types'
@@ -20,7 +20,6 @@ const props = defineProps<{
   member: LiveMemberDto
   displayName: string
   projects?: ProjectResponse[]
-  uiKitDemo?: boolean
 }>()
 
 const { t } = useI18n()
@@ -147,21 +146,13 @@ const currentDescription = computed(() => {
 </script>
 
 <template>
-  <v-card variant="flat" :class="['live-member-row pa-3 px-4 rounded-xl mb-2', props.uiKitDemo && 'ui-kit-live-member-row']">
+  <v-card variant="flat" class="live-member-row pa-3 px-4 rounded-xl mb-2">
     <!-- 1. Статус активности (индикатор) -->
     <div class="status-indicator" :class="{ 'is-active': member.isActive }">
       <span class="dot"></span>
     </div>
 
-    <!-- 2. Пользователь -->
-    <div class="user-info d-flex align-center ga-3 min-w-0">
-      <!--
-      <v-avatar :color="member.isActive || member.lastCompletedEntry ? 'var(--selection-bg)' : 'rgba(255,255,255,0.05)'" size="36" class="flex-shrink-0">
-        <span class="text-caption font-weight-bold" :class="member.isActive || member.lastCompletedEntry ? 'text-primary' : 'text-medium-emphasis'">
-          {{ getInitials(member.email) }}
-        </span>
-      </v-avatar>
-      -->
+    <div class="user-info min-w-0">
       <div class="min-w-0">
         <div class="text-body-2 font-weight-medium text-truncate" :class="{ 'text-medium-emphasis': !member.isActive && !member.lastCompletedEntry }">
           {{ displayName }}
@@ -173,10 +164,8 @@ const currentDescription = computed(() => {
     <div class="project-info min-w-0 d-flex align-center">
       <div
         v-if="currentProject"
-        :class="['project-badge', props.uiKitDemo && 'ui-kit-live-project-badge']"
-        :style="props.uiKitDemo
-          ? { '--entity-color': getProjectClientColor(currentProject.id) }
-          : { borderColor: hexToRgba(getProjectClientColor(currentProject.id), 0.35), backgroundColor: hexToRgba(getProjectClientColor(currentProject.id), 0.08) }"
+        class="project-badge"
+        :style="{ '--entity-color': getProjectClientColor(currentProject.id) }"
       >
         <div
           class="project-dot"
@@ -214,7 +203,7 @@ const currentDescription = computed(() => {
       <!-- Активный таймер -->
       <template v-if="member.isActive">
         <div class="d-flex align-center justify-end">
-          <v-icon icon="mdi-play" size="16" :color="props.uiKitDemo ? 'semantic-success' : '#22c55e'" class="mr-1" />
+          <v-icon icon="mdi-play" size="16" color="semantic-success" class="mr-1" />
           <span class="text-body-1 font-weight-bold font-mono text-active">
             {{ ticker.formatSeconds(currentSessionSeconds) }}
           </span>
@@ -251,22 +240,21 @@ const currentDescription = computed(() => {
 /* Сетка на 6 колонок: узкая колонка статуса и имени, больше места проекту, 190px под дату */
 .live-member-row {
   display: grid;
-  grid-template-columns: 14px 180px 240px 1fr 190px 90px;
+  grid-template-columns: 14px 180px 240px minmax(0, 1fr) 190px 90px;
   align-items: center;
-  gap: 1rem;
-  background: var(--surface) !important;
+  gap: var(--space-4);
   border: 1px solid var(--border);
   transition: border-color 0.2s ease;
 }
 
 .live-member-row:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--control-border);
 }
 
 .min-w-0 { min-width: 0; }
 .text-h { color: var(--text-primary); }
 .text-primary { color: var(--primary); }
-.text-active { color: #22c55e; }
+.text-active { color: var(--semantic-success); }
 .font-mono { font-family: var(--v-font-body); }
 .opacity-70 { opacity: 0.7; }
 .opacity-50 { opacity: 0.5; }
@@ -281,19 +269,19 @@ const currentDescription = computed(() => {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: var(--control-border);
 }
 .status-indicator.is-active .dot {
-  background-color: #22c55e;
-  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-  animation: pulse-green-dot 2s infinite;
+  background-color: var(--semantic-success);
+  animation: live-pulse 2s infinite;
 }
 
-@keyframes pulse-green-dot {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+.user-info .text-body-2, .desc-info .text-body-2, .project-badge > span {
+  font-size: var(--type-control-size);
+  line-height: 1.4;
 }
+.today-total > :first-child { color: var(--text-secondary); font-size: var(--type-secondary-size); }
+.today-total > :last-child { font-size: var(--type-control-size); font-weight: 600; }
 
 /* Бейдж проекта с системным цветом клиента */
 .project-badge {
@@ -301,8 +289,10 @@ const currentDescription = computed(() => {
   align-items: center;
   gap: 6px;
   padding: 3px 8px;
-  border: 1px solid;
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--entity-color) 38%, transparent);
+  background-color: color-mix(in srgb, var(--entity-color) 10%, transparent);
+  border-radius: var(--radius-chip);
+  min-width: 0;
 }
 .project-dot {
   width: 8px;
@@ -315,7 +305,6 @@ const currentDescription = computed(() => {
   .live-member-row {
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    padding-bottom: 1rem !important;
   }
   .time-info, .today-total {
     align-items: flex-start;

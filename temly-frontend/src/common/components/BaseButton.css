@@ -144,9 +144,6 @@
 :root .v-btn.button--secondary-neutral.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
 :root .v-btn.button--outlined.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
 :root .v-btn.button--ghost.button--compact { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
-:root .pipeline-panel { justify-content: flex-start !important; }
-:root .pipeline-panel > .ui-kit-pipeline-dimensions { flex: 1 1 auto; }
-:root .pipeline-panel > .ui-kit-pipeline-controls { flex: 0 0 auto; margin-left: 0 !important; }
 :root .v-btn.button--ghost.v-btn--size-x-small { height: 20px; min-height: 20px; padding-inline: 8px; border-radius: 6px; font-size: 0.625rem; }
 :root .v-btn.button--ghost.v-btn--density-compact:not(.v-btn--icon) { height: 24px; min-height: 24px; padding-inline: 8px; border-radius: 8px; }
 :root .v-btn.button--ghost.v-btn--density-compact.v-btn--icon { width: 28px; min-width: 28px; height: 28px; min-height: 28px; }

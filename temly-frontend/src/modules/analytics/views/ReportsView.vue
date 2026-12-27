@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '../components/charts/Chart.css'
 import { getApiErrorMessage, getApiErrorStatus } from '@/common/api/errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +18,7 @@ import ReportPipelineBuilder from '../components/reports/ReportPipelineBuilder.v
 import ReportExportMenu from '../components/reports/ReportExportMenu.vue'
 import ReportExportSettingsDialog from '../components/reports/ReportExportSettingsDialog.vue'
 import ReportExportHistory from '../components/reports/ReportExportHistory.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import EmptyState from '@/common/components/EmptyState.vue'
 import ReportSearchInput from '../components/reports/ReportSearchInput.vue'
 import ReportTree from '../components/reports/ReportTree.vue'
@@ -58,7 +60,8 @@ const {
   data: entriesData,
   isLoading: isEntriesLoading,
   isError: isEntriesError,
-  totalCount: entriesTotal
+  totalCount: entriesTotal,
+  refetch: refetchEntries
 } = useReportEntries(filters, computed(() => canAccess.value && activeTab.value === 'entries'))
 
 const exportHistoryKey = computed(() => ['report-exports', workspaceStore.activeWorkspaceId] as const)
@@ -97,7 +100,7 @@ const collapseAllTrigger = ref(0)
 function onExpandAll() { expandAllTrigger.value++ }
 function onCollapseAll() { collapseAllTrigger.value++ }
 
-const { data: summaryData, error: summaryError, isLoading } = useQuery({
+const { data: summaryData, error: summaryError, isLoading, refetch: refetchSummary } = useQuery({
   queryKey: ['reports-summary', workspaceStore.activeWorkspaceId, filters],
   queryFn: async () => {
     const payload = {
@@ -166,21 +169,16 @@ const hasChartData = computed(() => grandTotal.value > 0)
 
 <template>
   <div class="reports-view">
-    <!-- Защитная заглушка при отсутствии прав -->
-    <v-card v-if="!canAccess" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
-      <v-icon icon="mdi-shield-lock-outline" size="56" color="error" class="mb-3 opacity-60" />
-      <h3 class="text-h6 font-weight-bold mb-2">{{ t('live.accessDeniedTitle') }}</h3>
-      <p class="text-body-2 text-medium-emphasis mb-0" style="max-width: 480px; margin: 0 auto;">
-        {{ t('common.errors.accessDenied') }}
-      </p>
-    </v-card>
+    <EmptyState v-if="!canAccess" icon="mdi-shield-lock-outline" :title="t('live.accessDeniedTitle')" :subtitle="t('common.errors.accessDenied')" size="section" />
 
     <template v-else>
       <header class="mb-5">
         <h2 class="mb-4">{{ t('reports.title') }}</h2>
         <ReportFilterBar :filters="filters" @update:filters="Object.assign(filters, $event)" />
         <!-- Поиск рядом с остальными фильтрами: над графиками, поэтому их появление не сдвигает поле -->
-        <ReportSearchInput v-model="filters.searchQuery" class="mt-3" />
+        <FormControls fill="light" typography="control">
+          <ReportSearchInput v-model="filters.searchQuery" class="mt-3" />
+        </FormControls>
       </header>
 
       <main>
@@ -202,50 +200,19 @@ const hasChartData = computed(() => grandTotal.value > 0)
           </v-tab>
         </v-tabs>
 
-        <section v-if="isSummaryTab" class="mb-8">
-          <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
-            <div class="d-flex align-center ga-2">
-              <v-icon icon="mdi-chart-timeline-variant" color="primary" size="22" />
-              <h3 class="text-h6 font-weight-bold mb-0">{{ t('reports.sections.analytics') }}</h3>
-            </div>
-
-            <div class="total-time-badge d-flex align-center ga-2 px-3 py-1 rounded-lg border bg-surface">
-              <span class="text-caption text-medium-emphasis text-uppercase font-weight-bold">
-                {{ t('reports.summary.totalTime') }}:
-              </span>
-              <span class="text-h6 font-weight-bold font-mono text-accent">
-                {{ formatDurationClock(grandTotal) }}
-              </span>
+        <section v-if="isSummaryTab && hasChartData" class="mb-6">
+          <div class="d-flex align-center justify-space-between ga-3 mb-3">
+            <h3 class="ui-type-section-heading ma-0">{{ t('reports.sections.analytics') }}</h3>
+            <div class="period-total-time d-flex ga-2">
+              <span class="period-total-label">{{ t('reports.summary.totalTime') }}</span>
+              <span class="period-total-value">{{ formatDurationClock(grandTotal) }}</span>
             </div>
           </div>
-
-          <v-row>
-            <v-col cols="12">
-              <div class="chart-slot">
-                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
-                <TimelineStackedChart v-else-if="hasChartData" :timeline="timeline" />
-                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
-              </div>
-            </v-col>
-          </v-row>
-
-          <v-row class="mt-2">
-            <v-col cols="12" :md="showTeamChart ? 6 : 12">
-              <div class="chart-slot">
-                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
-                <SharesDonutChart v-else-if="hasChartData" :client-shares="clientShares" mode="clients" />
-                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
-              </div>
-            </v-col>
-
-            <v-col v-if="showTeamChart" cols="12" md="6">
-              <div class="chart-slot">
-                <v-skeleton-loader v-if="isLoading" type="image" height="340" />
-                <SharesDonutChart v-else-if="hasChartData" :user-shares="userShares" mode="team" />
-                <EmptyState v-else :title="t('reports.empty')" :subtitle="t('dashboard.emptySub')" min-height="340px" />
-              </div>
-            </v-col>
-          </v-row>
+          <TimelineStackedChart :timeline="timeline" class="mb-4" />
+          <div :class="{ 'chart-grid': showTeamChart }">
+            <SharesDonutChart :client-shares="clientShares" />
+            <SharesDonutChart v-if="showTeamChart" :user-shares="userShares" mode="team" />
+          </div>
         </section>
 
         <section class="mb-6">
@@ -275,28 +242,23 @@ const hasChartData = computed(() => grandTotal.value > 0)
           </template>
 
           <template v-else-if="isSummaryTab">
-          <ReportPipelineBuilder
-            v-model="filters.groupBy"
-            class="mb-3"
-            @expand-all="onExpandAll"
-            @collapse-all="onCollapseAll"
-          />
+            <ReportPipelineBuilder
+              v-model="filters.groupBy"
+              class="mb-3"
+              @expand-all="onExpandAll"
+              @collapse-all="onCollapseAll"
+            />
 
-          <v-alert
-            v-if="summaryErrorMessage"
-            type="warning"
-            variant="tonal"
-            density="comfortable"
-            class="mb-4"
-            :text="summaryErrorMessage"
-          />
-
-          <ReportTree
-            :roots="tableData"
-            :is-loading="isLoading"
-            :expand-all-trigger="expandAllTrigger"
-            :collapse-all-trigger="collapseAllTrigger"
-          />
+            <ReportTree
+              :roots="tableData"
+              :is-loading="isLoading"
+              :is-error="Boolean(summaryError)"
+              :error-message="summaryErrorMessage || undefined"
+              :can-retry="getApiErrorStatus(summaryError) !== 400"
+              :expand-all-trigger="expandAllTrigger"
+              :collapse-all-trigger="collapseAllTrigger"
+              @retry="refetchSummary()"
+            />
           </template>
 
           <ReportEntriesTable
@@ -305,6 +267,7 @@ const hasChartData = computed(() => grandTotal.value > 0)
             :data="entriesData"
             :is-loading="isEntriesLoading"
             :is-error="isEntriesError"
+            @retry="refetchEntries()"
           />
         </section>
       </main>
@@ -313,39 +276,40 @@ const hasChartData = computed(() => grandTotal.value > 0)
 </template>
 
 <style scoped>
+:global(html:has(.reports-view)) { scrollbar-gutter: stable; }
 .reports-view { display: flex; flex-direction: column; flex: 1; }
-.bg-surface { background: var(--surface) !important; border-color: var(--border) !important; }
-.text-accent { color: var(--primary) !important; }
-.font-mono { font-family: var(--v-font-body); }
+.period-total-time { align-items: baseline; font-variant-numeric: tabular-nums; }
+.period-total-label { font-size: var(--type-long-size); font-weight: 500; line-height: 1.35; color: var(--text-secondary); }
+.period-total-value { font-size: var(--type-section-size); font-weight: 600; line-height: 1.35; }
 
 .reports-tabs {
   width: fit-content;
   max-width: 100%;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   box-shadow: none;
 }
 .reports-tab {
   min-width: 0;
-  padding-inline: 12px;
-  border-radius: 8px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
   color: var(--text-primary);
   letter-spacing: normal;
 }
-.reports-tab :deep(.v-btn__content) { gap: 7px; }
+.reports-tab :deep(.v-btn__content) { gap: var(--space-2); }
 .reports-tab.v-tab--selected {
-  background: rgba(var(--v-theme-primary), 0.14);
-  color: color-mix(in srgb, var(--primary) 72%, var(--text-primary));
+  background: var(--selection-bg);
+  color: var(--primary);
   font-weight: 600;
 }
 .reports-tab-count {
   min-width: 1.5rem;
   padding-inline: 6px;
   border-radius: 999px;
-  background: rgba(var(--v-theme-on-surface), 0.10);
+  background: var(--surface-elevated);
   color: var(--text-primary);
-  font-size: 0.75rem;
+  font-size: var(--type-caption-size);
   font-variant-numeric: tabular-nums;
   line-height: 1.25rem;
   text-align: center;
@@ -355,6 +319,4 @@ const hasChartData = computed(() => grandTotal.value > 0)
   .reports-tab :deep(.v-btn__content) { gap: 5px; }
 }
 
-/* Слот графика фиксированной высоты: заглушка занимает то же место, что и график */
-.chart-slot { min-height: 340px; }
 </style>

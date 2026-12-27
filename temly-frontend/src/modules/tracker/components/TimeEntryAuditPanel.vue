@@ -103,8 +103,21 @@ function projectName(id: number) {
 </script>
 
 <template>
-  <v-navigation-drawer v-model="open" location="right" temporary width="560" class="audit-drawer">
-    <div class="audit-layout">
+  <v-overlay
+    v-model="open"
+    location="right top"
+    scroll-strategy="block"
+    transition="slide-x-reverse-transition"
+    :opacity="0.2"
+    width="560"
+    height="100vh"
+    max-width="100vw"
+    class="audit-overlay"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="t('tracker.audit.title')"
+  >
+    <div class="audit-layout audit-drawer">
       <TimeEntryAuditContent
         @scroll-root="scrollContainer = $event"
         :title="entryTitle"
@@ -129,11 +142,10 @@ function projectName(id: number) {
         </div>
       </TimeEntryAuditContent>
     </div>
-  </v-navigation-drawer>
+  </v-overlay>
 </template>
 
 <style scoped>
-.audit-drawer { max-width: 100vw; background: var(--surface); border-left: 1px solid var(--border); }
-.audit-layout { display: flex; flex-direction: column; height: 100%; }
+.audit-layout { display: flex; flex-direction: column; width: 100%; height: 100%; max-width: 100vw; background: var(--surface); border-left: 1px solid var(--border); }
 .audit-load-marker { min-height: 40px; margin-top: var(--space-2); color: var(--text-secondary); font-size: var(--type-secondary-size); }
 </style>

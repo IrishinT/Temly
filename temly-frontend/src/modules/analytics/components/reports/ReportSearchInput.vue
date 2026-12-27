@@ -7,12 +7,10 @@ const props = withDefaults(
   defineProps<{
     modelValue?: string
     placeholder?: string
-    uiKitDemo?: boolean
   }>(),
   {
     modelValue: '',
-    placeholder: '',
-    uiKitDemo: false
+    placeholder: ''
   }
 )
 
@@ -50,21 +48,5 @@ watch(
     hide-details
     prepend-inner-icon="mdi-magnify"
     clearable
-    :class="props.uiKitDemo ? 'form-field' : 'report-search-field'"
   />
 </template>
-
-<style scoped>
-.report-search-field :deep(.v-field) {
-  background-color: var(--surface) !important;
-  border-radius: 12px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-}
-.report-search-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-.report-search-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.45;
-}
-</style>

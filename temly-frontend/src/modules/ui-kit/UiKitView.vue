@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { provide, ref } from 'vue'
-import { entityColorPaletteKey } from '@/common/composables/useEntityColor'
-import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
+import { ref } from 'vue'
 import ButtonExamples from './ButtonExamples.vue'
 import InputExamples from './InputExamples.vue'
 import SelectionExamples from './SelectionExamples.vue'
@@ -15,7 +13,6 @@ import AuthExamples from './AuthExamples.vue'
 import CategoricalPaletteExamples from './CategoricalPaletteExamples.vue'
 
 const section = ref('basics')
-provide(entityColorPaletteKey, ENTITY_PALETTE)
 const typographyStyles = [
   { name: 'Display', spec: '40 px · 600 · 1.15', tag: 'div', class: 'ui-type-display', sample: 'Время для важного' },
   { name: 'Заголовок страницы', spec: '28 px · 600 · 1.25', tag: 'div', class: 'ui-type-page-title', sample: 'Рабочее пространство' },

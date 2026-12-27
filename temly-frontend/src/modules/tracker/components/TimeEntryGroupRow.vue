@@ -151,7 +151,7 @@ function onGroupDescriptionSave(newDesc: string) {
       <v-card
         variant="flat"
         class="entry-card group-header-card pa-3 px-4"
-        :class="{ 'is-open': isExpanded, 'with-member': isReportContext, 'has-status': hasStatus && !isExpanded }"
+        :class="{ 'is-open': isExpanded, 'with-member': isReportContext, 'is-read-only': isReadOnly, 'has-status': hasStatus && !isExpanded }"
         :title="isBatchLocked ? t('tracker.groupTooLarge', { max: maxBatchSize }) : isGroupLocked ? t('tracker.groupWorkspaceLocked') : undefined"
       >
         <div class="group-head d-flex align-center ga-3 min-w-0 cursor-pointer" @click="toggleExpand">
@@ -170,14 +170,14 @@ function onGroupDescriptionSave(newDesc: string) {
             v-if="isReportContext"
             :model-value="group.userName"
             class="member-field form-field"
-            disabled
+            readonly
             density="compact"
             variant="outlined"
             rounded="lg"
             hide-details
             prepend-inner-icon="mdi-account-outline"
           />
-          <div class="field-project-wrapper min-w-0" @click.stop>
+          <div class="field-project-wrapper min-w-0" :inert="isReadOnly" @click.stop>
             <ClientProjectSelector
               :projects="options?.projects"
               :model-value="group.projectId"
