@@ -2,16 +2,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export const useNotificationStore = defineStore('notification', () => {
-  const isOpen = ref(false)
-  const message = ref('')
-  const color = ref<'error' | 'success' | 'info' | 'warning'>('error')
-  const timeout = ref(4000)
+  type Notification = { message: string; color: 'error' | 'success' | 'info' | 'warning'; timeout: number }
+  const queue = ref<Notification[]>([])
 
   function show(msg: string, type: 'error' | 'success' | 'info' | 'warning' = 'info', duration = 4000) {
-    message.value = msg
-    color.value = type
-    timeout.value = duration
-    isOpen.value = true
+    queue.value.push({ message: msg, color: type, timeout: duration })
+  }
+
+  function updateQueue(notifications: Notification[]) {
+    queue.value = notifications
   }
 
   function error(msg: string) {
@@ -22,5 +21,5 @@ export const useNotificationStore = defineStore('notification', () => {
     show(msg, 'success', 3000)
   }
 
-  return { isOpen, message, color, timeout, show, error, success }
+  return { queue, updateQueue, show, error, success }
 })

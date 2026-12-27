@@ -39,6 +39,12 @@ describe('isoToTimeParts and buildIsoFromParts', () => {
 })
 
 describe('resolveEndIso', () => {
+  it('сохраняет переход на следующие сутки при совпадении начала и конца', () => {
+    const start = buildIsoFromParts('2026-11-15T10:00:00Z', '09', '30')
+    const end = resolveEndIso(start, '09', '30')
+    expect(calcDurationSeconds(start, end)).toBe(86400)
+  })
+
   it('сохраняет дату начала, если конец позже начала', () => {
     expect(resolveEndIso('2026-11-15T09:00:00Z', '11', '00')).toBe('2026-11-15T11:00:00.000Z')
   })

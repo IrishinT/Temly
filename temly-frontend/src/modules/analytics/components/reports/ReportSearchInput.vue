@@ -48,21 +48,5 @@ watch(
     hide-details
     prepend-inner-icon="mdi-magnify"
     clearable
-    class="report-search-field"
   />
 </template>
-
-<style scoped>
-.report-search-field :deep(.v-field) {
-  background-color: var(--code-bg) !important;
-  border-radius: 12px;
-  color: var(--text-h);
-  font-size: 0.9rem;
-}
-.report-search-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-.report-search-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.45;
-}
-</style>

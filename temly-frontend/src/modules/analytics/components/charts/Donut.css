@@ -1,0 +1,24 @@
+.chart-card { min-width: 0; color: var(--text-primary); }
+.donut-with-legend { min-height: var(--chart-height); }
+.chart-wrapper { width: 168px; height: 168px; }
+.legend-list-container {
+  max-height: var(--chart-height);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+.legend-scroll-area { display: flex; flex-direction: column; gap: var(--space-1); }
+.legend-item {
+  min-height: var(--choice-row-height);
+  cursor: pointer;
+  transition: background var(--motion-standard) ease;
+}
+.legend-item:hover { background: var(--surface-hover-overlay); }
+.legend-color-dot { width: 10px; height: 10px; border-radius: var(--radius-chip); }
+.legend-title-line { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.legend-title { font-size: calc(var(--type-control-size) + 1px); font-weight: 500; line-height: 1.4; }
+.legend-title-line .legend-color-dot { margin: 0; }
+.item-text-container { overflow-wrap: anywhere; }
+.client-subtext, .percentage-badge { color: var(--text-secondary); }
+.duration-col, .percentage-badge { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.percentage-badge { font-weight: 600; }

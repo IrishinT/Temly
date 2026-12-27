@@ -1,4 +1,6 @@
 import type { ComputedRef, InjectionKey } from 'vue'
+import type { ProjectResponse } from '@/modules/projects/types'
+import type { TagResponse } from '@/modules/tags/types'
 
 /**
  * Где показан список записей. Трекер — личный список пользователя, отчёты — записи всех участников.
@@ -15,6 +17,7 @@ export interface TimeEntryContext {
 export const TRACKER_ENTRY_CONTEXT: TimeEntryContext = { mode: 'tracker', canDelete: true }
 
 export const timeEntryContextKey: InjectionKey<ComputedRef<TimeEntryContext>> = Symbol('timeEntryContext')
+export const timeEntryOptionsKey: InjectionKey<{ projects: ProjectResponse[]; tags: TagResponse[] }> = Symbol('timeEntryOptions')
 
 /**
  * Право править запись в отчётах: OWNER и ADMIN правят любые записи (TIME_ENTRIES_MANAGE_ALL),

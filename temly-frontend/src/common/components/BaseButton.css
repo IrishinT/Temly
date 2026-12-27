@@ -1,0 +1,272 @@
+:root .v-btn.button--default { font-weight: 500; }
+:root .v-btn.button--default:not(.v-btn--size-small, .v-btn--size-x-small) { font-size: var(--type-control-size); }
+
+:root .v-btn.button--primary-filled {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border-radius: var(--primary-button-radius);
+  color: var(--primary-button-text) !important;
+  background: var(--primary-button-fill) !important;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  box-shadow: var(--primary-button-shadow);
+  transition: background var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+
+@media (hover: hover) {
+  :root .v-btn.button--primary-filled:not(.v-btn--disabled):hover {
+    background: var(--primary-button-hover) !important;
+    box-shadow: var(--primary-button-shadow-hover);
+    transform: scale(1.05);
+  }
+}
+
+:root .v-btn.button--primary-filled:not(.v-btn--disabled):active {
+  background: var(--primary-button-pressed) !important;
+  box-shadow: var(--primary-button-shadow-pressed);
+  transform: translateY(0) scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+
+:root .v-btn.button--primary-filled:focus-visible {
+  outline: 2px solid var(--primary-button-focus);
+  outline-offset: 2px;
+}
+
+:root .v-btn.button--secondary {
+  font-weight: 500;
+  transition: background var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+
+:root .v-btn.button--secondary-neutral {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border: 0 !important;
+  border-radius: var(--primary-button-radius);
+  color: var(--secondary-text) !important;
+  background: var(--secondary-gradient-deep) !important;
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  box-shadow: var(--secondary-shadow-deep);
+}
+
+:root .v-btn.button--secondary-neutral:hover:not(.v-btn--disabled) {
+  background: var(--secondary-gradient-deep-hover) !important;
+  box-shadow: var(--secondary-shadow-deep-hover);
+  transform: scale(1.05);
+}
+
+:root .v-btn.button--secondary-neutral:active:not(.v-btn--disabled) {
+  background: var(--secondary-gradient-deep-pressed) !important;
+  box-shadow: var(--secondary-shadow-pressed);
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+
+:root .v-btn:is(.button--secondary-neutral, .button--outlined, .button--ghost):focus-visible {
+  outline: 2px solid var(--primary-button-focus);
+  outline-offset: 2px;
+}
+
+:root .v-btn.button--outlined {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-radius: var(--primary-button-radius);
+  border-color: var(--outlined-border);
+  color: var(--secondary-text);
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition: background-color var(--motion-standard) ease-out, border-color var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+
+:root .v-btn.button--outlined:hover:not(.v-btn--disabled) {
+  border-color: var(--outlined-hover-border);
+  background-color: var(--primary-hover-overlay) !important;
+  transform: scale(1.05);
+}
+
+:root .v-btn.button--outlined[aria-pressed="true"]:not(.v-btn--disabled) {
+  border-color: var(--primary);
+  background-color: var(--primary-hover-overlay);
+  color: var(--primary);
+}
+:root .v-btn.button--outlined:active:not(.v-btn--disabled) {
+  background-color: var(--primary-pressed-overlay) !important;
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+
+:root .v-btn.button--ghost {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border-color: transparent !important;
+  border-radius: var(--primary-button-radius);
+  color: var(--ghost-text) !important;
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition: background-color var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+
+:root .v-btn.button--ghost:hover:not(.v-btn--disabled) {
+  background-color: var(--primary-hover-overlay) !important;
+  transform: scale(1.05);
+}
+
+:root .v-btn.button--ghost:active:not(.v-btn--disabled) {
+  background-color: var(--primary-pressed-overlay) !important;
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast);
+}
+
+:root .v-btn.button--ghost.v-btn--size-small,
+:root .v-btn.button--semantic-soft.v-btn--size-small { height: 28px; min-height: 28px; padding-inline: 12px; border-radius: 8px; font-size: 0.75rem; }
+:root .entity-actions { gap: var(--space-1) !important; }
+:root .v-btn.button--ghost.entity-action { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
+:root .v-btn.entity-action .v-icon { font-size: 20px !important; }
+:root .v-btn.entity-action-edit { color: var(--primary) !important; }
+:root .v-btn.entity-action-archive { color: var(--text-secondary) !important; }
+:root .v-btn.entity-action-restore { color: var(--semantic-success) !important; }
+:root .v-btn.entity-action-delete { color: var(--semantic-danger) !important; }
+:root .v-btn.entity-action-restore:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 14%, transparent) !important; }
+:root .v-btn.entity-action-delete:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 14%, transparent) !important; }
+:root .v-btn.entity-action-restore:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 22%, transparent) !important; }
+:root .v-btn.entity-action-delete:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 22%, transparent) !important; }
+:root .v-btn.entity-action.v-btn--disabled { color: var(--ghost-disabled-text) !important; background-color: transparent !important; transform: none; }
+:root .v-btn.button--secondary-neutral.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
+:root .v-btn.button--outlined.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
+:root .v-btn.button--ghost.button--compact { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
+:root .v-btn.button--ghost.v-btn--size-x-small { height: 20px; min-height: 20px; padding-inline: 8px; border-radius: 6px; font-size: 0.625rem; }
+:root .v-btn.button--ghost.v-btn--density-compact:not(.v-btn--icon) { height: 24px; min-height: 24px; padding-inline: 8px; border-radius: 8px; }
+:root .v-btn.button--ghost.v-btn--density-compact.v-btn--icon { width: 28px; min-width: 28px; height: 28px; min-height: 28px; }
+:root .v-btn:is(.button--ghost, .button--semantic-soft).v-btn--icon { padding: 0; }
+
+:root .v-btn.button--primary-filled.v-btn--disabled {
+  opacity: 1 !important;
+  color: var(--disabled-text) !important;
+  background: var(--primary-disabled-bg) !important;
+  box-shadow: none;
+  transform: none;
+}
+
+:root .v-btn.button--secondary-neutral.v-btn--disabled {
+  opacity: 1 !important;
+  color: var(--secondary-disabled-text) !important;
+  background: var(--secondary-disabled-bg) !important;
+  box-shadow: none;
+  transform: none;
+}
+
+:root .v-btn.button--outlined.v-btn--disabled {
+  opacity: 1 !important;
+  border-color: var(--outlined-disabled-border) !important;
+  color: var(--outlined-disabled-text) !important;
+  background-color: transparent !important;
+  transform: none;
+}
+
+:root .v-btn.button--ghost.v-btn--disabled {
+  opacity: 1 !important;
+  border-color: transparent !important;
+  color: var(--ghost-disabled-text) !important;
+  background-color: transparent !important;
+  transform: none;
+}
+
+:root .v-btn.button--semantic {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border-radius: var(--primary-button-radius);
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition: background var(--motion-standard) ease-out, border-color var(--motion-standard) ease-out, color var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, filter var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+
+.button--semantic-filled-balanced {
+  --semantic-filled-success: linear-gradient(135deg, #36CB85 0%, #23B58A 100%);
+  --semantic-filled-warning: linear-gradient(135deg, #F3AE45 0%, #E38D32 100%);
+  --semantic-filled-danger: linear-gradient(135deg, #F5656C 0%, #E34450 100%);
+}
+:root .v-btn.button--semantic-filled.button--success { --semantic-filled-background: var(--semantic-filled-success); --semantic-filled-shadow: 0 4px 12px rgba(35, 181, 138, 0.28); --semantic-filled-shadow-hover: 0 7px 18px rgba(35, 181, 138, 0.4); }
+:root .v-btn.button--semantic-filled.button--warning { --semantic-filled-background: var(--semantic-filled-warning); --semantic-filled-shadow: 0 4px 12px rgba(227, 141, 50, 0.28); --semantic-filled-shadow-hover: 0 7px 18px rgba(227, 141, 50, 0.4); }
+:root .v-btn.button--semantic-filled.button--danger { --semantic-filled-background: var(--semantic-filled-danger); --semantic-filled-shadow: 0 4px 12px rgba(227, 68, 80, 0.28); --semantic-filled-shadow-hover: 0 7px 18px rgba(227, 68, 80, 0.4); }
+:root .v-btn.button--semantic-filled { color: #F7FBFF !important; background: var(--semantic-filled-background) !important; box-shadow: var(--semantic-filled-shadow); font-size: var(--type-control-size); font-weight: 600; letter-spacing: 0.015em; }
+:root .v-btn.button--semantic-filled:hover:not(.v-btn--disabled, .v-btn--loading) { filter: brightness(1.08); box-shadow: var(--semantic-filled-shadow-hover); transform: scale(1.05); }
+:root .v-btn.button--semantic-filled:active:not(.v-btn--disabled, .v-btn--loading) { filter: brightness(0.94); box-shadow: var(--secondary-shadow-pressed); transform: scale(0.98); transition-duration: var(--motion-fast); }
+
+:root .v-btn.button--semantic-outlined { border-width: 1px !important; border-style: solid !important; background: transparent !important; }
+:root .v-btn.button--semantic-outlined.button--success { color: var(--semantic-success) !important; border-color: var(--semantic-success-border) !important; }
+:root .v-btn.button--semantic-outlined.button--danger { color: var(--semantic-danger) !important; border-color: var(--semantic-danger-border) !important; }
+:root .v-btn.button--semantic-outlined.button--warning { color: var(--semantic-warning) !important; border-color: var(--semantic-warning-border) !important; }
+:root .v-btn.button--semantic-outlined:hover:not(.v-btn--disabled, .v-btn--loading) { background-color: var(--surface-hover-overlay) !important; transform: scale(1.05); }
+:root .v-btn.button--semantic-outlined:active:not(.v-btn--disabled, .v-btn--loading) { background-color: var(--surface-pressed-overlay) !important; transform: scale(0.98); transition-duration: var(--motion-fast); }
+
+:root .v-btn.button--semantic-soft {
+  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
+  padding-inline: var(--primary-button-padding);
+  border: 0 !important;
+  border-radius: var(--primary-button-radius);
+  background: var(--secondary-gradient-deep) !important;
+  font-size: var(--type-control-size);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  box-shadow: var(--secondary-shadow-deep);
+  transition: background var(--motion-standard) ease-out, box-shadow var(--motion-standard) ease-out, color var(--motion-standard) ease-out, transform var(--motion-standard) ease-out;
+}
+:root .v-btn.button--semantic-soft.button--success { color: var(--semantic-success) !important; }
+:root .v-btn.button--semantic-soft.button--warning { color: var(--semantic-warning) !important; }
+:root .v-btn.button--semantic-soft.button--danger { color: var(--semantic-danger) !important; }
+:root .v-btn.button--semantic-soft:hover:not(.v-btn--disabled, .v-btn--loading) { background: var(--secondary-gradient-deep-hover) !important; box-shadow: var(--secondary-shadow-deep-hover); transform: scale(1.05); }
+:root .v-btn.button--semantic-soft:active:not(.v-btn--disabled, .v-btn--loading) { background: var(--secondary-gradient-deep-pressed) !important; box-shadow: var(--secondary-shadow-pressed); transform: scale(0.98); transition-duration: var(--motion-fast); }
+:root .v-btn.button--semantic-soft.v-btn--disabled { opacity: 1 !important; color: var(--secondary-disabled-text) !important; background: var(--secondary-disabled-bg) !important; box-shadow: none; transform: none; }
+
+:root .v-btn.button--semantic:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+:root .v-btn.button--semantic-filled.v-btn--disabled {
+  opacity: 1 !important;
+  color: var(--disabled-text) !important;
+  background: var(--primary-disabled-bg) !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+:root .v-btn:is(.button--primary-filled, .button--secondary-neutral, .button--outlined, .button--ghost, .button--semantic-filled, .button--semantic-soft) .v-btn__loader .v-progress-circular {
+  color: currentColor !important;
+}
+:root .v-btn:is(.button--primary-filled, .button--secondary-neutral, .button--outlined, .button--ghost, .button--semantic-filled, .button--semantic-soft) .v-btn__loader .v-progress-circular__underlay {
+  color: currentColor !important;
+  opacity: 0.24;
+}
+:root .v-btn.button--semantic-outlined.v-btn--disabled {
+  opacity: 1 !important;
+  color: var(--outlined-disabled-text) !important;
+  background-color: transparent !important;
+  border-color: var(--outlined-disabled-border) !important;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .v-btn:is(.button--primary-filled, .button--secondary, .button--outlined, .button--ghost, .button--semantic) {
+    transition: none;
+  }
+
+  :root .v-btn:is(.button--primary-filled, .button--secondary, .button--outlined, .button--ghost, .button--semantic):hover,
+  :root .v-btn:is(.button--primary-filled, .button--secondary, .button--outlined, .button--ghost, .button--semantic):active {
+    transform: none;
+  }
+}

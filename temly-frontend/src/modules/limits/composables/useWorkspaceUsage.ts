@@ -11,7 +11,8 @@ export function isUsageFull(item: UsageItem | undefined): boolean {
 
 // Заполнение шкалы в процентах. Лимит 0 означает запрет: шкала полная
 export function usagePercent(item: UsageItem): number {
-  if (item.limit <= 0) return 100
+  if (item.limit < 0) return 0
+  if (item.limit === 0) return 100
   return Math.min(100, ((item.used ?? 0) / item.limit) * 100)
 }
 

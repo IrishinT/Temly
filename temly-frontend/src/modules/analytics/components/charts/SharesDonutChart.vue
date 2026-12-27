@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import DonutChart from '@/modules/analytics/components/charts/DonutChart.vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getPaletteColorHex, hexToRgba } from '@/common/utils/colors'
+import { hexToRgba } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { formatSummaryDuration } from '@/modules/tracker/utils/history'
 import { buildDisplayNames } from '@/common/utils/displayNames'
+import { ENTITY_PALETTE } from '@/common/ui/entityPalette'
+import { CHART_TOOLTIP, CHART_ACCENTS, CHART_OUTLINE_STYLE, CHART_SEGMENT_PAD_ANGLE } from '@/common/ui/chartTokens'
 import type { ClientShareDto, UserShareDto } from '../../types'
-import type VChart from 'vue-echarts'
-import type { DefaultLabelFormatterCallbackParams } from 'echarts'
+import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts'
 
 // Запись сегмента донат-диаграммы: внутренний уровень — клиенты, внешний — проекты
 interface DonutPoint {
@@ -34,9 +37,12 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const chartRef = ref<InstanceType<typeof VChart> | null>(null)
+const getEntityColor = useEntityColor()
+const userColors = Object.values(ENTITY_PALETTE)
 
-const USER_COLORS = ['#06b6d4', '#aa3bff', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f97316']
+function userColorAt(index: number) {
+  return userColors[index % userColors.length]
+}
 
 const totalSecondsSum = computed(() => {
   if (props.mode === 'clients') {
@@ -67,7 +73,7 @@ const legendList = computed(() => {
     }> = []
 
     props.clientShares.forEach((client) => {
-      const baseColor = getPaletteColorHex(client.color)
+      const baseColor = getEntityColor(client.color)
       client.projects.forEach((proj, idx) => {
         const opacity = Math.max(0.4, 1 - idx * 0.15)
         const projName = proj.projectName || t('reports.summary.noProject')
@@ -96,7 +102,7 @@ const legendList = computed(() => {
       key: String(u.userId),
       title: label,
       subtitle: '',
-      color: USER_COLORS[index % USER_COLORS.length],
+      color: userColorAt(index),
       totalSeconds: u.totalSeconds,
       percentage: sharePct,
       chartName: String(u.userId)
@@ -104,25 +110,7 @@ const legendList = computed(() => {
   }).sort((a, b) => b.totalSeconds - a.totalSeconds)
 })
 
-function highlightSector(name: string) {
-  if (!chartRef.value) return
-  chartRef.value.dispatchAction({
-    type: 'highlight',
-    seriesName: props.mode === 'clients' ? t('reports.charts.projects') : t('reports.charts.team'),
-    name
-  })
-}
-
-function downplaySector(name: string) {
-  if (!chartRef.value) return
-  chartRef.value.dispatchAction({
-    type: 'downplay',
-    seriesName: props.mode === 'clients' ? t('reports.charts.projects') : t('reports.charts.team'),
-    name
-  })
-}
-
-const chartOption = computed(() => {
+const chartOption = computed<EChartsOption>(() => {
   const total = totalSecondsSum.value
 
   if (props.mode === 'clients') {
@@ -130,7 +118,7 @@ const chartOption = computed(() => {
     const outerProjectData: DonutPoint[] = []
 
     props.clientShares.forEach((client) => {
-      const baseColor = getPaletteColorHex(client.color)
+      const baseColor = getEntityColor(client.color)
       const clientPct = total > 0 ? Math.round((client.totalSeconds / total) * 100) : 0
 
       innerClientData.push({
@@ -157,11 +145,9 @@ const chartOption = computed(() => {
     return {
       tooltip: {
         trigger: 'item',
-        confine: true,
-        backgroundColor: 'rgba(32, 34, 44, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.1)',
-        textStyle: { color: '#fff' },
-        formatter: (p: DefaultLabelFormatterCallbackParams) => {
+        ...CHART_TOOLTIP,
+        formatter: (params: TooltipComponentFormatterCallbackParams) => {
+          const p = Array.isArray(params) ? params[0] : params
           const d = p.data as DonutPoint
           const title = p.seriesIndex === 0 ? d.name : `${d.clientName} / ${d.name}`
           return `<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;max-width:280px;white-space:normal;line-height:1.4;">
@@ -177,7 +163,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['0%', '42%'],
           center: ['50%', '50%'],
-          itemStyle: { borderColor: '#20222c', borderWidth: 2 },
+          itemStyle: { ...CHART_OUTLINE_STYLE },
+          padAngle: CHART_SEGMENT_PAD_ANGLE,
           label: { show: false },
           data: innerClientData
         },
@@ -186,7 +173,8 @@ const chartOption = computed(() => {
           type: 'pie',
           radius: ['50%', '82%'],
           center: ['50%', '50%'],
-          itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+          itemStyle: { ...CHART_OUTLINE_STYLE, borderRadius: 4 },
+          padAngle: CHART_SEGMENT_PAD_ANGLE,
           label: { show: false },
           data: outerProjectData
         }
@@ -200,7 +188,7 @@ const chartOption = computed(() => {
       value: u.totalSeconds,
       name: String(u.userId),
       fullName: userDisplayNames.value.get(u.userId) ?? u.userName,
-      itemStyle: { color: USER_COLORS[index % USER_COLORS.length] },
+      itemStyle: { color: userColorAt(index) },
       percentage: sharePct
     }
   })
@@ -208,11 +196,9 @@ const chartOption = computed(() => {
   return {
     tooltip: {
       trigger: 'item',
-      confine: true,
-      backgroundColor: 'rgba(32, 34, 44, 0.95)',
-      borderColor: 'rgba(255, 255, 255, 0.1)',
-      textStyle: { color: '#fff' },
-      formatter: (p: DefaultLabelFormatterCallbackParams) => {
+      ...CHART_TOOLTIP,
+      formatter: (params: TooltipComponentFormatterCallbackParams) => {
+        const p = Array.isArray(params) ? params[0] : params
         const d = p.data as DonutPoint
         return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">${p.marker} <span style="font-weight:bold;">${d.fullName}</span></div>
                 <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:4px;"><span>${t('dashboard.charts.time')}</span> <b>${formatSummaryDuration(d.value)}</b></div>
@@ -225,7 +211,8 @@ const chartOption = computed(() => {
         type: 'pie',
         radius: ['50%', '82%'],
         center: ['50%', '50%'],
-        itemStyle: { borderRadius: 4, borderColor: '#20222c', borderWidth: 2 },
+        itemStyle: { ...CHART_OUTLINE_STYLE, borderRadius: 4 },
+        padAngle: CHART_SEGMENT_PAD_ANGLE,
         label: { show: false },
         data
       }
@@ -235,182 +222,22 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <v-card class="chart-card bg-surface border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
-    <div class="d-flex align-center ga-2 mb-2">
+  <v-card class="chart-card border rounded-xl pa-4 d-flex flex-column h-100" elevation="0">
+    <div class="d-flex align-center ga-2 mb-4">
       <v-icon
         :icon="mode === 'clients' ? 'mdi-briefcase-outline' : 'mdi-account-group'"
-        :color="mode === 'clients' ? '#06b6d4' : '#aa3bff'"
+        :color="mode === 'clients' ? CHART_ACCENTS.clients : CHART_ACCENTS.total"
         size="22"
       />
-      <span class="text-subtitle-1 font-weight-bold text-h">
+      <span class="ui-type-card-title">
         {{ title || (mode === 'clients' ? t('reports.charts.projectsShare') : t('reports.charts.teamWorkload')) }}
       </span>
     </div>
 
-    <div class="donut-with-legend d-flex flex-column flex-sm-row align-center flex-grow-1 min-w-0">
-      <div class="chart-wrapper flex-shrink-0">
-        <v-chart ref="chartRef" :option="chartOption" autoresize />
-      </div>
-
-      <div class="legend-list-container flex-grow-1 min-w-0 ml-sm-4 mt-3 mt-sm-0 w-100">
-        <div class="legend-scroll-area">
-          <div
-            v-for="item in legendList"
-            :key="item.key"
-            class="legend-item d-flex align-center px-3 py-1 rounded-lg cursor-pointer min-w-0"
-            :title="item.subtitle ? `${item.subtitle} / ${item.title}` : item.title"
-            @mouseenter="highlightSector(item.chartName)"
-            @mouseleave="downplaySector(item.chartName)"
-          >
-            <span class="legend-color-dot flex-shrink-0 mr-2" :style="{ backgroundColor: item.color }"></span>
-
-            <div class="min-w-0 item-text-container flex-shrink-1">
-              <span class="text-caption font-weight-bold text-h text-truncate d-block line-height-tight">
-                {{ item.title }}
-              </span>
-              <span v-if="item.subtitle" class="client-subtext text-truncate d-block">
-                {{ item.subtitle }}
-              </span>
-            </div>
-
-            <div class="leader-line flex-grow-1 mx-2"></div>
-
-            <div class="d-flex align-center ga-2 flex-shrink-0">
-              <span class="text-caption font-mono font-weight-medium text-h duration-col">
-                {{ formatSummaryDuration(item.totalSeconds) }}
-              </span>
-              <span class="percentage-badge">
-                {{ item.percentage }}%
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <DonutChart
+      :option="chartOption"
+      :items="legendList"
+      :series-name="mode === 'clients' ? t('reports.charts.projects') : t('reports.charts.team')"
+    />
   </v-card>
 </template>
-
-<style scoped>
-.bg-surface {
-  background: var(--code-bg) !important;
-}
-.text-h {
-  color: var(--text-h);
-}
-.min-w-0 {
-  min-width: 0;
-}
-.cursor-pointer {
-  cursor: pointer;
-}
-.font-mono {
-  font-family: var(--mono);
-}
-
-.chart-card {
-  container-type: inline-size;
-}
-
-.donut-with-legend {
-  height: 100%;
-  min-height: 240px;
-}
-.chart-wrapper {
-  width: 190px;
-  height: 190px;
-}
-.legend-list-container {
-  max-height: 240px;
-  overflow-y: auto;
-  padding-right: 6px;
-}
-
-.legend-list-container::-webkit-scrollbar {
-  width: 4px;
-}
-.legend-list-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-.legend-list-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-}
-.legend-list-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
-
-.legend-scroll-area {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
-}
-
-@container (min-width: 720px) {
-  .legend-scroll-area {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 24px;
-  }
-}
-
-.legend-item {
-  transition: background 0.15s ease;
-  min-height: 36px;
-}
-.legend-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-.legend-color-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-.line-height-tight {
-  line-height: 1.25;
-}
-.client-subtext {
-  font-size: 0.72rem !important;
-  color: var(--text);
-  opacity: 0.65;
-  line-height: 1.2;
-}
-
-.item-text-container {
-  min-width: 0;
-}
-
-.leader-line {
-  height: 1px;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
-  min-width: 14px;
-  align-self: center;
-}
-.legend-item:hover .leader-line {
-  border-bottom-color: rgba(255, 255, 255, 0.25);
-}
-
-.percentage-badge {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-  padding: 1px 5px;
-  line-height: 1.2;
-}
-.legend-item:hover .percentage-badge {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-h);
-}
-
-.duration-col {
-  text-align: right;
-  white-space: nowrap;
-}
-
-@media (max-width: 600px) {
-  .chart-wrapper {
-    width: 100%;
-    height: 180px;
-  }
-}
-</style>

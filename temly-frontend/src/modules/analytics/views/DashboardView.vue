@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import '@/modules/analytics/components/charts/Chart.css'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/common/api/client'
+import BaseButton from '@/common/components/BaseButton.vue'
+import EmptyState from '@/common/components/EmptyState.vue'
+import LoadingIndicator from '@/common/components/LoadingIndicator.vue'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { useDashboardFilters } from '../composables/useDashboardFilters'
 import { resolveOverviewTab, type OverviewTab } from '../utils/overviewTab'
@@ -30,7 +34,7 @@ function setTab(tab: OverviewTab) {
   router.replace({ query: { ...route.query, tab } })
 }
 
-const { data: dashboardData, isLoading, isError } = useQuery({
+const { data: dashboardData, isLoading, isError, refetch } = useQuery({
   queryKey: ['dashboard', workspaceStore.activeWorkspaceId, filters],
   queryFn: async () => {
     const params = { from: filters.from, to: filters.to, tz: filters.tz }
@@ -71,46 +75,26 @@ const isEmptyPeriod = computed(() => !dashboardData.value || dashboardData.value
     <LiveView v-if="activeTab === 'live'" />
 
     <main v-else>
-      <v-card v-if="isLoading" key="loading" class="pa-10 border rounded-xl bg-surface text-center" elevation="0">
-        <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
-        <p class="text-medium-emphasis mb-0">{{ t('dashboard.loading') }}</p>
-      </v-card>
+      <LoadingIndicator v-if="isLoading" key="loading" />
 
-      <v-alert v-else-if="isError" key="error" type="error" variant="tonal" class="rounded-xl border">
-        {{ t('dashboard.loadError') }}
-      </v-alert>
+      <EmptyState v-else-if="isError" key="error" icon="mdi-alert-circle-outline" :title="t('dashboard.loadError')">
+        <template #actions>
+          <BaseButton kind="outlined" prepend-icon="mdi-refresh" @click="refetch()">{{ t('common.retry') }}</BaseButton>
+        </template>
+      </EmptyState>
 
-      <v-card v-else-if="isEmptyPeriod" key="empty" class="pa-12 border rounded-xl bg-surface text-center" elevation="0">
-        <v-icon icon="mdi-chart-box-outline" size="56" class="text-medium-emphasis mb-3 opacity-40" />
-        <h3 class="text-h6 font-weight-bold mb-2">{{ t('dashboard.empty') }}</h3>
-        <p class="text-body-2 text-medium-emphasis mb-0">{{ t('dashboard.emptySub') }}</p>
-      </v-card>
+      <EmptyState v-else-if="isEmptyPeriod" key="empty" size="section" icon="mdi-chart-box-outline" :title="t('dashboard.empty')" :subtitle="t('dashboard.emptySub')" />
 
       <div v-else-if="dashboardData" key="content" class="dashboard-grid">
         <DashboardKpiCards :summary="dashboardData.summary" />
 
-        <v-row>
-          <v-col cols="12" lg="6"><TimelineStackedChart :timeline="dashboardData.projectTimeline" /></v-col>
-          <v-col cols="12" lg="6"><CumulativeAreaChart :timeline="dashboardData.projectTimeline" /></v-col>
-        </v-row>
-
-        <v-row class="mb-4">
-          <v-col cols="12" lg="6">
-            <!-- Используем универсальный SharesDonutChart с локализованным заголовком -->
-            <SharesDonutChart
-              :title="t('dashboard.charts.distributionTitle')"
-              :client-shares="dashboardData.clientShares"
-              mode="clients"
-            />
-          </v-col>
-          <v-col cols="12" lg="6"><AveragePulseChart :pulse="dashboardData.averagePulse" /></v-col>
-        </v-row>
+        <div class="chart-grid">
+          <TimelineStackedChart :timeline="dashboardData.projectTimeline" />
+          <CumulativeAreaChart :timeline="dashboardData.projectTimeline" />
+          <SharesDonutChart :title="t('dashboard.charts.distributionTitle')" :client-shares="dashboardData.clientShares" />
+          <AveragePulseChart :pulse="dashboardData.averagePulse" />
+        </div>
       </div>
     </main>
   </div>
 </template>
-
-<style scoped>
-.dashboard-view { display: flex; flex-direction: column; flex: 1; }
-.bg-surface { background: var(--code-bg) !important; border-color: var(--border) !important; }
-</style>

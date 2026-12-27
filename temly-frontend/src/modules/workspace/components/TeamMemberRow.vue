@@ -5,13 +5,16 @@ import dayjs from 'dayjs'
 import { useAuthStore } from '@/modules/auth/stores/auth'
 import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import { getPaletteColorHex } from '@/common/utils/colors'
+import BaseButton from '@/common/components/BaseButton.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import type { RoleChange, WorkspaceMemberResponse, WorkspaceRole } from '@/modules/workspace/types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   member: WorkspaceMemberResponse
   // Идет ли сейчас смена роли именно этого участника
   updating?: boolean
-}>()
+  canManageMembers?: boolean
+}>(), { canManageMembers: undefined })
 
 const emit = defineEmits<{
   (e: 'change-role', change: RoleChange): void
@@ -29,7 +32,7 @@ const canManage = computed(() => {
   // Нельзя управлять собой и Владельцем
   if (isCurrentUser.value || props.member.role === 'OWNER') return false
   // Нет базовых прав на управление командой?
-  if (!workspaceStore.canManageMembers) return false
+  if (!(props.canManageMembers ?? workspaceStore.canManageMembers)) return false
   // Админ не может управлять другими Админами
   if (workspaceStore.currentRole === 'ADMIN' && props.member.role === 'ADMIN') return false
 
@@ -79,7 +82,7 @@ const ROLE_COLORS: Record<WorkspaceRole, string> = {
   OWNER: getPaletteColorHex('COLOR_14'),
   ADMIN: getPaletteColorHex('COLOR_13'),
   MANAGER: getPaletteColorHex('COLOR_12'),
-  MEMBER: 'var(--text-h)'
+  MEMBER: 'var(--text-primary)'
 }
 
 function roleIcon(value: unknown) {
@@ -116,7 +119,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
     <!-- Аватар и имя -->
     <td class="py-3">
       <div class="d-flex align-center ga-3 text-truncate">
-        <v-avatar color="var(--accent-bg)" size="36" class="flex-shrink-0">
+        <v-avatar color="var(--selection-bg)" size="36" class="flex-shrink-0">
           <span class="text-primary font-weight-bold text-caption">
             {{ getInitials(member.userName, member.email) }}
           </span>
@@ -141,6 +144,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
     <!-- Роль: редактируемая - селект, нередактируемая - то же поле без стрелки -->
     <td class="py-2">
+      <FormControls fill="dark" typography="control" menu-typography="menu">
       <v-select
         :model-value="member.role"
         :items="canManage ? roleOptions : lockedRoleItems"
@@ -174,6 +178,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
           <v-icon icon="mdi-lock-outline" size="16" class="text-medium-emphasis" :title="t('team.roleLocked')" />
         </template>
       </v-select>
+      </FormControls>
     </td>
 
     <!-- Дата добавления -->
@@ -183,15 +188,11 @@ function onRoleSelect(newRole: WorkspaceRole) {
 
     <!-- Кнопка исключения из команды -->
     <td class="text-right">
-      <v-btn
-        v-if="canManage"
-        icon="mdi-account-remove-outline"
-        variant="text"
-        size="small"
-        color="error"
-        :title="t('team.removeFromTeam')"
-        @click="emit('remove', member)"
-      />
+      <v-tooltip v-if="canManage" :text="t('team.removeMemberTooltip')" content-class="edited-tooltip">
+        <template #activator="{ props: tooltipProps }">
+          <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-account-remove-outline" class="entity-action entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
+        </template>
+      </v-tooltip>
     </td>
   </tr>
 </template>
@@ -199,7 +200,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 <style scoped>
 .member-row td {
   border-bottom: 1px solid var(--border) !important;
-  color: var(--text-h);
+  color: var(--text-primary);
 }
 
 /* min-width: 0 нужен, чтобы имя в flex-контейнере могло сжиматься и обрезаться */
@@ -212,7 +213,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
 }
 
 .text-primary {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .role-select-field {
@@ -221,30 +222,6 @@ function onRoleSelect(newRole: WorkspaceRole) {
 }
 
 /* Поле селекта и поле только для чтения выглядят одинаково */
-.role-select-field :deep(.v-field) {
-  background-color: var(--card-bg) !important;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  color: var(--text-h);
-}
-
-
-.role-select-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.role-select-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.5;
-}
-
-.role-select-field :deep(.v-select__selection-text) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
 /* Нередактируемая роль: без стрелки, без реакции на наведение */
 .role-select-locked :deep(.v-select__menu-icon) {
   display: none;

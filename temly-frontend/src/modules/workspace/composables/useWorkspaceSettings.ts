@@ -5,7 +5,7 @@ import { useWorkspaceStore } from '@/modules/workspace/stores/workspace'
 import type { WorkspaceSettingsResponse } from '@/modules/workspace/types'
 
 // Настройки текущего пространства. Общий ключ кэша: настройки, трекер и проекты видят одни данные
-export function useWorkspaceSettings() {
+export function useWorkspaceSettings(enabled: () => boolean = () => true) {
   const workspaceStore = useWorkspaceStore()
 
   return useQuery({
@@ -16,6 +16,6 @@ export function useWorkspaceSettings() {
       )
       return res.data
     },
-    enabled: computed(() => !!workspaceStore.activeWorkspaceId)
+    enabled: computed(() => enabled() && !!workspaceStore.activeWorkspaceId)
   })
 }

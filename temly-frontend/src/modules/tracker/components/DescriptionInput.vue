@@ -2,7 +2,8 @@
 import { ref, watch, inject } from 'vue'
 import type { Ref } from 'vue'
 import type { SuggestedTask } from '@/modules/tracker/types'
-import { getPaletteColorHex, hexToRgba, isPaletteColor } from '@/common/utils/colors'
+import { hexToRgba, isPaletteColor } from '@/common/utils/colors'
+import { useEntityColor } from '@/common/composables/useEntityColor'
 import { getVuetifyRaw } from '@/common/utils/vuetifyItems'
 
 const props = withDefaults(
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const recentTasks = inject<Ref<SuggestedTask[]>>('recentTasks', ref([]))
+const getEntityColor = useEntityColor()
 const internalValue = ref<string | SuggestedTask | null>(props.modelValue || null)
 
 watch(
@@ -36,9 +38,9 @@ watch(
 )
 
 function safeColor(colorObj: unknown): string {
-  if (!colorObj) return 'var(--text-medium-emphasis)'
+  if (!colorObj) return 'var(--text-secondary)'
   if (typeof colorObj === 'string' && colorObj.startsWith('#')) return colorObj
-  return getPaletteColorHex(isPaletteColor(colorObj) ? colorObj : null)
+  return getEntityColor(isPaletteColor(colorObj) ? colorObj : null)
 }
 
 function onInput() {
@@ -95,8 +97,8 @@ function getTask(item: unknown): SuggestedTask {
     hide-details
     hide-no-data
     menu-icon=""
-    class="description-input-field"
-    :menu-props="{ maxWidth: 0 }"
+    class="description-input-field form-field"
+    :menu-props="{ contentClass: 'selection-menu' }"
     @input="onInput"
     @update:model-value="onModelUpdate"
     @blur="onBlur"
@@ -139,7 +141,7 @@ function getTask(item: unknown): SuggestedTask {
             <div
               v-for="tag in getTask(item).tags"
               :key="tag.id"
-              class="d-inline-flex align-center px-2 rounded tag-badge"
+              class="d-inline-flex align-center px-2 rounded tag-badge entity-tag"
               :style="{
                 backgroundColor: hexToRgba(safeColor(tag.color), 0.15),
                 color: safeColor(tag.color)
@@ -157,26 +159,6 @@ function getTask(item: unknown): SuggestedTask {
 </template>
 
 <style scoped>
-.description-input-field :deep(.v-field) {
-  background-color: var(--card-bg) !important;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  color: var(--text-h);
-  font-weight: 500;
-}
-
-.description-input-field :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.2;
-}
-
-.description-input-field :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.5;
-}
-
-.description-input-field :deep(.v-field--focused .v-field__outline) {
-  --v-field-border-opacity: 1;
-}
-
 .suggestion-item {
   border-bottom: 1px solid var(--border);
   transition: background-color 0.15s ease;
@@ -186,13 +168,14 @@ function getTask(item: unknown): SuggestedTask {
 }
 
 .task-description {
-  font-size: 1rem;
-  color: var(--text-h);
+  font-size: var(--type-card-size);
+  color: var(--text-primary);
   letter-spacing: 0.01em;
 }
 
 .project-inline {
-  font-size: 0.88rem;
+  max-width: 60%;
+  font-size: var(--type-control-size);
   line-height: 1.2;
 }
 
@@ -204,7 +187,7 @@ function getTask(item: unknown): SuggestedTask {
   max-width: 260px;
 }
 
-.text-h { color: var(--text-h); }
+.text-h { color: var(--text-primary); }
 
 .tag-badge {
   height: 22px;
@@ -212,7 +195,6 @@ function getTask(item: unknown): SuggestedTask {
 }
 
 .tag-name {
-  font-size: 0.74rem;
   line-height: 1.2;
   padding-bottom: 1px;
   max-width: 140px;

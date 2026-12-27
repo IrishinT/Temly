@@ -59,33 +59,28 @@ function changeLanguage(code: string) {
   >
     <!-- Шапка сайдбара (Логотип и кнопка сворачивания) -->
     <div v-if="isRail" class="d-flex justify-center py-2">
-      <v-btn
-        icon="mdi-menu"
-        variant="text"
-        @click="isRail = false"
-      ></v-btn>
+      <v-tooltip :text="t('sidebar.expand')">
+        <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-menu" variant="text" :aria-label="t('sidebar.expand')" @click="isRail = false" /></template>
+      </v-tooltip>
     </div>
 
     <!-- В развернутом состоянии: логотип, кнопка сворачивания и меню пространств -->
     <div v-else class="sidebar-header pb-2">
       <div class="d-flex align-center justify-space-between px-3 py-2">
-        <span class="text-h6 font-weight-bold">Temly</span>
-        <v-btn
-          icon="mdi-chevron-left"
-          variant="text"
-          size="small"
-          @click="isRail = true"
-        ></v-btn>
+        <span class="sidebar-brand text-h6 font-weight-black text-primary">Temly</span>
+        <v-tooltip :text="t('sidebar.collapse')">
+          <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" size="small" :aria-label="t('sidebar.collapse')" @click="isRail = true" /></template>
+        </v-tooltip>
       </div>
 
       <!-- Вынесенный селектор пространства -->
       <WorkspaceSelector />
     </div>
 
-    <v-divider></v-divider>
+    <v-divider />
 
     <!-- Основное меню -->
-    <v-list density="compact" nav slim class="mt-2">
+    <v-list density="compact" nav slim class="sidebar-nav mt-2">
       <!-- Секция Трекинг -->
       <v-list-subheader v-show="!isRail" class="text-caption font-weight-bold">
         {{ t('sidebar.tracking') }}
@@ -149,7 +144,7 @@ function changeLanguage(code: string) {
 
     <!-- Нижняя часть (Пользователь и выход) -->
     <template v-slot:append>
-      <v-divider></v-divider>
+      <v-divider />
       <v-list density="compact" nav slim>
         <!-- Выпадающее меню выбора языка -->
         <v-menu location="end" offset="10">
@@ -198,7 +193,7 @@ function changeLanguage(code: string) {
           link
         >
           <template #prepend>
-            <v-avatar color="var(--accent-bg)" size="26" class="mr-3">
+            <v-avatar color="var(--selection-bg)" size="26" class="mr-3">
               <span class="text-primary font-weight-bold" style="font-size: 0.75rem;">
                 {{ auth.initials }}
               </span>
@@ -228,14 +223,42 @@ function changeLanguage(code: string) {
 }
 
 .sidebar-drawer {
-  background: var(--code-bg) !important;
+  background: var(--surface) !important;
   border-right: 1px solid var(--border) !important;
+}
+
+.sidebar-nav :deep(.v-list-item) {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.sidebar-nav :deep(.v-list-item__prepend .v-icon) {
+  transition: color 180ms ease;
+}
+
+.sidebar-nav :deep(.v-list-item--active) {
+  background: var(--selection-bg);
+  color: var(--primary) !important;
+}
+
+.sidebar-nav :deep(.v-list-item--active .v-list-item-title) {
+  font-weight: 600;
+}
+
+.sidebar-nav :deep(.v-list-item:not(.v-list-item--active) .v-list-item__prepend > .v-icon) {
+  color: var(--text-secondary);
 }
 
 .sidebar-drawer :deep(.v-list-item-title),
 .sidebar-drawer :deep(.v-list-subheader__text) {
   line-height: 1.4 !important;
   overflow: visible !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav :deep(.v-list-item),
+  .sidebar-nav :deep(.v-list-item__prepend .v-icon) {
+    transition-duration: 0.01ms;
+  }
 }
 
 .text-error {

@@ -6,11 +6,18 @@ import { VueQueryPlugin, type VueQueryPluginOptions } from '@tanstack/vue-query'
 // Vuetify
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
-import { createVuetify } from 'vuetify'
+import { vuetify } from '@/common/ui/vuetify'
 
 import App from './App.vue'
 import router from './router'
 import './style.css'
+import '@/common/ui/fonts.css'
+import '@/common/ui/tokens.css'
+import '@/common/components/BaseButton.css'
+import '@/common/components/DialogActions.css'
+import '@/common/components/DialogFrame.css'
+import '@/common/components/FormControls.css'
+import '@/common/components/NumberField.css'
 
 import { detectLocale, i18n } from '@/common/locales'
 import dayjs from 'dayjs'
@@ -24,26 +31,6 @@ import { GridComponent, TooltipComponent, LegendComponent, TitleComponent, Visua
 import VChart from 'vue-echarts'
 
 dayjs.locale(detectLocale())
-
-const temlyTheme = {
-  dark: true,
-  colors: {
-    background: '#121318', // Основной фон приложения (--bg)
-    surface: '#20222c',    // Фон карточек, меню, селектов (--card-bg)
-    primary: '#aa3bff',    // Наш фиолетовый акцент (--accent)
-    error: '#ef4444',
-    success: '#22c55e'
-  }
-}
-
-const vuetify = createVuetify({
-  theme: {
-    defaultTheme: 'temlyTheme',
-    themes: {
-      temlyTheme,
-    }
-  }
-})
 
 // Настройки кэширования TanStack Query
 const vueQueryPluginOptions: VueQueryPluginOptions = {

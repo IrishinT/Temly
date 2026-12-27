@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BaseButton from '@/common/components/BaseButton.vue'
+import DialogActions from '@/common/components/DialogActions.vue'
+import DialogFrame from '@/common/components/DialogFrame.vue'
+import FormControls from '@/common/components/FormControls.vue'
 import type { ProjectResponse, UpdateProjectRequest } from '@/modules/projects/types'
 
 const props = defineProps<{
@@ -40,55 +44,24 @@ function handleSave() {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="480" @update:model-value="emit('update:modelValue', $event)">
-    <v-card class="bg-surface border rounded-xl pa-2">
-      <v-card-title class="pt-4 px-5 text-h6 font-weight-bold">
+    <DialogFrame variant="form" class="rounded-xl pa-2" header-class="pt-4 px-5 text-h6" content-class="px-5 pt-3 pb-5" actions-class="px-5 pb-4 pt-0">
+      <template #header>
         {{ t('projects.dialog.editTitle') }}
-      </v-card-title>
+      </template>
 
-      <v-card-text class="px-5 pt-3 pb-5">
-        <label class="d-block text-caption text-medium-emphasis mb-2 font-weight-medium">{{ t('projects.dialog.nameLabel') }}</label>
-        <input
-          v-model="name"
-          type="text"
-          class="custom-input"
-          autofocus
-          @input="emit('clear-error')"
-          @keydown.enter="handleSave"
-        />
-        <div v-if="error" class="text-error text-caption mt-1">{{ error }}</div>
-      </v-card-text>
+      <template #content>
+        <FormControls>
+          <label class="form-field-label d-block mb-3">{{ t('projects.dialog.nameLabel') }}</label>
+          <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" maxlength="100" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
+        </FormControls>
+      </template>
 
-      <v-card-actions class="px-5 pb-4 pt-0 d-flex justify-end ga-3">
-        <v-btn variant="text" class="text-none font-weight-medium px-4" :disabled="loading" @click="emit('update:modelValue', false)">
-          {{ t('common.cancel') }}
-        </v-btn>
-        <v-btn
-          color="primary"
-          variant="flat"
-          class="text-none font-weight-bold px-6 rounded-lg"
-          :loading="loading"
-          :disabled="!name.trim()"
-          @click="handleSave"
-        >
-          {{ t('common.save') }}
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+      <template #actions>
+        <DialogActions layout="form">
+          <BaseButton kind="secondary" intent="cancel" :disabled="loading" @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</BaseButton>
+          <BaseButton kind="primary" intent="confirm" :loading="loading" :disabled="!name.trim()" @click="handleSave">{{ t('common.save') }}</BaseButton>
+        </DialogActions>
+      </template>
+    </DialogFrame>
   </v-dialog>
 </template>
-
-<style scoped>
-.bg-surface { background: var(--code-bg) !important; }
-.custom-input {
-  width: 100%;
-  padding: 0.75rem 0.85rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  outline: none;
-  font-size: 0.95rem;
-}
-.custom-input:focus { border-color: var(--accent); }
-.text-error { color: #ef4444 !important; }
-</style>
