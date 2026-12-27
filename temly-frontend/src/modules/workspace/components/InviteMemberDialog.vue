@@ -63,7 +63,7 @@ function handleSubmit() {
 
       <v-card-text class="px-5 pt-3 pb-2 d-flex flex-column ga-3">
         <div>
-          <label class="d-block mb-1 ui-kit-fill-label">
+          <label class="d-block mb-1 form-field-label">
             {{ t('team.userEmailLabel') }}
           </label>
           <FormControls fill="light" typography="control">

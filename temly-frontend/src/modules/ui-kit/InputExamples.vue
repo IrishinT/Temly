@@ -39,11 +39,11 @@ const numericModes = [
             <h3 class="text-body-1 font-weight-medium mb-4">Текстовые поля</h3>
             <div class="ui-kit-client-fields">
               <div class="ui-kit-fill-control">
-                <label class="ui-kit-fill-label">Название</label>
+                <label class="form-field-label">Название</label>
                 <v-text-field v-model="name" placeholder="Введите название" hide-details />
               </div>
               <div class="ui-kit-fill-control">
-                <label class="ui-kit-fill-label">Описание</label>
+                <label class="form-field-label">Описание</label>
                 <v-textarea v-model="notes" rows="2" auto-grow maxlength="200" counter="200" persistent-counter placeholder="Дополнительная информация" />
               </div>
             </div>
@@ -60,7 +60,7 @@ const numericModes = [
                   <p class="ui-kit-number-usage">{{ item.description }}</p>
                 </div>
                 <div class="ui-kit-fill-control">
-                  <label class="ui-kit-fill-label">Время</label>
+                  <label class="form-field-label">Время</label>
                   <NumberField v-model="hours" :mode="item.mode" aria-label="Время" unit="ч" :step="0.25" :increment="0.25" :allow-decimal="true" />
                 </div>
               </section>

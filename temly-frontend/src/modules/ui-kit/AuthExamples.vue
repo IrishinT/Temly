@@ -111,16 +111,16 @@ onUnmounted(() => {
             <FormControls fill="light">
               <div class="d-flex flex-column ga-3">
                 <div v-if="mode === 'register'" class="d-flex flex-column ga-1">
-                  <label for="ui-kit-auth-name" class="ui-kit-fill-label">Имя</label>
+                  <label for="ui-kit-auth-name" class="form-field-label">Имя</label>
                   <v-text-field id="ui-kit-auth-name" v-model="name" aria-label="Имя" hide-details="auto" :error="showValidation && !nameValid" :error-messages="showValidation && !nameValid ? ['Введите имя не короче двух символов'] : []" />
                 </div>
                 <div v-if="mode !== 'reset'" class="d-flex flex-column ga-1">
-                  <label for="ui-kit-auth-email" class="ui-kit-fill-label">Электронная почта</label>
+                  <label for="ui-kit-auth-email" class="form-field-label">Электронная почта</label>
                   <v-text-field id="ui-kit-auth-email" v-model="email" aria-label="Электронная почта" type="email" autocomplete="email" hide-details="auto" :error="showValidation && !emailValid" :error-messages="showValidation && !emailValid ? ['Проверьте адрес электронной почты'] : []" />
                 </div>
                 <template v-if="mode === 'login' || mode === 'register' || mode === 'reset'">
                   <div class="d-flex flex-column ga-1">
-                    <label for="ui-kit-auth-password" class="ui-kit-fill-label">{{ mode === 'reset' ? 'Новый пароль' : 'Пароль' }}</label>
+                    <label for="ui-kit-auth-password" class="form-field-label">{{ mode === 'reset' ? 'Новый пароль' : 'Пароль' }}</label>
                     <PasswordField
                       id="ui-kit-auth-password"
                       v-model="password"
@@ -132,7 +132,7 @@ onUnmounted(() => {
                     />
                   </div>
                   <div v-if="mode === 'register' || mode === 'reset'" class="d-flex flex-column ga-1">
-                    <label for="ui-kit-register-confirm" class="ui-kit-fill-label">Повторите пароль</label>
+                    <label for="ui-kit-register-confirm" class="form-field-label">Повторите пароль</label>
                     <PasswordField
                       id="ui-kit-register-confirm"
                       v-model="passwordConfirmation"
@@ -180,7 +180,7 @@ onUnmounted(() => {
       <h3 class="text-subtitle-1 font-weight-bold mb-3">Пароль и безопасность</h3>
       <div class="ui-kit-fill-demo">
         <FormControls fill="light">
-          <label for="ui-kit-auth-demo-password" class="ui-kit-fill-label">Демонстрационный пароль</label>
+          <label for="ui-kit-auth-demo-password" class="form-field-label">Демонстрационный пароль</label>
           <PasswordField id="ui-kit-auth-demo-password" v-model="password" autocomplete="off" />
         </FormControls>
       </div>

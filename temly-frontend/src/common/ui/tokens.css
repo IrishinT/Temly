@@ -7,7 +7,6 @@
   --border: rgb(var(--v-theme-border));
   --control-border: rgb(var(--v-theme-control-border));
   --primary: rgb(var(--v-theme-primary));
-  --primary-hover: rgb(var(--v-theme-primary-hover));
   --primary-pressed: rgb(var(--v-theme-primary-pressed));
   --text-primary: rgb(var(--v-theme-text-primary));
   --text-secondary: rgb(var(--v-theme-text-secondary));
@@ -36,7 +35,6 @@
   --secondary-gradient-deep: linear-gradient(135deg, #394452 0%, #2A323D 100%);
   --secondary-gradient-deep-hover: linear-gradient(135deg, #434E5C 0%, #343D48 100%);
   --secondary-gradient-deep-pressed: linear-gradient(135deg, #303A46 0%, #252D37 100%);
-  --secondary-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
   --secondary-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.2);
   --secondary-shadow-deep: 0 4px 10px rgba(0, 0, 0, 0.26);
   --secondary-shadow-deep-hover: 0 6px 15px rgba(0, 0, 0, 0.34);

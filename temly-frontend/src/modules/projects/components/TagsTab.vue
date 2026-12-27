@@ -59,9 +59,9 @@ const creatingTag = ref(false)
           {{ tag.name }}
         </div>
 
-        <div v-if="canManage" class="ui-kit-entity-actions d-flex align-center">
-          <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="ui-kit-entity-action ui-kit-entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-tag', tag)" />
-          <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('common.delete')" :title="t('common.delete')" @click="emit('delete-tag', tag.id)" />
+        <div v-if="canManage" class="entity-actions d-flex align-center">
+          <BaseButton kind="ghost" compact icon="mdi-pencil-outline" class="entity-action entity-action-edit" :aria-label="t('common.edit')" :title="t('common.edit')" @click="emit('edit-tag', tag)" />
+          <BaseButton kind="ghost" compact icon="mdi-trash-can-outline" class="entity-action entity-action-delete" :aria-label="t('common.delete')" :title="t('common.delete')" @click="emit('delete-tag', tag.id)" />
         </div>
       </div>
     </TransitionGroup>

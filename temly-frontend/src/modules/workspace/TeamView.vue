@@ -328,7 +328,7 @@ function closeReissueDialog() {
                       <template #activator="{ props }"><BaseButton v-bind="props" kind="ghost" compact icon="mdi-link-variant-plus" :aria-label="t('team.reissueLink')" @click="openReissueDialog(inv)" /></template>
                     </v-tooltip>
                     <v-tooltip :text="t('team.revokeInvite')" content-class="edited-tooltip">
-                      <template #activator="{ props }"><BaseButton v-bind="props" kind="ghost" compact icon="mdi-close-circle-outline" class="ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="revokeTarget = inv" /></template>
+                      <template #activator="{ props }"><BaseButton v-bind="props" kind="ghost" compact icon="mdi-close-circle-outline" class="entity-action-delete" :aria-label="t('team.revokeInvite')" @click="revokeTarget = inv" /></template>
                     </v-tooltip>
                   </div>
                 </td>

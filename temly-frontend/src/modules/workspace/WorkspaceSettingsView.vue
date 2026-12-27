@@ -347,7 +347,7 @@ const readonlyRows = computed(() => {
         <v-row dense>
         <v-col cols="12" md="6">
         <div class="input-group">
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ t('settings.workspaceNameLabel') }}
           </label>
           <v-text-field
@@ -362,7 +362,7 @@ const readonlyRows = computed(() => {
 
         <v-col cols="12" md="6" v-if="!isPersonal">
         <div>
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ t('settings.companyNameLabel') }}
           </label>
           <v-text-field
@@ -376,7 +376,7 @@ const readonlyRows = computed(() => {
 
         <v-col cols="12" md="6">
         <div>
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ t('settings.countryLabel') }}
           </label>
           <v-select
@@ -406,7 +406,7 @@ const readonlyRows = computed(() => {
 
         <v-col v-if="!isPersonal" cols="12" md="6">
         <div>
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ t('settings.timeZoneLabel') }}
           </label>
           <v-autocomplete
@@ -422,7 +422,7 @@ const readonlyRows = computed(() => {
 
         <v-col v-if="!isPersonal" cols="12" md="6">
         <div>
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ taxIdLabel }}
           </label>
           <v-text-field
@@ -438,7 +438,7 @@ const readonlyRows = computed(() => {
 
         <v-col v-if="!isPersonal" cols="12">
         <div>
-          <label class="d-block ui-kit-fill-label mb-1">
+          <label class="d-block form-field-label mb-1">
             {{ t('settings.companyAddressLabel') }}
           </label>
           <v-textarea

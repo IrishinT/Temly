@@ -103,7 +103,7 @@ function close() {
         </div>
 
         <div v-else>
-          <label class="d-block mb-2 ui-kit-fill-label">
+          <label class="d-block mb-2 form-field-label">
             {{ t('settings.transferEmailLabel') }}
           </label>
           <FormControls fill="dark" typography="control" menu-typography="menu">

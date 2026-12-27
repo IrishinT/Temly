@@ -26,13 +26,13 @@ const rateError = computed(() => props.rateError ?? (isHourlyRateValid(String(ho
 <template>
   <v-row density="compact">
     <v-col cols="12" sm="8">
-      <label class="d-block ui-kit-fill-label mb-1">{{ props.rateLabel }}</label>
+      <label class="d-block form-field-label mb-1">{{ props.rateLabel }}</label>
       <NumberField v-model="hourlyRate" mode="stepper" fill="light" :aria-label="props.rateLabel" :unit="currencyUnit" show-unit :disabled="props.rateDisabled" :readonly="props.readonly" :min="0" :max="HOURLY_RATE_MAX" :max-integer-digits="6" :precision="2" :step="0.01" :increment="100" :snap-on-change="false" :error="Boolean(rateError)" />
       <p v-if="rateError" class="text-caption text-error mt-1 mb-0">{{ rateError }}</p>
       <p v-else-if="props.rateHint" class="text-caption text-medium-emphasis mt-1 mb-0">{{ props.rateHint }}</p>
     </v-col>
     <v-col cols="12" sm="4">
-      <label class="d-block ui-kit-fill-label mb-1">{{ props.currencyLabel }}</label>
+      <label class="d-block form-field-label mb-1">{{ props.currencyLabel }}</label>
       <v-select v-model="currency" :items="currencies" item-title="title" item-value="value" :disabled="props.currencyDisabled" :readonly="props.readonly" hide-details />
     </v-col>
   </v-row>

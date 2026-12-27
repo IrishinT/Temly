@@ -129,18 +129,18 @@
 
 :root .v-btn.button--ghost.v-btn--size-small,
 :root .v-btn.button--semantic-soft.v-btn--size-small { height: 28px; min-height: 28px; padding-inline: 12px; border-radius: 8px; font-size: 0.75rem; }
-:root .ui-kit-entity-actions { gap: var(--space-1) !important; }
-:root .v-btn.button--ghost.ui-kit-entity-action { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
-:root .v-btn.ui-kit-entity-action .v-icon { font-size: 20px !important; }
-:root .v-btn.ui-kit-entity-action-edit { color: var(--primary) !important; }
-:root .v-btn.ui-kit-entity-action-archive { color: var(--text-secondary) !important; }
-:root .v-btn.ui-kit-entity-action-restore { color: var(--semantic-success) !important; }
-:root .v-btn.ui-kit-entity-action-delete { color: var(--semantic-danger) !important; }
-:root .v-btn.ui-kit-entity-action-restore:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 14%, transparent) !important; }
-:root .v-btn.ui-kit-entity-action-delete:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 14%, transparent) !important; }
-:root .v-btn.ui-kit-entity-action-restore:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 22%, transparent) !important; }
-:root .v-btn.ui-kit-entity-action-delete:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 22%, transparent) !important; }
-:root .v-btn.ui-kit-entity-action.v-btn--disabled { color: var(--ghost-disabled-text) !important; background-color: transparent !important; transform: none; }
+:root .entity-actions { gap: var(--space-1) !important; }
+:root .v-btn.button--ghost.entity-action { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
+:root .v-btn.entity-action .v-icon { font-size: 20px !important; }
+:root .v-btn.entity-action-edit { color: var(--primary) !important; }
+:root .v-btn.entity-action-archive { color: var(--text-secondary) !important; }
+:root .v-btn.entity-action-restore { color: var(--semantic-success) !important; }
+:root .v-btn.entity-action-delete { color: var(--semantic-danger) !important; }
+:root .v-btn.entity-action-restore:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 14%, transparent) !important; }
+:root .v-btn.entity-action-delete:hover:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 14%, transparent) !important; }
+:root .v-btn.entity-action-restore:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-success) 22%, transparent) !important; }
+:root .v-btn.entity-action-delete:active:not(.v-btn--disabled) { background-color: color-mix(in srgb, var(--semantic-danger) 22%, transparent) !important; }
+:root .v-btn.entity-action.v-btn--disabled { color: var(--ghost-disabled-text) !important; background-color: transparent !important; transform: none; }
 :root .v-btn.button--secondary-neutral.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
 :root .v-btn.button--outlined.button--compact { width: 36px !important; min-width: 36px !important; height: 36px !important; min-height: 36px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }
 :root .v-btn.button--ghost.button--compact { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; border-radius: var(--radius-control) !important; }

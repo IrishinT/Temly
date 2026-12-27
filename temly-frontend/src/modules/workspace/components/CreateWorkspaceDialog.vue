@@ -76,7 +76,7 @@ async function handleCreate() {
       </template>
 
       <template #content>
-        <label class="d-block mb-1 ui-kit-fill-label">
+        <label class="d-block mb-1 form-field-label">
           {{ t('team.workspaceNameLabel') }}
         </label>
         <FormControls fill="light" typography="control">

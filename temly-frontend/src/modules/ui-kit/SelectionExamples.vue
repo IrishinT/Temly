@@ -57,7 +57,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <h4>Одиночный выбор</h4>
             <span>Клиент отчёта</span>
           </div>
-          <label class="ui-kit-selection-label">Клиент</label>
+          <label class="form-field-label">Клиент</label>
           <v-select
             v-model="client"
             :items="clientItems"
@@ -73,7 +73,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <h4>Множественный выбор</h4>
             <span>Проекты для отчёта</span>
           </div>
-          <label class="ui-kit-selection-label">Проекты</label>
+          <label class="form-field-label">Проекты</label>
           <v-select
             v-model="selectedProjects"
             :items="projectItems"
@@ -93,7 +93,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <h4>Autocomplete</h4>
             <span>Поиск проекта</span>
           </div>
-          <label class="ui-kit-selection-label">Проект</label>
+          <label class="form-field-label">Проект</label>
           <v-autocomplete
             v-model="autocompleteProject"
             :items="projectItems"
@@ -113,7 +113,7 @@ function setProjectFilter(filter: string, value: boolean | null) {
             <h4>Нет результатов</h4>
             <span>Состояние поиска</span>
           </div>
-          <label class="ui-kit-selection-label">Проект</label>
+          <label class="form-field-label">Проект</label>
           <v-autocomplete
             :items="[]"
             aria-label="Поиск проекта"

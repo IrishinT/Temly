@@ -10,13 +10,17 @@
   gap: var(--space-3);
 }
 
-
-:root .rounded-xl { border-radius: var(--radius-card) !important; }
-:root .rounded-lg { border-radius: var(--radius-control) !important; }
-:root .number-field--stepper { display: flex; align-items: center; gap: 6px; }
-:root .number-field--stepper > .v-btn { height: 40px; min-height: 40px; min-width: 34px; padding-inline: 8px; }
-:root .number-field--stepper > .v-text-field { width: 0; min-width: 0; flex: 1 1 0; }
-
+.v-menu .ui-kit-action-menu .v-list-item {
+  min-height: var(--popup-item-height);
+  margin-block: 2px;
+  border-radius: var(--radius-list-item);
+  color: var(--text-primary);
+}
+.v-menu .ui-kit-action-menu .v-list-item:hover { background: var(--surface-hover-overlay); }
+.v-menu .ui-kit-action-menu .v-list-item__prepend .v-icon { opacity: 1; }
+.v-menu .ui-kit-action-menu .v-list-item:not(.ui-kit-menu-item-danger) .v-list-item__prepend .v-icon { color: var(--text-secondary); }
+.v-menu .ui-kit-action-menu .ui-kit-menu-item-danger,
+.v-menu .ui-kit-action-menu .ui-kit-menu-item-danger .v-list-item__prepend .v-icon { color: var(--semantic-danger); }
 
 
 .ui-kit-selections { --field-fill: var(--field-fill-dark); }
@@ -34,9 +38,6 @@
 .form-select .v-select__selection-text { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
 .form-select .v-chip { min-width: 0; max-width: 100%; border: 1px solid var(--chip-border); border-radius: var(--radius-chip); background: var(--chip-bg); color: var(--chip-text); }
 .form-select .v-chip__content { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Позиционированные элементы таблицы остаются внутри прокручиваемой области. */
-.v-table__wrapper { position: relative; }
 
 .ui-kit-choice-control { display: flex; width: 100%; min-height: var(--choice-row-height); align-items: center; padding: var(--space-1) var(--space-2); box-sizing: border-box; border-radius: var(--radius-control); cursor: pointer; transition: background-color var(--motion-selection) ease, box-shadow var(--motion-selection) ease; }
 .ui-kit-choice-control:hover:not(.is-disabled) { background-color: var(--selection-hover); }

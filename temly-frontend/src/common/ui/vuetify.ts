@@ -20,7 +20,6 @@ const temly = {
     border: '#363E49',
     'control-border': '#48525F',
     primary: '#8FB8E0',
-    'primary-hover': '#A2C7EA',
     'primary-pressed': '#7FA7CF',
     'semantic-success': SEMANTIC_COLORS.success,
     'semantic-warning': SEMANTIC_COLORS.warning,

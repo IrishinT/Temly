@@ -91,7 +91,7 @@ function close() {
         </p>
 
         <div>
-          <label class="d-block mb-2 ui-kit-fill-label">
+          <label class="d-block mb-2 form-field-label">
             {{ t('settings.deleteConfirmPrompt') }} <b class="text-h">{{ workspaceName }}</b>
           </label>
           <FormControls fill="dark" typography="control">

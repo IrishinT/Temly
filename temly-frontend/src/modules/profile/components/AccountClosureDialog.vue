@@ -179,7 +179,7 @@ function handleDialogUpdate(open: boolean) {
 
 <template>
   <v-dialog :model-value="modelValue" max-width="680" @update:model-value="handleDialogUpdate">
-    <DialogFrame :variant="deadline ? 'warning' : 'danger'" :class="['bg-surface rounded-xl border pa-2', { 'danger-dialog ui-kit-confirmation-danger': !deadline, 'ui-kit-closure-dialog': !deadline }]" elevation="6">
+    <DialogFrame :variant="deadline ? 'warning' : 'danger'" :class="['bg-surface rounded-xl border pa-2', { 'danger-dialog account-closure-danger': !deadline, 'account-closure-dialog': !deadline }]" elevation="6">
       <v-card-title :class="['pt-4 px-5 text-h6 font-weight-bold d-flex align-center ga-2', deadline ? 'text-warning' : 'text-error']">
         <v-icon :icon="deadline ? 'mdi-clock-alert-outline' : 'mdi-alert-octagon'" size="24" :color="deadline ? 'warning' : 'error'" />
         <span>{{ t(deadline ? 'accountClosure.sentTitle' : 'accountClosure.dialogTitle') }}</span>
@@ -187,7 +187,7 @@ function handleDialogUpdate(open: boolean) {
         <v-btn icon="mdi-close" variant="text" density="compact" class="button--ghost" :aria-label="t('accountClosure.closeDialog')" @click="handleDialogUpdate(false)" />
       </v-card-title>
 
-      <v-card-text :class="['px-5 pt-2 pb-3 d-flex flex-column', deadline ? 'ga-2' : 'ga-3', { 'ui-kit-closure-dialog-content': !deadline }]">
+      <v-card-text :class="['px-5 pt-2 pb-3 d-flex flex-column', deadline ? 'ga-2' : 'ga-3', { 'account-closure-dialog-content': !deadline }]">
         <template v-if="deadline">
           <i18n-t keypath="accountClosure.sentDesc" tag="p" class="text-body-2 mb-0">
             <template #date><strong class="font-weight-bold">{{ d(new Date(deadline), { dateStyle: 'long', timeStyle: 'short' }) }}</strong></template>
@@ -215,12 +215,12 @@ function handleDialogUpdate(open: boolean) {
 
           <div v-for="workspace in owners" :key="workspace.id" class="workspace-choice border rounded-lg pa-4">
             <div class="font-weight-bold mb-3">{{ workspace.name }}</div>
-            <v-radio-group v-model="actions[workspace.id]" inline hide-details class="ui-kit-closure-radio-group mb-2">
-              <v-radio :label="t('accountClosure.transfer')" value="TRANSFER" color="primary" class="ui-kit-closure-radio--transfer" :disabled="!members[workspace.id]?.length" />
-              <v-radio :label="t('accountClosure.deleteWorkspace')" value="DELETE" color="error" class="ui-kit-closure-radio--delete" />
+            <v-radio-group v-model="actions[workspace.id]" inline hide-details class="account-closure-radio-group mb-2">
+              <v-radio :label="t('accountClosure.transfer')" value="TRANSFER" color="primary" class="account-closure-radio--transfer" :disabled="!members[workspace.id]?.length" />
+              <v-radio :label="t('accountClosure.deleteWorkspace')" value="DELETE" color="error" class="account-closure-radio--delete" />
             </v-radio-group>
             <div v-if="actions[workspace.id] === 'TRANSFER'">
-              <label :for="`successor-${workspace.id}`" class="ui-kit-fill-label d-block mb-1">{{ t('accountClosure.successor') }}</label>
+              <label :for="`successor-${workspace.id}`" class="form-field-label d-block mb-1">{{ t('accountClosure.successor') }}</label>
               <FormControls fill="dark">
                 <v-select :id="`successor-${workspace.id}`" v-model="successors[workspace.id]" :items="members[workspace.id] || []" item-title="userName" item-value="userId" :disabled="loading" hide-details />
               </FormControls>
@@ -230,7 +230,7 @@ function handleDialogUpdate(open: boolean) {
             </div>
           </div>
 
-          <v-checkbox v-model="confirmed" color="error" hide-details class="confirm-block ui-kit-closure-confirm-checkbox px-3 py-1 rounded-lg">
+          <v-checkbox v-model="confirmed" color="error" hide-details class="confirm-block account-closure-confirm-checkbox px-3 py-1 rounded-lg">
             <template #label>
               <span>{{ t('accountClosure.confirmPrefix') }} <strong class="text-error">{{ t('accountClosure.confirmIrreversible') }}</strong></span>
             </template>
@@ -248,7 +248,7 @@ function handleDialogUpdate(open: boolean) {
             {{ t('accountClosure.cancelDialog') }}
             </BaseButton>
           </template>
-          <BaseButton kind="semantic-filled" semantic="error" intent="confirm" class="delete-btn ui-kit-hold-action"
+          <BaseButton kind="semantic-filled" semantic="error" intent="confirm" class="delete-btn hold-action"
             :disabled="!canSubmit || submitting" :loading="submitting"
             @pointerdown="startPointerHold" @pointerup="finishHold" @pointercancel="cancelHold"
             @keydown.space.prevent="startHold" @keyup.space.prevent="finishHold">

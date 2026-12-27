@@ -250,12 +250,12 @@ function finishWorkspaceAction() {
                 <div class="ui-kit-invitation-actions">
                   <v-tooltip :text="t('team.reissueLink')" content-class="ui-kit-invitation-tooltip">
                     <template #activator="{ props: tooltipProps }">
-                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-link-variant-plus" size="small" class="ui-kit-entity-action ui-kit-invitation-action-reissue" :aria-label="t('team.reissueLink')" @click="openReissue(item)" />
+                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-link-variant-plus" size="small" class="entity-action ui-kit-invitation-action-reissue" :aria-label="t('team.reissueLink')" @click="openReissue(item)" />
                     </template>
                   </v-tooltip>
                   <v-tooltip :text="t('team.revokeInvite')" content-class="ui-kit-invitation-tooltip">
                     <template #activator="{ props: tooltipProps }">
-                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-close-circle-outline" size="small" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.revokeInvite')" @click="openRevoke(item)" />
+                      <BaseButton v-bind="tooltipProps" kind="ghost" icon="mdi-close-circle-outline" size="small" class="entity-action entity-action-delete" :aria-label="t('team.revokeInvite')" @click="openRevoke(item)" />
                     </template>
                   </v-tooltip>
                 </div>

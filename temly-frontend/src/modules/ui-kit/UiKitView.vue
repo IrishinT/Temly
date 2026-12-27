@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import './catalog.css'
 import ButtonExamples from './ButtonExamples.vue'
 import InputExamples from './InputExamples.vue'
 import SelectionExamples from './SelectionExamples.vue'

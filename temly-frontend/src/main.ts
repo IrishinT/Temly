@@ -18,7 +18,6 @@ import '@/common/components/DialogActions.css'
 import '@/common/components/DialogFrame.css'
 import '@/common/components/FormControls.css'
 import '@/common/components/NumberField.css'
-import '@/modules/ui-kit/catalog.css'
 
 import { detectLocale, i18n } from '@/common/locales'
 import dayjs from 'dayjs'

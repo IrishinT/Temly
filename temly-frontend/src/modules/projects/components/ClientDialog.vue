@@ -95,25 +95,25 @@ function handleSave() {
       <template #content>
         <FormControls fill="light">
           <div>
-            <label class="ui-kit-fill-label d-block mb-2">{{ t('clients.nameLabel') }}</label>
+            <label class="form-field-label d-block mb-2">{{ t('clients.nameLabel') }}</label>
             <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :placeholder="t('clients.namePlaceholder')" :error="!!error" hide-details autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
             <p v-if="error" class="text-error text-caption mt-1 mb-0">{{ error }}</p>
           </div>
 
           <div>
-            <label class="ui-kit-fill-label d-block mb-2">{{ t('clients.notesLabel') }}</label>
+            <label class="form-field-label d-block mb-2">{{ t('clients.notesLabel') }}</label>
             <v-textarea v-model="notes" class="form-field" density="compact" variant="outlined" rows="4" :placeholder="t('clients.notesPlaceholder')" hide-details />
           </div>
 
           <div v-if="workspaceStore.canViewRates">
-            <label class="ui-kit-fill-label d-block mb-2">{{ t('clients.hourlyRateLabel') }}</label>
+            <label class="form-field-label d-block mb-2">{{ t('clients.hourlyRateLabel') }}</label>
             <NumberField v-model="hourlyRate" mode="arrows" fill="light" :min="0" :max="HOURLY_RATE_MAX" :max-integer-digits="6" :precision="2" :step="0.01" :increment="100" :allow-decimal="true" :snap-on-change="false" :unit="hourlyRateUnit" show-unit :aria-label="t('clients.hourlyRateLabel')" :error="!hourlyRateValid" :disabled="!workspaceStore.canManageRates" @keydown.enter="handleSave" />
             <p v-if="!hourlyRateValid" class="text-error text-caption mt-1 mb-0">{{ t('clients.hourlyRateInvalid') }}</p>
             <p v-else class="text-caption text-medium-emphasis mt-1 mb-0">{{ t('clients.hourlyRateHint') }}</p>
           </div>
 
           <div>
-            <label class="ui-kit-fill-label d-block mb-3">{{ t('clients.colorLabel') }}</label>
+            <label class="form-field-label d-block mb-3">{{ t('clients.colorLabel') }}</label>
             <ColorPickerPalette v-model="color" />
           </div>
         </FormControls>

@@ -190,7 +190,7 @@ function onRoleSelect(newRole: WorkspaceRole) {
     <td class="text-right">
       <v-tooltip v-if="canManage" :text="t('team.removeMemberTooltip')" content-class="edited-tooltip">
         <template #activator="{ props: tooltipProps }">
-          <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-account-remove-outline" class="ui-kit-entity-action ui-kit-entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
+          <BaseButton v-bind="tooltipProps" kind="ghost" compact icon="mdi-account-remove-outline" class="entity-action entity-action-delete" :aria-label="t('team.removeMemberTooltip')" @click="emit('remove', member)" />
         </template>
       </v-tooltip>
     </td>

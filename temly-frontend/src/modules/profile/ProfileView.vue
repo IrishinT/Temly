@@ -82,7 +82,7 @@ async function handleSave() {
         <form @submit.prevent="handleSave" class="profile-form">
           <v-row dense>
             <v-col cols="12" md="6">
-              <label class="d-block ui-kit-fill-label mb-1">{{ t('auth.firstName') }}</label>
+              <label class="d-block form-field-label mb-1">{{ t('auth.firstName') }}</label>
               <v-text-field
                 v-model="firstName"
                 maxlength="100"
@@ -93,7 +93,7 @@ async function handleSave() {
               />
             </v-col>
             <v-col cols="12" md="6">
-              <label class="d-block ui-kit-fill-label mb-1">{{ t('auth.lastName') }}</label>
+              <label class="d-block form-field-label mb-1">{{ t('auth.lastName') }}</label>
               <v-text-field
                 v-model="lastName"
                 maxlength="100"
@@ -104,7 +104,7 @@ async function handleSave() {
               />
             </v-col>
             <v-col cols="12" md="6">
-              <label class="d-block ui-kit-fill-label mb-1">{{ t('auth.email') }}</label>
+              <label class="d-block form-field-label mb-1">{{ t('auth.email') }}</label>
               <v-text-field :model-value="auth.user?.email || ''" type="email" disabled hide-details />
             </v-col>
           </v-row>

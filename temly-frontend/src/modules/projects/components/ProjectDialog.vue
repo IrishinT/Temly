@@ -51,7 +51,7 @@ function handleSave() {
 
       <template #content>
         <FormControls>
-          <label class="ui-kit-fill-label d-block mb-3">{{ t('projects.dialog.nameLabel') }}</label>
+          <label class="form-field-label d-block mb-3">{{ t('projects.dialog.nameLabel') }}</label>
           <v-text-field v-model="name" class="form-field" density="compact" variant="outlined" :error="!!error" :error-messages="error ? [error] : []" hide-details="auto" autofocus @update:model-value="emit('clear-error')" @keydown.enter="handleSave" />
         </FormControls>
       </template>

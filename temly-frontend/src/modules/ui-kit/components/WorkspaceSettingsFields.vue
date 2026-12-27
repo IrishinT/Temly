@@ -17,10 +17,10 @@ const workspaceCurrency = defineModel<string>('workspaceCurrency', { required: t
 
 <template>
   <div class="ui-kit-fill-demo d-flex flex-column ga-3">
-    <div class="ui-kit-fill-label">Основные настройки</div>
+    <div class="form-field-label">Основные настройки</div>
     <FormControls fill="light">
       <div class="d-flex flex-column ga-1">
-        <label for="ui-kit-workspace-name" class="ui-kit-fill-label">Название пространства</label>
+        <label for="ui-kit-workspace-name" class="form-field-label">Название пространства</label>
         <v-text-field id="ui-kit-workspace-name" v-model="workspaceName" hide-details :readonly="readOnly" />
       </div>
       <WorkspaceRateFields
@@ -31,13 +31,13 @@ const workspaceCurrency = defineModel<string>('workspaceCurrency', { required: t
         :readonly="readOnly"
       />
       <v-divider />
-      <div class="ui-kit-fill-label">Реквизиты компании</div>
+      <div class="form-field-label">Реквизиты компании</div>
       <div class="d-flex flex-column ga-1">
-        <label for="ui-kit-workspace-company-name" class="ui-kit-fill-label">Название компании</label>
+        <label for="ui-kit-workspace-company-name" class="form-field-label">Название компании</label>
         <v-text-field id="ui-kit-workspace-company-name" v-model="companyName" hide-details :readonly="readOnly" />
       </div>
       <div class="d-flex flex-column ga-1">
-        <label for="ui-kit-workspace-tax-id" class="ui-kit-fill-label">ИНН</label>
+        <label for="ui-kit-workspace-tax-id" class="form-field-label">ИНН</label>
         <v-text-field
           id="ui-kit-workspace-tax-id"
           v-model="taxId"

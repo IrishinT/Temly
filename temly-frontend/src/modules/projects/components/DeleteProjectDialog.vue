@@ -97,7 +97,7 @@ onUnmounted(() => {
         <DialogActions layout="confirmation">
           <BaseButton kind="secondary" intent="cancel" :disabled="loading" @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</BaseButton>
           <div
-            class="hold-button-wrapper flex-1-1 dialog-action--confirm ui-kit-hold-action button--semantic-filled button--semantic-filled-balanced button--danger"
+            class="hold-button-wrapper flex-1-1 dialog-action--confirm hold-action button--semantic-filled button--semantic-filled-balanced button--danger"
             :class="{ 'is-loading': loading }"
             @pointerdown="startHold"
             @pointerup="cancelHold"
