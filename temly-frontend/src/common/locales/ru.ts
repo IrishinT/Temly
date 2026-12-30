@@ -9,7 +9,7 @@ export default {
     dateLocale: ru
   },
   pageTitles: {
-    tracker: 'Учёт времени',
+    tracker: 'Таймер',
     dashboard: 'Обзор',
     reports: 'Отчёты',
     projects: 'Проекты',

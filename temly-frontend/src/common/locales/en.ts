@@ -8,7 +8,7 @@ export default {
     dateLocale: enUS
   },
   pageTitles: {
-    tracker: 'Time tracking',
+    tracker: 'Timer',
     dashboard: 'Overview',
     reports: 'Reports',
     projects: 'Projects',
