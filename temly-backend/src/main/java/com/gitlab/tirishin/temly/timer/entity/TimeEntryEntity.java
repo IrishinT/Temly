@@ -53,6 +53,10 @@ public class TimeEntryEntity {
     @Column(name = "start_time", nullable = false)
     private Instant startTime;
 
+    @Setter(AccessLevel.NONE)
+    @Column(name = "original_start_time", nullable = false, updatable = false)
+    private Instant originalStartTime;
+
     @Column(name = "end_time")
     private Instant endTime;
 
@@ -70,4 +74,8 @@ public class TimeEntryEntity {
     @Column(name = "updated_at")
     private Instant updatedAt;
 
+    @PrePersist
+    private void captureOriginalStartTime() {
+        originalStartTime = startTime;
+    }
 }

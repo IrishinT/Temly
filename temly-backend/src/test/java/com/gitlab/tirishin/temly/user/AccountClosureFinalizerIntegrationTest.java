@@ -59,8 +59,8 @@ class AccountClosureFinalizerIntegrationTest {
     @Test
     void closesOnceAndPreservesTeamHistory() throws Exception {
         jdbc.update("""
-                INSERT INTO time_entries(workspace_id,user_id,start_time,end_time,duration,updated_by)
-                VALUES (?,?,now()-interval '1 hour',now(),3600,?)
+                INSERT INTO time_entries(workspace_id,user_id,start_time,original_start_time,end_time,duration,updated_by)
+                VALUES (?,?,now()-interval '1 hour',now()-interval '1 hour',now(),3600,?)
                 """, transfer, owner, owner);
         assertTrue(finalizer.finish(owner).isEmpty());
         assertTrue(finalizer.finish(owner).isEmpty());
