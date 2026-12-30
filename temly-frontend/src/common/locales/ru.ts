@@ -8,6 +8,22 @@ export default {
     flag,
     dateLocale: ru
   },
+  pageTitles: {
+    tracker: 'Таймер',
+    dashboard: 'Обзор',
+    reports: 'Отчёты',
+    projects: 'Проекты',
+    team: 'Команда',
+    settings: 'Настройки пространства',
+    workspaceJournal: 'Журнал пространства',
+    profile: 'Профиль',
+    login: 'Вход',
+    register: 'Регистрация',
+    forgotPassword: 'Восстановление пароля',
+    resetPassword: 'Новый пароль',
+    verifyEmail: 'Подтверждение почты',
+    cancelAccountClosure: 'Отмена закрытия аккаунта'
+  },
   common: {
     retry: 'Повторить',
     limitReached: 'Лимит пространства исчерпан',
