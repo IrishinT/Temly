@@ -44,6 +44,20 @@ export function resolveEndIso(startIso: string, endH: string, endM: string): str
   return end.toISOString()
 }
 
+export function resolveManualRange(startIso: string, endIso: string, now = dayjs()) {
+  const start = isoToTimeParts(startIso)
+  const end = isoToTimeParts(endIso)
+  let startTime = buildIsoFromParts(now.toISOString(), start.h, start.m)
+  let endTime = resolveEndIso(startTime, end.h, end.m)
+
+  if (dayjs(endTime).isAfter(now)) {
+    startTime = buildIsoFromParts(now.subtract(1, 'day').toISOString(), start.h, start.m)
+    endTime = resolveEndIso(startTime, end.h, end.m)
+  }
+
+  return { startTime, endTime }
+}
+
 export function calcDurationSeconds(startIso: string, endIso: string): number {
   return Math.max(0, Math.floor((dayjs(endIso).valueOf() - dayjs(startIso).valueOf()) / 1000))
 }

@@ -8,6 +8,7 @@ import { useNotificationStore } from '@/common/stores/notification'
 import { useQueryClient } from '@tanstack/vue-query'
 import { refreshAfterApiError } from '@/common/api/apiErrors'
 import { hasTimeOverlap } from '@/modules/tracker/utils/history'
+import { resolveManualRange } from '@/modules/tracker/utils/timeInput'
 import type { TimeEntryResponse, CreateTimeEntryRequest, SuggestedTask } from '@/modules/tracker/types'
 import type { ProjectResponse } from '@/modules/projects/types'
 import type { CreateTagRequest, TagResponse } from '@/modules/tags/types'
@@ -54,10 +55,12 @@ const queryClient = useQueryClient()
 const isSubmitting = ref(false)
 const validationError = ref('')
 
-const startTime = ref(dayjs().subtract(1, 'hour').minute(0).second(0).millisecond(0).toISOString())
-const endTime = ref(dayjs().minute(0).second(0).millisecond(0).toISOString())
+const currentHour = dayjs().startOf('hour')
+const startTime = ref(currentHour.subtract(1, 'hour').toISOString())
+const endTime = ref(currentHour.toISOString())
 
-function onSaveTimeRange(range: { startTime: string; endTime: string }) {
+function onSaveTimeRange(input: { startTime: string; endTime: string }) {
+  const range = resolveManualRange(input.startTime, input.endTime)
   startTime.value = range.startTime
   endTime.value = range.endTime
   validationError.value = ''
@@ -73,12 +76,8 @@ function onTaskSelected(task: SuggestedTask) {
 }
 
 async function handleSubmit() {
-  validationError.value = ''
-
-  if (hasTimeOverlap(0, startTime.value, endTime.value, props.allEntries)) {
-    validationError.value = t('tracker.overlapError')
-    return
-  }
+  onSaveTimeRange({ startTime: startTime.value, endTime: endTime.value })
+  if (validationError.value) return
 
   isSubmitting.value = true
   try {
