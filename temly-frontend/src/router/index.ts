@@ -112,6 +112,28 @@ const router = createRouter({
   ]
 })
 
+const pageTitleKeys: Record<string, string> = {
+  tracker: 'tracker',
+  dashboard: 'dashboard',
+  reports: 'reports',
+  projects: 'projects',
+  team: 'team',
+  settings: 'settings',
+  'workspace-journal': 'workspaceJournal',
+  profile: 'profile',
+  login: 'login',
+  register: 'register',
+  'forgot-password': 'forgotPassword',
+  'reset-password': 'resetPassword',
+  'verify-email': 'verifyEmail',
+  'cancel-account-closure': 'cancelAccountClosure'
+}
+
+router.afterEach(to => {
+  const key = typeof to.name === 'string' ? pageTitleKeys[to.name] : undefined
+  document.title = key ? `${i18n.global.t(`pageTitles.${key}`)} | Temly` : 'Temly'
+})
+
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore()
 

@@ -7,6 +7,22 @@ export default {
     flag,
     dateLocale: enUS
   },
+  pageTitles: {
+    tracker: 'Time tracking',
+    dashboard: 'Overview',
+    reports: 'Reports',
+    projects: 'Projects',
+    team: 'Team',
+    settings: 'Workspace settings',
+    workspaceJournal: 'Workspace journal',
+    profile: 'Profile',
+    login: 'Sign in',
+    register: 'Sign up',
+    forgotPassword: 'Password recovery',
+    resetPassword: 'Set a new password',
+    verifyEmail: 'Email verification',
+    cancelAccountClosure: 'Cancel account closure'
+  },
   common: {
     retry: 'Retry',
     limitReached: 'Workspace limit reached',
