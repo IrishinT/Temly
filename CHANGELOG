@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to Temly are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.4.0] - 2026-12-30
+
+### Added
+- Time entry audit history with detailed information about creation, editing, and timer activity.
+- Manual time entry indicators in reports.
+- Visibility into the author and date of the latest changes made by other workspace members.
+- Workspace activity log for tracking changes to time entries, clients, projects, members, roles, and workspace settings.
+- Activity filtering by date range, member, and event type.
+- Interactive UI Kit for exploring shared components and design system elements in development mode.
+
+### Changed
+- Redesigned the main application interface with a unified design system.
+- Introduced the Blue color palette and Manrope typography.
+- Updated the timer, reports, analytics, workspace management, team management, and other application sections.
+- Standardized buttons, form controls, dialogs, notifications, and tooltips.
+- Improved loading, empty, error, and access-denied states.
+- Updated project documentation and README screenshots.
+
+### Security
+- Improved refresh token cookie security with the `Secure` attribute enabled by default.
+
+### Improved
+- Expanded automated test coverage across backend functionality and frontend components.
+- Improved input validation, numeric field handling, and access control.
+- Updated build tooling and project dependencies.
+
+---
+
+[0.4.0]: https://gitlab.com/TIrishin/Temly/-/releases/v0.4.0
