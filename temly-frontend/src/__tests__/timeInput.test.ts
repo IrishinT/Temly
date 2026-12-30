@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest'
+import dayjs from 'dayjs'
 import {
   buildIsoFromParts,
   calcDurationSeconds,
   clampDigits,
   isValidTimeParts,
   isoToTimeParts,
-  resolveEndIso
+  resolveEndIso,
+  resolveManualRange
 } from '@/modules/tracker/utils/timeInput'
 
 describe('isValidTimeParts', () => {
@@ -51,6 +53,25 @@ describe('resolveEndIso', () => {
 
   it('переносит конец на следующий день, если он раньше начала (переход через полночь)', () => {
     expect(resolveEndIso('2026-11-15T22:00:00Z', '01', '00')).toBe('2026-11-16T01:00:00.000Z')
+  })
+})
+
+describe('resolveManualRange', () => {
+  it('в полночь относит начало в 22:00 к предыдущему дню', () => {
+    const now = dayjs('2027-01-01T00:00:00Z')
+    expect(resolveManualRange('2027-01-01T22:00:00Z', '2027-01-02T00:00:00Z', now)).toEqual({
+      startTime: '2026-12-31T22:00:00.000Z',
+      endTime: '2027-01-01T00:00:00.000Z'
+    })
+  })
+
+  it('при повторном вводе выбирает ближайший завершившийся интервал', () => {
+    const start = '2026-12-31T09:00:00Z'
+    const end = '2026-12-31T10:00:00Z'
+    expect(resolveManualRange(start, end, dayjs('2027-01-01T09:59:00Z')).startTime)
+      .toBe('2026-12-31T09:00:00.000Z')
+    expect(resolveManualRange(start, end, dayjs('2027-01-01T10:00:00Z')).startTime)
+      .toBe('2027-01-01T09:00:00.000Z')
   })
 })
 
