@@ -71,6 +71,7 @@ class TimerServiceAuditIntegrationTest {
         TimeEntryEntity running = timeEntryRepository.findByUserIdAndEndTimeIsNull(user.getId()).orElseThrow();
         Long entryId = running.getId();
         assertThat(running.getEndTime()).isNull();
+        assertThat(running.getOriginalStartTime()).isEqualTo(running.getStartTime());
         assertThat(auditFor(entryId)).extracting(TimeEntryAuditLogEntity::getAction)
                 .containsExactly(TimeEntryAuditAction.TIMER_STARTED);
 
@@ -81,6 +82,7 @@ class TimerServiceAuditIntegrationTest {
 
         TimeEntryEntity finished = timeEntryRepository.findById(entryId).orElseThrow();
         assertThat(finished.getEndTime()).isNotNull();
+        assertThat(finished.getOriginalStartTime()).isEqualTo(running.getStartTime());
         assertThat(finished.getDuration()).isNotNull().isGreaterThanOrEqualTo(0L);
         List<TimeEntryAuditLogEntity> logs = auditFor(entryId);
         assertThat(logs).extracting(TimeEntryAuditLogEntity::getAction)
