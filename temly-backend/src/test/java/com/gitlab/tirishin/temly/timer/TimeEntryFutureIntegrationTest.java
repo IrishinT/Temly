@@ -135,15 +135,23 @@ class TimeEntryFutureIntegrationTest {
     }
 
     @Test
+    void manualEntry_rejectsStartMoreThan24HoursAgo() throws Exception {
+        Instant start = Instant.now().minus(24, ChronoUnit.HOURS).minusSeconds(1);
+        createEntry(null, start, start.plus(1, ChronoUnit.HOURS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ENTRY_TOO_OLD));
+    }
+
+    @Test
     void manualEntryEnforcesDailyLimitAtUtcDayBoundary() throws Exception {
-        Instant start = Instant.now().truncatedTo(ChronoUnit.DAYS)
-                .minus(1, ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
-        Timestamp existingStart = Timestamp.from(start.minus(1, ChronoUnit.HOURS));
+        Instant start = Instant.now().minus(1, ChronoUnit.HOURS);
+        Instant dayStart = start.truncatedTo(ChronoUnit.DAYS);
+        Timestamp existingStart = Timestamp.from(dayStart);
         jdbc.update("""
                 INSERT INTO time_entries(workspace_id,user_id,start_time,original_start_time,end_time,duration,updated_by)
                 VALUES (?,?,?,?,?,?,?)
                 """, workspaceId, userId, existingStart, existingStart,
-                Timestamp.from(start.minus(30, ChronoUnit.MINUTES)), 1800L, userId);
+                Timestamp.from(dayStart.plus(30, ChronoUnit.MINUTES)), 1800L, userId);
         createEntry(null, start, start.plus(30, ChronoUnit.MINUTES))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(DAILY_ENTRIES_LIMIT_REACHED));
     }

@@ -36,6 +36,8 @@ import static com.gitlab.tirishin.temly.common.exception.ErrorCode.*;
 @RequiredArgsConstructor
 public class LimitsService {
 
+    private static final Duration MAX_START_SHIFT = Duration.ofHours(24);
+
     private final LimitsProperties limits;
     private final ClientRepository clientRepository;
     private final ProjectRepository projectRepository;
@@ -151,6 +153,21 @@ public class LimitsService {
         }
     }
 
+    public void requireManualStartWithinLimit(Instant startTime, Instant now) {
+        if (startTime.isBefore(now.minus(MAX_START_SHIFT))) {
+            throw new BadRequestException(ENTRY_TOO_OLD, "Manual entry started more than 24 hours ago");
+        }
+        requireStartWithinBackdateLimit(startTime);
+    }
+
+    public void requireStartShiftWithinLimit(Instant originalStartTime, Instant newStartTime) {
+        if (Duration.between(originalStartTime, newStartTime).abs().compareTo(MAX_START_SHIFT) > 0) {
+            throw new BadRequestException(ENTRY_START_SHIFT_TOO_LARGE,
+                    "Start time differs from the original start by more than 24 hours");
+        }
+        requireStartWithinBackdateLimit(newStartTime);
+    }
+
     /**
      * Проверяет, что начало записи не старше допустимого срока задним числом.
      * Отрицательный лимит означает без ограничений.
@@ -176,17 +193,17 @@ public class LimitsService {
      * (считается от начала записи), иначе часы старых записей можно переписать или перенести на другого клиента.
      * Отрицательный лимит означает без ограничений.
      *
-     * @param startTime начало записи до правки
+     * @param originalStartTime исходное начало записи
      * @throws BadRequestException если запись старше срока (HTTP 400)
      */
-    public void requireEntryUnlocked(Instant startTime) {
+    public void requireEntryUnlocked(Instant originalStartTime) {
         long maxDays = limits.maxBackdateDays();
         if (maxDays < 0) {
             return;
         }
 
         Instant earliest = Instant.now().minus(Duration.ofDays(maxDays));
-        if (startTime.isBefore(earliest)) {
+        if (originalStartTime.isBefore(earliest)) {
             throw new BadRequestException(ENTRY_LOCKED,
                     "Entry started before " + earliest + " and is locked");
         }

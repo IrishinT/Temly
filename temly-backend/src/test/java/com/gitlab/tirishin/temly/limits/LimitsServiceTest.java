@@ -120,6 +120,18 @@ class LimitsServiceTest {
     }
 
     @Test
+    void manualStart_allowsExactly24HoursAndRejectsOneSecondEarlier() {
+        LimitsService service = service(limits(true, "", 366, 30, 24));
+        Instant now = Instant.now();
+        Instant boundary = now.minus(Duration.ofHours(24));
+
+        assertDoesNotThrow(() -> service.requireManualStartWithinLimit(boundary, now));
+        BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                service.requireManualStartWithinLimit(boundary.minusSeconds(1), now));
+        assertEquals(ENTRY_TOO_OLD, ex.getErrorCode());
+    }
+
+    @Test
     void duration_boundaryAndZeroHoursMeansUnlimited() {
         LimitsService service = service(limits(true, "", 366, 30, 24));
 

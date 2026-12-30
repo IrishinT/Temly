@@ -24,12 +24,15 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ACCESS_DENIED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_LOCKED;
+import static com.gitlab.tirishin.temly.common.exception.ErrorCode.ENTRY_START_SHIFT_TOO_LARGE;
 import static com.gitlab.tirishin.temly.common.exception.ErrorCode.TIME_ENTRY_NOT_FOUND;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -86,7 +89,7 @@ class TimeEntryManageAllIntegrationTest {
         memberToken = tokenOf(member);
         managerToken = tokenOf(manager);
 
-        Instant twoDaysAgo = Instant.now().minus(2, ChronoUnit.DAYS);
+        Instant twoDaysAgo = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(2, ChronoUnit.DAYS);
         memberEntryFirst = finishedEntry(member, twoDaysAgo);
         memberEntrySecond = finishedEntry(member, twoDaysAgo.plus(2, ChronoUnit.HOURS));
         memberRunningEntry = timeEntryRepository.save(TimeEntryEntity.builder()
@@ -114,6 +117,45 @@ class TimeEntryManageAllIntegrationTest {
         TimeEntryEntity saved = timeEntryRepository.findById(memberEntryFirst.getId()).orElseThrow();
         assertThat(saved.getUpdatedBy().getId()).isEqualTo(admin.getId());
         assertThat(saved.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void editingStart_allows24HoursInBothDirectionsAndRejectsOneSecondMore() throws Exception {
+        Instant original = memberEntryFirst.getOriginalStartTime();
+        for (int direction : List.of(-1, 1)) {
+            Instant boundary = original.plus(direction * 24L, ChronoUnit.HOURS);
+            moveEntry(memberEntryFirst, boundary).andExpect(status().isOk());
+            moveEntry(memberEntryFirst, boundary.plusSeconds(direction))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(ENTRY_START_SHIFT_TOO_LARGE));
+        }
+    }
+
+    @Test
+    void repeatedMoves_cannotExtendTheWindowFromTheOriginalStart() throws Exception {
+        Instant original = memberEntryFirst.getOriginalStartTime();
+        Instant firstMove = original.plus(12, ChronoUnit.HOURS);
+        moveEntry(memberEntryFirst, firstMove).andExpect(status().isOk());
+        moveEntry(memberEntryFirst, firstMove.plus(13, ChronoUnit.HOURS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ENTRY_START_SHIFT_TOO_LARGE));
+
+        TimeEntryEntity saved = timeEntryRepository.findById(memberEntryFirst.getId()).orElseThrow();
+        assertThat(saved.getStartTime()).isEqualTo(firstMove);
+        assertThat(saved.getOriginalStartTime()).isEqualTo(original);
+        assertThat(auditFor(saved.getId())).hasSize(1);
+    }
+
+    @Test
+    void editingStart_usesOriginalStartForTheBackdateLock() throws Exception {
+        TimeEntryEntity old = finishedEntry(member, Instant.now().minus(30, ChronoUnit.DAYS).minus(1, ChronoUnit.HOURS));
+        old.setStartTime(old.getStartTime().plus(2, ChronoUnit.HOURS));
+        old.setEndTime(old.getStartTime().plus(1, ChronoUnit.HOURS));
+        timeEntryRepository.save(old);
+
+        moveEntry(old, old.getStartTime().plus(1, ChronoUnit.HOURS))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ENTRY_LOCKED));
     }
 
     @Test
@@ -255,6 +297,16 @@ class TimeEntryManageAllIntegrationTest {
 
     private String tokenOf(UserEntity user) {
         return jwtService.generateToken(user.getId(), user.getEmail(), user.getTokenVersion());
+    }
+
+    private ResultActions moveEntry(TimeEntryEntity entry, Instant start) throws Exception {
+        return mockMvc.perform(put("/api/v1/timer/{id}", entry.getId())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspace.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"startTime":"%s","endTime":"%s"}
+                        """.formatted(start, start.plus(1, ChronoUnit.HOURS))));
     }
 
     private TimeEntryEntity finishedEntry(UserEntity user, Instant start) {

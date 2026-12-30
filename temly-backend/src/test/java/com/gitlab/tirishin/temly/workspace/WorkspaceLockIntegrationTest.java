@@ -82,8 +82,11 @@ class WorkspaceLockIntegrationTest {
     }
 
     @Test
-    void deleteEntry_olderThanEditLock_returnsForbidden() throws Exception {
-        TimeEntryEntity oldEntry = saveEntry(member, Instant.now().minus(30, ChronoUnit.DAYS));
+    void deleteEntry_originalStartOlderThanEditLock_returnsForbidden() throws Exception {
+        TimeEntryEntity oldEntry = saveEntry(member, Instant.now().minus(7, ChronoUnit.DAYS).minus(1, ChronoUnit.HOURS));
+        oldEntry.setStartTime(oldEntry.getStartTime().plus(2, ChronoUnit.HOURS));
+        oldEntry.setEndTime(oldEntry.getStartTime().plus(1, ChronoUnit.HOURS));
+        timeEntryRepository.save(oldEntry);
 
         mockMvc.perform(delete("/api/v1/timer/{id}", oldEntry.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(member))

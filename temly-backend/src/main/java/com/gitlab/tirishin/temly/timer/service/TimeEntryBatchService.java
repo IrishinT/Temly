@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -66,7 +67,7 @@ public class TimeEntryBatchService {
         }
 
         workspaceLockPolicy.requireEntriesEditable(
-                workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
+                workspaceId, entries.stream().map(TimeEntryEntity::getOriginalStartTime).toList()
         );
 
         entries.forEach(entry -> auditService.recordDeleted(entry, userId));
@@ -105,7 +106,7 @@ public class TimeEntryBatchService {
         }
 
         workspaceLockPolicy.requireEntriesEditable(
-                workspaceId, entries.stream().map(TimeEntryEntity::getStartTime).toList()
+                workspaceId, entries.stream().map(TimeEntryEntity::getOriginalStartTime).toList()
         );
 
         var beforeByEntryId = entries.stream()
@@ -131,12 +132,17 @@ public class TimeEntryBatchService {
             targetTags = tagService.resolveTags(workspaceId, request.tagIds());
         }
 
+        Long targetProjectId = targetProject == null ? null : targetProject.getId();
         for (TimeEntryEntity entry : entries) {
+            if (shouldUpdateProject) {
+                Long currentProjectId = entry.getProject() == null ? null : entry.getProject().getId();
+                if (!Objects.equals(currentProjectId, targetProjectId)) {
+                    limitsService.requireEntryUnlocked(entry.getOriginalStartTime());
+                    entry.setProject(targetProject);
+                }
+            }
             if (shouldUpdateDescription) {
                 entry.setDescription(request.description());
-            }
-            if (shouldUpdateProject) {
-                entry.setProject(targetProject);
             }
             if (shouldUpdateTags) {
                 entry.setTags(new HashSet<>(targetTags));

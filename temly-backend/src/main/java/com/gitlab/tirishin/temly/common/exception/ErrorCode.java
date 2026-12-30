@@ -88,6 +88,7 @@ public class ErrorCode {
     public static final String TOO_MANY_TAGS = "TOO_MANY_TAGS";
     public static final String TOO_LONG_DURATION = "TOO_LONG_DURATION";
     public static final String ENTRY_TOO_OLD = "ENTRY_TOO_OLD";
+    public static final String ENTRY_START_SHIFT_TOO_LARGE = "ENTRY_START_SHIFT_TOO_LARGE";
     public static final String ENTRY_IN_FUTURE = "ENTRY_IN_FUTURE";
     public static final String ENTRY_LOCKED = "ENTRY_LOCKED";
     public static final String TAGS_LIMIT_REACHED = "TAGS_LIMIT_REACHED";

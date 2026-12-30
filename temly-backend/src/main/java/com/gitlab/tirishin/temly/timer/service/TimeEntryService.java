@@ -73,7 +73,7 @@ public class TimeEntryService {
         rules.validateTimeInterval(request.startTime(), request.endTime());
         rules.requireValidEntryTime(request.startTime());
         rules.requireValidEntryTime(request.endTime());
-        limitsService.requireStartWithinBackdateLimit(request.startTime());
+        limitsService.requireManualStartWithinLimit(request.startTime(), Instant.now());
         rules.requireDailyEntriesLimit(userId, request.startTime());
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
@@ -153,18 +153,23 @@ public class TimeEntryService {
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = access.findEntryOrThrow(workspaceId, userId, entryId);
-        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
+        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getOriginalStartTime()));
         TimeEntryAuditService.Snapshot before = auditService.snapshot(entry);
 
         Long currentProjectId = entry.getProject() != null ? entry.getProject().getId() : null;
 
         // Время и проект старой записи не меняем: иначе часы можно переписать или перенести на другого клиента.
         // Проверка идёт до любых изменений, чтобы ошибка не оставляла частично обновлённую запись
-        boolean timeChanged = (request.startTime() != null && !request.startTime().equals(entry.getStartTime()))
-                || (request.endTime() != null && !request.endTime().equals(entry.getEndTime()));
+        Instant newStart = request.startTime() != null ? request.startTime() : entry.getStartTime();
+        Instant newEnd = request.endTime() != null ? request.endTime() : entry.getEndTime();
+        boolean startChanged = !newStart.equals(entry.getStartTime());
+        boolean timeChanged = startChanged || !Objects.equals(newEnd, entry.getEndTime());
         boolean projectChanged = !Objects.equals(currentProjectId, request.projectId());
         if (timeChanged || projectChanged) {
-            limitsService.requireEntryUnlocked(entry.getStartTime());
+            limitsService.requireEntryUnlocked(entry.getOriginalStartTime());
+        }
+        if (startChanged) {
+            limitsService.requireStartShiftWithinLimit(entry.getOriginalStartTime(), newStart);
         }
 
         if (request.description() != null) {
@@ -172,21 +177,13 @@ public class TimeEntryService {
         }
 
         Long targetProjectId = request.projectId();
-        if (!Objects.equals(currentProjectId, targetProjectId)) {
+        if (projectChanged) {
             // Смена на другой проект разрешена только если он активен
             entry.setProject(targetProjectId != null ? rules.resolveProject(workspaceId, targetProjectId) : null);
         }
 
         if (request.tagIds() != null) {
             entry.setTags(tagService.resolveTags(workspaceId, request.tagIds()));
-        }
-
-        Instant newStart = request.startTime() != null ? request.startTime() : entry.getStartTime();
-        Instant newEnd = request.endTime() != null ? request.endTime() : entry.getEndTime();
-
-        // Проверяем срок задним числом только когда начало действительно меняется
-        if (!newStart.equals(entry.getStartTime())) {
-            limitsService.requireStartWithinBackdateLimit(newStart);
         }
 
         rules.requireValidEntryTime(newStart);
@@ -198,7 +195,7 @@ public class TimeEntryService {
             entry.setDuration(durationInSecs);
         }
 
-        if (!newStart.equals(entry.getStartTime()) || !Objects.equals(newEnd, entry.getEndTime())) {
+        if (timeChanged) {
             entry.setIsManual(true);
         }
         entry.setStartTime(newStart);
@@ -216,7 +213,7 @@ public class TimeEntryService {
 
         Long workspaceId = WorkspaceContextHolder.getRequiredWorkspaceId();
         TimeEntryEntity entry = access.findEntryOrThrow(workspaceId, userId, entryId);
-        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getStartTime()));
+        workspaceLockPolicy.requireEntriesEditable(workspaceId, List.of(entry.getOriginalStartTime()));
         auditService.recordDeleted(entry, userId);
         activityLogService.record(
                 workspaceId,
