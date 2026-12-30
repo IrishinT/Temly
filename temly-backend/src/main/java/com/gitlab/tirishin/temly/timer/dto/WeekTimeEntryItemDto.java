@@ -17,6 +17,7 @@ public record WeekTimeEntryItemDto(
         PaletteColor clientColor,
         List<TagResponse> tags,
         Instant startTime,
+        Instant originalStartTime,
         Instant endTime,
         long durationSeconds,
         int daysOffset,

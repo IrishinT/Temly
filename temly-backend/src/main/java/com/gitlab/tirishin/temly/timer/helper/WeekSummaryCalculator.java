@@ -119,6 +119,7 @@ public class WeekSummaryCalculator {
                     clientColor,
                     tags,
                     entry.getStartTime(),
+                    entry.getOriginalStartTime(),
                     entry.getEndTime(),
                     durationSeconds,
                     daysOffset,
