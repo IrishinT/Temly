@@ -55,6 +55,7 @@ export const useTimerStore = defineStore('timer', () => {
 
   async function start(payload: StartTimerRequest) {
     // Мгновенно запускаем локально
+    const startTime = new Date().toISOString()
     activeEntry.value = {
       id: 0,
       description: payload.description || null,
@@ -64,7 +65,8 @@ export const useTimerStore = defineStore('timer', () => {
       clientName: null,
       clientColor: null,
       tags: payload.tagIds ? payload.tagIds.map(id => ({ id })) : [],
-      startTime: new Date().toISOString(),
+      startTime,
+      originalStartTime: startTime,
       endTime: null,
       duration: null,
       isRunning: true
@@ -76,7 +78,8 @@ export const useTimerStore = defineStore('timer', () => {
     try {
       const res = await api.post<TimeEntryResponse>('/timer/start', payload)
       if (activeEntry.value) {
-        activeEntry.value = { ...activeEntry.value, id: res.data.id, startTime: res.data.startTime }
+        const { id, startTime, originalStartTime } = res.data
+        activeEntry.value = { ...activeEntry.value, id, startTime, originalStartTime }
       }
       return res.data
     } catch (err: unknown) {

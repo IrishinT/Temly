@@ -16,6 +16,7 @@ export interface TimeEntryResponse {
   id: number
   description: string | null
   startTime: string
+  originalStartTime: string
   endTime: string | null
   duration: number | null
   durationSeconds?: number
