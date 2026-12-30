@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="38 38 230 245">
+  <defs>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#73C1F4"/>
+      <stop offset="100%" stop-color="#5BB4F1"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5BB4F1"/>
+      <stop offset="100%" stop-color="#397FC3"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#90CDF5"/>
+      <stop offset="100%" stop-color="#478FD0"/>
+    </linearGradient>
+  </defs>
+  <path d="M235 110 A91 91 0 1 0 118 226" fill="none" stroke="url(#ring)" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M139 60 C148 60 155 67 155 76 L156 119 L184 122 C193 123 198 129 198 137 C198 146 191 152 182 152 L139 153 C129 153 122 145 123 135 L125 76 C125 67 130 60 139 60 Z" fill="url(#mark)"/>
+  <path d="M198 169 H250 Q260 169 256 180 L252 191 Q244 211 225 211 H217 Q206 211 202 224 L190 259 Q185 275 168 275 H146 Q136 275 140 264 L160 200 Q169 169 198 169 Z" fill="url(#mark)"/>
+  <!-- small highlight accent to keep the clock/T junction legible at tiny sizes -->
+  <path d="M154 119 L184 122 Q193 123 198 132 L156 132 Z" fill="url(#accent)" opacity=".9"/>
+</svg>

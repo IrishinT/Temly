@@ -1,11 +1,55 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { watch } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
+import { i18n } from '@/common/locales'
 import { useAuthStore } from '@/modules/auth/stores/auth'
+import { useTimerStore } from '@/modules/tracker/stores/timer'
+import { formatDurationClock } from '@/modules/tracker/utils/history'
 import AppSidebar from '@/common/components/AppSidebar.vue'
 import AppSnackbar from '@/common/components/AppSnackbar.vue'
 import PendingInviteDialog from '@/modules/workspace/components/PendingInviteDialog.vue'
 
 const auth = useAuthStore()
+const timer = useTimerStore()
+const route = useRoute()
+
+const pageTitleKeys: Record<string, string> = {
+  tracker: 'tracker',
+  dashboard: 'dashboard',
+  reports: 'reports',
+  projects: 'projects',
+  team: 'team',
+  settings: 'settings',
+  'workspace-journal': 'workspaceJournal',
+  profile: 'profile',
+  login: 'login',
+  register: 'register',
+  'forgot-password': 'forgotPassword',
+  'reset-password': 'resetPassword',
+  'verify-email': 'verifyEmail',
+  'cancel-account-closure': 'cancelAccountClosure'
+}
+
+watch(
+  [() => auth.isAppInitialized, () => auth.isAuthenticated],
+  ([isInitialized, isAuthenticated]) => {
+    if (!isInitialized) return
+    if (isAuthenticated) void timer.checkActiveTimer()
+    else timer.resetLocalState()
+  },
+  { immediate: true }
+)
+
+watch(
+  [() => route.name, () => i18n.global.locale.value, () => timer.isRunning, () => timer.elapsedSeconds],
+  () => {
+    const key = typeof route.name === 'string' ? pageTitleKeys[route.name] : undefined
+    const pageTitle = key ? i18n.global.t(`pageTitles.${key}`) : ''
+    const title = pageTitle ? `${pageTitle} | Temly` : 'Temly'
+    document.title = timer.isRunning ? `${formatDurationClock(timer.elapsedSeconds)} | ${title}` : title
+  },
+  { immediate: true }
+)
 </script>
 
 <template>

@@ -65,7 +65,10 @@ async function handleLogin() {
     />
 
     <div v-else class="auth-card">
-      <h2 class="text-h5 font-weight-bold mb-1">{{ t('auth.loginTitle') }}</h2>
+      <div class="d-flex align-center ga-2 mb-1">
+        <img src="/temly-icon.svg" alt="" class="auth-logo" />
+        <h2 class="text-h5 font-weight-bold">{{ t('auth.loginTitle') }}</h2>
+      </div>
       <p class="text-caption text-medium-emphasis mb-4">{{ t('auth.loginSubtitle') }}</p>
 
       <form @submit.prevent="handleLogin" class="form">
@@ -126,6 +129,12 @@ async function handleLogin() {
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+
+.auth-logo {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
 }
 
 .form {

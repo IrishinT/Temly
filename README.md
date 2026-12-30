@@ -1,4 +1,4 @@
-# Temly
+![Temly](img/temly-logo-dark-outlined.png)
 
 ***Время дороже, чем кажется.***
 
