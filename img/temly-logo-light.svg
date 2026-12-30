@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="310" height="96" viewBox="0 0 310 96" role="img" aria-labelledby="title desc">
+  <title id="title">Temly</title>
+  <desc id="desc">Temly clock and T symbol with wordmark.</desc>
+  <defs>
+    <linearGradient id="temly-primary" gradientUnits="userSpaceOnUse" x1="120" y1="168" x2="312" y2="404">
+      <stop offset="0" stop-color="#5BB4F1"/>
+      <stop offset="1" stop-color="#397FC3"/>
+    </linearGradient>
+  </defs>
+  <svg x="0" y="0" width="96" height="96" viewBox="80 150 280 280">
+    <g fill="url(#temly-primary)">
+      <path d="M315.5 260.5 A102 102 0 1 0 185.5 373.5" fill="none" stroke="url(#temly-primary)" stroke-width="27" stroke-linecap="round"/>
+      <path d="M214.5 216 C220 216 224 220 224 226 L225 266 L250 268 C255.5 268.5 259 272 259 277 C259 282.5 255 286 249.5 286 L214.5 287 C208 287 203 282 203.3 275.5 L205.3 226 C205.5 220.5 209 216 214.5 216 Z"/>
+      <path d="M275 300 H333.5 Q341.5 300 338.8 308 L334.5 319 Q326 340 306 340 H298 Q285.7 340 282 352 L268.5 397 Q262.3 417 242 417 H216 Q207.5 417 210.3 408 L233.5 332 Q243.4 300 275 300 Z"/>
+    </g>
+  </svg>
+  <text x="111" y="66" fill="#20252C" font-family="Manrope, Arial, sans-serif" font-size="55" font-weight="700" letter-spacing="-2.2">Temly</text>
+</svg>

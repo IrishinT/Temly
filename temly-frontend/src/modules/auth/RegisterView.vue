@@ -104,7 +104,10 @@ async function handleRegister() {
     <div v-else class="auth-card-wide">
       <!-- Форма -->
       <div class="form-column pa-6 pa-sm-8">
-        <h2 class="text-h5 font-weight-bold mb-1">{{ t('auth.registerTitle') }}</h2>
+        <div class="d-flex align-center ga-2 mb-1">
+          <img src="/temly-icon.svg" alt="" class="auth-logo" />
+          <h2 class="text-h5 font-weight-bold">{{ t('auth.registerTitle') }}</h2>
+        </div>
         <p class="text-body-2 text-medium-emphasis mb-6">{{ t('auth.registerSubtitle') }}</p>
 
         <form @submit.prevent="handleRegister" class="form">
@@ -257,6 +260,12 @@ async function handleRegister() {
   box-shadow: 0 10px 36px rgba(0, 0, 0, 0.3);
   display: flex;
   overflow: hidden;
+}
+
+.auth-logo {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
 }
 
 .form-column {

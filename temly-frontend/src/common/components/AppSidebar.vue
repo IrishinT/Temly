@@ -67,7 +67,10 @@ function changeLanguage(code: string) {
     <!-- В развернутом состоянии: логотип, кнопка сворачивания и меню пространств -->
     <div v-else class="sidebar-header pb-2">
       <div class="d-flex align-center justify-space-between px-3 py-2">
-        <span class="sidebar-brand text-h6 font-weight-black text-primary">Temly</span>
+        <div class="d-flex align-center ga-2">
+          <img src="/temly-icon.svg" alt="" class="sidebar-logo" />
+          <span class="sidebar-brand text-h6 font-weight-black text-primary">Temly</span>
+        </div>
         <v-tooltip :text="t('sidebar.collapse')">
           <template #activator="{ props: tooltipProps }"><v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" size="small" :aria-label="t('sidebar.collapse')" @click="isRail = true" /></template>
         </v-tooltip>
@@ -220,6 +223,11 @@ function changeLanguage(code: string) {
   height: 15px;
   object-fit: cover;
   border-radius: 2px;
+}
+
+.sidebar-logo {
+  width: 28px;
+  height: 28px;
 }
 
 .sidebar-drawer {
