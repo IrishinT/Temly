@@ -29,6 +29,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
@@ -66,7 +67,8 @@ class TimerServiceAuditIntegrationTest {
                         .header(WorkspaceContextFilter.WORKSPACE_HEADER, workspace.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"description\":\"Focused work\"}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.originalStartTime").isString());
 
         TimeEntryEntity running = timeEntryRepository.findByUserIdAndEndTimeIsNull(user.getId()).orElseThrow();
         Long entryId = running.getId();

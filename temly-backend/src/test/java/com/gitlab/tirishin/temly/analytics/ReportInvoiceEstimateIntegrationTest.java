@@ -216,6 +216,7 @@ class ReportInvoiceEstimateIntegrationTest {
                                 """.formatted(periodStart(), periodEnd(), member.getId())))
                 .andExpect(status().isOk()) .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].userId").value(member.getId()))
+                .andExpect(jsonPath("$.content[0].originalStartTime").isString())
                 .andExpect(jsonPath("$.content[0].description").value("needle task"));
     }
 

@@ -187,6 +187,7 @@ class WeekSummaryCalculatorTest {
                 .project(testProject)
                 .description("Overnight deploy")
                 .startTime(start)
+                .originalStartTime(start.minusSeconds(3600))
                 .endTime(end)
                 .duration(18000L)
                 .build();
@@ -212,6 +213,7 @@ class WeekSummaryCalculatorTest {
         assertEquals(0L, wednesdayDto.totalDurationSeconds());
 
         WeekTimeEntryItemDto item = tuesdayDto.groups().getFirst().entries().getFirst();
+        assertEquals(entry.getOriginalStartTime(), item.originalStartTime());
         assertEquals(1, item.daysOffset());
         assertFalse(item.isRunning());
     }
