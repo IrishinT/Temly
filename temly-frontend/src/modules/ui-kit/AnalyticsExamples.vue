@@ -53,6 +53,7 @@ const reportEntries = computed<ReportEntriesPage>(() => ({
     const start = today.subtract(entryPage.value - 1, 'day').hour(9 + index * 2).minute(0).second(0)
     return {
       id: entryPage.value * 10 + index, description: 'Подготовка макетов', startTime: start.toISOString(),
+      originalStartTime: start.toISOString(),
       endTime: start.add(1, 'hour').toISOString(), duration: 3600, projectId: 4, projectName: 'Лендинг ЖК «Северный парк»',
       userId: member.userId, userName: member.userName, clientId: 2, clientName: 'Гранд-Строй', clientColor: 'COLOR_03',
       tags: demoTags.slice(0, 3), isManual: index === 0

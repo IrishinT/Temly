@@ -40,6 +40,7 @@ const manualConflicts = computed(() => manualOverlap.value ? [{
   id: -1,
   description: 'Существующая запись',
   startTime: manualConflictStart.toISOString(),
+  originalStartTime: manualConflictStart.toISOString(),
   endTime: manualConflictEnd.toISOString(),
   duration: 3600,
   projectId: 1,
@@ -81,7 +82,7 @@ function applyChanges(entry: TimeEntryResponse, data: UpdateTimeEntryRequest) {
 
 function newEntry(input: StartTimerRequest, startTime: string, endTime: string | null): TimeEntryResponse {
   const entry: TimeEntryResponse = {
-    id: nextEntryId++, description: null, startTime, endTime, duration: null, projectId: null, projectName: null,
+    id: nextEntryId++, description: null, startTime, originalStartTime: startTime, endTime, duration: null, projectId: null, projectName: null,
     clientId: null, clientName: null, clientColor: null, tags: []
   }
   applyChanges(entry, input)
