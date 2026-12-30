@@ -1,9 +1,4 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="img/temly-logo-dark.svg">
-    <img src="img/temly-logo-light.svg" alt="Temly" width="240">
-  </picture>
-</h1>
+![Temly](img/temly-logo-dark-outlined.png)
 
 ***Время дороже, чем кажется.***
 
