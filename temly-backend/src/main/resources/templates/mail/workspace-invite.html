@@ -60,7 +60,7 @@
         }
         .btn {
             display: inline-block;
-            background-color: #2563eb;
+            background-color: #397FC3;
             color: #ffffff !important;
             font-size: 15px;
             font-weight: 500;
@@ -82,7 +82,10 @@
 <body>
 <div class="container">
     <div class="header">
-        <div class="logo">Temly</div>
+        <table role="presentation" align="center"><tr>
+            <td><img th:src="${logoUrl}" alt="Temly" width="32" height="32" style="display: block; border: 0;" /></td>
+            <td class="logo" style="padding-left: 10px; color: #111827; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">Temly</td>
+        </tr></table>
     </div>
     <div class="content">
         <h1>Приглашение в команду</h1>

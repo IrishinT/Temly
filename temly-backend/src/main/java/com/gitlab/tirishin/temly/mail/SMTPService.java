@@ -39,6 +39,9 @@ public class SMTPService {
     @Value("${application.frontend.url:http://localhost}")
     private String frontendUrl;
 
+    @Value("${application.mail.logo-url}")
+    private String logoUrl;
+
     @Value("${application.frontend.verification-path:/verify-email}")
     private String verificationPath;
 
@@ -62,7 +65,7 @@ public class SMTPService {
         String url = UriComponentsBuilder.fromUriString(frontendUrl)
                 .path(closureCancellationPath)
                 .queryParam("token", token).toUriString();
-        Context context = new Context(locale);
+        Context context = createMailContext(locale);
         context.setVariable("actionUrl", url);
         context.setVariable("deletionDeadline", closureMailFormatter.formatDeadline(deletionDeadline, locale));
         context.setVariable("workspaceDecisions", workspaceDecisions);
@@ -82,7 +85,7 @@ public class SMTPService {
                 .queryParam("token", rawToken)
                 .toUriString();
 
-        Context context = new Context(locale);
+        Context context = createMailContext(locale);
         context.setVariable("firstName", user.getFirstName());
         context.setVariable("actionUrl", verificationUrl);
 
@@ -99,7 +102,7 @@ public class SMTPService {
                 .queryParam("token", rawToken)
                 .toUriString();
 
-        Context context = new Context(locale);
+        Context context = createMailContext(locale);
         context.setVariable("firstName", user.getFirstName());
         context.setVariable("actionUrl", resetUrl);
 
@@ -122,7 +125,7 @@ public class SMTPService {
                 .queryParam("token", rawToken)
                 .toUriString();
 
-        Context context = new Context(locale);
+        Context context = createMailContext(locale);
         context.setVariable("recipientName", recipient.getFirstName());
         context.setVariable("inviterName", inviter.getFullName());
         context.setVariable("workspaceName", workspace.getName());
@@ -148,16 +151,24 @@ public class SMTPService {
 
     public void sendClosureAborted(long userId, String email) {
         Locale locale = Locale.getDefault();
+        Context context = createMailContext(locale);
+        context.setVariable("message", messageSource.getMessage("CLOSURE_ABORTED_TEXT", null, locale));
+        String htmlContent = templateEngine.process("mail/account-closure-aborted", context);
         String subject = messageSource.getMessage("CLOSURE_ABORTED_SUBJECT", null, locale);
-        String body = messageSource.getMessage("CLOSURE_ABORTED_TEXT", null, locale);
-        sendHtmlEmail(userId, email, subject, body);
+        sendHtmlEmail(userId, email, subject, htmlContent);
     }
 
     public void sendClosureCancelled(long userId, String email, Locale locale) {
-        Context context = new Context(locale);
+        Context context = createMailContext(locale);
         String htmlContent = templateEngine.process("mail/account-closure-cancelled", context);
         String subject = messageSource.getMessage("CLOSURE_CANCELLED_SUBJECT", null, locale);
         sendHtmlEmail(userId, email, subject, htmlContent);
+    }
+
+    private Context createMailContext(Locale locale) {
+        Context context = new Context(locale);
+        context.setVariable("logoUrl", logoUrl);
+        return context;
     }
 
     private void dispatchHtmlEmail(long id, String to, String subject, String htmlContent) throws MessagingException {
