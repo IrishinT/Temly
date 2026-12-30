@@ -136,7 +136,8 @@ class TimeEntryFutureIntegrationTest {
 
     @Test
     void manualEntryEnforcesDailyLimitAtUtcDayBoundary() throws Exception {
-        Instant start = Instant.now().truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
+        Instant start = Instant.now().truncatedTo(ChronoUnit.DAYS)
+                .minus(1, ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
         jdbc.update("INSERT INTO time_entries(workspace_id,user_id,start_time,end_time,duration,updated_by) VALUES (?,?,?,?,?,?)",
                 workspaceId, userId, Timestamp.from(start.minus(1, ChronoUnit.HOURS)), Timestamp.from(start.minus(30, ChronoUnit.MINUTES)), 1800L, userId);
         createEntry(null, start, start.plus(30, ChronoUnit.MINUTES))
